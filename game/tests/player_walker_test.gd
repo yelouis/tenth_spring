@@ -274,7 +274,7 @@ func run_test() -> bool:
 		return false
 	walker.queue_free()
 
-	# 3. 18-frame sprites: non-empty 32x64, E == horizontal mirror of W, Brendan != May, ROM != --no-rom
+	# 3. 18-frame sprites: non-empty 32x64, E == horizontal mirror of W, player sprite A != player sprite B, ROM != --no-rom
 	for sidx in [0, 1]:
 		for mode in ["walk", "run"]:
 			for pose in ["stand", "step_l", "step_r"]:
@@ -299,11 +299,11 @@ func run_test() -> bool:
 					_cleanup()
 					return false
 
-	# Brendan != May (fallback)
+	# player sprite A != player sprite B (fallback)
 	var b_fb := PlayerSprites.resolve_texture(0, "S", "walk", "stand", true).get_image()
 	var m_fb := PlayerSprites.resolve_texture(1, "S", "walk", "stand", true).get_image()
 	if _images_equal(b_fb, m_fb):
-		push_error("FAIL: Fallback Brendan and May sprites are identical")
+		push_error("FAIL: Fallback player sprite A and player sprite B are identical")
 		_cleanup()
 		return false
 
@@ -328,16 +328,16 @@ func run_test() -> bool:
 		var b_rom := PlayerSprites.resolve_texture(0, "S", "walk", "stand", false).get_image()
 		var m_rom := PlayerSprites.resolve_texture(1, "S", "walk", "stand", false).get_image()
 		if _images_equal(b_rom, m_rom):
-			push_error("FAIL: ROM Brendan and May sprites are identical")
+			push_error("FAIL: ROM player sprite A and player sprite B are identical")
 			_cleanup()
 			return false
 		if _images_equal(b_rom, b_fb):
-			push_error("FAIL: ROM Brendan sprite equals --no-rom fallback")
+			push_error("FAIL: ROM player sprite A equals --no-rom fallback")
 			_cleanup()
 			return false
 		var b_run := PlayerSprites.resolve_texture(0, "S", "run", "step_l", false).get_image()
 		if _images_equal(b_rom, b_run):
-			push_error("FAIL: ROM Brendan walk stand equals run step_l")
+			push_error("FAIL: ROM player sprite A walk stand equals run step_l")
 			_cleanup()
 			return false
 
@@ -368,23 +368,27 @@ func run_test() -> bool:
 				_cleanup()
 				return false
 
-	# 4. Home Hub Brendan/May toggle persists in player_profile.sprite_index
+	# 4. Home Hub Character: 1 / Character: 2 toggle persists in player_profile.sprite_index (F121)
+	if PlayerSprites.sprite_key_for_index(0) != "player_a" or PlayerSprites.sprite_key_for_index(1) != "player_b":
+		push_error("FAIL: sprite_key_for_index expected player_a/player_b")
+		_cleanup()
+		return false
 	var hub := HomeHubScene.instantiate()
 	add_child(hub)
-	if DB.get_player_sprite_index() != 0:
-		push_error("FAIL: Expected initial sprite_index 0")
+	if DB.get_player_sprite_index() != 0 or hub.character_button.text != "Character: 1":
+		push_error("FAIL: Expected initial sprite_index 0 and 'Character: 1', got %d / '%s'" % [DB.get_player_sprite_index(), hub.character_button.text])
 		hub.queue_free()
 		_cleanup()
 		return false
-	var next_idx: int = hub.toggle_character_sprite()
-	if next_idx != 1 or DB.get_player_sprite_index() != 1:
-		push_error("FAIL: HomeHub toggle to May failed: idx=%d db=%d" % [next_idx, DB.get_player_sprite_index()])
+	hub.character_button.pressed.emit()
+	if DB.get_player_sprite_index() != 1 or hub.character_button.text != "Character: 2":
+		push_error("FAIL: HomeHub click toggle to Character: 2 failed: db=%d text='%s'" % [DB.get_player_sprite_index(), hub.character_button.text])
 		hub.queue_free()
 		_cleanup()
 		return false
-	var back_idx: int = hub.toggle_character_sprite()
-	if back_idx != 0 or DB.get_player_sprite_index() != 0:
-		push_error("FAIL: HomeHub toggle back to Brendan failed")
+	hub.character_button.pressed.emit()
+	if DB.get_player_sprite_index() != 0 or hub.character_button.text != "Character: 1":
+		push_error("FAIL: HomeHub click toggle back to Character: 1 failed: db=%d text='%s'" % [DB.get_player_sprite_index(), hub.character_button.text])
 		hub.queue_free()
 		_cleanup()
 		return false

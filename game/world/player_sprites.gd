@@ -1,7 +1,7 @@
 class_name PlayerSprites
 extends RefCounted
 
-## game/world/player_sprites.gd — 18-Frame Emerald Player Sprites (Brendan & May) + Code-Drawn Fallback
+## game/world/player_sprites.gd — 18-Frame Emerald Player Sprites (player sprite A & player sprite B) + Code-Drawn Fallback
 ## Contract: Decision 79 (F77); docs/implementation_plan_travel_and_time.md §(c)
 
 const AssetDB := preload("res://rom/asset_db.gd")
@@ -16,10 +16,10 @@ static func clear_cache() -> void:
 	_fallback_cache.clear()
 
 static func sprite_key_for_index(sprite_index: int) -> String:
-	return "may" if clampi(sprite_index, 0, 1) == 1 else "brendan"
+	return "player_b" if clampi(sprite_index, 0, 1) == 1 else "player_a"
 
 static func display_name_for_index(sprite_index: int) -> String:
-	return "May" if clampi(sprite_index, 0, 1) == 1 else "Brendan"
+	return "2" if clampi(sprite_index, 0, 1) == 1 else "1"
 
 static func normalize_facing(facing: String) -> String:
 	var f := facing.strip_edges().to_upper()
@@ -56,8 +56,17 @@ static func resolve_texture(
 			var tex: Texture2D = bdict.get("texture", null)
 			var info: Dictionary = bdict.get("json", {})
 			var players_map: Dictionary = info.get("players", {})
-			if tex != null and players_map.has(key):
-				var p_entry: Dictionary = players_map[key]
+			var p_entry: Dictionary = {}
+			if tex != null:
+				if players_map.has(key) and players_map[key] is Dictionary:
+					p_entry = players_map[key]
+				else:
+					var want_idx := clampi(sprite_index, 0, 1)
+					for ev in players_map.values():
+						if ev is Dictionary and int((ev as Dictionary).get("sprite_index", -1)) == want_idx:
+							p_entry = ev
+							break
+			if tex != null and not p_entry.is_empty():
 				var mode_map: Dictionary = p_entry.get(m, p_entry.get("walk", {}))
 				var dir_map: Dictionary = mode_map.get(dir, mode_map.get("S", {}))
 				var rect_arr: Array = dir_map.get(p, dir_map.get("stand", []))
@@ -89,17 +98,17 @@ static func _build_fallback_image_16(key: String, facing: String, mode: String, 
 	var img16 := Image.create(16, 32, false, Image.FORMAT_RGBA8)
 	img16.fill(Color(0, 0, 0, 0))
 
-	var is_may := (key == "may")
+	var is_b := (key == "player_b")
 	var is_run := (mode == "run")
 	var outline := Color8(32, 34, 46, 255)
 	var skin := Color8(242, 206, 172, 255)
-	var hat := Color8(236, 240, 244, 255) if not is_may else Color8(186, 62, 54, 255)
+	var hat := Color8(236, 240, 244, 255) if not is_b else Color8(186, 62, 54, 255)
 	var band := Color8(72, 168, 92, 255)
-	var hair := Color8(62, 48, 42, 255) if not is_may else Color8(136, 92, 62, 255)
-	var jacket := Color8(196, 68, 56, 255) if not is_may else Color8(218, 84, 52, 255)
-	var pack := Color8(64, 152, 84, 255) if not is_may else Color8(224, 188, 72, 255)
-	var pants := Color8(48, 56, 76, 255) if not is_may else Color8(56, 64, 88, 255)
-	var shoe := Color8(206, 74, 62, 255) if not is_may else Color8(224, 108, 68, 255)
+	var hair := Color8(62, 48, 42, 255) if not is_b else Color8(136, 92, 62, 255)
+	var jacket := Color8(196, 68, 56, 255) if not is_b else Color8(218, 84, 52, 255)
+	var pack := Color8(64, 152, 84, 255) if not is_b else Color8(224, 188, 72, 255)
+	var pants := Color8(48, 56, 76, 255) if not is_b else Color8(56, 64, 88, 255)
+	var shoe := Color8(206, 74, 62, 255) if not is_b else Color8(224, 108, 68, 255)
 
 	var bob_y: int = 1 if (is_run and pose != "stand") else (1 if pose != "stand" else 0)
 	if is_run:
@@ -120,13 +129,13 @@ static func _build_fallback_image_16(key: String, facing: String, mode: String, 
 			elif facing == "N":
 				img16.set_pixel(x, y, hair if ry >= 4 else band)
 			else:
-				if is_may and (x == 5 or x == 10) and ry >= 4:
+				if is_b and (x == 5 or x == 10) and ry >= 4:
 					img16.set_pixel(x, y, hair)
 				else:
 					img16.set_pixel(x, y, skin)
 
-	# May headband ears / Brendan hair tuft
-	if is_may:
+	# player sprite B headband ears / player sprite A hair tuft
+	if is_b:
 		img16.set_pixel(5, hy0 - 1, band)
 		img16.set_pixel(10, hy0 - 1, band)
 	else:

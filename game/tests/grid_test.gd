@@ -1,9 +1,8 @@
 extends Node
 
-# Unit test for Web-Mercator Grid Projection & Relocation Math (F42)
+# Unit test for Web-Mercator Grid Projection (F42)
 
 const Grid := preload("res://world/grid.gd")
-const RelocationManager := preload("res://scripts/relocation_manager.gd")
 
 func run_test() -> bool:
 	# (a) Falsifying — north stays north
@@ -69,18 +68,18 @@ func run_test() -> bool:
 		push_error("grid_test (e): cell ground size expected 172.6 ± 1.0, got %f" % cell_dist)
 		return false
 
-	# (f) Falsifying — stranded: body 300m due north of cell centre
+	# (f) Ground distance to cell centre: point 300m due north of cell centre
 	var home_cell := Grid.latlon_to_cell(47.6000, -122.3300)
 	var home_center := Grid.cell_center_latlon(home_cell)
 	var dlat_300m := rad_to_deg(300.0 / Grid.EARTH_MEAN_R)
 	var body_lat := home_center.x + dlat_300m
 	var body_lon := home_center.y
-	var dist_home := RelocationManager.distance_to_home_m(body_lat, body_lon, home_cell)
+	var dist_home := Grid.ground_distance_m(body_lat, body_lon, home_center.x, home_center.y)
 	if absf(dist_home - 300.0) > 2.0:
-		push_error("grid_test (f): distance_to_home_m expected 300 ± 2, got %f" % dist_home)
+		push_error("grid_test (f): ground_distance_m to cell centre expected 300 ± 2, got %f" % dist_home)
 		return false
 	if dist_home > 500.0:
-		push_error("grid_test (f): player should not be stranded at 500m (measured %f)" % dist_home)
+		push_error("grid_test (f): point 300m from cell centre exceeded 500m (measured %f)" % dist_home)
 		return false
 
 	# (g) Shared cross-language golden vectors (tools/testdata/grid_vectors.json, §1.1)

@@ -30,12 +30,12 @@ const ERR_UNSUPPORTED_WALK_SHOT: String = "[FAIL] unsupported walk-shot %s"
 
 const SUPPORTED_ZOOMS: Array = [0.0625, 0.25, 0.5, 1, 2, 3]
 const SUPPORTED_FOCUSES: Array = ["most_visited", "most_buildings", "far_buildings", "waypost", "landmark", "area"]
-const SUPPORTED_SCREENS: Array = ["map", "town_map", "board", "city"]
+const SUPPORTED_SCREENS: Array = ["map", "town_map", "board", "city", "hub"]
 const SUPPORTED_INTERIOR_VIEWS: Array = ["whole", "compare", "door"]
 const SUPPORTED_WALK_SHOTS: Array = [
 	"day", "dusk", "night", "seam_route", "house_interior",
 	"dialogue_sign", "dialogue_person",
-	"brendan_step", "brendan_run", "may_step", "may_run",
+	"player_a_step", "player_a_run", "player_b_step", "player_b_run",
 	"wall_bump", "ledge_hop", "landing_dust"
 ]
 const WALK_BENCH_MAX_P95_MS: float = 16.7

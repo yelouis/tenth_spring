@@ -1754,23 +1754,7 @@ func _caricature_reveal_state(cell: Vector2i, states_by_area: Dictionary = {}) -
 		return 0
 	var entry: Dictionary = _caricature_cells[cell]
 	var area_dict: Dictionary = entry.get("area", {}) if entry.get("area") is Dictionary else {}
-	var aid := str(area_dict.get("id", ""))
-	var kind := str(area_dict.get("kind", ""))
-	if kind == "camp" or aid.begins_with("camp:"):
-		return 2
-	var lookup_id := str(area_dict.get("route_id", aid)) if kind == "route" else aid
-	if not states_by_area.is_empty():
-		if not states_by_area.has(lookup_id):
-			return 0
-		var st_val := int(states_by_area[lookup_id])
-		return 2 if st_val >= 2 else (1 if st_val == 1 else 0)
-	var db = _get_db()
-	if db != null and db.is_open():
-		var ns_row: Dictionary = db.get_neighbourhood_state(lookup_id)
-		if not ns_row.is_empty():
-			var st_val := int(ns_row.get("state", 0))
-			return 2 if st_val >= 2 else (1 if st_val == 1 else 0)
-	return 0
+	return NeighbourhoodProgress.reveal_state(_get_db(), area_dict, states_by_area)
 
 func load_place(place_id: String, center_waypost: bool = true) -> bool:
 	var use_caricature: bool = Neighbourhoods.is_ready(place_id) or (

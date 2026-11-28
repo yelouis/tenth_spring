@@ -69,7 +69,7 @@ text = "Distort"
 custom_minimum_size = Vector2(0, 32)
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
-text = "Character: Brendan"
+text = "Character: 1"
 
 [node name="RestButton" type="Button" parent="UI/Panel/VBox"]
 custom_minimum_size = Vector2(0, 32)

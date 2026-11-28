@@ -52,9 +52,9 @@ def parse_args():
     )
     parser.add_argument(
         "--screen",
-        choices=["map", "town_map", "board", "city"],
+        choices=["map", "town_map", "board", "city", "hub"],
         default="map",
-        help="Screen to capture (map, town_map, board, or city, default: map)."
+        help="Screen to capture (map, town_map, board, city, or hub, default: map)."
     )
     parser.add_argument(
         "--focus",
@@ -136,7 +136,7 @@ def parse_args():
         type=int,
         choices=[0, 1],
         default=None,
-        help="Optional player sprite index (0=Brendan, 1=May) for --walk-shot or --walk-bench."
+        help="Optional player sprite index (0=Character 1, 1=Character 2) for --walk-shot, --walk-bench, or --screen hub."
     )
     return parser.parse_args()
 
@@ -236,6 +236,8 @@ def main():
             out_png = os.path.join(real_out, "shot_board.png")
         elif args.screen == "city":
             out_png = os.path.join(real_out, "shot_city.png")
+        elif args.screen == "hub":
+            out_png = os.path.join(real_out, "shot_hub.png")
         else:
             suffix = "_cleared" if args.preview_cleared else ""
             focus_tag = ""

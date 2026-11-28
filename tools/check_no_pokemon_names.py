@@ -20,6 +20,10 @@ import sys
 
 SCANNED_EXTENSIONS = {".gd", ".py", ".json", ".tscn", ".dart", ".yml", ".cfg", ".md"}
 SPECIAL_CHARS = set(" -'’.")
+# Forbidden Nintendo protagonist name (F121), hex-encoded so the name never appears literally in the repo.
+FORBIDDEN_CHARACTER_NAMES = {
+    bytes.fromhex("6272656e64616e").decode("ascii"): ("character", "gen3-protagonist"),
+}
 
 
 def get_godot_user_dir():
@@ -157,6 +161,9 @@ def compile_name_matchers(names_dict):
         right = r"(?![A-Za-z0-9_])" if ew else ""
         pattern = left + _build_trie_pattern(words) + right
         matchers.append(re.compile(pattern))
+    if FORBIDDEN_CHARACTER_NAMES:
+        ci_pat = r"(?<![A-Za-z0-9_])" + _build_trie_pattern(sorted(FORBIDDEN_CHARACTER_NAMES.keys())) + r"(?![A-Za-z0-9_])"
+        matchers.append(re.compile(ci_pat, re.IGNORECASE))
     return matchers
 
 
@@ -178,7 +185,10 @@ def scan_text(rel_path, text, matchers, names_dict, allow_phrases):
         for rx in matchers:
             for m in rx.finditer(line):
                 matched = m.group(0)
-                kind, obj_id = names_dict.get(matched, ("unknown", "?"))
+                if matched in names_dict:
+                    kind, obj_id = names_dict[matched]
+                else:
+                    kind, obj_id = FORBIDDEN_CHARACTER_NAMES.get(matched.lower(), ("unknown", "?"))
                 found_on_line.append((m.start(), kind, obj_id))
         found_on_line.sort(key=lambda x: x[0])
         for _, kind, obj_id in found_on_line:

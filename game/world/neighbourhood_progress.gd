@@ -155,6 +155,28 @@ static func waypost_minutes_from_area(place_id: String, area_id: String, has_bic
 		return 0
 	return trip_minutes(place_id, area_id, camp_id, has_bicycle)
 
+static func reveal_state(db, area_dict: Dictionary, states_by_area: Dictionary = {}) -> int:
+	if area_dict.is_empty():
+		return 0
+	var aid := str(area_dict.get("id", ""))
+	var kind := str(area_dict.get("kind", ""))
+	if kind == "camp" or aid.begins_with("camp:"):
+		return 2
+	var lookup_id := str(area_dict.get("route_id", aid)) if kind == "route" else aid
+	if lookup_id.is_empty():
+		return 0
+	if not states_by_area.is_empty():
+		if not states_by_area.has(lookup_id):
+			return 0
+		var st_val := int(states_by_area[lookup_id])
+		return 2 if st_val >= 2 else (1 if st_val == 1 else 0)
+	if db != null and db.is_open():
+		var ns_row: Dictionary = db.get_neighbourhood_state(lookup_id)
+		if not ns_row.is_empty():
+			var st_val := int(ns_row.get("state", 0))
+			return 2 if st_val >= 2 else (1 if st_val == 1 else 0)
+	return 0
+
 static func _states_by_area(db, place_id: String) -> Dictionary:
 	var out: Dictionary = {}
 	if db == null or not db.is_open():

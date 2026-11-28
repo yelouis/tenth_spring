@@ -4015,7 +4015,7 @@
     }
   },
   "player_sprites": {
-    "brendan": {
+    "player_a": {
       "sprite_index": 0,
       "palette_offset": 4818936,
       "walk_offsets": [
@@ -4041,7 +4041,7 @@
         4818680
       ]
     },
-    "may": {
+    "player_b": {
       "sprite_index": 1,
       "palette_offset": 4866680,
       "walk_offsets": [

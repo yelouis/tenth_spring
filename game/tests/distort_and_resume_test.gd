@@ -159,6 +159,117 @@ func run_test() -> bool:
 		push_error("FAIL: Resumed wrong interior: %s" % str(resumed_indoor._compiled.get("id", "")))
 		_cleanup([resumed_indoor, warm_mv, main3])
 		return false
+	remove_child(resumed_indoor)
+	resumed_indoor.free()
+	if warm_mv != null and is_instance_valid(warm_mv):
+		if warm_mv.get_parent() != null:
+			warm_mv.get_parent().remove_child(warm_mv)
+		warm_mv.free()
+	main3.free()
 
-	_cleanup([resumed_indoor, warm_mv, main3])
+	# 5. Item 98 (F120): Saved spot in closed neighbourhood resumes at camp with arrival banner
+	DB.close()
+	for p in [TEST_DB_PATH, TEST_DB_PATH + "-wal", TEST_DB_PATH + "-shm", TEST_TMP_PATH]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	DB.init_db()
+	NeighbourhoodProgress.ensure_camp(DB, "city:washington-dc")
+	DB.set_db_meta("last_place", "city:washington-dc")
+	DB.save_player_session({
+		"place_id": "city:washington-dc",
+		"area_id": "hood:washington-dc:lincoln-memorial",
+		"tile_x": 76,
+		"tile_y": 27,
+		"facing": "S",
+		"interior_id": "",
+		"interior_floor": 0,
+		"interior_x": -1,
+		"interior_y": -1,
+		"return_area_id": "",
+		"return_x": -1,
+		"return_y": -1,
+		"route_origin_area_id": "",
+		"active_route_id": "",
+		"route_time_accum_milli": 0,
+		"route_time_charged_min": 0,
+	})
+	var main4: Node2D = MainScript.new()
+	var mv4: Node = main4.resume_from_session(true, self)
+	if mv4 == null or mv4.get_current_walk_area_id() != "camp:washington-dc":
+		push_error("FAIL [F120]: Closed neighbourhood resumed in '%s' instead of camp:washington-dc" % (mv4.get_current_walk_area_id() if mv4 != null else "null"))
+		_cleanup([mv4, main4])
+		return false
+	var w4: PlayerWalker = mv4.get_player_walker()
+	var c4_local := CaricatureWalkerGrid.global_to_local(mv4._caricature_compiled_by_area["camp:washington-dc"], w4.grid_pos.x, w4.grid_pos.y)
+	if c4_local != Vector2i(31, 26) or str(mv4.get_last_banner_text()) != "You are in Washington DC. You have what you carry. The way home is this Waypost.":
+		push_error("FAIL [F120]: Closed neighbourhood fallback expected camp (31,26) + arrival banner, got %s / '%s'" % [str(c4_local), str(mv4.get_last_banner_text())])
+		_cleanup([mv4, main4])
+		return false
+	remove_child(mv4)
+	mv4.free()
+	main4.free()
+
+	# 5b. With state 1 row for lincoln-memorial, resumes at (76, 27)
+	DB.upsert_neighbourhood_state("hood:washington-dc:lincoln-memorial", "city:washington-dc", 1, "pick", now)
+	DB.save_player_session({
+		"place_id": "city:washington-dc",
+		"area_id": "hood:washington-dc:lincoln-memorial",
+		"tile_x": 76,
+		"tile_y": 27,
+		"facing": "S",
+		"interior_id": "",
+		"interior_floor": 0,
+		"interior_x": -1,
+		"interior_y": -1,
+		"return_area_id": "",
+		"return_x": -1,
+		"return_y": -1,
+		"route_origin_area_id": "",
+		"active_route_id": "",
+		"route_time_accum_milli": 0,
+		"route_time_charged_min": 0,
+	})
+	var main5: Node2D = MainScript.new()
+	var mv5: Node = main5.resume_from_session(true, self)
+	if mv5 == null or mv5.get_current_walk_area_id() != "hood:washington-dc:lincoln-memorial":
+		push_error("FAIL [F120]: Open state-1 neighbourhood resumed in '%s'" % (mv5.get_current_walk_area_id() if mv5 != null else "null"))
+		_cleanup([mv5, main5])
+		return false
+	var w5: PlayerWalker = mv5.get_player_walker()
+	var lm_local := CaricatureWalkerGrid.global_to_local(mv5._caricature_compiled_by_area["hood:washington-dc:lincoln-memorial"], w5.grid_pos.x, w5.grid_pos.y)
+	if lm_local != Vector2i(76, 27):
+		push_error("FAIL [F120]: Open state-1 neighbourhood expected (76, 27), got %s" % str(lm_local))
+		_cleanup([mv5, main5])
+		return false
+	remove_child(mv5)
+	mv5.free()
+	main5.free()
+
+	# 5c. Saved indoor session whose return_area_id is not open resumes at camp too
+	DB.save_player_session({
+		"place_id": "city:washington-dc",
+		"area_id": "hood:washington-dc:lincoln-memorial",
+		"tile_x": 76,
+		"tile_y": 27,
+		"facing": "N",
+		"interior_id": "dc:georgetown-ruins",
+		"interior_floor": 0,
+		"interior_x": 7,
+		"interior_y": 8,
+		"return_area_id": "hood:washington-dc:georgetown",
+		"return_x": 55,
+		"return_y": 62,
+		"route_origin_area_id": "",
+		"active_route_id": "",
+		"route_time_accum_milli": 0,
+		"route_time_charged_min": 0,
+	})
+	var main6: Node2D = MainScript.new()
+	var res6: Node = main6.resume_from_session(true, self)
+	if res6 == null or res6.name == "InteriorView" or not res6.has_method("get_current_walk_area_id") or res6.get_current_walk_area_id() != "camp:washington-dc":
+		push_error("FAIL [F120]: Indoor session with closed return_area_id did not fall back to camp (got %s)" % (res6.name if res6 != null else "null"))
+		_cleanup([res6, main6._warm_map_view, main6])
+		return false
+
+	_cleanup([res6, main6])
 	return true

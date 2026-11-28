@@ -202,6 +202,18 @@ func _ready() -> void:
 			)
 			return
 
+		if s_cfg.get("screen", "map") == "hub":
+			var sp_override := int(s_cfg.get("sprite_index", -1))
+			if sp_override >= 0 and DB.is_open() and DB.has_method("set_player_sprite_index"):
+				DB.set_player_sprite_index(clampi(sp_override, 0, 1))
+			var hub = open_home_hub()
+			if hub != null and hub.has_method("setup_screenshot"):
+				hub.setup_screenshot(
+					str(s_cfg.get("screenshot_path", "")),
+					int(s_cfg.get("frames", 10))
+				)
+			return
+
 		if s_cfg.get("screen", "map") == "town_map":
 			var town_map = open_town_map()
 			if town_map != null and town_map.has_method("setup_screenshot"):
@@ -439,7 +451,19 @@ func resume_from_session(force_no_rom: bool = false, host_override: Node = null)
 	var pname := _resolve_place_name(resume_place_id)
 	var sess_place := str(sess.get("place_id", ""))
 	var sess_area := str(sess.get("area_id", ""))
-	var has_valid_sess: bool = (sess_place == resume_place_id and not sess_area.is_empty() and bool(map_view._caricature_compiled_by_area.has(sess_area)))
+	var interior_id := str(sess.get("interior_id", ""))
+	var ret_area := str(sess.get("return_area_id", sess_area))
+	var has_compiled_sess: bool = (sess_place == resume_place_id and not sess_area.is_empty() and bool(map_view._caricature_compiled_by_area.has(sess_area)))
+	var closed_area := ""
+	if has_compiled_sess:
+		var sess_area_dict: Dictionary = Neighbourhoods.area(sess_area)
+		if NeighbourhoodProgress.reveal_state(DB, sess_area_dict) < 1:
+			closed_area = sess_area
+		elif not interior_id.is_empty():
+			var ret_area_dict: Dictionary = Neighbourhoods.area(ret_area)
+			if NeighbourhoodProgress.reveal_state(DB, ret_area_dict) < 1:
+				closed_area = ret_area
+	var has_valid_sess: bool = has_compiled_sess and closed_area.is_empty()
 	if has_valid_sess:
 		var tx := int(sess.get("tile_x", -1))
 		var ty := int(sess.get("tile_y", -1))
@@ -455,11 +479,9 @@ func resume_from_session(force_no_rom: bool = false, host_override: Node = null)
 				int(sess.get("route_time_accum_milli", 0)),
 				int(sess.get("route_time_charged_min", 0))
 			)
-		var interior_id := str(sess.get("interior_id", ""))
 		if not interior_id.is_empty():
 			var ifloor := int(sess.get("interior_floor", 0))
 			var ipos := Vector2i(int(sess.get("interior_x", -1)), int(sess.get("interior_y", -1)))
-			var ret_area := str(sess.get("return_area_id", sess_area))
 			var ret_tile := Vector2i(int(sess.get("return_x", tx)), int(sess.get("return_y", ty)))
 			if map_view._caricature_compiled_by_area.has(ret_area):
 				ret_tile = _validate_outdoor_resume_tile(map_view, ret_area, ret_tile)
@@ -477,6 +499,8 @@ func resume_from_session(force_no_rom: bool = false, host_override: Node = null)
 		var city_dict: Dictionary = Neighbourhoods.city(resume_place_id)
 		var camp_dict: Dictionary = city_dict.get("camp", {}) if city_dict.get("camp") is Dictionary else {}
 		var camp_id := str(camp_dict.get("id", ""))
+		if not closed_area.is_empty():
+			print("RESUME_FIXED area=%s not open -> %s" % [closed_area, camp_id])
 		map_view.enable_walk_mode(camp_id, Vector2i(-1, -1), "S")
 		map_view.show_banner(map_view.format_arrival_banner(pname))
 	return map_view
@@ -852,7 +876,7 @@ func _start_walk_shot(s_cfg: Dictionary) -> void:
 	if t_min < 0:
 		t_min = default_time
 	if sp_idx < 0:
-		sp_idx = 1 if (scenario == "may_step" or scenario == "may_run") else 0
+		sp_idx = 1 if (scenario == "player_b_step" or scenario == "player_b_run") else 0
 
 	mv.enable_walk_mode("camp:washington-dc", Vector2i(31, 26), "S")
 	mv.set_walk_zoom(_ws_zoom)
@@ -900,11 +924,11 @@ func _start_walk_shot(s_cfg: Dictionary) -> void:
 		"dialogue_person":
 			mv.place_player_in_area("camp:washington-dc", Vector2i(30, 26), "W", false)
 			mv.trigger_interact_for_walker()
-		"brendan_step", "may_step":
+		"player_a_step", "player_b_step":
 			mv.place_player_in_area("hood:washington-dc:dupont-circle", Vector2i(64, 75), "S", false)
 			walker.step_simulation(1.0 / 60.0, Vector2i(0, 1), false)
 			walker.step_simulation(3.0 / 60.0, Vector2i.ZERO, false)
-		"brendan_run", "may_run":
+		"player_a_run", "player_b_run":
 			mv.place_player_in_area("hood:washington-dc:dupont-circle", Vector2i(64, 75), "S", false)
 			walker.step_simulation(1.0 / 60.0, Vector2i(0, 1), true)
 			walker.step_simulation(1.5 / 60.0, Vector2i.ZERO, true)

@@ -112,6 +112,35 @@ class TestCheckNoPokemonNames(unittest.TestCase):
             self.assertEqual(res2.returncode, 1, res2.stdout + res2.stderr)
             self.assertIn("[NAME GUARD FAIL] game/ok.gd:1 (species #2)", res2.stdout)
 
+    def test_character_protagonist_name_refused_any_case(self):
+        # F121: forbidden protagonist name refused as a whole word in any case; clean text passes.
+        forbidden = bytes.fromhex("6272656e64616e").decode("ascii")
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(tmp, "repo")
+            cache = os.path.join(tmp, "cache")
+            os.makedirs(os.path.join(repo, "game"))
+            self._init_temp_repo(repo)
+            self._write_synthetic_cache(cache)
+            allow = os.path.join(tmp, "allow.txt")
+            with open(allow, "w", encoding="utf-8") as fh:
+                fh.write("# empty\n")
+
+            sample = os.path.join(repo, "game", "hero.gd")
+            with open(sample, "w", encoding="utf-8") as fh:
+                fh.write(f'# Character: {forbidden.title()} and {forbidden.upper()} and {forbidden}\n')
+            subprocess.run(["git", "add", "game/hero.gd"], cwd=repo, check=True)
+            res_fail = self._run_guard(repo, cache, allow, ["--staged"])
+            self.assertEqual(res_fail.returncode, 1, res_fail.stdout + res_fail.stderr)
+            self.assertIn("[NAME GUARD FAIL] game/hero.gd:1 (character #gen3-protagonist)", res_fail.stdout)
+            self.assertEqual(res_fail.stdout.count("(character #gen3-protagonist)"), 3)
+
+            with open(sample, "w", encoding="utf-8") as fh:
+                fh.write('# Character: 1 and Character: 2 (player_a / player_b)\n')
+            subprocess.run(["git", "add", "game/hero.gd"], cwd=repo, check=True)
+            res_ok = self._run_guard(repo, cache, allow, ["--staged"])
+            self.assertEqual(res_ok.returncode, 0, res_ok.stdout + res_ok.stderr)
+            self.assertIn("[NAME GUARD OK] scanned 1 files", res_ok.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()
