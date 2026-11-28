@@ -45,6 +45,8 @@ func run_test() -> bool:
 		return false
 	if not _test_item96_showdown_rules():
 		return false
+	if not _test_item97_order_and_modifiers():
+		return false
 	return true
 
 
@@ -482,4 +484,136 @@ func _test_item96_showdown_rules() -> bool:
 	if d1 != 74 or d2 != 37 or d3 != 18 or d4 != 4:
 		push_error("battle_event_core_test: damage fixes expected 74/37/18/4 got %d/%d/%d/%d" % [d1, d2, d3, d4])
 		return false
+	return true
+
+
+class _RecShuffleRng extends RefCounted:
+	var seen_slices: Array = []
+	func shuffle_slice(_draw: String, list: Array, start_idx: int, end_idx: int) -> void:
+		var sl: Array[String] = []
+		for i in range(start_idx, end_idx):
+			sl.append(str(list[i]["tag"]))
+		seen_slices.append(sl)
+
+
+func _test_item97_order_and_modifiers() -> bool:
+	var b := _make_test_battle(BattleRandomRef.create_seeded(31))
+	b.setup_sides([{"dex": 1, "level": 50, "status": StatsRef.STATUS_BRN, "ability_id": 9401, "item_id": 9501, "moves": [1]}], [{"dex": 2, "level": 50, "moves": [1]}])
+	var ec: Object = b.event_core
+	var p0: Object = b.sides[0].call("active_battler")
+
+	# 1. Default sub-orders by effectType + state.target_kind (sim/battle.ts:955-990)
+	var sc_st: Dictionary = b.sides[0].add_side_condition("sc_t")
+	var sl_st: Dictionary = b.sides[0].add_slot_condition(0, "sl_t")
+	var pw_st: Dictionary = {"id": "pw_t"}
+	b.field.pseudo_weather["pw_t"] = pw_st
+	ec.register_effect("pw_t", {"id": "pw_t", "callbacks": {"onPwTouch": func(_c): pass}})
+	var subs: Array[int] = [
+		int(ec.resolve_priority({"effect": {"id": "status:4"}, "state": p0.status_state, "effect_holder": p0}, "onResidual")["sub_order"]),
+		int(ec.resolve_priority({"effect": {"id": "terrain:1"}, "state": b.field.terrain_state, "effect_holder": b.field}, "onBasePower")["sub_order"]),
+		int(ec.resolve_priority({"effect": {"id": "move:33"}, "state": {}, "effect_holder": p0}, "onHit")["sub_order"]),
+		int(ec.resolve_priority({"effect": {"id": "vol_t"}, "state": {"id": "vol_t", "target_kind": "pokemon"}, "effect_holder": p0}, "onResidual")["sub_order"]),
+		int(ec.resolve_priority({"effect": {"id": "sl_t"}, "state": sl_st, "effect_holder": p0}, "onResidual")["sub_order"]),
+		int(ec.resolve_priority({"effect": {"id": "sc_t"}, "state": sc_st, "effect_holder": b.sides[0]}, "onSideResidual")["sub_order"]),
+		int(ec.resolve_priority({"effect": {"id": "weather:1"}, "state": b.field.weather_state, "effect_holder": b.field}, "onFieldResidual")["sub_order"]),
+		int(ec.resolve_priority({"effect": {"id": "pw_t"}, "state": pw_st, "effect_holder": b.field}, "onModifyAccuracy")["sub_order"]),
+	]
+	ec.run_event(b, "PwTouch", p0)
+	subs.append(int(ec.resolve_priority({"effect": {"id": "pw_t"}, "state": pw_st, "effect_holder": b.field}, "onModifyAccuracy")["sub_order"]))
+	if subs != [0, 0, 0, 2, 3, 4, 5, 2, 5]:
+		push_error("battle_event_core_test: item97 sub_orders mismatch got=%s" % str(subs))
+		return false
+
+	# 2. Burn (sub_order 0) before volatile (sub_order 2) at order 10, 20/20 seeds, 0 speed_tie draws
+	for s_i in range(1, 21):
+		var rng := BattleRandomRef.create_seeded(s_i)
+		rng.record_draws = true
+		var bt := _make_test_battle(rng)
+		bt.setup_sides([{"dex": 1, "level": 50, "status": StatsRef.STATUS_BRN, "moves": [1]}], [{"dex": 2, "level": 50, "moves": [1]}])
+		var seq: Array[String] = []
+		bt.event_core.register_effect("status:4", {"id": "status:4", "residual_order": 10, "callbacks": {"onResidual": func(_c): seq.append("brn")}})
+		bt.event_core.register_effect("vol_tie", {"id": "vol_tie", "residual_order": 10, "callbacks": {"onResidual": func(_c): seq.append("vol")}})
+		bt.sides[0].call("active_battler").volatiles["vol_tie"] = {"id": "vol_tie", "target_kind": "pokemon"}
+		bt.event_core.field_event(bt, "Residual")
+		if seq != ["brn", "vol"] or rng.draw_log.any(func(d): return str(d.get("draw", "")) == BattleRandomRef.DRAW_SPEED_TIE):
+			push_error("battle_event_core_test: burn-vs-volatile tie failed seed %d" % s_i)
+			return false
+
+	# 3. Modifiers: chain_modify(2), (1.5), (6144,4096), modify(101,1,2), final_modify (103->77 vs 76; 101->75 w/ reset)
+	ec.register_effect("ability:9401", {
+		"id": "ability:9401",
+		"callbacks": {
+			"onM2": func(c): c["event_core"].chain_modify(c["battle"], 2),
+			"onM15": func(c): c["event_core"].chain_modify(c["battle"], 1.5),
+			"onMF": func(c): c["event_core"].chain_modify(c["battle"], 6144, 4096),
+			"onFM": func(c): c["event_core"].chain_modify(c["battle"], 1.5),
+		},
+		"priorities": {"onFM": 0},
+	})
+	ec.register_effect("item:9501", {
+		"id": "item:9501",
+		"callbacks": {"onFM": func(c): return int(c["event_core"].final_modify(c["battle"], int(c["relay_var"])) * 50 / 100)},
+		"priorities": {"onFM": -101},
+	})
+	var m_vals: Array[int] = [
+		int(ec.run_event(b, "M2", p0, null, null, 100)),
+		int(ec.run_event(b, "M15", p0, null, null, 100)),
+		int(ec.run_event(b, "MF", p0, null, null, 100)),
+		EventCoreRef.modify(101, 1, 2),
+		int(ec.run_event(b, "FM", p0, null, null, 103)),
+		int(ec.run_event(b, "FM", p0, null, null, 101)),
+	]
+	if m_vals != [200, 150, 150, 50, 77, 75]:
+		push_error("battle_event_core_test: item97 modifiers expected [200,150,150,50,77,75] got %s" % str(m_vals))
+		return false
+
+	# 4. Literal Showdown speed_sort on [Y1(50), Y2(50), Z(100)] -> [Z, Y2, Y1], shuffle gets [Y2, Y1]
+	var rec := _RecShuffleRng.new()
+	var br := _make_test_battle(rec)
+	var s_arr: Array = [
+		{"tag": "Y1", "order": 200, "priority": 0, "speed": 50, "sub_order": 0, "effect_order": 0},
+		{"tag": "Y2", "order": 200, "priority": 0, "speed": 50, "sub_order": 0, "effect_order": 0},
+		{"tag": "Z", "order": 200, "priority": 0, "speed": 100, "sub_order": 0, "effect_order": 0},
+	]
+	br.event_core.speed_sort(br, s_arr)
+	var s_tags: Array[String] = [str(s_arr[0]["tag"]), str(s_arr[1]["tag"]), str(s_arr[2]["tag"])]
+	if s_tags != ["Z", "Y2", "Y1"] or rec.seen_slices.size() != 1 or rec.seen_slices[0] != ["Y2", "Y1"]:
+		push_error("battle_event_core_test: literal speed_sort mismatch tags=%s slices=%s" % [str(s_tags), str(rec.seen_slices)])
+		return false
+
+	# 5. Fractional priority absent on handlers; actions fold it into priority (1 > 0.1 > 0 faster)
+	var fh: Dictionary = ec.resolve_priority({"effect": {"id": "item:9501", "fractional_priority": 0.1}, "state": p0.item_state, "effect_holder": p0}, "onHit")
+	if fh.has("fractional_priority"):
+		push_error("battle_event_core_test: handler must not carry fractional_priority")
+		return false
+	b.queue.clear()
+	b.queue.add_choices(b, ec, [
+		{"choice": "move", "tag": "fast0", "priority": 0, "speed": 200},
+		{"choice": "move", "tag": "fpri01", "priority": 0, "fractional_priority": 0.1, "speed": 50},
+		{"choice": "move", "tag": "pri1", "priority": 1, "speed": 10},
+	])
+	var act_tags: Array[String] = []
+	while not b.queue.is_empty():
+		act_tags.append(str(b.queue.shift()["tag"]))
+	if act_tags != ["pri1", "fpri01", "fast0"]:
+		push_error("battle_event_core_test: action fractional_priority order mismatch got=%s" % str(act_tags))
+		return false
+
+	# 6. Forced ties follow speed_tie (0 -> side 0 first, 1 -> side 1 first) for battler & side holders
+	for tie_pref in [0, 1]:
+		var bp := _make_test_battle(BattleRandomRef.create_policy({"speed_tie": tie_pref}))
+		bp.setup_sides([{"dex": 2, "level": 50, "ability_id": 9410, "moves": [1]}], [{"dex": 2, "level": 50, "ability_id": 9410, "moves": [1]}])
+		var blog: Array[int] = []
+		var slog: Array[int] = []
+		bp.event_core.register_effect("ability:9410", {"id": "ability:9410", "residual_order": 10, "callbacks": {"onResidual": func(c): blog.append(int(c["effect_holder"].side.id))}})
+		bp.event_core.register_effect("sc_tie", {"id": "sc_tie", "residual_order": 11, "callbacks": {"onSideResidual": func(c): slog.append(int(c["effect_holder"].id))}})
+		bp.sides[0].add_side_condition("sc_tie")
+		bp.sides[1].add_side_condition("sc_tie")
+		bp.event_core.field_event(bp, "Residual")
+		var exp_seq: Array[int] = [0, 1]
+		if tie_pref == 1:
+			exp_seq = [1, 0]
+		if blog != exp_seq or slog != exp_seq:
+			push_error("battle_event_core_test: forced handler tie failed pref=%d b=%s s=%s" % [tie_pref, str(blog), str(slog)])
+			return false
 	return true

@@ -31,12 +31,6 @@ static func poke_round(value: int, mod4096: int) -> int:
 	return (prod + 2047) / 4096
 
 
-static func mod_from_fraction(numerator: int, denominator: int = 1) -> int:
-	if denominator == 1:
-		return numerator
-	return (numerator * 4096) / denominator
-
-
 func register_effect(effect_key: String, effect_def: Dictionary) -> void:
 	_effects[effect_key] = effect_def
 
@@ -46,11 +40,26 @@ func get_effect(effect_key: String) -> Dictionary:
 	return eff if eff is Dictionary else {}
 
 
-func chain_modify(battle: Object, numerator: int, denominator: int = 1) -> void:
+func chain_modify(battle: Object, numerator: float, denominator: float = 1.0) -> void:
+	# sim/battle.ts:2318-2327: single rule trunc(numerator * 4096 / denominator)
 	var ev: Dictionary = battle.get("event")
 	var prev_mod: int = int(ev.get("modifier", 4096))
-	var next_mod: int = numerator if denominator == 4096 else mod_from_fraction(numerator, denominator)
+	var next_mod: int = int(numerator * 4096.0 / denominator)
 	ev["modifier"] = chain_mod(prev_mod, next_mod)
+
+
+static func modify(value: int, numerator: float, denominator: float = 1.0) -> int:
+	# sim/battle.ts:2329-2340
+	var modifier: int = int(numerator * 4096.0 / denominator)
+	return poke_round(value, modifier)
+
+
+func final_modify(battle: Object, value: int) -> int:
+	# sim/battle.ts:2378-2382: apply current modifier with poke_round and reset to 4096
+	var ev: Dictionary = battle.get("event")
+	var out: int = poke_round(value, int(ev.get("modifier", 4096)))
+	ev["modifier"] = 4096
+	return out
 
 
 func modify_value(value: int, mod4096: int) -> int:
@@ -58,20 +67,15 @@ func modify_value(value: int, mod4096: int) -> int:
 
 
 static func compare_priority(a: Dictionary, b: Dictionary) -> int:
-	# sim/battle.ts:404-420: order asc, priority desc, fractionalPriority desc,
-	# speed desc, subOrder asc, effectOrder asc.
+	# sim/battle.ts:404-411: order asc, priority (float) desc, speed desc, subOrder asc, effectOrder asc.
 	var a_ord: int = int(a.get("order", DEFAULT_ORDER))
 	var b_ord: int = int(b.get("order", DEFAULT_ORDER))
 	if a_ord != b_ord:
 		return -1 if a_ord < b_ord else 1
-	var a_pri: int = int(a.get("priority", 0))
-	var b_pri: int = int(b.get("priority", 0))
+	var a_pri: float = float(a.get("priority", 0.0))
+	var b_pri: float = float(b.get("priority", 0.0))
 	if a_pri != b_pri:
 		return -1 if a_pri > b_pri else 1
-	var a_fpri: float = float(a.get("fractional_priority", 0.0))
-	var b_fpri: float = float(b.get("fractional_priority", 0.0))
-	if a_fpri != b_fpri:
-		return -1 if a_fpri > b_fpri else 1
 	var a_spe: int = int(a.get("speed", 0))
 	var b_spe: int = int(b.get("speed", 0))
 	if a_spe != b_spe:
@@ -132,31 +136,33 @@ static func _sort_by_mode(list: Array, mode: int) -> void:
 		list[j + 1] = cur
 
 
-func speed_sort(battle: Object, list: Array, draw_name: String = BattleRandomRef.DRAW_SPEED_TIE) -> void:
+func speed_sort(battle: Object, list: Array, comparator: Callable = Callable(), draw_name: String = BattleRandomRef.DRAW_SPEED_TIE) -> void:
+	# Literal translation of pokemon-showdown@0.11.11 sim/battle.ts:429-460
 	var n: int = list.size()
-	if n <= 1:
+	if n < 2:
 		return
-	# Insertion sort by compare_priority (deterministic, preserves ties cleanly before shuffling)
-	for i in range(1, n):
-		var cur: Variant = list[i]
-		var j: int = i - 1
-		while j >= 0 and compare_priority(list[j], cur) > 0:
-			list[j + 1] = list[j]
-			j -= 1
-		list[j + 1] = cur
-
-	# Break exact ties via BattleRandom.shuffle_slice (sim/battle.ts:429-460)
+	var cmp: Callable = comparator if comparator.is_valid() else compare_priority
 	var rng_obj: Variant = battle.get("rng") if battle != null else null
-	if rng_obj == null:
-		return
-	var start: int = 0
-	while start < n:
-		var end_idx: int = start + 1
-		while end_idx < n and compare_priority(list[start], list[end_idx]) == 0:
-			end_idx += 1
-		if end_idx - start > 1:
-			rng_obj.shuffle_slice(draw_name, list, start, end_idx)
-		start = end_idx
+	var sorted_idx: int = 0
+	while sorted_idx + 1 < n:
+		var next_indexes: Array[int] = [sorted_idx]
+		for i in range(sorted_idx + 1, n):
+			var delta: int = int(cmp.call(list[next_indexes[0]], list[i]))
+			if delta < 0:
+				continue
+			if delta > 0:
+				next_indexes = [i]
+			elif delta == 0:
+				next_indexes.append(i)
+		for i in range(next_indexes.size()):
+			var index: int = next_indexes[i]
+			if index != sorted_idx + i:
+				var tmp: Variant = list[sorted_idx + i]
+				list[sorted_idx + i] = list[index]
+				list[index] = tmp
+		if next_indexes.size() > 1 and rng_obj != null:
+			rng_obj.shuffle_slice(draw_name, list, sorted_idx, sorted_idx + next_indexes.size())
+		sorted_idx += next_indexes.size()
 
 
 func single_event(battle: Object, event_id: String, effect: Dictionary, state: Dictionary, target: Variant, source: Variant = null, source_effect: Variant = null, relay_var: Variant = NO_CHANGE, custom_callback: Callable = Callable()) -> Variant:
@@ -267,6 +273,10 @@ func run_event(battle: Object, event_id: String, target: Variant = null, source:
 	for h in handlers:
 		if _is_suppressed_run(battle, event_id, h["effect"], h["effect_holder"]):
 			continue
+		# sim/battle.ts:902: effectState.target = effectHolder
+		var h_tk: String = _holder_target_kind(h["effect_holder"])
+		if h_tk != "":
+			(h["state"] as Dictionary)["target_kind"] = h_tk
 		var ret: Variant = (h["callback"] as Callable).call({
 			"battle": battle, "target": ev_target, "source": source, "effect": source_effect,
 			"effect_holder": h["effect_holder"], "state": h["state"], "has_relay_var": has_relay,
@@ -297,12 +307,12 @@ func each_event(battle: Object, event_id: String, source_effect: Variant = null,
 		if s is Object:
 			for b in s.get("active"):
 				if b != null and not bool(b.get("fainted")):
-					actives.append({"pokemon": b, "effect_holder": b, "speed": int(b.get("speed")), "order": 0, "priority": 0, "sub_order": 0, "effect_order": 0})
-	speed_sort(battle, actives)
+					actives.append(b)
+	speed_sort(battle, actives, func(a, b): return int(b.get("speed")) - int(a.get("speed")))
 	var results: Array = []
-	for entry in actives:
-		if not bool((entry["pokemon"] as Object).get("fainted")):
-			results.append(run_event(battle, event_id, entry["pokemon"], null, source_effect, relay_var))
+	for pkmn in actives:
+		if not bool((pkmn as Object).get("fainted")):
+			results.append(run_event(battle, event_id, pkmn, null, source_effect, relay_var))
 	if event_id == "Weather" and int(battle.get("gen")) >= 7:
 		each_event(battle, "Update")
 	return results
@@ -362,33 +372,33 @@ func resolve_priority(handler: Dictionary, cb_name: String) -> Dictionary:
 	var eff: Dictionary = handler["effect"]
 	var st: Dictionary = handler["state"]
 	var holder: Variant = handler["effect_holder"]
-	var kind: String = str(handler.get("kind", ""))
 	var is_res: bool = cb_name in ["onResidual", "onSideResidual", "onFieldResidual"]
 	var orders: Dictionary = eff.get("orders", {})
 	var sub_orders: Dictionary = eff.get("sub_orders", {})
 	var ord_val: int = int(orders[cb_name]) if orders.has(cb_name) else (int(eff["residual_order"]) if (is_res and eff.has("residual_order")) else DEFAULT_ORDER)
 	var sub_val: int = int(sub_orders[cb_name]) if sub_orders.has(cb_name) else (int(eff["residual_sub_order"]) if (is_res and eff.has("residual_sub_order")) else 0)
 	if sub_val == 0:
+		# sim/battle.ts:955-990: default subOrder strictly by effectType + state.target
 		var et: String = _effect_type(eff)
-		if kind == "slot" or bool(st.get("is_slot_condition", false)):
-			sub_val = 3
-		elif kind == "side":
-			sub_val = 4
-		elif kind in ["weather", "terrain", "pseudo_weather"] or et in ["Weather", "Terrain"]:
-			sub_val = 5
-		elif et in ["Condition", "Status"] or kind in ["status", "volatile"]:
+		if et == "Condition":
 			sub_val = 2
-		elif et == "Ability" or kind == "ability":
+			var tk: String = str(st.get("target_kind", ""))
+			if tk == "side":
+				sub_val = 3 if bool(st.get("is_slot_condition", false)) else 4
+			elif tk == "field":
+				sub_val = 5
+		elif et in ["Weather", "Format", "Rule", "Ruleset"]:
+			sub_val = 5
+		elif et == "Ability":
 			var ab_num: int = _effect_num(eff)
 			sub_val = 6 if (ab_num == 143 or ab_num == 253) else (9 if ab_num == 100 else 7)
-		elif et == "Item" or kind == "item":
+		elif et == "Item":
 			sub_val = 8
 	var eo_val: int = int(st.get("effect_order", 0)) if (cb_name.ends_with("SwitchIn") or cb_name.ends_with("RedirectTarget")) else 0
 	# Slice 3: SwitchIn speedOrder fractional adjustment (sim/battle.ts:1012).
 	handler["callback_name"] = cb_name
 	handler["order"] = ord_val
 	handler["priority"] = int((eff.get("priorities", {}) as Dictionary).get(cb_name, 0))
-	handler["fractional_priority"] = float(eff.get("fractional_priority", 0.0))
 	handler["speed"] = int(holder.get("speed")) if _is_battler(holder) else 0
 	handler["sub_order"] = sub_val
 	handler["effect_order"] = eo_val
@@ -515,10 +525,22 @@ static func _is_field(obj: Variant) -> bool:
 	return obj is Object and obj.has_method("has_pseudo_weather")
 
 
+static func _holder_target_kind(holder: Variant) -> String:
+	if _is_battler(holder):
+		return "pokemon"
+	if _is_side(holder):
+		return "side"
+	if _is_field(holder):
+		return "field"
+	return ""
+
+
 static func _effect_type(eff: Dictionary) -> String:
 	var explicit: String = str(eff.get("effect_type", ""))
 	if explicit != "":
 		return explicit
+	if eff.get("id") is int or eff.has("damage_class"):
+		return "Move"
 	var eid: String = str(eff.get("id", ""))
 	for pair in [["ability:", "Ability"], ["item:", "Item"], ["status:", "Status"], ["weather:", "Weather"], ["terrain:", "Terrain"], ["move:", "Move"]]:
 		if eid.begins_with(pair[0]):

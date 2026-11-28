@@ -4,7 +4,7 @@
   "slice": 1,
   "oracle_package": "pokemon-showdown",
   "oracle_version": "0.11.11",
-  "generator_sha256": "c15055b59e2d5dbb1a61372853f3aa4c6d3afb8dac2537c89b0b1bbe5e8ea967",
+  "generator_sha256": "2cea7448ae2ccea77fb2dd5c2766f0c2e3b6bcd7981a2f3190c2d2db0134dfd5",
   "scenario_count": 60,
   "known_differences": [],
   "scenarios": [

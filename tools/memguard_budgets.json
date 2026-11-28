@@ -21,9 +21,9 @@
     "status": "measured"
   },
   "demo_import": {
-    "budget_gib": 1.5,
-    "peak_gib": 1.104,
-    "date": "2026-10-14",
+    "budget_gib": 0.5,
+    "peak_gib": 0.269,
+    "date": "2026-11-28",
     "machine": "darwin arm64",
     "status": "measured"
   },

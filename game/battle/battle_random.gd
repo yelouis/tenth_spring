@@ -118,18 +118,19 @@ func shuffle_slice(draw_name: String, list: Array, start_idx: int, end_idx: int)
 		return
 	if mode == "policy" and draw_name == DRAW_SPEED_TIE and policy.has("speed_tie"):
 		var tie_pref: int = int(policy["speed_tie"])
-		var sub: Array = []
-		for i in range(start_idx, end_idx):
-			sub.append(list[i])
-		sub.sort_custom(func(a, b):
-			var sa: int = _extract_side_index(a)
-			var sb: int = _extract_side_index(b)
-			if tie_pref == 1:
-				return sa > sb
-			return sa < sb
-		)
-		for i in range(count):
-			list[start_idx + i] = sub[i]
+		# Stable sort matching JS Array.prototype.sort (ES2019+)
+		for i in range(start_idx + 1, end_idx):
+			var cur: Variant = list[i]
+			var cur_s: int = _extract_side_index(cur)
+			var j: int = i - 1
+			while j >= start_idx:
+				var prev_s: int = _extract_side_index(list[j])
+				if (tie_pref == 1 and cur_s > prev_s) or (tie_pref != 1 and cur_s < prev_s):
+					list[j + 1] = list[j]
+					j -= 1
+				else:
+					break
+			list[j + 1] = cur
 		if record_draws:
 			draw_log.append({"draw": draw_name, "kind": "shuffle_policy", "pref": tie_pref, "count": count})
 		return
@@ -150,21 +151,31 @@ func shuffle_slice(draw_name: String, list: Array, start_idx: int, end_idx: int)
 
 
 static func _extract_side_index(item: Variant) -> int:
+	# Unified forced-tie key (Item 97 / F119):
+	# side_idx -> action's battler's side -> handler's effect_holder (battler->side, side->id, field/battle->2)
 	if item is Dictionary:
 		if item.has("side_idx"):
 			return int(item["side_idx"])
 		if item.has("side") and item["side"] is int:
 			return int(item["side"])
-		var target_obj: Variant = item.get("effect_holder", item.get("pokemon", null))
-		if target_obj is Object and target_obj.get("side") != null:
-			var s_obj: Variant = target_obj.get("side")
-			if s_obj is Object:
-				return int(s_obj.get("id"))
-	elif item is Object:
-		if item.get("side") != null:
-			var s2: Variant = item.get("side")
-			if s2 is Object:
-				return int(s2.get("id"))
-		if item.get("id") is int:
-			return int(item.get("id"))
-	return 0
+		var pkmn_obj: Variant = item.get("pokemon", null)
+		if pkmn_obj is Object and pkmn_obj.has_method("get_action_speed"):
+			var ps: Variant = pkmn_obj.get("side")
+			if ps is Object:
+				return int(ps.get("id"))
+		var holder: Variant = item.get("effect_holder", null)
+		if holder is Object:
+			return _object_side_index(holder)
+		return 2
+	if item is Object:
+		return _object_side_index(item)
+	return 2
+
+
+static func _object_side_index(obj: Object) -> int:
+	if obj.has_method("get_action_speed"):
+		var s: Variant = obj.get("side")
+		return int(s.get("id")) if s is Object else 2
+	if obj.has_method("foe_side"):
+		return int(obj.get("id"))
+	return 2

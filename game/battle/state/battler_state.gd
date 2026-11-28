@@ -109,9 +109,15 @@ static func from_spec(
 		b.types.append(str(t).to_lower())
 	b.weight_hg = int(species_data.get("weight_hg", 100))
 	b.status = int(spec.get("status", StatsRef.STATUS_NONE))
+	if b.status > 0:
+		b.status_state = {"id": "status:%d" % b.status, "target_kind": "pokemon"}
 	b.ability_id = int(spec.get("ability_id", 0))
 	b.base_ability_id = b.ability_id
+	if b.ability_id > 0:
+		b.ability_state = {"id": "ability:%d" % b.ability_id, "target_kind": "pokemon"}
 	b.item_id = int(spec.get("item_id", 0))
+	if b.item_id > 0:
+		b.item_state = {"id": "item:%d" % b.item_id, "target_kind": "pokemon"}
 	b.gender = int(spec.get("gender", 1))
 
 	if spec.has("stages") and spec["stages"] is Array:

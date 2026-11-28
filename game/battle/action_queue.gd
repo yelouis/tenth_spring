@@ -54,13 +54,14 @@ func resolve_action(battle: Object, action: Dictionary) -> Dictionary:
 	out["choice"] = choice
 	if not out.has("order"):
 		out["order"] = int(ORDERS.get(choice, 200))
-	if not out.has("priority"):
-		if choice == "move" and out.has("move") and out["move"] is Dictionary:
-			out["priority"] = int((out["move"] as Dictionary).get("priority", 0))
-		else:
-			out["priority"] = 0
-	if not out.has("fractional_priority"):
-		out["fractional_priority"] = 0.0
+	var base_pri: float = 0.0
+	if out.has("priority"):
+		base_pri = float(out["priority"])
+	elif choice == "move" and out.has("move") and out["move"] is Dictionary:
+		base_pri = float((out["move"] as Dictionary).get("priority", 0))
+	# sim/battle.ts:2644: fold fractionalPriority into action.priority once
+	out["priority"] = base_pri + float(out.get("fractional_priority", 0.0))
+	out.erase("fractional_priority")
 	if not out.has("sub_order"):
 		out["sub_order"] = 0
 	if not out.has("effect_order"):

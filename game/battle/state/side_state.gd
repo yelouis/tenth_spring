@@ -67,6 +67,14 @@ func has_living_pokemon() -> bool:
 	return false
 
 
+func add_side_condition(cond_id: String, duration: int = 0) -> Dictionary:
+	var st: Dictionary = {"id": cond_id, "target_kind": "side"}
+	if duration > 0:
+		st["duration"] = duration
+	side_conditions[cond_id] = st
+	return st
+
+
 func remove_side_condition(cond_id: String) -> bool:
 	if not side_conditions.has(cond_id):
 		return false
@@ -79,7 +87,7 @@ func remove_side_condition(cond_id: String) -> bool:
 func add_slot_condition(slot_idx: int, cond_id: String, duration: int = 0) -> Dictionary:
 	while slot_conditions.size() <= slot_idx:
 		slot_conditions.append({})
-	var st: Dictionary = {"id": cond_id, "is_slot_condition": true}
+	var st: Dictionary = {"id": cond_id, "is_slot_condition": true, "target_kind": "side"}
 	if duration > 0:
 		st["duration"] = duration
 	slot_conditions[slot_idx][cond_id] = st
