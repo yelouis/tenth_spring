@@ -5,6 +5,9 @@ extends RefCounted
 
 const StatsRef := preload("res://creatures/stats.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
+const EventCoreRef := preload("res://battle/event_core.gd")
+
+const FEMALE_BATTLE_FORM_DEXES: Array[int] = [678, 876, 902]
 
 var _side_ref: WeakRef = null
 var side: Object:
@@ -48,8 +51,11 @@ var fainted: bool = false
 var switch_flag: bool = false
 var active_turns: int = 0
 var move_this_turn: int = 0
+var move_this_turn_result: Variant = null
 var last_move_used: int = 0
+var last_damage: int = 0
 var hurt_this_turn: int = 0
+var active_move_actions: int = 0
 var being_called_back: bool = false
 var trapped: bool = false
 var maybe_trapped: bool = false
@@ -59,20 +65,33 @@ var crits_landed_this_battle: int = 0
 var damage_taken_without_fainting: int = 0
 
 
+static func resolve_effective_form(spec: Dictionary) -> String:
+	var explicit := str(spec.get("form", "")).strip_edges().to_lower()
+	if explicit != "":
+		return explicit
+	var dex: int = int(spec.get("dex", 0))
+	var gen_val: int = int(spec.get("gender", 1))
+	if dex in FEMALE_BATTLE_FORM_DEXES and gen_val == 2:
+		return "female"
+	return ""
+
+
 static func from_spec(
 	spec: Dictionary,
 	species_data: Dictionary,
 	move_lookup: Callable,
 	side_ref: Object = null,
-	slot_idx: int = 0
+	slot_idx: int = 0,
+	apply_initial_status: bool = true
 ) -> RefCounted:
 	var scr: GDScript = load("res://battle/state/battler_state.gd") as GDScript
 	var b: RefCounted = scr.new()
 	b.side = side_ref
 	b.slot = slot_idx
 	b.species_dex = int(spec.get("dex", species_data.get("dex", 0)))
-	b.effective_form = str(spec.get("form", ""))
-	b.pokemon_id = int(spec.get("pokemon_id", b.species_dex))
+	b.gender = int(spec.get("gender", 1))
+	b.effective_form = resolve_effective_form(spec)
+	b.pokemon_id = int(spec.get("pokemon_id", species_data.get("pokemon_id", b.species_dex)))
 	b.level = int(spec.get("level", 50))
 	b.nature = int(spec.get("nature", 0))
 
@@ -108,17 +127,28 @@ static func from_spec(
 	for t in species_data.get("types", []):
 		b.types.append(str(t).to_lower())
 	b.weight_hg = int(species_data.get("weight_hg", 100))
-	b.status = int(spec.get("status", StatsRef.STATUS_NONE))
-	if b.status > 0:
-		b.status_state = {"id": "status:%d" % b.status, "target_kind": "pokemon"}
-	b.ability_id = int(spec.get("ability_id", 0))
+	if apply_initial_status:
+		b.status = int(spec.get("status", StatsRef.STATUS_NONE))
+		if b.status > 0:
+			b.status_state = {"id": "status:%d" % b.status, "target_kind": "pokemon"}
+	var ab_id: int = int(spec.get("ability_id", 0))
+	if ab_id <= 0 and spec.has("ability_slot"):
+		var ab_slot: int = int(spec["ability_slot"])
+		if ab_slot == 2:
+			ab_id = int(species_data.get("hidden_ability_id", 0))
+		else:
+			var sp_abs: Array = species_data.get("abilities", [])
+			if ab_slot >= 0 and ab_slot < sp_abs.size():
+				ab_id = int(sp_abs[ab_slot])
+			elif not sp_abs.is_empty():
+				ab_id = int(sp_abs[0])
+	b.ability_id = ab_id
 	b.base_ability_id = b.ability_id
 	if b.ability_id > 0:
 		b.ability_state = {"id": "ability:%d" % b.ability_id, "target_kind": "pokemon"}
 	b.item_id = int(spec.get("item_id", 0))
 	if b.item_id > 0:
 		b.item_state = {"id": "item:%d" % b.item_id, "target_kind": "pokemon"}
-	b.gender = int(spec.get("gender", 1))
 
 	if spec.has("stages") and spec["stages"] is Array:
 		var st_arr: Array = spec["stages"]
@@ -136,6 +166,7 @@ static func from_spec(
 			"pp": pp,
 			"max_pp": pp,
 			"disabled": false,
+			"used": false,
 		})
 	b.speed = StatsRef.apply_stage(int(b.stored_stats["spe"]), int(b.boosts["spe"]))
 	return b
@@ -188,25 +219,186 @@ func ignoring_item() -> bool:
 	return false
 
 
-func clear_status() -> bool:
-	if status == StatsRef.STATUS_NONE:
+func _get_battle() -> Object:
+	return side.get("battle") if side != null else null
+
+
+func run_status_immunity(status_key: String) -> bool:
+	# sim/pokemon.ts:2275-2294 & data/typechart.ts (:79, :153, :283, :332-333, :410-411)
+	if fainted:
 		return false
-	if side != null and side.get("battle") != null:
-		var b: Object = side.get("battle")
-		b.get("event_core").single_event(b, "End", b.get("event_core").get_effect("status:%d" % status), status_state, self)
-	status = StatsRef.STATUS_NONE
-	status_state = {}
+	if status_key == "":
+		return true
+	if status_key == "status:1" and has_type("electric"):
+		return false
+	if status_key == "status:4" and has_type("fire"):
+		return false
+	if status_key == "status:3" and has_type("ice"):
+		return false
+	if (status_key == "status:5" or status_key == "status:6") and (has_type("poison") or has_type("steel")):
+		return false
+	var b := _get_battle()
+	if b != null:
+		var imm: Variant = b.get("event_core").run_event(b, "Immunity", self, null, null, status_key)
+		if EventCoreRef.is_empty_return(imm):
+			return false
+	return true
+
+
+func set_status(status_id: int, source: Variant = null, source_effect: Variant = null, ignore_immunities: bool = false) -> Variant:
+	# sim/pokemon.ts:1690-1758
+	if hp <= 0:
+		return false
+	var b := _get_battle()
+	if b != null:
+		var ev: Dictionary = b.get("event")
+		if not ev.is_empty():
+			if source == null:
+				source = ev.get("source", null)
+			if source_effect == null:
+				source_effect = ev.get("effect", null)
+	if source == null:
+		source = self
+	if status == status_id:
+		return false
+	if not ignore_immunities and status_id > 0:
+		var has_corrosion: bool = source is Object and source.has_method("has_ability") and bool(source.call("has_ability", 212))
+		if not (has_corrosion and (status_id == StatsRef.STATUS_PSN or status_id == StatsRef.STATUS_TOX)):
+			var imm_key: String = "status:%d" % (StatsRef.STATUS_PSN if status_id == StatsRef.STATUS_TOX else status_id)
+			if not run_status_immunity(imm_key):
+				return false
+	var prev_status: int = status
+	var prev_state: Dictionary = status_state
+	var ev_core: Object = b.get("event_core") if b != null else null
+	var eff: Dictionary = ev_core.get_effect("status:%d" % status_id) if (ev_core != null and status_id > 0) else {}
+	if status_id > 0 and ev_core != null:
+		var set_res: Variant = ev_core.run_event(b, "SetStatus", self, source, source_effect, eff)
+		if EventCoreRef.is_empty_return(set_res):
+			return set_res
+	status = status_id
+	status_state = {"id": "status:%d" % status_id, "target_kind": "pokemon"} if status_id > 0 else {}
+	if status_id > 0:
+		if eff.has("duration"):
+			status_state["duration"] = int(eff["duration"])
+		if eff.has("duration_callback") and eff["duration_callback"] is Callable:
+			status_state["duration"] = int((eff["duration_callback"] as Callable).call(b, self, source, source_effect))
+		if ev_core != null:
+			var start_res: Variant = ev_core.single_event(b, "Start", eff, status_state, self, source, source_effect)
+			if EventCoreRef.is_empty_return(start_res):
+				status = prev_status
+				status_state = prev_state
+				return false
+			var after_res: Variant = ev_core.run_event(b, "AfterSetStatus", self, source, source_effect, eff)
+			if EventCoreRef.is_empty_return(after_res):
+				return false
+	return true
+
+
+func cure_status(silent: bool = false) -> bool:
+	# sim/pokemon.ts:1680-1688: emits cure record, calls set_status(0) — NO End event.
+	if hp <= 0 or status == StatsRef.STATUS_NONE:
+		return false
+	var cured_st: int = status
+	var b := _get_battle()
+	if not silent and b != null and side != null:
+		b.call("record_action", {"side": int(side.get("id")), "kind": "cure", "status": cured_st})
+	if cured_st == StatsRef.STATUS_SLP:
+		remove_volatile("cond_171")
+	set_status(StatsRef.STATUS_NONE)
+	return true
+
+
+func clear_status() -> bool:
+	# sim/pokemon.ts:1760-1767: silent clear, calls set_status(0) — NO End event.
+	if hp <= 0 or status == StatsRef.STATUS_NONE:
+		return false
+	if status == StatsRef.STATUS_SLP:
+		remove_volatile("cond_171")
+	set_status(StatsRef.STATUS_NONE)
+	return true
+
+
+func add_volatile(cond_id: String, source: Variant = null, source_effect: Variant = null) -> Variant:
+	# sim/pokemon.ts:1974-2038
+	var b := _get_battle()
+	var ev_core: Object = b.get("event_core") if b != null else null
+	var eff: Dictionary = ev_core.get_effect(cond_id) if ev_core != null else {}
+	if hp <= 0 and not bool(eff.get("affects_fainted", false)):
+		return false
+	if b != null:
+		var ev: Dictionary = b.get("event")
+		if not ev.is_empty():
+			if source == null:
+				source = ev.get("source", null)
+			if source_effect == null:
+				source_effect = ev.get("effect", null)
+	if source == null:
+		source = self
+	if volatiles.has(cond_id):
+		var cbs: Dictionary = eff.get("callbacks", {})
+		if ev_core != null and cbs.has("onRestart"):
+			return ev_core.single_event(b, "Restart", eff, volatiles[cond_id], self, source, source_effect)
+		return false
+	if not run_status_immunity(cond_id):
+		return false
+	if ev_core != null:
+		var try_res: Variant = ev_core.run_event(b, "TryAddVolatile", self, source, source_effect, eff)
+		if EventCoreRef.is_empty_return(try_res):
+			return try_res
+	var st: Dictionary = {"id": cond_id, "target_kind": "pokemon"}
+	if eff.has("duration"):
+		st["duration"] = int(eff["duration"])
+	if eff.has("duration_callback") and eff["duration_callback"] is Callable:
+		st["duration"] = int((eff["duration_callback"] as Callable).call(b, self, source, source_effect))
+	volatiles[cond_id] = st
+	if ev_core != null:
+		var start_res: Variant = ev_core.single_event(b, "Start", eff, st, self, source, source_effect)
+		if EventCoreRef.is_empty_return(start_res):
+			volatiles.erase(cond_id)
+			return start_res
 	return true
 
 
 func remove_volatile(cond_id: String) -> bool:
-	if not volatiles.has(cond_id):
+	# sim/pokemon.ts:2040-2053: HP check required.
+	if hp <= 0 or not volatiles.has(cond_id):
 		return false
-	if side != null and side.get("battle") != null:
-		var b: Object = side.get("battle")
+	var b := _get_battle()
+	if b != null:
 		b.get("event_core").single_event(b, "End", b.get("event_core").get_effect(cond_id), volatiles[cond_id], self)
 	volatiles.erase(cond_id)
 	return true
+
+
+func deduct_pp(move_id: int, amount: int = 1, slot_hint: int = -1) -> int:
+	# sim/pokemon.ts:894
+	var slot_dict: Dictionary = {}
+	if slot_hint >= 0 and slot_hint < moves.size() and int(moves[slot_hint].get("move_id", 0)) == move_id:
+		slot_dict = moves[slot_hint]
+	else:
+		for m in moves:
+			if int(m.get("move_id", 0)) == move_id:
+				slot_dict = m
+				break
+	if slot_dict.is_empty():
+		return 0
+	slot_dict["used"] = true
+	var cur_pp: int = int(slot_dict.get("pp", 0))
+	if cur_pp <= 0:
+		return 0
+	var take: int = amount if amount > 0 else 1
+	cur_pp -= take
+	if cur_pp < 0:
+		take += cur_pp
+		cur_pp = 0
+	slot_dict["pp"] = cur_pp
+	return take
+
+
+func move_used(move_id: int) -> void:
+	# sim/pokemon.ts:908-917
+	last_move_used = move_id
+	move_this_turn = move_id
 
 
 func clear_ability() -> void:
@@ -287,6 +479,16 @@ func clear_boosts() -> void:
 		boosts[k] = 0
 
 
+func damage(d: Variant, _source: Variant = null, _effect: Variant = null) -> int:
+	# sim/pokemon.ts:1601-1612 (faint stays immediate in apply_damage until Slice 3 faint queue)
+	var amt: float = float(d)
+	if hp <= 0 or is_nan(amt) or amt <= 0.0:
+		return 0
+	if amt < 1.0 and amt > 0.0:
+		amt = 1.0
+	return apply_damage(int(amt))
+
+
 func apply_damage(amount: int) -> int:
 	if fainted or amount <= 0:
 		return 0
@@ -296,7 +498,7 @@ func apply_damage(amount: int) -> int:
 	if hp <= 0:
 		hp = 0
 		fainted = true
-		status = StatsRef.STATUS_NONE
+		is_active = false
 		clear_boosts()
 		volatiles.clear()
 		if side != null:
@@ -308,15 +510,35 @@ func apply_damage(amount: int) -> int:
 
 
 func snapshot() -> Dictionary:
+	var sleep_left: int = int(status_state.get("time", 0)) if status == StatsRef.STATUS_SLP else 0
+	var tox_stage: int = int(status_state.get("stage", 0)) if status == StatsRef.STATUS_TOX else 0
+	var vol_keys: Array = volatiles.keys()
+	vol_keys.sort()
+	var vol_list: Array = []
+	for vk in vol_keys:
+		var vst: Variant = volatiles[vk]
+		var entry := {"name": str(vk)}
+		if vst is Dictionary:
+			if (vst as Dictionary).has("time"):
+				entry["time"] = int((vst as Dictionary)["time"])
+			elif (vst as Dictionary).has("duration"):
+				entry["duration"] = int((vst as Dictionary)["duration"])
+		vol_list.append(entry)
+	var moves_pp: Array[int] = []
+	for m in moves:
+		moves_pp.append(int(m.get("pp", 0)))
 	return {
 		"dex": species_dex,
 		"hp": hp,
 		"max_hp": max_hp,
 		"status": status,
+		"sleep_turns_left": sleep_left,
+		"toxic_stage": tox_stage,
 		"boosts": boosts.duplicate(),
-		"volatiles": volatiles.size(),
+		"volatiles": vol_list,
 		"item_id": item_id,
 		"ability_id": ability_id,
 		"types": get_all_types(),
+		"moves_pp": moves_pp,
 		"fainted": fainted,
 	}

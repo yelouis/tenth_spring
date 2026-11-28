@@ -613,6 +613,12 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 		+ "458,sp458,458,10,650,69,458,1\n"
 		+ "226,sp226,226,21,2200,170,226,1\n"
 		+ "900,sp900,900,18,890,175,900,1\n"
+		+ "678,sp678,678,6,85,163,678,1\n"
+		+ "876,sp876,876,9,280,166,876,1\n"
+		+ "902,sp902,902,30,1100,265,902,1\n"
+		+ "10025,sp678-f,678,6,85,163,995,0\n"
+		+ "10186,sp876-f,876,9,280,166,994,0\n"
+		+ "10248,sp902-f,902,30,1100,265,993,0\n"
 		+ "10026,sp681-blade,2,17,530,234,999,0\n"
 		+ "10033,sp1-mega,1,24,1555,281,998,0\n"
 		+ "10195,sp1-gmax,1,240,10000,281,997,0\n"
@@ -629,22 +635,38 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 		+ "458,sp458,4,,20,25,70,1,1,4,0,0\n"
 		+ "226,sp226,2,458,20,25,70,0,1,4,0,0\n"
 		+ "900,sp900,8,,30,15,50,0,2,4,0,0\n"
+		+ "678,sp678,6,,31,75,70,0,2,4,0,0\n"
+		+ "876,sp876,8,,32,30,140,0,3,4,0,0\n"
+		+ "902,sp902,8,,33,135,50,0,2,4,0,0\n"
 	)
 	_write_text_file(csv_dir.path_join("pokemon_stats.csv"),
 		"pokemon_id,stat_id,base_stat,effort\n"
 		+ "1,1,45,0\n1,2,49,0\n1,3,49,0\n1,4,65,1\n1,5,65,0\n1,6,45,0\n"
 		+ "2,1,60,0\n2,2,50,0\n2,3,140,2\n2,4,50,0\n2,5,140,1\n2,6,60,0\n"
 		+ "900,1,70,0\n900,2,135,2\n900,3,95,0\n900,4,45,0\n900,5,70,0\n900,6,85,0\n"
+		+ "678,1,74,0\n678,2,48,0\n678,3,76,0\n678,4,83,0\n678,5,81,0\n678,6,104,2\n"
+		+ "876,1,60,0\n876,2,65,0\n876,3,55,0\n876,4,105,2\n876,5,95,0\n876,6,95,0\n"
+		+ "902,1,120,2\n902,2,112,0\n902,3,65,0\n902,4,80,0\n902,5,75,0\n902,6,78,0\n"
+		+ "10025,1,74,0\n10025,2,48,0\n10025,3,76,0\n10025,4,83,0\n10025,5,81,0\n10025,6,104,2\n"
+		+ "10186,1,70,0\n10186,2,55,0\n10186,3,65,0\n10186,4,95,0\n10186,5,105,2\n10186,6,85,0\n"
+		+ "10248,1,120,3\n10248,2,92,0\n10248,3,65,0\n10248,4,100,0\n10248,5,75,0\n10248,6,78,0\n"
 		+ "10026,1,60,0\n10026,2,140,2\n10026,3,50,0\n10026,4,140,1\n10026,5,50,0\n10026,6,60,0\n"
 		+ "10033,1,80,0\n10033,2,100,0\n10033,3,123,0\n10033,4,122,2\n10033,5,120,1\n10033,6,80,0\n"
 	)
 	_write_text_file(csv_dir.path_join("pokemon_types.csv"),
 		"pokemon_id,type_id,slot\n"
-		+ "1,1,1\n2,10,1\n900,10,1\n10026,10,1\n10026,13,2\n10033,1,1\n"
+		+ "1,1,1\n2,10,1\n900,10,1\n678,1,1\n876,1,1\n902,11,1\n10025,1,1\n10186,1,1\n10248,11,1\n10026,10,1\n10026,13,2\n10033,1,1\n"
 	)
 	_write_text_file(csv_dir.path_join("pokemon_abilities.csv"),
 		"pokemon_id,ability_id,is_hidden,slot\n"
-		+ "1,65,0,1\n1,292,0,2\n1,34,1,3\n900,68,0,1\n900,125,0,2\n900,292,1,3\n10026,176,0,1\n10033,47,0,1\n"
+		+ "1,65,0,1\n1,292,0,2\n1,34,1,3\n900,68,0,1\n900,125,0,2\n900,292,1,3\n"
+		+ "678,51,0,1\n678,151,0,2\n678,158,1,3\n"
+		+ "876,39,0,1\n876,28,0,2\n876,227,1,3\n"
+		+ "902,33,0,1\n902,91,0,2\n902,104,1,3\n"
+		+ "10025,51,0,1\n10025,151,0,2\n10025,172,1,3\n"
+		+ "10186,20,0,1\n10186,28,0,2\n10186,227,1,3\n"
+		+ "10248,33,0,1\n10248,91,0,2\n10248,104,1,3\n"
+		+ "10026,176,0,1\n10033,47,0,1\n"
 	)
 	_write_text_file(csv_dir.path_join("version_groups.csv"),
 		"id,identifier,generation_id,order\n"
@@ -666,6 +688,8 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 		+ "1,7,99,0,1\n"
 		+ "1,8,,0,2\n"
 		+ "900,8,80,1,3\n"
+		+ "902,8,155,0,1\n"
+		+ "10248,8,155,0,1\n"
 		+ "10999,8,48,0,1\n"
 	)
 	_write_text_file(csv_dir.path_join("pokemon_types_past.csv"),
@@ -683,6 +707,9 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 	_write_text_file(csv_dir.path_join("pokemon_forms.csv"),
 		"id,identifier,form_identifier,pokemon_id,introduced_in_version_group_id,is_default,is_battle_only,is_mega,form_order,order\n"
 		+ "10125,sp2-blade,blade,10026,15,1,1,0,2,2\n"
+		+ "10124,sp678-f,female,10025,15,1,0,0,2,5\n"
+		+ "10355,sp876-f,female,10186,20,1,0,0,2,6\n"
+		+ "10417,sp902-f,female,10248,24,1,0,0,2,7\n"
 		+ "10033,sp1-mega,mega,10033,15,1,1,1,2,2\n"
 		+ "10364,sp1-gmax,gmax,10195,20,1,1,0,3,3\n"
 		+ "10179,sp1-primal,primal,10077,16,1,1,0,4,4\n"
@@ -705,6 +732,11 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 		+ "1,18,45,4,0,\n"
 		+ "2,18,33,1,1,1\n"
 		+ "2,18,45,4,0,\n"
+		+ "876,20,33,1,1,1\n"
+		+ "876,20,5,4,0,\n"
+		+ "10186,20,45,1,1,1\n"
+		+ "10186,20,45,4,0,\n"
+		+ "902,24,33,1,1,1\n"
 	)
 	_write_text_file(csv_dir.path_join("machines.csv"),
 		"machine_number,version_group_id,item_id,move_id\n"
@@ -780,8 +812,31 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 		push_error("Synthetic #900 gen8 rollback mismatch: %s" % str(sp900))
 		return false
 	# VG priority: #1 has VG 20 machine [5] (overrides VG 18 [45]); #2 falls back to VG 18 [45]
-	if AssetDBRef.tm_learnset(1, staged_res) != [5] or AssetDBRef.tm_learnset(2, staged_res) != [45]:
-		push_error("TM learnset VG priority mismatch: #1=%s #2=%s" % [str(AssetDBRef.tm_learnset(1, staged_res)), str(AssetDBRef.tm_learnset(2, staged_res))])
+	if AssetDBRef.tm_learnset(1, "", staged_res) != [5] or AssetDBRef.tm_learnset(2, "", staged_res) != [45]:
+		push_error("TM learnset VG priority mismatch: #1=%s #2=%s" % [str(AssetDBRef.tm_learnset(1, "", staged_res)), str(AssetDBRef.tm_learnset(2, "", staged_res))])
+		return false
+	# Item 99 (F117): synthetic female forms overlay + rollback + learnset/fallback
+	var sp876_m := AssetDBRef.species(876, "", staged_res)
+	var sp876_f := AssetDBRef.species(876, "female", staged_res)
+	var sp678_f := AssetDBRef.species(678, "female", staged_res)
+	var sp902_f := AssetDBRef.species(902, "female", staged_res)
+	if int((sp876_m.get("base_stats", {}) as Dictionary).get("hp", 0)) != 60 or int((sp876_f.get("base_stats", {}) as Dictionary).get("hp", 0)) != 70:
+		push_error("Synthetic #876 female stats overlay failed: m=%s f=%s" % [str(sp876_m), str(sp876_f)])
+		return false
+	if int(sp678_f.get("hidden_ability_id", 0)) != 172:
+		push_error("Synthetic #678 female hidden_ability_id mismatch: %s" % str(sp678_f))
+		return false
+	var sp902_f_ab: Array[int] = []
+	for v in sp902_f.get("abilities", []):
+		sp902_f_ab.append(int(v))
+	if int((sp902_f.get("base_stats", {}) as Dictionary).get("atk", 0)) != 92 or sp902_f_ab != [155, 91]:
+		push_error("Synthetic #902 female stats/rollback mismatch: %s" % str(sp902_f))
+		return false
+	if AssetDBRef.tm_learnset(876, "female", staged_res) != [45] or AssetDBRef.tm_learnset(876, "", staged_res) != [5]:
+		push_error("Synthetic #876 female TM learnset mismatch")
+		return false
+	if AssetDBRef.learnset(902, "female", staged_res) != AssetDBRef.learnset(902, "", staged_res) or AssetDBRef.learnset(902, "female", staged_res).is_empty():
+		push_error("Synthetic #902 female learnset fallback mismatch")
 		return false
 	var mach := AssetDBRef.machines(staged_res)
 	var by_item: Dictionary = mach.get("by_item", {})
@@ -860,31 +915,32 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 		push_error("Expected safe empty defaults when reading missing v2 files from old v1 cache")
 		return false
 
-	# Outdated v2 cache test (Item 92): AssetDB reports v2 as outdated ("re-run the data import") and never crashes
-	var old_v2 := TEST_ROOT + "/v2_mini/old_v2"
-	var old_v2_abs := ProjectSettings.globalize_path(old_v2)
-	DataPackImporterRef._write_json_file(old_v2_abs.path_join("manifest.json"), {
-		"importerVersion": 2,
-		"dataPack": {"speciesCount": 905, "moveCount": 778},
-	})
-	AssetDBRef.clear_memory_cache()
-	if not AssetDBRef.is_data_outdated(old_v2) or AssetDBRef.is_data_ready(old_v2):
-		push_error("Expected v2 cache to be marked outdated and not ready")
-		return false
-	var st2 := AssetDBRef.data_status(old_v2)
-	if str(st2.get("status", "")) != "outdated" or str(st2.get("message", "")).find("re-run the data import") == -1:
-		push_error("Unexpected outdated v2 data_status: %s" % str(st2))
-		return false
+	# Outdated v2 & v3 cache tests (Items 92 & 99): AssetDB reports v2/v3 as outdated ("re-run the data import") and never crashes
+	for old_ver in [2, 3]:
+		var old_v := TEST_ROOT + "/v2_mini/old_v%d" % old_ver
+		var old_v_abs := ProjectSettings.globalize_path(old_v)
+		DataPackImporterRef._write_json_file(old_v_abs.path_join("manifest.json"), {
+			"importerVersion": old_ver,
+			"dataPack": {"speciesCount": 905, "moveCount": 778},
+		})
+		AssetDBRef.clear_memory_cache()
+		if not AssetDBRef.is_data_outdated(old_v) or AssetDBRef.is_data_ready(old_v):
+			push_error("Expected v%d cache to be marked outdated and not ready" % old_ver)
+			return false
+		var stv := AssetDBRef.data_status(old_v)
+		if str(stv.get("status", "")) != "outdated" or str(stv.get("message", "")).find("re-run the data import") == -1:
+			push_error("Unexpected outdated v%d data_status: %s" % [old_ver, str(stv)])
+			return false
 
 	DataPackImporterRef._remove_dir_recursive(root)
 	AssetDBRef.clear_memory_cache()
 	return true
 
 
-func _test_local_cache_v3_integrity() -> bool:
+func _test_local_cache_v4_integrity() -> bool:
 	var evo_path := ProjectSettings.globalize_path("user://rom_cache/data/evolutions.json")
 	if not FileAccess.file_exists(evo_path):
-		print("SKIPPED local user://rom_cache v3 audit — no local data cache present")
+		print("SKIPPED local user://rom_cache v4 audit — no local data cache present")
 		return true
 	var evo_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(evo_path))
 	if not (evo_doc is Dictionary):
@@ -895,11 +951,11 @@ func _test_local_cache_v3_integrity() -> bool:
 	var tyr_ident := bool(audit.get("tyrogue_rows_identical", true))
 	print("LOCAL_CACHE_AUDIT level_up_rows_without_condition=%d tyrogue_rows_identical=%s" % [no_cond, str(tyr_ident)])
 	if no_cond != 0 or tyr_ident:
-		push_error("Local data cache failed v3 evolution check: level_up_rows_without_condition=%d tyrogue_rows_identical=%s" % [no_cond, str(tyr_ident)])
+		push_error("Local data cache failed v4 evolution check: level_up_rows_without_condition=%d tyrogue_rows_identical=%s" % [no_cond, str(tyr_ident)])
 		return false
 	AssetDBRef.clear_memory_cache()
 	var st := AssetDBRef.data_status("user://rom_cache")
-	if not bool(st.get("ready", false)) or bool(st.get("outdated", true)) or int(st.get("importer_version", 0)) != 3:
+	if not bool(st.get("ready", false)) or bool(st.get("outdated", true)) or int(st.get("importer_version", 0)) != 4:
 		push_error("Local user://rom_cache is outdated or incomplete: %s" % str(st))
 		return false
 	var tyr_rules := AssetDBRef.evolutions(236, "user://rom_cache")
@@ -920,10 +976,12 @@ func _test_local_cache_v3_integrity() -> bool:
 		if int(sp.get("weight_hg", 0)) <= 0 or int(sp.get("height_dm", 0)) <= 0:
 			push_error("Species #%d missing positive weight_hg/height_dm" % dex)
 			return false
-		if not AssetDBRef.tm_learnset(dex, "user://rom_cache").is_empty():
+		if not AssetDBRef.tm_learnset(dex, "", "user://rom_cache").is_empty():
 			tm_count += 1
 	var mach := AssetDBRef.machines("user://rom_cache")
 	var bfs := AssetDBRef.battle_forms("user://rom_cache")
+	var sp_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ProjectSettings.globalize_path("user://rom_cache/data/species.json")))
+	var gf_map: Dictionary = sp_doc.get("gender_forms", {})
 	var mv_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(ProjectSettings.globalize_path("user://rom_cache/data/moves.json")))
 	var flags_present := 0
 	var contact_count := 0
@@ -933,8 +991,8 @@ func _test_local_cache_v3_integrity() -> bool:
 			flags_present += 1
 			if (fl as Array).has("contact"):
 				contact_count += 1
-	if flags_present != 778 or contact_count <= 0 or (mach.get("by_item", {}) as Dictionary).is_empty() or bfs.is_empty() or tm_count <= 0:
-		push_error("Local v3 data metrics invalid: flags=%d/778 contact=%d machines=%d battle_forms=%d tm_species=%d" % [flags_present, contact_count, (mach.get("by_item", {}) as Dictionary).size(), bfs.size(), tm_count])
+	if flags_present != 778 or contact_count <= 0 or (mach.get("by_item", {}) as Dictionary).is_empty() or bfs.is_empty() or tm_count <= 0 or gf_map.size() != 3:
+		push_error("Local v4 data metrics invalid: flags=%d/778 contact=%d machines=%d battle_forms=%d gender_forms=%d tm_species=%d" % [flags_present, contact_count, (mach.get("by_item", {}) as Dictionary).size(), bfs.size(), gf_map.size(), tm_count])
 		return false
 
 	# Item 92 (Decision 87) Gen 8 GREEN contract checks via AssetDB
@@ -953,7 +1011,7 @@ func _test_local_cache_v3_integrity() -> bool:
 			return false
 	# Raw moves.json retains PokéAPI values (#803=55, #105=5); overrides live in AssetDB
 	if int((mv_doc["803"] as Dictionary).get("power", -1)) != 55 or int((mv_doc["105"] as Dictionary).get("pp", -1)) != 5 or int((mv_doc["296"] as Dictionary).get("power", -1)) != 70:
-		push_error("Raw v3 moves.json rollback check failed (#803/#105/#296)")
+		push_error("Raw v4 moves.json rollback check failed (#803/#105/#296)")
 		return false
 
 	var exp_abils := {
@@ -987,9 +1045,46 @@ func _test_local_cache_v3_integrity() -> bool:
 		push_error("Gen 8 stat rollback mismatch (#488/#888/#889/10188/10189)")
 		return false
 
+	# Item 99 (F117) GREEN female form checks via AssetDB
+	var f876 := AssetDBRef.species(876, "female", "user://rom_cache")
+	var f876_bs: Dictionary = f876.get("base_stats", {})
+	if int(f876_bs.get("hp", 0)) != 70 or int(f876_bs.get("atk", 0)) != 55 or int(f876_bs.get("def", 0)) != 65 or int(f876_bs.get("spa", 0)) != 95 or int(f876_bs.get("spd", 0)) != 105 or int(f876_bs.get("spe", 0)) != 85:
+		push_error("Female #876 stats mismatch: %s" % str(f876_bs))
+		return false
+	var f876_ab: Array[int] = []
+	for v in f876.get("abilities", []):
+		f876_ab.append(int(v))
+	if f876_ab != [20, 28] or int(f876.get("hidden_ability_id", 0)) != 227:
+		push_error("Female #876 abilities mismatch: %s / %d" % [str(f876_ab), int(f876.get("hidden_ability_id", 0))])
+		return false
+
+	var f678 := AssetDBRef.species(678, "female", "user://rom_cache")
+	var f678_ab: Array[int] = []
+	for v in f678.get("abilities", []):
+		f678_ab.append(int(v))
+	if f678_ab != [51, 151] or int(f678.get("hidden_ability_id", 0)) != 172:
+		push_error("Female #678 abilities mismatch: %s / %d" % [str(f678_ab), int(f678.get("hidden_ability_id", 0))])
+		return false
+
+	var f902 := AssetDBRef.species(902, "female", "user://rom_cache")
+	var f902_bs: Dictionary = f902.get("base_stats", {})
+	var f902_ab: Array[int] = []
+	for v in f902.get("abilities", []):
+		f902_ab.append(int(v))
+	if int(f902_bs.get("hp", 0)) != 120 or int(f902_bs.get("atk", 0)) != 92 or int(f902_bs.get("def", 0)) != 65 or int(f902_bs.get("spa", 0)) != 100 or int(f902_bs.get("spd", 0)) != 75 or int(f902_bs.get("spe", 0)) != 78 or f902_ab != [155, 91] or int(f902.get("hidden_ability_id", 0)) != 104:
+		push_error("Female #902 stats/abilities mismatch: %s / %s / %d" % [str(f902_bs), str(f902_ab), int(f902.get("hidden_ability_id", 0))])
+		return false
+
+	if AssetDBRef.learnset(678, "female", "user://rom_cache") == AssetDBRef.learnset(678, "", "user://rom_cache") or AssetDBRef.learnset(876, "female", "user://rom_cache") == AssetDBRef.learnset(876, "", "user://rom_cache"):
+		push_error("Expected female #678 and #876 learnsets to differ from male")
+		return false
+	if AssetDBRef.learnset(902, "female", "user://rom_cache") != AssetDBRef.learnset(902, "", "user://rom_cache") or AssetDBRef.learnset(902, "female", "user://rom_cache").is_empty():
+		push_error("Expected female #902 learnset to fall back to #902")
+		return false
+
 	var ov_count := (AssetDBRef.battle_data_overrides().get("moves", {}) as Dictionary).size()
-	print("LOCAL_CACHE_V3_OK tm_species=%d/905 machines_vg20=%d moves_flags=%d/778 contact=%d battle_forms=%d importer_version=%d gen8_overrides=%d" % [
-		tm_count, (mach.get("by_item", {}) as Dictionary).size(), flags_present, contact_count, bfs.size(), int(st.get("importer_version", 0)), ov_count
+	print("LOCAL_CACHE_V4_OK tm_species=%d/905 machines_vg20=%d moves_flags=%d/778 contact=%d battle_forms=%d gender_forms=%d importer_version=%d gen8_overrides=%d" % [
+		tm_count, (mach.get("by_item", {}) as Dictionary).size(), flags_present, contact_count, bfs.size(), gf_map.size(), int(st.get("importer_version", 0)), ov_count
 	])
 	return true
 
@@ -1005,7 +1100,7 @@ func run_test() -> bool:
 		return false
 	if not _test_data_pack_v2_synthetic_and_outdated():
 		return false
-	if not _test_local_cache_v3_integrity():
+	if not _test_local_cache_v4_integrity():
 		return false
 	if not _test_env_gated_real_imports():
 		return false

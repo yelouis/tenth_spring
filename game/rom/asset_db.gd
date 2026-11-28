@@ -6,7 +6,7 @@ extends RefCounted
 ## No module outside game/rom/ reads user://rom_cache/ directly.
 
 const DEFAULT_CACHE_DIR := "user://rom_cache"
-const MIN_DATA_IMPORTER_VERSION := 3
+const MIN_DATA_IMPORTER_VERSION := 4
 const DEFAULT_BATTLE_OVERRIDES_PATH := "res://config/battle_data_overrides.json"
 const REQUIRED_DATA_FILES_V2 := [
 	"data/species.json",
@@ -405,7 +405,28 @@ static func species(dex: int, form: String = "", cache_dir: String = DEFAULT_CAC
 		return {}
 	var out: Dictionary = (species_map[str(dex)] as Dictionary).duplicate(true)
 	var norm_form := form.strip_edges().to_lower()
-	if norm_form != "":
+	if norm_form == "female":
+		var gender_map: Dictionary = doc.get("gender_forms", {})
+		var gf_var: Variant = gender_map.get(str(dex), null)
+		if gf_var is Dictionary and not (gf_var as Dictionary).is_empty():
+			var gf: Dictionary = gf_var
+			out["pokemon_id"] = int(gf.get("pokemon_id", dex))
+			out["form"] = "female"
+			if gf.has("base_stats") and gf["base_stats"] is Dictionary and not (gf["base_stats"] as Dictionary).is_empty():
+				out["base_stats"] = (gf["base_stats"] as Dictionary).duplicate(true)
+			if gf.has("types") and gf["types"] is Array and not (gf["types"] as Array).is_empty():
+				out["types"] = (gf["types"] as Array).duplicate(true)
+			if gf.has("abilities") and gf["abilities"] is Array:
+				out["abilities"] = (gf["abilities"] as Array).duplicate(true)
+			if gf.has("hidden_ability_id"):
+				out["hidden_ability_id"] = int(gf.get("hidden_ability_id", 0))
+			if gf.has("ev_yield") and gf["ev_yield"] is Dictionary and not (gf["ev_yield"] as Dictionary).is_empty():
+				out["ev_yield"] = (gf["ev_yield"] as Dictionary).duplicate(true)
+			if int(gf.get("weight_hg", 0)) > 0:
+				out["weight_hg"] = int(gf.get("weight_hg", 0))
+			if int(gf.get("height_dm", 0)) > 0:
+				out["height_dm"] = int(gf.get("height_dm", 0))
+	elif norm_form != "":
 		var m_list: Array = out.get("mega_forms", [])
 		for m_var in m_list:
 			if m_var is Dictionary:
@@ -419,14 +440,41 @@ static func species(dex: int, form: String = "", cache_dir: String = DEFAULT_CAC
 					break
 	return out
 
-static func learnset(dex: int, cache_dir: String = DEFAULT_CACHE_DIR) -> Array:
-	var doc := _load_cached_json(cache_dir, "data/learnsets.json")
-	var arr: Variant = doc.get(str(dex), [])
+static func _resolve_form_learnset_key(dex: int, form: String, cache_dir: String) -> String:
+	var norm_form := form.strip_edges().to_lower()
+	if norm_form == "female":
+		var sp_doc := _load_cached_json(cache_dir, "data/species.json")
+		var gf_var: Variant = (sp_doc.get("gender_forms", {}) as Dictionary).get(str(dex), null)
+		if gf_var is Dictionary:
+			var gf_pid := int((gf_var as Dictionary).get("pokemon_id", 0))
+			if gf_pid > 0:
+				return str(gf_pid)
+	return str(dex)
+
+static func learnset(dex: int, form: String = "", cache_dir: String = DEFAULT_CACHE_DIR) -> Array:
+	var eff_form := form
+	var eff_dir := cache_dir
+	if eff_dir == DEFAULT_CACHE_DIR and (eff_form.begins_with("user://") or eff_form.begins_with("res://") or eff_form.begins_with("/")):
+		eff_dir = eff_form
+		eff_form = ""
+	var doc := _load_cached_json(eff_dir, "data/learnsets.json")
+	var form_key := _resolve_form_learnset_key(dex, eff_form, eff_dir)
+	var arr: Variant = doc.get(form_key, [])
+	if (not (arr is Array) or (arr as Array).is_empty()) and form_key != str(dex):
+		arr = doc.get(str(dex), [])
 	return (arr as Array).duplicate(true) if arr is Array else []
 
-static func tm_learnset(dex: int, cache_dir: String = DEFAULT_CACHE_DIR) -> Array[int]:
-	var doc := _load_cached_json(cache_dir, "data/tm_learnsets.json")
-	var arr: Variant = doc.get(str(dex), [])
+static func tm_learnset(dex: int, form: String = "", cache_dir: String = DEFAULT_CACHE_DIR) -> Array[int]:
+	var eff_form := form
+	var eff_dir := cache_dir
+	if eff_dir == DEFAULT_CACHE_DIR and (eff_form.begins_with("user://") or eff_form.begins_with("res://") or eff_form.begins_with("/")):
+		eff_dir = eff_form
+		eff_form = ""
+	var doc := _load_cached_json(eff_dir, "data/tm_learnsets.json")
+	var form_key := _resolve_form_learnset_key(dex, eff_form, eff_dir)
+	var arr: Variant = doc.get(form_key, [])
+	if (not (arr is Array) or (arr as Array).is_empty()) and form_key != str(dex):
+		arr = doc.get(str(dex), [])
 	var out: Array[int] = []
 	if arr is Array:
 		for v in arr:

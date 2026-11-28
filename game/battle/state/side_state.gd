@@ -36,8 +36,9 @@ func setup(side_id: int, battle_ref: Object, team_specs: Array, species_lookup: 
 	for i in range(team_specs.size()):
 		var spec: Dictionary = team_specs[i]
 		var dex: int = int(spec.get("dex", 0))
-		var sp_data: Dictionary = species_lookup.call(dex)
-		var b := BattlerStateRef.from_spec(spec, sp_data, move_lookup, self, i)
+		var eff_form: String = BattlerStateRef.resolve_effective_form(spec)
+		var sp_data: Dictionary = battle.call("lookup_species", dex, eff_form) if (battle != null and battle.has_method("lookup_species")) else species_lookup.call(dex)
+		var b := BattlerStateRef.from_spec(spec, sp_data, move_lookup, self, i, false)
 		pokemon.append(b)
 	if not pokemon.is_empty():
 		var lead: Object = pokemon[0]

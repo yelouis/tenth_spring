@@ -15,7 +15,7 @@ const GbaRomRef := preload("res://rom/gba_rom.gd")
 const TileAtlasBuilderRef := preload("res://rom/tile_atlas_builder.gd")
 
 const DEFAULT_CACHE_DIR := "user://rom_cache"
-const IMPORTER_VERSION := 3
+const IMPORTER_VERSION := 4
 
 const EXPECTED_TYPING_CHECKS := {
 	"36": ["fairy"],
@@ -353,6 +353,7 @@ static func import_data_pack(
 		"speciesCount": int(dp_res.get("species_count", 0)),
 		"megaFormCount": int(dp_res.get("mega_form_count", 0)),
 		"battleFormCount": int(dp_res.get("battle_form_count", 0)),
+		"genderFormCount": int(dp_res.get("gender_form_count", 0)),
 		"moveCount": int(dp_res.get("move_count", 0)),
 		"tmSpeciesCount": int(dp_res.get("tm_species_count", 0)),
 		"machineCount": int(dp_res.get("machine_count", 0)),
@@ -373,6 +374,7 @@ static func import_data_pack(
 		"species_count": int(dp_res.get("species_count", 0)),
 		"mega_form_count": int(dp_res.get("mega_form_count", 0)),
 		"battle_form_count": int(dp_res.get("battle_form_count", 0)),
+		"gender_form_count": int(dp_res.get("gender_form_count", 0)),
 		"move_count": int(dp_res.get("move_count", 0)),
 		"tm_species_count": int(dp_res.get("tm_species_count", 0)),
 		"machine_count": int(dp_res.get("machine_count", 0)),
@@ -429,10 +431,13 @@ static func validate_data_staging(staging_dir: String) -> Dictionary:
 
 	var species_map: Dictionary = sp_doc.get("species", {})
 	var mega_map: Dictionary = sp_doc.get("mega_forms", {})
+	var gender_map: Dictionary = sp_doc.get("gender_forms", {})
 	if species_map.size() != 905:
 		return {"ok": false, "error": "Expected 905 species, got %d" % species_map.size(), "failed_check": "species_count"}
 	if mega_map.size() != 48:
 		return {"ok": false, "error": "Expected 48 Mega forms, got %d" % mega_map.size(), "failed_check": "mega_count"}
+	if gender_map.size() != 3 or not (gender_map.has("678") and gender_map.has("876") and gender_map.has("902")):
+		return {"ok": false, "error": "Expected 3 female gender_forms (678, 876, 902), got %s" % str(gender_map.keys()), "failed_check": "gender_forms_count"}
 	if (mv_doc as Dictionary).size() != 778:
 		return {"ok": false, "error": "Expected 778 moves, got %d" % (mv_doc as Dictionary).size(), "failed_check": "move_count"}
 	if (bf_doc as Dictionary).is_empty():
@@ -476,6 +481,15 @@ static func validate_data_staging(staging_dir: String) -> Dictionary:
 	var bf10188: Dictionary = (bf_doc as Dictionary).get("10188", {})
 	if sp475_abils.size() != 1 or int(sp475_abils[0]) != 80 or int(sp900.get("hidden_ability_id", 0)) != 80 or int((bf10188.get("base_stats", {}) as Dictionary).get("atk", 0)) != 170:
 		return {"ok": false, "error": "Gen 8 species/form rollback spot check failed (#475/#900/10188)", "failed_check": "gen8_species_rollback"}
+	# Item 99 (F117): verify female gender forms (#678/#876/#902) and female learnsets (10025, 10186)
+	var gf678: Dictionary = gender_map.get("678", {})
+	var gf876: Dictionary = gender_map.get("876", {})
+	var gf902: Dictionary = gender_map.get("902", {})
+	var gf902_ab: Array = gf902.get("abilities", [])
+	if int(gf678.get("hidden_ability_id", 0)) != 172 or int((gf876.get("base_stats", {}) as Dictionary).get("hp", 0)) != 70 or int((gf902.get("base_stats", {}) as Dictionary).get("atk", 0)) != 92 or gf902_ab.size() < 2 or int(gf902_ab[0]) != 155:
+		return {"ok": false, "error": "Gen 8 female gender_forms spot check failed (#678/#876/#902)", "failed_check": "gender_forms_values"}
+	if ((ls_doc as Dictionary).get("10025", []) as Array).is_empty() or ((ls_doc as Dictionary).get("10186", []) as Array).is_empty():
+		return {"ok": false, "error": "Missing female form learnsets for 10025/10186", "failed_check": "gender_forms_learnsets"}
 
 	# 10 §7 typing checks
 	for dex_str in EXPECTED_TYPING_CHECKS.keys():

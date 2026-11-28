@@ -77,20 +77,22 @@ func random_chance(draw_name: String, numerator: int, denominator: int) -> bool:
 		return false
 	var result: bool = false
 	if mode == "policy":
-		if draw_name == DRAW_ACCURACY and policy.has("accuracy_mode"):
-			var am: String = str(policy["accuracy_mode"])
-			if am == "always":
+		var chance_key := ""
+		if draw_name == DRAW_ACCURACY:
+			chance_key = "accuracy_mode"
+		elif draw_name == DRAW_CRIT:
+			chance_key = "crit_mode"
+		elif draw_name == DRAW_PARALYSIS:
+			chance_key = "paralysis"
+		elif draw_name == DRAW_THAW:
+			chance_key = "thaw"
+		elif draw_name == DRAW_CONFUSION_SELF_HIT:
+			chance_key = "confusion_self_hit"
+		if chance_key != "" and policy.has(chance_key):
+			var mv: String = str(policy[chance_key])
+			if mv == "always":
 				result = true
-			elif am == "never":
-				result = false
-			else:
-				_record_unforced(draw_name)
-				result = _rng.randi_range(0, denominator - 1) < numerator
-		elif draw_name == DRAW_CRIT and policy.has("crit_mode"):
-			var cm: String = str(policy["crit_mode"])
-			if cm == "always":
-				result = true
-			elif cm == "never":
+			elif mv == "never":
 				result = false
 			else:
 				_record_unforced(draw_name)

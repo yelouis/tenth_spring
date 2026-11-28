@@ -11,6 +11,7 @@ const BattleStateRef := preload("res://battle/state/battle_state.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 
 const SLICE1_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice1.json"
+const SLICE2_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice2.json"
 
 
 func run_test() -> bool:
@@ -18,10 +19,12 @@ func run_test() -> bool:
 		return false
 	if not _test_unforced_draw_reported():
 		return false
-	return run_fixture_path(SLICE1_FIXTURE_PATH)
+	if not run_fixture_path(SLICE1_FIXTURE_PATH, 50, "slice1"):
+		return false
+	return run_fixture_path(SLICE2_FIXTURE_PATH, 45, "slice2")
 
 
-static func run_fixture_path(fixture_path: String) -> bool:
+static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slice_label: String = "") -> bool:
 	if not FileAccess.file_exists(fixture_path):
 		push_error("battle_parity_test: missing fixture %s" % fixture_path)
 		return false
@@ -36,12 +39,13 @@ static func run_fixture_path(fixture_path: String) -> bool:
 		push_error("battle_parity_test: invalid generator_sha256 in %s" % fixture_path)
 		return false
 	var scenarios: Array = doc.get("scenarios", [])
-	if scenarios.size() < 50:
-		push_error("battle_parity_test: expected >= 50 scenarios, got %d" % scenarios.size())
+	if scenarios.size() < min_scenarios:
+		push_error("battle_parity_test: expected >= %d scenarios in %s, got %d" % [min_scenarios, fixture_path, scenarios.size()])
 		return false
+	var label: String = slice_label if slice_label != "" else ("slice%d" % int(doc.get("slice", 1)))
 
 	if not AssetDBRef.is_data_ready():
-		print("SKIPPED data-pack parity scenarios (%d validated) — no local data cache present" % scenarios.size())
+		print("SKIPPED data-pack parity %s scenarios (%d validated) — no local data cache present" % [label, scenarios.size()])
 		return true
 
 	var passed: int = 0
@@ -61,7 +65,7 @@ static func run_fixture_path(fixture_path: String) -> bool:
 		var turns: Array = sc.get("turns", [])
 		var expected_turns: Array = sc.get("expected_turns", [])
 		if turns.size() < expected_turns.size():
-			push_error("battle_parity_test: scenario #%d (%s) turns < expected_turns" % [sc_id, sc_tag])
+			push_error("battle_parity_test: %s scenario #%d (%s) turns < expected_turns" % [label, sc_id, sc_tag])
 			return false
 
 		for t_idx in range(expected_turns.size()):
@@ -71,16 +75,16 @@ static func run_fixture_path(fixture_path: String) -> bool:
 			var exp_snap: Dictionary = expected_turns[t_idx]
 			var diff := _diff_turn_snapshot(got_snap, exp_snap)
 			if diff != "":
-				push_error("battle_parity_test: scenario #%d (%s) turn %d mismatch: %s" % [sc_id, sc_tag, t_idx + 1, diff])
+				push_error("battle_parity_test: %s scenario #%d (%s) turn %d mismatch: %s" % [label, sc_id, sc_tag, t_idx + 1, diff])
 				return false
 		if not rng.unforced_draws.is_empty():
-			push_error("battle_parity_test: scenario #%d (%s) unforced draws: %s" % [sc_id, sc_tag, str(rng.unforced_draws)])
+			push_error("battle_parity_test: %s scenario #%d (%s) unforced draws: %s" % [label, sc_id, sc_tag, str(rng.unforced_draws)])
 			return false
 		passed += 1
 
 	var elapsed_ms: float = float(Time.get_ticks_usec() - t0_us) / 1000.0
 	var ms_per_turn: float = elapsed_ms / float(maxi(1, total_turns))
-	print("parity slice1 %d/%d (turns=%d, %.3f ms/turn)" % [passed, scenarios.size(), total_turns, ms_per_turn])
+	print("parity %s %d/%d (turns=%d, %.3f ms/turn)" % [label, passed, scenarios.size(), total_turns, ms_per_turn])
 	return passed == scenarios.size()
 
 
@@ -97,12 +101,22 @@ static func _diff_turn_snapshot(got: Dictionary, exp: Dictionary) -> String:
 	for i in range(g_acts.size()):
 		var ga: Dictionary = g_acts[i]
 		var ea: Dictionary = e_acts[i]
-		if int(ga.get("side", -1)) != int(ea.get("side", -1)) \
-			or int(ga.get("move_id", -1)) != int(ea.get("move_id", -1)) \
-			or bool(ga.get("hit", false)) != bool(ea.get("hit", false)) \
-			or bool(ga.get("crit", false)) != bool(ea.get("crit", false)) \
-			or bool(ga.get("immune", false)) != bool(ea.get("immune", false)):
+		var g_kind: String = str(ga.get("kind", ""))
+		var e_kind: String = str(ea.get("kind", ""))
+		if int(ga.get("side", -1)) != int(ea.get("side", -1)) or g_kind != e_kind:
 			return "action[%d] got=%s exp=%s" % [i, str(ga), str(ea)]
+		if e_kind == "move":
+			if int(ga.get("move_id", -1)) != int(ea.get("move_id", -1)) \
+				or bool(ga.get("hit", false)) != bool(ea.get("hit", false)) \
+				or bool(ga.get("crit", false)) != bool(ea.get("crit", false)) \
+				or bool(ga.get("immune", false)) != bool(ea.get("immune", false)):
+				return "action[%d] got=%s exp=%s" % [i, str(ga), str(ea)]
+		elif e_kind == "cant" or e_kind == "cure":
+			if int(ga.get("status", -1)) != int(ea.get("status", -1)):
+				return "action[%d] got=%s exp=%s" % [i, str(ga), str(ea)]
+		elif e_kind == "end":
+			if str(ga.get("volatile", "")) != str(ea.get("volatile", "")):
+				return "action[%d] got=%s exp=%s" % [i, str(ga), str(ea)]
 
 	var g_sides: Array = got.get("sides", [])
 	var e_sides: Array = exp.get("sides", [])
@@ -111,13 +125,33 @@ static func _diff_turn_snapshot(got: Dictionary, exp: Dictionary) -> String:
 		var es: Dictionary = e_sides[s]
 		if int(gs.get("fainted_count", 0)) != int(es.get("fainted_count", 0)):
 			return "side%d fainted_count got=%d exp=%d" % [s, int(gs.get("fainted_count", 0)), int(es.get("fainted_count", 0))]
+		if int(gs.get("side_conditions", 0)) != int(es.get("side_conditions", 0)):
+			return "side%d side_conditions got=%d exp=%d" % [s, int(gs.get("side_conditions", 0)), int(es.get("side_conditions", 0))]
 		var gb: Dictionary = gs.get("active", {})
 		var eb: Dictionary = es.get("active", {})
-		for k in ["dex", "hp", "max_hp", "status", "volatiles", "item_id", "ability_id"]:
+		for k in ["dex", "hp", "max_hp", "status", "sleep_turns_left", "toxic_stage", "item_id", "ability_id"]:
 			if int(gb.get(k, -1)) != int(eb.get(k, -1)):
 				return "side%d.%s got=%d exp=%d" % [s, k, int(gb.get(k, -1)), int(eb.get(k, -1))]
 		if bool(gb.get("fainted", false)) != bool(eb.get("fainted", false)):
 			return "side%d.fainted got=%s exp=%s" % [s, str(gb.get("fainted")), str(eb.get("fainted"))]
+		var g_vols: Array = gb.get("volatiles", [])
+		var e_vols: Array = eb.get("volatiles", [])
+		if g_vols.size() != e_vols.size():
+			return "side%d.volatiles got=%s exp=%s" % [s, str(g_vols), str(e_vols)]
+		for vi in range(g_vols.size()):
+			var gv: Dictionary = g_vols[vi]
+			var ev: Dictionary = e_vols[vi]
+			if str(gv.get("name", "")) != str(ev.get("name", "")) \
+				or int(gv.get("time", -1)) != int(ev.get("time", -1)) \
+				or int(gv.get("duration", -1)) != int(ev.get("duration", -1)):
+				return "side%d.volatiles[%d] got=%s exp=%s" % [s, vi, str(gv), str(ev)]
+		var g_pp: Array = gb.get("moves_pp", [])
+		var e_pp: Array = eb.get("moves_pp", [])
+		if g_pp.size() != e_pp.size():
+			return "side%d.moves_pp got=%s exp=%s" % [s, str(g_pp), str(e_pp)]
+		for pi in range(g_pp.size()):
+			if int(g_pp[pi]) != int(e_pp[pi]):
+				return "side%d.moves_pp[%d] got=%d exp=%d" % [s, pi, int(g_pp[pi]), int(e_pp[pi])]
 		var g_boosts: Dictionary = gb.get("boosts", {})
 		var e_boosts: Dictionary = eb.get("boosts", {})
 		for bk in ["atk", "def", "spa", "spd", "spe", "accuracy", "evasion"]:

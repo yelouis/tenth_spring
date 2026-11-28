@@ -11,6 +11,12 @@ const DATA_PACK_MANIFEST_PATH := "res://config/data_pack_manifest.json"
 const FAN_SPRITE_MANIFEST_PATH := "res://config/fan_sprite_manifest.json"
 
 const LEARNSET_VG_PRIORITY := [20, 24, 23, 19, 18]
+const GENDER_FORM_DEX_BY_PID := {
+	10025: 678,
+	10186: 876,
+	10248: 902,
+}
+const GENDER_FORM_LEARNSET_PIDS := [10025, 10186]
 
 const STAT_KEY_BY_ID := {
 	1: "hp",
@@ -301,6 +307,7 @@ static func _compile_verified_csvs(csv_dir: String, staging_dir: String, source_
 	var mega_forms_by_pid := {}
 	var mega_form_count := 0
 	var battle_forms_out := {}
+	var gender_forms_out := {}
 	for r in _read_csv_dicts(csv_dir.path_join("pokemon_forms.csv")):
 		var is_mega := int(r.get("is_mega", "0")) == 1
 		var is_battle_only := int(r.get("is_battle_only", "0")) == 1
@@ -310,6 +317,21 @@ static func _compile_verified_csvs(csv_dir: String, staging_dir: String, source_
 		var pinfo: Dictionary = pokemon_by_id.get(pid, {})
 		var dex := int(pinfo.get("species_id", 0))
 		if dex < 1 or dex > 905:
+			continue
+		if GENDER_FORM_DEX_BY_PID.has(pid) and int(GENDER_FORM_DEX_BY_PID[pid]) == dex:
+			gender_forms_out[str(dex)] = {
+				"pokemon_id": pid,
+				"form_id": form_id,
+				"species_dex": dex,
+				"form": "female",
+				"base_stats": stats_by_pid.get(pid, {}),
+				"types": types_by_pid.get(pid, []),
+				"abilities": abil_by_pid.get(pid, []),
+				"hidden_ability_id": int(hidden_abil_by_pid.get(pid, 0)),
+				"ev_yield": ev_by_pid.get(pid, {}),
+				"weight_hg": int(pinfo.get("weight", 0)),
+				"height_dm": int(pinfo.get("height", 0)),
+			}
 			continue
 		if is_mega:
 			var vg := int(r.get("introduced_in_version_group_id", "0"))
@@ -554,9 +576,10 @@ static func _compile_verified_csvs(csv_dir: String, staging_dir: String, source_
 		var pid := int(pid_var)
 		var is_sp := pid >= 1 and pid <= 905 and species_out.has(str(pid))
 		var is_bf := (not is_sp) and battle_forms_out.has(str(pid))
-		if not is_sp and not is_bf:
+		var is_gf := (not is_sp) and (not is_bf) and GENDER_FORM_DEX_BY_PID.has(pid) and gender_forms_out.has(str(GENDER_FORM_DEX_BY_PID[pid]))
+		if not is_sp and not is_bf and not is_gf:
 			continue
-		var target: Dictionary = species_out[str(pid)] if is_sp else battle_forms_out[str(pid)]
+		var target: Dictionary = species_out[str(pid)] if is_sp else (battle_forms_out[str(pid)] if is_bf else gender_forms_out[str(GENDER_FORM_DEX_BY_PID[pid])])
 		var slots: Dictionary = (slot_abil_by_pid.get(pid, {}) as Dictionary).duplicate()
 		var hid := int(hidden_abil_by_pid.get(pid, 0))
 		var old_abils: Array = (target.get("abilities", []) as Array).duplicate()
@@ -603,9 +626,10 @@ static func _compile_verified_csvs(csv_dir: String, staging_dir: String, source_
 		var pid := int(pid_var)
 		var is_sp := pid >= 1 and pid <= 905 and species_out.has(str(pid))
 		var is_bf := (not is_sp) and battle_forms_out.has(str(pid))
-		if not is_sp and not is_bf:
+		var is_gf := (not is_sp) and (not is_bf) and GENDER_FORM_DEX_BY_PID.has(pid) and gender_forms_out.has(str(GENDER_FORM_DEX_BY_PID[pid]))
+		if not is_sp and not is_bf and not is_gf:
 			continue
-		var target: Dictionary = species_out[str(pid)] if is_sp else battle_forms_out[str(pid)]
+		var target: Dictionary = species_out[str(pid)] if is_sp else (battle_forms_out[str(pid)] if is_bf else gender_forms_out[str(GENDER_FORM_DEX_BY_PID[pid])])
 		var pairs: Array = []
 		for r_var in (type_past_by_pid[pid] as Array):
 			var r: Dictionary = r_var
@@ -642,9 +666,10 @@ static func _compile_verified_csvs(csv_dir: String, staging_dir: String, source_
 		var pid := int(pid_var)
 		var is_sp := pid >= 1 and pid <= 905 and species_out.has(str(pid))
 		var is_bf := (not is_sp) and battle_forms_out.has(str(pid))
-		if not is_sp and not is_bf:
+		var is_gf := (not is_sp) and (not is_bf) and GENDER_FORM_DEX_BY_PID.has(pid) and gender_forms_out.has(str(GENDER_FORM_DEX_BY_PID[pid]))
+		if not is_sp and not is_bf and not is_gf:
 			continue
-		var target: Dictionary = species_out[str(pid)] if is_sp else battle_forms_out[str(pid)]
+		var target: Dictionary = species_out[str(pid)] if is_sp else (battle_forms_out[str(pid)] if is_bf else gender_forms_out[str(GENDER_FORM_DEX_BY_PID[pid])])
 		var bs: Dictionary = (target.get("base_stats", {}) as Dictionary).duplicate()
 		var ev_map: Dictionary = (target.get("ev_yield", {}) as Dictionary).duplicate() if target.has("ev_yield") else {}
 		var changed := false
@@ -695,7 +720,7 @@ static func _compile_verified_csvs(csv_dir: String, staging_dir: String, source_
 		if not allowed_vgs.has(vg):
 			continue
 		var pid := int(row[0])
-		if pid < 1 or pid > 905:
+		if (pid < 1 or pid > 905) and not (pid in GENDER_FORM_LEARNSET_PIDS):
 			continue
 		var mid := int(row[2])
 		if not valid_move_ids.has(mid):
@@ -756,6 +781,42 @@ static func _compile_verified_csvs(csv_dir: String, staging_dir: String, source_
 		tm_learnsets_out[str(dex)] = tm_ids
 		if not tm_ids.is_empty():
 			tm_species_count += 1
+
+	# Female battle-form learnsets (Item 99 / F117): 10025 (#678 F), 10186 (#876 F); 10248 (#902 F) falls back to 902.
+	for gf_pid in GENDER_FORM_LEARNSET_PIDS:
+		var gf_vg_map: Dictionary = per_dex_vg_moves.get(gf_pid, {})
+		var gf_chosen: Array = []
+		for vg in LEARNSET_VG_PRIORITY:
+			if gf_vg_map.has(vg):
+				gf_chosen = gf_vg_map[vg]
+				break
+		if not gf_chosen.is_empty():
+			gf_chosen.sort_custom(func(a, b):
+				if int(a[0]) != int(b[0]):
+					return int(a[0]) < int(b[0])
+				if int(a[1]) != int(b[1]):
+					return int(a[1]) < int(b[1])
+				return int(a[2]) < int(b[2])
+			)
+			var gf_fmt: Array = []
+			var gf_seen := {}
+			for item in gf_chosen:
+				var key := "%d_%d" % [int(item[0]), int(item[2])]
+				if gf_seen.has(key):
+					continue
+				gf_seen[key] = true
+				gf_fmt.append({"level": int(item[0]), "move_id": int(item[2])})
+			learnsets_out[str(gf_pid)] = gf_fmt
+		var gf_tm_map: Dictionary = per_dex_vg_tm_moves.get(gf_pid, {})
+		var gf_tm_ids: Array[int] = []
+		for vg in LEARNSET_VG_PRIORITY:
+			if gf_tm_map.has(vg):
+				for mid_key in (gf_tm_map[vg] as Dictionary).keys():
+					gf_tm_ids.append(int(mid_key))
+				break
+		if not gf_tm_ids.is_empty():
+			gf_tm_ids.sort()
+			tm_learnsets_out[str(gf_pid)] = gf_tm_ids
 
 	# 9b. Machines (version_group_id == 20: Sword/Shield TM + TR tables)
 	var machines_by_item := {}
@@ -929,6 +990,7 @@ static func _compile_verified_csvs(csv_dir: String, staging_dir: String, source_
 	var species_doc := {
 		"species": species_out,
 		"mega_forms": mega_forms_by_pid,
+		"gender_forms": gender_forms_out,
 	}
 	var data_dir := staging_dir.path_join("data")
 	var text_dir := staging_dir.path_join("text").path_join("en")
@@ -968,6 +1030,7 @@ static func _compile_verified_csvs(csv_dir: String, staging_dir: String, source_
 		"species_count": species_out.size(),
 		"mega_form_count": mega_form_count,
 		"battle_form_count": battle_forms_out.size(),
+		"gender_form_count": gender_forms_out.size(),
 		"move_count": moves_out.size(),
 		"tm_species_count": tm_species_count,
 		"machine_count": machines_by_item.size(),

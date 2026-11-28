@@ -558,5 +558,9 @@ static func _is_no_change(v: Variant) -> bool:
 	return (v == null) or (v is String and v == NO_CHANGE)
 
 
+static func is_empty_return(v: Variant) -> bool:
+	return _is_empty_return(v)
+
+
 static func _is_empty_return(v: Variant) -> bool:
 	return (v is bool and not v) or (v is int and v == 0) or (v is float and v == 0.0) or (v is String and (v == "" or v == NULL or v == NOT_FAIL))

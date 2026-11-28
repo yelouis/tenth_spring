@@ -296,6 +296,10 @@ func _test_calc_vectors_fixture() -> bool:
 		battle.setup_sides([a_spec], [d_spec])
 		var src: Object = battle.sides[0].call("active_battler")
 		var tgt: Object = battle.sides[1].call("active_battler")
+		# Static @smogon/calc damage vectors may force a status regardless of type immunity (e.g. burn on Fire #38).
+		var vec_st: int = int(a_spec.get("status", 0))
+		if vec_st > 0 and int(src.get("status")) == 0:
+			src.call("set_status", vec_st, null, null, true)
 		var got_rolls: Array[int] = DamageRef.calc_all_16_rolls(battle, src, tgt, m_data, is_crit)
 		for i in range(16):
 			var exp_val: int = int(expected_raw[i])

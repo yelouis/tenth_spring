@@ -1,10 +1,10 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "gen": 8,
   "slice": 1,
   "oracle_package": "pokemon-showdown",
   "oracle_version": "0.11.11",
-  "generator_sha256": "2cea7448ae2ccea77fb2dd5c2766f0c2e3b6bcd7981a2f3190c2d2db0134dfd5",
+  "generator_sha256": "1deb5137cbb3b29dadcfd0a373a9271bb6c2f44f9ec093d3bb558029f223ec41",
   "scenario_count": 60,
   "known_differences": [],
   "scenarios": [
@@ -135,6 +135,8 @@
                 "hp": 211,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -144,11 +146,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -161,6 +166,8 @@
                 "hp": 135,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -170,12 +177,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water",
                   "ice"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": false
               },
@@ -322,6 +332,8 @@
                 "hp": 216,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -331,11 +343,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -348,6 +363,8 @@
                 "hp": 147,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -357,12 +374,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water",
                   "ice"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": false
               },
@@ -509,6 +529,8 @@
                 "hp": 137,
                 "max_hp": 165,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -518,11 +540,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "fighting"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -535,6 +560,8 @@
                 "hp": 151,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -544,12 +571,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water",
                   "ice"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": false
               },
@@ -696,6 +726,8 @@
                 "hp": 141,
                 "max_hp": 165,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -705,11 +737,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "fighting"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -722,6 +757,8 @@
                 "hp": 160,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -731,12 +768,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water",
                   "ice"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": false
               },
@@ -883,6 +923,8 @@
                 "hp": 117,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -892,11 +934,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -909,6 +954,8 @@
                 "hp": 174,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -918,11 +965,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -1069,6 +1119,8 @@
                 "hp": 130,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -1078,11 +1130,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -1095,6 +1150,8 @@
                 "hp": 184,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -1104,11 +1161,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -1255,6 +1315,8 @@
                 "hp": 22,
                 "max_hp": 130,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -1264,11 +1326,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "psychic"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -1281,6 +1346,8 @@
                 "hp": 192,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -1290,11 +1357,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -1441,6 +1511,8 @@
                 "hp": 39,
                 "max_hp": 130,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -1450,11 +1522,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "psychic"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -1467,6 +1542,8 @@
                 "hp": 199,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -1476,11 +1553,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -1627,6 +1707,8 @@
                 "hp": 134,
                 "max_hp": 170,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -1636,12 +1718,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "dragon",
                   "flying"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -1654,6 +1739,8 @@
                 "hp": 118,
                 "max_hp": 170,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -1663,11 +1750,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -1814,6 +1904,8 @@
                 "hp": 120,
                 "max_hp": 145,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -1823,12 +1915,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "bug",
                   "steel"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -1841,6 +1936,8 @@
                 "hp": 154,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -1850,11 +1947,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -2001,6 +2101,8 @@
                 "hp": 235,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -2010,11 +2112,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -2027,6 +2132,8 @@
                 "hp": 135,
                 "max_hp": 135,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -2036,12 +2143,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "ghost",
                   "poison"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -2188,6 +2298,8 @@
                 "hp": 135,
                 "max_hp": 135,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -2197,12 +2309,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "ghost",
                   "poison"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -2215,6 +2330,8 @@
                 "hp": 235,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -2224,11 +2341,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -2375,6 +2495,8 @@
                 "hp": 105,
                 "max_hp": 145,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -2384,12 +2506,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "fighting",
                   "steel"
+                ],
+                "moves_pp": [
+                  19
                 ],
                 "fainted": false
               },
@@ -2402,6 +2527,8 @@
                 "hp": 135,
                 "max_hp": 135,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -2411,12 +2538,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "ghost",
                   "fire"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -2563,6 +2693,8 @@
                 "hp": 37,
                 "max_hp": 183,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -2572,12 +2704,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "dragon",
                   "ground"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -2590,6 +2725,8 @@
                 "hp": 166,
                 "max_hp": 166,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -2599,12 +2736,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "dragon",
                   "flying"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -2751,6 +2891,8 @@
                 "hp": 46,
                 "max_hp": 166,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -2760,12 +2902,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "dragon",
                   "flying"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -2778,6 +2923,8 @@
                 "hp": 170,
                 "max_hp": 170,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -2787,11 +2934,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "fairy"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -2938,6 +3088,8 @@
                 "hp": 71,
                 "max_hp": 155,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -2947,12 +3099,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "grass",
                   "poison"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -2965,6 +3120,8 @@
                 "hp": 139,
                 "max_hp": 153,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -2974,12 +3131,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "fire",
                   "flying"
+                ],
+                "moves_pp": [
+                  34
                 ],
                 "fainted": false
               },
@@ -3126,6 +3286,8 @@
                 "hp": 84,
                 "max_hp": 145,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -3135,12 +3297,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "bug",
                   "flying"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -3153,6 +3318,8 @@
                 "hp": 115,
                 "max_hp": 145,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -3162,12 +3329,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "bug",
                   "steel"
+                ],
+                "moves_pp": [
+                  19
                 ],
                 "fainted": false
               },
@@ -3314,6 +3484,8 @@
                 "hp": 139,
                 "max_hp": 154,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -3323,11 +3495,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -3340,6 +3515,8 @@
                 "hp": 177,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -3349,11 +3526,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": false
               },
@@ -3500,6 +3680,8 @@
                 "hp": 68,
                 "max_hp": 170,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -3509,11 +3691,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "fairy"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -3526,6 +3711,8 @@
                 "hp": 109,
                 "max_hp": 150,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -3535,12 +3722,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "steel",
                   "ground"
+                ],
+                "moves_pp": [
+                  19
                 ],
                 "fainted": false
               },
@@ -3687,6 +3877,8 @@
                 "hp": 135,
                 "max_hp": 135,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -3696,12 +3888,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "ghost",
                   "poison"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -3714,6 +3909,8 @@
                 "hp": 131,
                 "max_hp": 150,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -3723,12 +3920,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "steel",
                   "ground"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -3875,6 +4075,8 @@
                 "hp": 127,
                 "max_hp": 170,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -3884,11 +4086,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "dark"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -3901,6 +4106,8 @@
                 "hp": 99,
                 "max_hp": 155,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -3910,12 +4117,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "steel",
                   "psychic"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -4062,6 +4272,8 @@
                 "hp": 170,
                 "max_hp": 170,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -4071,11 +4283,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "fairy"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -4088,6 +4303,8 @@
                 "hp": 46,
                 "max_hp": 166,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -4097,12 +4314,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "dragon",
                   "flying"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -4249,6 +4469,8 @@
                 "hp": 158,
                 "max_hp": 175,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -4258,12 +4480,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "rock",
                   "dark"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -4276,6 +4501,8 @@
                 "hp": 0,
                 "max_hp": 153,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -4285,12 +4512,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "fire",
                   "flying"
+                ],
+                "moves_pp": [
+                  34
                 ],
                 "fainted": true
               },
@@ -4429,6 +4659,8 @@
                 "hp": 155,
                 "max_hp": 155,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -4438,12 +4670,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "grass",
                   "poison"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -4456,6 +4691,8 @@
                 "hp": 0,
                 "max_hp": 175,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -4465,12 +4702,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water",
                   "ground"
+                ],
+                "moves_pp": [
+                  25
                 ],
                 "fainted": true
               },
@@ -4617,6 +4857,8 @@
                 "hp": 199,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -4626,11 +4868,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -4643,6 +4888,8 @@
                 "hp": 100,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -4652,12 +4899,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water",
                   "ice"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": false
               },
@@ -4804,6 +5054,8 @@
                 "hp": 73,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -4813,11 +5065,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -4830,6 +5085,8 @@
                 "hp": 144,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -4839,11 +5096,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -4990,6 +5250,8 @@
                 "hp": 107,
                 "max_hp": 145,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -4999,12 +5261,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "bug",
                   "steel"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -5017,6 +5282,8 @@
                 "hp": 114,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -5026,11 +5293,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -5177,6 +5447,8 @@
                 "hp": 199,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": -3,
                   "def": 0,
@@ -5186,11 +5458,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -5203,6 +5478,8 @@
                 "hp": 100,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -5212,12 +5489,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water",
                   "ice"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": false
               },
@@ -5364,6 +5644,8 @@
                 "hp": 199,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -5373,11 +5655,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -5390,6 +5675,8 @@
                 "hp": 100,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 3,
@@ -5399,12 +5686,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water",
                   "ice"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": false
               },
@@ -5551,6 +5841,8 @@
                 "hp": 199,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 2,
                   "def": 0,
@@ -5560,11 +5852,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -5577,6 +5872,8 @@
                 "hp": 0,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -5586,12 +5883,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water",
                   "ice"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": true
               },
@@ -5738,6 +6038,8 @@
                 "hp": 199,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -5747,11 +6049,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -5764,6 +6069,8 @@
                 "hp": 0,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -5773,12 +6080,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water",
                   "ice"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": true
               },
@@ -5925,6 +6235,8 @@
                 "hp": 40,
                 "max_hp": 145,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -5934,12 +6246,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "bug",
                   "flying"
+                ],
+                "moves_pp": [
+                  19
                 ],
                 "fainted": false
               },
@@ -5952,6 +6267,8 @@
                 "hp": 162,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -5961,11 +6278,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -6112,6 +6432,8 @@
                 "hp": 134,
                 "max_hp": 175,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -6121,12 +6443,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "rock",
                   "dark"
+                ],
+                "moves_pp": [
+                  4
                 ],
                 "fainted": false
               },
@@ -6139,6 +6464,8 @@
                 "hp": 54,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -6148,11 +6475,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -6299,6 +6629,8 @@
                 "hp": 211,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": -2,
                   "def": 0,
@@ -6308,11 +6640,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -6325,6 +6660,8 @@
                 "hp": 186,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 2,
@@ -6334,12 +6671,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water",
                   "ice"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": false
               },
@@ -6486,6 +6826,8 @@
                 "hp": 117,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -6495,11 +6837,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water"
+                ],
+                "moves_pp": [
+                  4
                 ],
                 "fainted": false
               },
@@ -6512,6 +6857,8 @@
                 "hp": 160,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -6521,11 +6868,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -6672,6 +7022,8 @@
                 "hp": 117,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -6681,11 +7033,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water"
+                ],
+                "moves_pp": [
+                  4
                 ],
                 "fainted": false
               },
@@ -6698,6 +7053,8 @@
                 "hp": 235,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -6707,11 +7064,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -6858,6 +7218,8 @@
                 "hp": 80,
                 "max_hp": 155,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -6867,12 +7229,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "bug",
                   "fighting"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -6885,6 +7250,8 @@
                 "hp": 97,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -6894,11 +7261,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -7045,6 +7415,8 @@
                 "hp": 80,
                 "max_hp": 155,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -7054,12 +7426,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "bug",
                   "fighting"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -7072,6 +7447,8 @@
                 "hp": 235,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -7081,11 +7458,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -7232,6 +7612,8 @@
                 "hp": 211,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -7241,11 +7623,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  4
                 ],
                 "fainted": false
               },
@@ -7258,6 +7643,8 @@
                 "hp": 100,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -7267,12 +7654,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water",
                   "ice"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": false
               },
@@ -7419,6 +7809,8 @@
                 "hp": 211,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -7428,11 +7820,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  4
                 ],
                 "fainted": false
               },
@@ -7445,6 +7840,8 @@
                 "hp": 205,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -7454,12 +7851,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water",
                   "ice"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": false
               },
@@ -7606,6 +8006,8 @@
                 "hp": 122,
                 "max_hp": 183,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -7615,12 +8017,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "dragon",
                   "ground"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -7633,6 +8038,8 @@
                 "hp": 235,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -7642,11 +8049,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -7793,6 +8203,8 @@
                 "hp": 205,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -7802,11 +8214,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water"
+                ],
+                "moves_pp": [
+                  19
                 ],
                 "fainted": false
               },
@@ -7819,6 +8234,8 @@
                 "hp": 207,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -7828,11 +8245,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  4
                 ],
                 "fainted": false
               },
@@ -7979,6 +8399,8 @@
                 "hp": 145,
                 "max_hp": 145,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -7988,12 +8410,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "bug",
                   "flying"
+                ],
+                "moves_pp": [
+                  19
                 ],
                 "fainted": false
               },
@@ -8006,6 +8431,8 @@
                 "hp": 172,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -8015,11 +8442,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  4
                 ],
                 "fainted": false
               },
@@ -8166,6 +8596,8 @@
                 "hp": 106,
                 "max_hp": 145,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -8175,12 +8607,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "fighting",
                   "steel"
+                ],
+                "moves_pp": [
+                  19
                 ],
                 "fainted": false
               },
@@ -8193,6 +8628,8 @@
                 "hp": 121,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -8202,11 +8639,14 @@
                   "accuracy": 0,
                   "evasion": 6
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -8353,6 +8793,8 @@
                 "hp": 22,
                 "max_hp": 130,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -8362,11 +8804,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "psychic"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -8379,6 +8824,8 @@
                 "hp": 192,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -8388,11 +8835,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -8539,6 +8989,8 @@
                 "hp": 192,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -8548,11 +9000,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -8565,6 +9020,8 @@
                 "hp": 22,
                 "max_hp": 130,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -8574,11 +9031,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "psychic"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -8725,6 +9185,8 @@
                 "hp": 192,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -8734,11 +9196,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  29
                 ],
                 "fainted": false
               },
@@ -8751,6 +9216,8 @@
                 "hp": 75,
                 "max_hp": 130,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -8760,11 +9227,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "psychic"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -8911,6 +9381,8 @@
                 "hp": 83,
                 "max_hp": 120,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -8920,11 +9392,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "ghost"
+                ],
+                "moves_pp": [
+                  29
                 ],
                 "fainted": false
               },
@@ -8937,6 +9412,8 @@
                 "hp": 28,
                 "max_hp": 130,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -8946,11 +9423,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "psychic"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -9097,6 +9577,8 @@
                 "hp": 160,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -9106,11 +9588,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water"
+                ],
+                "moves_pp": [
+                  19
                 ],
                 "fainted": false
               },
@@ -9123,6 +9608,8 @@
                 "hp": 207,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -9132,11 +9619,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  29
                 ],
                 "fainted": false
               },
@@ -9283,6 +9773,8 @@
                 "hp": 192,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -9292,11 +9784,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -9309,6 +9804,8 @@
                 "hp": 22,
                 "max_hp": 130,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -9318,11 +9815,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "psychic"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -9469,6 +9969,8 @@
                 "hp": 190,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -9478,11 +9980,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": false
               },
@@ -9495,6 +10000,8 @@
                 "hp": 190,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -9504,11 +10011,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": false
               },
@@ -9655,6 +10165,8 @@
                 "hp": 190,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -9664,11 +10176,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": false
               },
@@ -9681,6 +10196,8 @@
                 "hp": 190,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -9690,11 +10207,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": false
               },
@@ -9849,6 +10369,8 @@
                 "hp": 211,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -9858,11 +10380,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  34
                 ],
                 "fainted": false
               },
@@ -9875,6 +10400,8 @@
                 "hp": 169,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -9884,12 +10411,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water",
                   "ice"
+                ],
+                "moves_pp": [
+                  24
                 ],
                 "fainted": false
               },
@@ -9934,6 +10464,8 @@
                 "hp": 187,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -9943,11 +10475,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  33
                 ],
                 "fainted": false
               },
@@ -9960,6 +10495,8 @@
                 "hp": 133,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -9969,12 +10506,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water",
                   "ice"
+                ],
+                "moves_pp": [
+                  23
                 ],
                 "fainted": false
               },
@@ -10019,6 +10559,8 @@
                 "hp": 163,
                 "max_hp": 235,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -10028,11 +10570,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "normal"
+                ],
+                "moves_pp": [
+                  32
                 ],
                 "fainted": false
               },
@@ -10045,6 +10590,8 @@
                 "hp": 97,
                 "max_hp": 205,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -10054,12 +10601,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water",
                   "ice"
+                ],
+                "moves_pp": [
+                  22
                 ],
                 "fainted": false
               },
@@ -10212,6 +10762,8 @@
                 "hp": 113,
                 "max_hp": 183,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -10221,12 +10773,16 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "dragon",
                   "ground"
+                ],
+                "moves_pp": [
+                  14,
+                  10
                 ],
                 "fainted": false
               },
@@ -10239,6 +10795,8 @@
                 "hp": 88,
                 "max_hp": 170,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -10248,11 +10806,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water"
+                ],
+                "moves_pp": [
+                  14,
+                  25
                 ],
                 "fainted": false
               },
@@ -10289,6 +10851,8 @@
                 "hp": 113,
                 "max_hp": 183,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -10298,12 +10862,16 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "dragon",
                   "ground"
+                ],
+                "moves_pp": [
+                  14,
+                  9
                 ],
                 "fainted": false
               },
@@ -10316,6 +10884,8 @@
                 "hp": 0,
                 "max_hp": 170,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -10325,11 +10895,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "water"
+                ],
+                "moves_pp": [
+                  14,
+                  25
                 ],
                 "fainted": true
               },
@@ -10468,6 +11042,8 @@
                 "hp": 130,
                 "max_hp": 130,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -10477,11 +11053,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "psychic"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -10494,6 +11073,8 @@
                 "hp": 0,
                 "max_hp": 48,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -10503,12 +11084,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "ghost",
                   "poison"
+                ],
+                "moves_pp": [
+                  15
                 ],
                 "fainted": true
               },
@@ -10659,6 +11243,8 @@
                 "hp": 130,
                 "max_hp": 166,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -10668,12 +11254,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "dragon",
                   "flying"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -10686,6 +11275,8 @@
                 "hp": 11,
                 "max_hp": 135,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -10695,12 +11286,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "ghost",
                   "poison"
+                ],
+                "moves_pp": [
+                  14
                 ],
                 "fainted": false
               },
@@ -10745,6 +11339,8 @@
                 "hp": 94,
                 "max_hp": 166,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -10754,12 +11350,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "dragon",
                   "flying"
+                ],
+                "moves_pp": [
+                  13
                 ],
                 "fainted": false
               },
@@ -10772,6 +11371,8 @@
                 "hp": 0,
                 "max_hp": 135,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -10781,12 +11382,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "ghost",
                   "poison"
+                ],
+                "moves_pp": [
+                  13
                 ],
                 "fainted": true
               },
@@ -10925,6 +11529,8 @@
                 "hp": 145,
                 "max_hp": 145,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -10934,12 +11540,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "bug",
                   "steel"
+                ],
+                "moves_pp": [
+                  29
                 ],
                 "fainted": false
               },
@@ -10952,6 +11561,8 @@
                 "hp": 0,
                 "max_hp": 130,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -10961,11 +11572,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "psychic"
+                ],
+                "moves_pp": [
+                  10
                 ],
                 "fainted": true
               },
@@ -11104,6 +11718,8 @@
                 "hp": 10,
                 "max_hp": 130,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -11113,11 +11729,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "psychic"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -11130,6 +11749,8 @@
                 "hp": 0,
                 "max_hp": 130,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -11139,11 +11760,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "psychic"
+                ],
+                "moves_pp": [
+                  10
                 ],
                 "fainted": true
               },
@@ -11282,6 +11906,8 @@
                 "hp": 0,
                 "max_hp": 130,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -11291,11 +11917,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "psychic"
+                ],
+                "moves_pp": [
+                  10
                 ],
                 "fainted": true
               },
@@ -11308,6 +11937,8 @@
                 "hp": 10,
                 "max_hp": 130,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -11317,11 +11948,14 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "psychic"
+                ],
+                "moves_pp": [
+                  9
                 ],
                 "fainted": false
               },
@@ -11468,6 +12102,8 @@
                 "hp": 21,
                 "max_hp": 21,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -11477,12 +12113,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "ghost",
                   "fire"
+                ],
+                "moves_pp": [
+                  29
                 ],
                 "fainted": false
               },
@@ -11495,6 +12134,8 @@
                 "hp": 149,
                 "max_hp": 150,
                 "status": 0,
+                "sleep_turns_left": 0,
+                "toxic_stage": 0,
                 "boosts": {
                   "atk": 0,
                   "def": 0,
@@ -11504,12 +12145,15 @@
                   "accuracy": 0,
                   "evasion": 0
                 },
-                "volatiles": 0,
+                "volatiles": [],
                 "item_id": 0,
                 "ability_id": 35,
                 "types": [
                   "steel",
                   "ground"
+                ],
+                "moves_pp": [
+                  34
                 ],
                 "fainted": false
               },
