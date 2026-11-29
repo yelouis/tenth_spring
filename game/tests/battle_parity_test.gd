@@ -1,10 +1,10 @@
 extends Node
 
-# Parity Test Runner for Slices 1, 2, 3a, 3b, and 3c (Items 94, 99, 101, 102, 103):
-# - Validates slice1.json through slice3c.json headers, schemas, and move coverage (always, incl. CI)
+# Parity Test Runner for Slices 1, 2, 3a, 3b, 3c, and 4 (Items 94, 99, 101–104):
+# - Validates slice1.json through slice4.json headers, schemas, and move coverage (always, incl. CI)
 # - Runs synthetic parity, unforced-draw, and sequence-mode checks (always, incl. CI)
 # - Executes all pokemon-showdown@0.11.11 parity scenarios against AssetDB
-#   cache when present (local Mac), printing `parity slice1..slice3c N/N`.
+#   cache when present (local Mac), printing `parity slice1..slice4 N/N`.
 
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const BattleStateRef := preload("res://battle/state/battle_state.gd")
@@ -15,6 +15,7 @@ const SLICE2_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/sli
 const SLICE3A_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice3a.json"
 const SLICE3B_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice3b.json"
 const SLICE3C_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice3c.json"
+const SLICE4_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice4.json"
 const MOVE_META_PATH: String = "res://config/battle_move_meta_gen8.json"
 
 const SLICE3A_SINGLES_TARGETS: Array[String] = [
@@ -23,6 +24,14 @@ const SLICE3A_SINGLES_TARGETS: Array[String] = [
 ]
 const SLICE3B_MOVE_IDS: Array[int] = [18, 46, 509, 525, 369, 521, 812, 20, 35, 83, 128, 250, 328, 463, 611, 779, 819]
 const SLICE3C_MOVE_IDS: Array[int] = [54, 113, 115, 182, 191, 197, 203, 219, 273, 366, 381, 390, 446, 564, 588, 596, 661, 736, 737, 792]
+const SLICE4_MOVE_IDS: Array[int] = [
+	13, 19, 26, 37, 63, 67, 68, 76, 80, 91, 117, 130, 136, 138, 143, 149, 161, 162, 167, 173, 175, 179,
+	200, 205, 206, 210, 216, 217, 218, 222, 228, 237, 243, 251, 252, 253, 263, 264, 265, 279, 280, 283,
+	284, 291, 301, 307, 308, 323, 338, 340, 358, 360, 362, 368, 371, 372, 376, 378, 386, 387, 389, 416,
+	419, 439, 447, 459, 462, 467, 474, 484, 485, 486, 500, 506, 507, 512, 514, 515, 535, 553, 554, 558,
+	559, 560, 565, 566, 573, 594, 601, 610, 660, 669, 681, 690, 704, 706, 707, 711, 717, 720, 732, 741,
+	754, 755, 794, 795, 796, 800, 807, 808, 813, 820,
+]
 
 
 func run_test() -> bool:
@@ -40,7 +49,9 @@ func run_test() -> bool:
 		return false
 	if not run_fixture_path(SLICE3B_FIXTURE_PATH, 100, "slice3b"):
 		return false
-	return run_fixture_path(SLICE3C_FIXTURE_PATH, 110, "slice3c")
+	if not run_fixture_path(SLICE3C_FIXTURE_PATH, 110, "slice3c"):
+		return false
+	return run_fixture_path(SLICE4_FIXTURE_PATH, 150, "slice4")
 
 
 static func _slice3a_target_move_ids() -> Dictionary:
@@ -91,6 +102,13 @@ static func _slice3c_target_move_ids() -> Dictionary:
 	return out
 
 
+static func _slice4_target_move_ids() -> Dictionary:
+	var out: Dictionary = {}
+	for mid in SLICE4_MOVE_IDS:
+		out[mid] = true
+	return out
+
+
 static func _collect_fixture_moves(scenarios: Array, target_moves: Dictionary, schema_ver: int = 3) -> Dictionary:
 	var seen: Dictionary = {}
 	var steps_key: String = "expected_decisions" if schema_ver >= 4 else "expected_turns"
@@ -130,7 +148,7 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 	var label: String = slice_label if slice_label != "" else ("slice%s" % str(doc.get("slice", "1")))
 	var seq_mode: bool = (schema_ver >= 4)
 
-	var check_coverage: bool = (label == "slice3a" or label == "slice3b" or label == "slice3c")
+	var check_coverage: bool = (label == "slice3a" or label == "slice3b" or label == "slice3c" or label == "slice4")
 	var target_moves: Dictionary = {}
 	if label == "slice3a":
 		target_moves = _slice3a_target_move_ids()
@@ -138,6 +156,8 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 		target_moves = _slice3b_target_move_ids()
 	elif label == "slice3c":
 		target_moves = _slice3c_target_move_ids()
+	elif label == "slice4":
+		target_moves = _slice4_target_move_ids()
 	if check_coverage:
 		if target_moves.is_empty():
 			push_error("battle_parity_test: missing or empty move target set for %s coverage check" % label)
@@ -294,7 +314,8 @@ static func _diff_turn_snapshot(got: Dictionary, exp: Dictionary, schema_version
 					return "action[%d] got=%s exp=%s" % [i, str(ga), str(ea)]
 			if schema_version >= 4:
 				if bool(ga.get("protected", false)) != bool(ea.get("protected", false)) \
-					or int(ga.get("immune_ability", 0)) != int(ea.get("immune_ability", 0)):
+					or int(ga.get("immune_ability", 0)) != int(ea.get("immune_ability", 0)) \
+					or bool(ga.get("prepared", false)) != bool(ea.get("prepared", false)):
 					return "action[%d] got=%s exp=%s" % [i, str(ga), str(ea)]
 		elif e_kind == "cant":
 			if int(ga.get("status", 0)) != int(ea.get("status", 0)) \

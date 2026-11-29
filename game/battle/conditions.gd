@@ -142,6 +142,29 @@ static func register_all(event_core: Object) -> void:
 		},
 	})
 
+	# locked_move (data/conditions.ts:253-286)
+	event_core.register_effect("locked_move", {
+		"id": "locked_move", "effect_type": "Condition", "duration": 2,
+		"callbacks": {
+			"onResidual": Callable(scr, "_locked_move_on_residual"), "onStart": Callable(scr, "_locked_move_on_start"),
+			"onRestart": Callable(scr, "_locked_move_on_restart"), "onAfterMove": Callable(scr, "_locked_move_on_after_move"),
+			"onEnd": Callable(scr, "_locked_move_on_end"), "onLockMove": Callable(scr, "_locked_move_on_lock_move"),
+		},
+	})
+	# two_turn_move (data/conditions.ts:287-323)
+	event_core.register_effect("two_turn_move", {
+		"id": "two_turn_move", "effect_type": "Condition", "duration": 2,
+		"callbacks": {
+			"onStart": Callable(scr, "_two_turn_move_on_start"), "onEnd": Callable(scr, "_two_turn_move_on_end"),
+			"onLockMove": Callable(scr, "_two_turn_move_on_lock_move"), "onMoveAborted": Callable(scr, "_two_turn_move_on_move_aborted"),
+		},
+	})
+	# must_recharge (data/conditions.ts:364-378)
+	event_core.register_effect("must_recharge", {
+		"id": "must_recharge", "effect_type": "Condition", "duration": 2, "priorities": {"onBeforeMove": 11},
+		"callbacks": {"onBeforeMove": Callable(scr, "_must_recharge_on_before_move"), "onLockMove": Callable(scr, "_must_recharge_on_lock_move")},
+	})
+
 
 static func _brn_on_residual(ctx: Dictionary) -> Variant:
 	var battle: Object = ctx["battle"]
@@ -429,3 +452,91 @@ static func _stall_on_restart(ctx: Dictionary) -> Variant:
 		st["counter"] = int(st.get("counter", 3)) * 3
 	st["duration"] = 2
 	return EventCoreRef.NO_CHANGE
+
+
+static func _locked_move_on_residual(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:257-263
+	var target: Object = ctx["target"]
+	var st: Dictionary = ctx["state"]
+	if int(target.get("status")) == StatsRef.STATUS_SLP:
+		(target.get("volatiles") as Dictionary).erase("locked_move")
+	st["true_duration"] = int(st.get("true_duration", 0)) - 1
+	return EventCoreRef.NO_CHANGE
+
+static func _locked_move_on_start(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:264-267
+	var st: Dictionary = ctx["state"]
+	var eff: Variant = ctx["effect"]
+	st["true_duration"] = int(ctx["battle"].get("rng").random_int(BattleRandomRef.DRAW_LOCKED_MOVE_TURNS, 2, 3))
+	st["move"] = int((eff as Dictionary).get("id", 0)) if eff is Dictionary else 0
+	return EventCoreRef.NO_CHANGE
+
+static func _locked_move_on_restart(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:268-272
+	var st: Dictionary = ctx["state"]
+	if int(st.get("true_duration", 0)) >= 2:
+		st["duration"] = 2
+	return EventCoreRef.NO_CHANGE
+
+static func _locked_move_on_after_move(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:273-277
+	if int((ctx["state"] as Dictionary).get("duration", 0)) == 1:
+		(ctx["target"] as Object).call("remove_volatile", "locked_move")
+	return EventCoreRef.NO_CHANGE
+
+static func _locked_move_on_end(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:278-281
+	if int((ctx["state"] as Dictionary).get("true_duration", 0)) <= 1:
+		(ctx["target"] as Object).call("add_volatile", "confusion")
+	return EventCoreRef.NO_CHANGE
+
+static func _locked_move_on_lock_move(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:282-285 (max-form branch omitted per Decision 36)
+	var mid: int = int((ctx["state"] as Dictionary).get("move", 0))
+	return mid if mid > 0 else EventCoreRef.NO_CHANGE
+
+static func _two_turn_move_on_start(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:291-313
+	var attacker: Object = ctx["target"]
+	var defender: Variant = ctx["source"]
+	var eff: Variant = ctx["effect"]
+	var st: Dictionary = ctx["state"]
+	var mid: int = int((eff as Dictionary).get("id", 0)) if eff is Dictionary else 0
+	var cond_key: String = "cond_%d" % mid
+	st["move"] = mid
+	st["cond_key"] = cond_key
+	attacker.call("add_volatile", cond_key, defender, eff)
+	var avols: Dictionary = attacker.get("volatiles")
+	if avols.has(cond_key) and avols[cond_key] is Dictionary:
+		(avols[cond_key] as Dictionary)["target_loc"] = int(attacker.get("last_move_target_loc"))
+	ctx["event_core"].run_event(ctx["battle"], "PrepareHit", attacker, defender, eff)
+	return EventCoreRef.NO_CHANGE
+
+static func _two_turn_move_on_end(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:314-316
+	var cond_key: String = str((ctx["state"] as Dictionary).get("cond_key", ""))
+	if cond_key != "":
+		(ctx["target"] as Object).call("remove_volatile", cond_key)
+	return EventCoreRef.NO_CHANGE
+
+static func _two_turn_move_on_lock_move(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:317-319
+	var mid: int = int((ctx["state"] as Dictionary).get("move", 0))
+	return mid if mid > 0 else EventCoreRef.NO_CHANGE
+
+static func _two_turn_move_on_move_aborted(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:320-322
+	(ctx["target"] as Object).call("remove_volatile", "two_turn_move")
+	return EventCoreRef.NO_CHANGE
+
+static func _must_recharge_on_before_move(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:368-373
+	var pkmn: Object = ctx["effect_holder"]
+	ctx["battle"].call("record_action", {"side": int((pkmn.get("side") as Object).get("id")), "kind": "cant", "volatile": "must_recharge"})
+	pkmn.call("remove_volatile", "must_recharge")
+	pkmn.call("remove_volatile", "ability_54")
+	return EventCoreRef.NULL
+
+static func _must_recharge_on_lock_move(_ctx: Dictionary) -> Variant:
+	# data/conditions.ts:377
+	return "recharge"

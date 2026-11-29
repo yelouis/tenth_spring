@@ -165,6 +165,17 @@ func speed_sort(battle: Object, list: Array, comparator: Callable = Callable(), 
 		sorted_idx += next_indexes.size()
 
 
+func get_move_effect(effect: Dictionary) -> Dictionary:
+	var eid_v: Variant = effect.get("id", null)
+	if eid_v is int or eid_v is float:
+		return get_effect("move:%d" % int(eid_v))
+	return {}
+
+
+func get_callback(effect: Dictionary, cb_name: String) -> Variant:
+	return _lookup_cb(effect, cb_name)
+
+
 func has_callback(effect: Dictionary, cb_name: String) -> bool:
 	var cb: Variant = _lookup_cb(effect, cb_name)
 	return cb is Callable and (cb as Callable).is_valid()
@@ -174,11 +185,9 @@ func _lookup_cb(effect: Dictionary, cb_name: String) -> Variant:
 	var cbs: Variant = effect.get("callbacks", null)
 	if cbs is Dictionary and (cbs as Dictionary).has(cb_name):
 		return (cbs as Dictionary)[cb_name]
-	var eid_v: Variant = effect.get("id", null)
-	if eid_v is int or eid_v is float:
-		var reg := get_effect("move:%d" % int(eid_v))
-		if reg.get("callbacks", null) is Dictionary:
-			return (reg["callbacks"] as Dictionary).get(cb_name, null)
+	var reg := get_move_effect(effect)
+	if reg.get("callbacks", null) is Dictionary:
+		return (reg["callbacks"] as Dictionary).get(cb_name, null)
 	return null
 
 
@@ -434,8 +443,9 @@ func resolve_priority(handler: Dictionary, cb_name: String) -> Dictionary:
 	var st: Dictionary = handler["state"]
 	var holder: Variant = handler["effect_holder"]
 	var is_res: bool = cb_name in ["onResidual", "onSideResidual", "onFieldResidual"]
-	var orders: Dictionary = eff.get("orders", {})
-	var sub_orders: Dictionary = eff.get("sub_orders", {})
+	var reg: Dictionary = get_move_effect(eff) if _effect_type(eff) == "Move" else {}
+	var orders: Dictionary = eff.get("orders", reg.get("orders", {}))
+	var sub_orders: Dictionary = eff.get("sub_orders", reg.get("sub_orders", {}))
 	var ord_val: int = int(orders[cb_name]) if orders.has(cb_name) else (int(eff["residual_order"]) if (is_res and eff.has("residual_order")) else DEFAULT_ORDER)
 	var sub_val: int = int(sub_orders[cb_name]) if sub_orders.has(cb_name) else (int(eff["residual_sub_order"]) if (is_res and eff.has("residual_sub_order")) else 0)
 	if sub_val == 0:
@@ -468,7 +478,8 @@ func resolve_priority(handler: Dictionary, cb_name: String) -> Dictionary:
 				spe_val -= float(so_idx) / float(maxi(1, int(hb.get("active_per_half"))) * 2)
 	handler["callback_name"] = cb_name
 	handler["order"] = ord_val
-	handler["priority"] = int((eff.get("priorities", {}) as Dictionary).get(cb_name, 0))
+	var pri_map: Dictionary = eff.get("priorities", reg.get("priorities", {}))
+	handler["priority"] = int(pri_map.get(cb_name, 0))
 	handler["speed"] = spe_val
 	handler["sub_order"] = sub_val
 	handler["effect_order"] = eo_val

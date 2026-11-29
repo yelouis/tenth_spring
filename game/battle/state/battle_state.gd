@@ -365,6 +365,9 @@ func make_request(req_type: String = "") -> void:
 			if int(s.get("pokemon_left")) <= 0:
 				s.set("active_request", {"wait": true})
 			else:
+				for p in s.get("active"):
+					if p != null and p.call("get_locked_move") != null:
+						p.set("trapped", true)
 				s.set("active_request", {"active": true})
 				s.set("request_state", "move")
 
@@ -412,6 +415,10 @@ func _validate_switch_target(s: Object, parts: PackedStringArray, allow_auto: bo
 	return {"ok": true, "target": target_p}
 
 
+static func _make_recharge_move() -> Dictionary:
+	return {"id": 0, "pseudo_id": "recharge", "power": 0, "accuracy": 0, "pp": 0, "priority": 0, "type": "normal", "damage_class": "physical", "target": "self", "flags": [], "effect_type": "Move"}
+
+
 func _validate_side_choice(side_idx: int, raw_choice: String) -> Dictionary:
 	# Pure validation with zero state mutation (sim/side.ts:552-1017, 1174-1346).
 	if ended:
@@ -439,16 +446,35 @@ func _validate_side_choice(side_idx: int, raw_choice: String) -> Dictionary:
 		return {"ok": false, "error": "side %d requires a switch choice" % side_idx}
 
 	# s_req == "move"
+	var locked: Variant = pkmn.call("get_locked_move")
 	if cmd == "pass":
 		return {"ok": true, "actions": [{"choice": "pass", "pokemon": pkmn, "side_idx": side_idx}]}
 	if cmd == "switch":
 		var sw := _validate_switch_target(s, parts, false)
 		if not bool(sw.get("ok", false)): return sw
-		if bool(pkmn.get("trapped")):
+		if bool(pkmn.get("trapped")) or locked != null:
 			return {"ok": false, "error": "active pokemon is trapped"}
 		return {"ok": true, "actions": [{"choice": "switch", "pokemon": pkmn, "target": sw["target"], "side_idx": side_idx}]}
 	if cmd == "move":
 		var moves_arr: Array = pkmn.get("moves")
+		if locked != null:
+			# sim/side.ts:575-584, 675-689: locked request exposes single move slot 1
+			var req_slot: int = 0
+			if parts.size() >= 2:
+				if not parts[1].is_valid_int():
+					return {"ok": false, "error": "invalid move slot: %s" % parts[1]}
+				req_slot = int(parts[1]) - 1
+			if req_slot != 0:
+				return {"ok": false, "error": "move slot %d out of range" % (req_slot + 1)}
+			if locked is String and str(locked) == "recharge":
+				return {"ok": true, "actions": [{"choice": "move", "pokemon": pkmn, "side_idx": side_idx, "move_slot": -1, "move": _make_recharge_move()}]}
+			var lmid: int = int(locked)
+			var lslot: int = -1
+			for mi in range(moves_arr.size()):
+				if int((moves_arr[mi] as Dictionary).get("move_id", 0)) == lmid:
+					lslot = mi
+					break
+			return {"ok": true, "actions": [{"choice": "move", "pokemon": pkmn, "side_idx": side_idx, "move_slot": lslot, "move": lookup_move(lmid)}]}
 		if not moves_arr.any(func(m): return int((m as Dictionary).get("pp", 0)) > 0 and not bool((m as Dictionary).get("disabled", false))):
 			return {"ok": true, "actions": [{"choice": "move", "pokemon": pkmn, "side_idx": side_idx, "move_slot": -1, "move": lookup_move(165)}]}
 		var slot_idx: int = 0
@@ -699,13 +725,34 @@ func run_action(action: Dictionary) -> bool:
 				"source_effect": action.get("source_effect", null),
 				"original_target": action.get("original_target", null),
 			})
+		"beforeTurnMove":
+			# sim/battle.ts:2727-2735
+			if not (act_pkmn is Object) or not bool((act_pkmn as Object).get("is_active")) or bool((act_pkmn as Object).get("fainted")):
+				return false
+			var btm_mv: Dictionary = action.get("move", {})
+			var btm_tgt: Object = get_target(act_pkmn, btm_mv, int(action.get("target_loc", 0)), action.get("original_target", null))
+			if btm_tgt == null:
+				return false
+			var btm_cb: Variant = event_core.get_callback(btm_mv, "beforeTurnCallback")
+			if btm_cb is Callable and (btm_cb as Callable).is_valid():
+				(btm_cb as Callable).call(self, act_pkmn, btm_tgt, btm_mv)
+		"priorityChargeMove":
+			# sim/battle.ts:2736-2742
+			if not (act_pkmn is Object) or not bool((act_pkmn as Object).get("is_active")) or bool((act_pkmn as Object).get("fainted")):
+				return false
+			var pcm_mv: Dictionary = action.get("move", {})
+			var pcm_cb: Variant = event_core.get_callback(pcm_mv, "priorityChargeCallback")
+			if pcm_cb is Callable and (pcm_cb as Callable).is_valid():
+				(pcm_cb as Callable).call(self, act_pkmn, pcm_mv)
 		"pass":
 			return false
 		"instaswitch", "switch":
 			var target_p: Variant = action.get("target", null)
 			if act_pkmn is Object and target_p is Object:
-				# Gen 5+: if old active faints before switching out, switch_in cancels the switch (sim/battle.ts:2763-2775).
-				switch_in(target_p, int((act_pkmn as Object).get("slot")), action.get("source_effect", null), false)
+				var sw_res: Variant = switch_in(target_p, int((act_pkmn as Object).get("slot")), action.get("source_effect", null), false)
+				if sw_res is String and str(sw_res) == "cond_228_faint":
+					# Gen 5+: switch cancelled when old active faints before switching out (sim/battle.ts:2763-2776).
+					pass
 		"runSwitch":
 			if act_pkmn is Object:
 				run_switch(act_pkmn)
@@ -868,7 +915,7 @@ func switch_in(pokemon: Object, pos: int, _source_effect: Variant = null, is_dra
 			return false
 		if int(old_active.get("hp")) <= 0:
 			# Gen 5+: old active fainted before switching out (sim/battle-actions.ts:96-99).
-			return false
+			return "cond_228_faint"
 		if int(old_active.get("ability_id")) > 0:
 			event_core.single_event(self, "End", event_core.get_effect("ability:%d" % int(old_active.get("ability_id"))), old_active.get("ability_state"), old_active)
 		if int(old_active.get("item_id")) > 0:
@@ -890,6 +937,7 @@ func switch_in(pokemon: Object, pos: int, _source_effect: Variant = null, is_dra
 		pokes[pos] = pokemon
 		pokes[new_old_pos] = old_active
 	pokemon.set("is_active", true)
+	pokemon.set("newly_switched", true)
 	active_arr[pos] = pokemon
 	pokemon.set("active_turns", 0)
 	pokemon.set("active_move_actions", 0)

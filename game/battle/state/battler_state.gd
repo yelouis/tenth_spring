@@ -8,6 +8,13 @@ const AssetDBRef := preload("res://rom/asset_db.gd")
 const EventCoreRef := preload("res://battle/event_core.gd")
 
 const FEMALE_BATTLE_FORM_DEXES: Array[int] = [678, 876, 902]
+const HP_TYPES: Array[String] = [
+	"fighting", "flying", "poison", "ground", "rock", "bug", "ghost", "steel",
+	"fire", "water", "grass", "electric", "psychic", "ice", "dragon", "dark",
+]
+const SEMI_INVULNERABLE_VOLATILES: Array[String] = [
+	"cond_19", "cond_91", "cond_291", "cond_340", "cond_467", "cond_566",
+]
 
 var _side_ref: WeakRef = null
 var side: Object:
@@ -46,6 +53,10 @@ var item_state: Dictionary = {}
 var moves: Array[Dictionary] = []
 var weight_hg: int = 100
 var gender: int = 1
+var happiness: int = 255
+var hp_type: String = "dark"
+var base_hp_type: String = "dark"
+var hp_power: int = 60
 var is_active: bool = false
 var is_started: bool = false
 var fainted: bool = false
@@ -79,6 +90,17 @@ var crits_landed_this_battle: int = 0
 var damage_taken_without_fainting: int = 0
 
 
+static func compute_iv_type(iv_arr: Array) -> Dictionary:
+	# sim/dex.ts:350-385 (Gen 6+: power 60; bit order hp, atk, def, spe, spa, spd)
+	var iv_order: Array[int] = [int(iv_arr[0]), int(iv_arr[1]), int(iv_arr[2]), int(iv_arr[5]), int(iv_arr[3]), int(iv_arr[4])]
+	var type_x: int = 0
+	var bit: int = 1
+	for iv in iv_order:
+		type_x += bit * (iv % 2)
+		bit *= 2
+	return {"type": HP_TYPES[(type_x * 15) / 63], "power": 60}
+
+
 static func resolve_effective_form(spec: Dictionary) -> String:
 	var explicit := str(spec.get("form", "")).strip_edges().to_lower()
 	if explicit != "":
@@ -105,6 +127,7 @@ static func from_spec(
 	b.orig_slot = slot_idx
 	b.species_dex = int(spec.get("dex", species_data.get("dex", 0)))
 	b.gender = int(spec.get("gender", 1))
+	b.happiness = StatsRef.clamp_int(int(spec.get("happiness", 255)), 0, 255)
 	b.effective_form = resolve_effective_form(spec)
 	b.pokemon_id = int(spec.get("pokemon_id", species_data.get("pokemon_id", b.species_dex)))
 	b.level = int(spec.get("level", 50))
@@ -125,6 +148,11 @@ static func from_spec(
 	var ev_typed: Array[int] = [int(raw_evs[0]), int(raw_evs[1]), int(raw_evs[2]), int(raw_evs[3]), int(raw_evs[4]), int(raw_evs[5])]
 	b.ivs = iv_typed
 	b.evs = ev_typed
+	var hp_data := compute_iv_type(b.ivs)
+	var spec_hpt: String = str(spec.get("hp_type", "")).strip_edges().to_lower()
+	b.hp_type = spec_hpt if spec_hpt != "" else str(hp_data["type"])
+	b.base_hp_type = b.hp_type
+	b.hp_power = int(hp_data["power"])
 
 	var calc := StatsRef.calc_all_stats(b.base_stats, b.ivs, b.evs, b.level, b.nature, b.species_dex)
 	b.max_hp = int(calc["hp"])
@@ -435,9 +463,11 @@ func add_volatile(cond_id: String, source: Variant = null, source_effect: Varian
 		var try_res: Variant = ev_core.run_event(b, "TryAddVolatile", self, source, source_effect, eff)
 		if EventCoreRef.is_empty_return(try_res):
 			return try_res
-	var st: Dictionary = {"id": cond_id, "target_kind": "pokemon"}
+	var st: Dictionary = {"id": cond_id, "target_kind": "pokemon", "target_ref": weakref(self)}
 	if source is Object:
 		st["source_ref"] = weakref(source)
+		if source.has_method("get_slot"):
+			st["source_slot"] = str(source.call("get_slot"))
 	if source_effect != null:
 		st["source_effect"] = source_effect
 	if eff.has("duration"):
@@ -495,8 +525,86 @@ func move_used(move_id: int, target_loc: int = 0) -> void:
 	move_this_turn = move_id
 
 
+func get_weight() -> int:
+	# sim/pokemon.ts:685-688
+	var b := _get_battle()
+	var w: int = weight_hg
+	if b != null:
+		w = int(b.get("event_core").run_event(b, "ModifyWeight", self, null, null, w))
+	return maxi(1, w)
+
+
+func get_move_data(move_id: int) -> Dictionary:
+	# sim/pokemon.ts:690-698
+	for m in moves:
+		if int(m.get("move_id", 0)) == move_id:
+			return m
+	return {}
+
+
+func positive_boosts() -> int:
+	# sim/pokemon.ts:1264-1271
+	var total: int = 0
+	for v in boosts.values():
+		if int(v) > 0:
+			total += int(v)
+	return total
+
+
+func effective_weather() -> int:
+	# sim/pokemon.ts:2195-2212 (item #1181 ignores sun/rain)
+	var b := _get_battle()
+	var fld: Object = b.get("field") if b != null else null
+	if fld == null or bool(fld.call("suppressing_weather")):
+		return 0
+	var wid: int = int(fld.get("weather_id"))
+	if (wid == 1 or wid == 2) and has_item(1181):
+		return 0
+	return wid
+
+
 func got_attacked(move: Dictionary, dmg: Variant, source: Object) -> void:
-	attacked_by.append({"source_ref": weakref(source) if source != null else null, "damage": int(dmg) if (dmg is int or dmg is float) else 0, "move_id": int(move.get("id", 0)), "this_turn": true})
+	# sim/pokemon.ts:923-934
+	attacked_by.append({
+		"source_ref": weakref(source) if source != null else null,
+		"damage": int(dmg) if (dmg is int or dmg is float) else 0,
+		"move_id": int(move.get("id", 0)),
+		"this_turn": true,
+		"slot": str(source.call("get_slot")) if source != null else "",
+		"damage_value": dmg,
+	})
+
+
+func get_last_attacked_by() -> Dictionary:
+	# sim/pokemon.ts:936-939
+	return {} if attacked_by.is_empty() else attacked_by[attacked_by.size() - 1]
+
+
+func get_last_damaged_by(filter_out_same_side: Variant = null) -> Dictionary:
+	# sim/pokemon.ts:941-948
+	for i in range(attacked_by.size() - 1, -1, -1):
+		var entry: Dictionary = attacked_by[i]
+		var dv: Variant = entry.get("damage_value", null)
+		if not (dv is int or dv is float):
+			continue
+		if filter_out_same_side != null:
+			var sr: Variant = entry.get("source_ref", null)
+			var src_obj: Object = (sr as WeakRef).get_ref() as Object if sr is WeakRef else (sr as Object if sr is Object else null)
+			if src_obj != null and is_ally(src_obj):
+				continue
+		return entry
+	return {}
+
+
+func get_locked_move() -> Variant:
+	# sim/pokemon.ts:955-958
+	var b := _get_battle()
+	if b == null:
+		return null
+	var lm: Variant = b.get("event_core").priority_event(b, "LockMove", self)
+	if (lm is bool and bool(lm)) or EventCoreRef.is_empty_return(lm) or (lm is String and lm == EventCoreRef.NO_CHANGE):
+		return null
+	return lm
 
 
 func get_move_hit_data(move: Dictionary) -> Dictionary:
@@ -509,8 +617,27 @@ func get_move_hit_data(move: Dictionary) -> Dictionary:
 	return mhd[skey]
 
 
-func is_semi_invulnerable() -> bool:
+func _is_cond_507_lifted() -> bool:
+	# sim/pokemon.ts:2172-2180
+	if volatiles.has("cond_507"):
+		return true
+	var f_side: Object = side.call("foe_side") if side != null else null
+	if f_side != null:
+		for foe_act in f_side.get("active"):
+			if foe_act is Object and (foe_act.get("volatiles") as Dictionary).has("cond_507"):
+				var sr: Variant = ((foe_act.get("volatiles") as Dictionary)["cond_507"] as Dictionary).get("source_ref", null)
+				var src_obj: Object = (sr as WeakRef).get_ref() as Object if sr is WeakRef else (sr as Object if sr is Object else null)
+				if src_obj == self:
+					return true
 	return false
+
+
+func is_semi_invulnerable() -> bool:
+	# sim/pokemon.ts:2167-2170
+	for vid in SEMI_INVULNERABLE_VOLATILES:
+		if volatiles.has(vid):
+			return true
+	return _is_cond_507_lifted()
 
 
 func get_move_targets(move: Dictionary, target: Object) -> Dictionary:
@@ -640,17 +767,28 @@ func run_immunity(source: Variant, message: bool = false) -> bool:
 
 
 func run_effectiveness(move: Dictionary) -> int:
-	# Returns integer step sum in [-6..+6]: +1 per 2x type, -1 per 0.5x type (sim/pokemon.ts)
+	# sim/pokemon.ts:2214-2239: per-type Effectiveness singleEvent + runEvent
 	var mtype: String = str(move.get("type", "???")).to_lower()
 	if mtype == "???":
 		return 0
+	var b := _get_battle()
+	var ec: Object = b.get("event_core") if b != null else null
 	var total_mod: int = 0
 	for dt in get_all_types():
+		var type_mod: int = 0
 		var single: float = AssetDBRef.type_effectiveness(mtype, [dt])
 		if single > 1.5:
-			total_mod += 1
+			type_mod = 1
 		elif single > 0.0 and single < 0.75:
-			total_mod -= 1
+			type_mod = -1
+		if ec != null:
+			var sr: Variant = ec.single_event(b, "Effectiveness", move, {}, self, dt, move, type_mod)
+			if sr is int or sr is float:
+				type_mod = int(sr)
+			var rr: Variant = ec.run_event(b, "Effectiveness", self, dt, move, type_mod)
+			if rr is int or rr is float:
+				type_mod = int(rr)
+		total_mod += type_mod
 	return total_mod
 
 

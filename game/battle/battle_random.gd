@@ -23,6 +23,11 @@ const DRAW_CRIT_CAPTURE: String = "crit_capture"
 const DRAW_SWITCH_IN: String = "switch_in"
 const DRAW_PARTIAL_TRAP_TURNS: String = "partial_trap_turns"
 const DRAW_STALL: String = "stall"
+const DRAW_LOCKED_MOVE_TURNS: String = "locked_move_turns"
+const DRAW_PSYWAVE: String = "psywave"
+const DRAW_PRESENT: String = "present"
+const DRAW_MAGNITUDE: String = "magnitude"
+const DRAW_TRI_ATTACK: String = "tri_attack"
 
 var mode: String = "seeded"
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()

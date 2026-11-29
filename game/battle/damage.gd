@@ -96,11 +96,18 @@ static func get_damage(
 	if not bool(target.call("run_immunity", move, not suppress_messages)):
 		return {"immune": true, "damage": 0, "crit": false, "type_mod": 0, "result": false}
 
-	# OHKO & fixed/level damage (sim/battle-actions.ts:1606-1612)
+	# OHKO & fixed/level/callback damage (sim/battle-actions.ts:1606-1621)
 	var ohko_v: Variant = move.get("ohko", null)
 	if (ohko_v is bool and bool(ohko_v)) or (ohko_v is String and str(ohko_v) != ""):
 		var ohko_d: int = int(target.get("max_hp"))
 		return {"immune": false, "damage": ohko_d, "crit": false, "type_mod": 0, "result": ohko_d}
+	var dmg_cb: Variant = event_core.get_callback(move, "damageCallback")
+	if dmg_cb is Callable and (dmg_cb as Callable).is_valid():
+		var dcb: Variant = (dmg_cb as Callable).call(battle, source, target, move)
+		if dcb is int or dcb is float:
+			var df: float = float(dcb)
+			return {"immune": false, "damage": 0 if df == 0.0 else maxi(1, int(floor(df))), "crit": false, "type_mod": 0, "result": dcb}
+		return {"immune": false, "damage": 0, "crit": false, "type_mod": 0, "result": EventCoreRef.NO_CHANGE if dcb == null else dcb}
 	var fixed_v: Variant = move.get("fixed_damage", move.get("damage", null))
 	if fixed_v != null:
 		if fixed_v is String and str(fixed_v) == "level":
@@ -111,10 +118,15 @@ static func get_damage(
 		if (fixed_v is int and int(fixed_v) > 0) or (fixed_v is float and float(fixed_v) > 0.0):
 			return {"immune": false, "damage": int(fixed_v), "crit": false, "type_mod": 0, "result": int(fixed_v)}
 
-	var base_power: int = int(move.get("power", 0))
-	if base_power <= 0:
+	var bp_v: Variant = int(move.get("power", 0))
+	var bp_cb: Variant = event_core.get_callback(move, "basePowerCallback")
+	if bp_cb is Callable and (bp_cb as Callable).is_valid():
+		bp_v = (bp_cb as Callable).call(battle, source, target, move)
+	if bp_v == null or (bp_v is String and bp_v == EventCoreRef.NO_CHANGE) or ((bp_v is int or bp_v is float) and float(bp_v) == 0.0):
 		return {"immune": false, "damage": 0, "crit": false, "type_mod": 0, "result": EventCoreRef.NO_CHANGE}
-	base_power = maxi(1, base_power)
+	if EventCoreRef.is_empty_return(bp_v):
+		return {"immune": false, "damage": 0, "crit": false, "type_mod": 0, "result": bp_v}
+	var base_power: int = maxi(1, int(floor(float(bp_v))))
 
 	# Crit calculation (sim/battle-actions.ts:1623-1647; Gen 8 1-indexed critRatio, willCrit skips draw)
 	var meta: Dictionary = move.get("meta", {}) if move.get("meta", {}) is Dictionary else {}

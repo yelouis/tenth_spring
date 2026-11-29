@@ -64,21 +64,38 @@ func unshift(action: Dictionary) -> void:
 
 
 func resolve_action(battle: Object, action: Dictionary, mid_turn: bool = false) -> Dictionary:
+	var arr := resolve_actions(battle, action, mid_turn)
+	return arr[arr.size() - 1] if not arr.is_empty() else {}
+
+
+func resolve_actions(battle: Object, action: Dictionary, mid_turn: bool = false) -> Array[Dictionary]:
 	# sim/battle-queue.ts:166-272
 	var choice: String = str(action.get("choice", "move"))
 	if choice == "pass":
-		return {}
+		return []
 	var out: Dictionary = action.duplicate(false)
 	if out.get("move", null) is Dictionary:
 		out["move"] = (out["move"] as Dictionary).duplicate(true)
 	out["choice"] = choice
 	if not out.has("order"):
 		out["order"] = int(ORDERS.get(choice, 200))
+	var actions: Array[Dictionary] = [out]
 	var pkmn: Variant = out.get("pokemon", null)
 	if not mid_turn:
 		if choice == "move":
+			var ec: Object = battle.get("event_core") if battle != null else null
+			var mv_v: Variant = out.get("move", null)
+			if ec != null and pkmn is Object and mv_v is Dictionary:
+				var mv_d: Dictionary = mv_v
+				if bool(ec.call("has_callback", mv_d, "beforeTurnCallback")):
+					var bt_acts := resolve_actions(battle, {"choice": "beforeTurnMove", "pokemon": pkmn, "move": mv_d, "target_loc": int(out.get("target_loc", 0))})
+					for i in range(bt_acts.size() - 1, -1, -1):
+						actions.push_front(bt_acts[i])
+				if bool(ec.call("has_callback", mv_d, "priorityChargeCallback")):
+					var pc_acts := resolve_actions(battle, {"choice": "priorityChargeMove", "pokemon": pkmn, "move": mv_d})
+					for i in range(pc_acts.size() - 1, -1, -1):
+						actions.push_front(pc_acts[i])
 			if not out.has("fractional_priority"):
-				var ec: Object = battle.get("event_core") if battle != null else null
 				if ec != null and pkmn is Object:
 					out["fractional_priority"] = float(ec.run_event(battle, "FractionalPriority", pkmn, null, out.get("move", {}), 0.0))
 				else:
@@ -116,13 +133,12 @@ func resolve_action(battle: Object, action: Dictionary, mid_turn: bool = false) 
 		var s_obj: Variant = pkmn.get("side")
 		if s_obj is Object:
 			out["side_idx"] = int(s_obj.get("id"))
-	return out
+	return actions
 
 
 func push_choice(battle: Object, action: Dictionary) -> void:
 	# sim/battle-queue.ts:302-308 (resolves & pushes without sorting)
-	var resolved := resolve_action(battle, action)
-	if not resolved.is_empty():
+	for resolved in resolve_actions(battle, action):
 		list.append(resolved)
 
 
@@ -134,8 +150,7 @@ func sort(battle: Object, event_core: Object = null) -> void:
 
 
 func add_choice(battle: Object, event_core: Object, action: Dictionary) -> void:
-	var resolved := resolve_action(battle, action)
-	if not resolved.is_empty():
+	for resolved in resolve_actions(battle, action):
 		list.append(resolved)
 	event_core.speed_sort(battle, list)
 
@@ -143,8 +158,7 @@ func add_choice(battle: Object, event_core: Object, action: Dictionary) -> void:
 func add_choices(battle: Object, event_core: Object, actions: Array) -> void:
 	for a in actions:
 		if a is Dictionary:
-			var resolved := resolve_action(battle, a)
-			if not resolved.is_empty():
+			for resolved in resolve_actions(battle, a):
 				list.append(resolved)
 	event_core.speed_sort(battle, list)
 
@@ -154,27 +168,38 @@ func insert_choice(battle: Object, action: Dictionary, mid_turn: bool = false) -
 	var pkmn: Variant = action.get("pokemon", null)
 	if pkmn is Object and pkmn.has_method("update_speed"):
 		pkmn.call("update_speed")
-	var resolved := resolve_action(battle, action, mid_turn)
-	if resolved.is_empty():
+	var resolved_arr := resolve_actions(battle, action, mid_turn)
+	if resolved_arr.is_empty():
 		return
+	var first_act: Dictionary = resolved_arr[0]
 	var first_index: int = -1
 	var last_index: int = -1
 	for i in range(list.size()):
-		var compared: int = EventCoreRef.compare_priority(resolved, list[i])
+		var compared: int = EventCoreRef.compare_priority(first_act, list[i])
 		if compared <= 0 and first_index == -1:
 			first_index = i
 		if compared < 0:
 			last_index = i
 			break
 	if first_index == -1:
-		list.append(resolved)
+		for r in resolved_arr:
+			list.append(r)
 	else:
 		if last_index == -1:
 			last_index = list.size()
 		var idx: int = first_index
 		if first_index != last_index and battle != null:
 			idx = int(battle.get("rng").random_int(BattleRandomRef.DRAW_SPEED_TIE, first_index, last_index))
-		list.insert(idx, resolved)
+		for k in range(resolved_arr.size()):
+			list.insert(idx + k, resolved_arr[k])
+
+
+func change_action(battle: Object, pokemon: Object, action: Dictionary) -> void:
+	# sim/battle-queue.ts:296-300
+	cancel_action(pokemon)
+	if not action.has("pokemon"):
+		action["pokemon"] = pokemon
+	insert_choice(battle, action)
 
 
 func cancel_action(pokemon: Object) -> bool:
@@ -226,9 +251,13 @@ func will_switch(pokemon: Object) -> Dictionary:
 	return {}
 
 
-func prioritize_action(battle: Object, event_core: Object, target_action: Dictionary) -> void:
-	for a in list:
-		if a == target_action:
-			a["order"] = 3
+func prioritize_action(target_action: Dictionary, source_effect: Variant = null) -> void:
+	# sim/battle-queue.ts:277-287
+	for i in range(list.size()):
+		if is_same(list[i], target_action) or list[i] == target_action:
+			list.remove_at(i)
 			break
-	event_core.speed_sort(battle, list)
+	if source_effect != null:
+		target_action["source_effect"] = source_effect
+	target_action["order"] = 3
+	list.push_front(target_action)

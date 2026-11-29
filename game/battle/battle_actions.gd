@@ -14,6 +14,9 @@ const MULTIHIT_2_5_TABLE: Array[int] = [2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3
 const STALL_MOVE_IDS: Array[int] = [182, 197, 203, 588, 596, 661, 792]
 const BREAKABLE_PROTECT_VOLATILES: Array[String] = ["cond_661", "cond_588", "cond_792", "cond_182", "cond_596"]
 const BREAKABLE_SIDE_GUARDS: Array[String] = ["cond_578", "cond_561", "cond_501", "cond_469"]
+const MOVES_BATCH_A_PATH: String = "res://battle/effects/moves_batch_a.gd"
+const MULTIACC_BOOST_TABLE: Array[float] = [1.0, 4.0 / 3.0, 5.0 / 3.0, 2.0, 7.0 / 3.0, 8.0 / 3.0, 3.0]
+static var _batch_a_exists: int = -1
 
 
 static func register_move_handlers(event_core: Object) -> void:
@@ -30,6 +33,12 @@ static func register_move_handlers(event_core: Object) -> void:
 				"onHit": Callable(scr, "_stall_move_on_hit"),
 			},
 		})
+	if _batch_a_exists < 0:
+		_batch_a_exists = 1 if ResourceLoader.exists(MOVES_BATCH_A_PATH) else 0
+	if _batch_a_exists == 1:
+		var batch_a: GDScript = load(MOVES_BATCH_A_PATH) as GDScript
+		if batch_a != null:
+			batch_a.call("register_all", event_core)
 
 static func _move165_on_modify_move(ctx: Dictionary) -> Variant:
 	var mv: Variant = ctx.get("relay_var", ctx.get("effect", null))
@@ -122,10 +131,17 @@ static func run_move(battle: Object, move_data: Dictionary, pokemon: Object, tar
 		pokemon.set("move_this_turn_result", will_try)
 		return
 
-	# :267-277 repeat-use flag / beforeMoveCallback wait for Slices 4+.
+	# sim/battle-actions.ts:271-277 beforeMoveCallback
+	var bmc: Variant = ec.get_callback(move, "beforeMoveCallback")
+	if bmc is Callable and (bmc as Callable).is_valid():
+		var bmc_res: Variant = (bmc as Callable).call(battle, pokemon, target, move)
+		if bmc_res != null and not EventCoreRef.is_empty_return(bmc_res) and not (bmc_res is String and bmc_res == EventCoreRef.NO_CHANGE):
+			battle.call("clear_active_move", true)
+			pokemon.set("move_this_turn_result", false)
+			return
 	pokemon.set("last_damage", 0)
 	if not external_move:
-		var lm: Variant = ec.run_event(battle, "LockMove", pokemon)
+		var lm: Variant = pokemon.call("get_locked_move")
 		if lm == null or (lm is bool) or EventCoreRef.is_empty_return(lm):
 			var mid: int = int(base_move.get("id", 0))
 			if mid != 165 and int(pokemon.call("deduct_pp", mid, 1, move_slot)) <= 0:
@@ -399,9 +415,10 @@ static func after_move_secondary_event(battle: Object, targets: Array, pokemon: 
 		ec.run_event(battle, "AfterMoveSecondary", targets, pokemon, move)
 
 
-static func try_move_hit(battle: Object, targets: Array, pokemon: Object, move: Dictionary) -> Variant:
-	# sim/battle-actions.ts:820-856 (used only for moves targeting sides/fields)
+static func try_move_hit(battle: Object, targets_arg: Variant, pokemon: Object, move: Dictionary) -> Variant:
+	# sim/battle-actions.ts:820-856 (used for side/field targets and #117 unleashed hit)
 	var ec: Object = battle.get("event_core")
+	var targets: Array = targets_arg if targets_arg is Array else [targets_arg]
 	var t0: Variant = targets[0] if not targets.is_empty() else null
 	battle.call("set_active_move", move, pokemon, t0)
 	var hr: Variant = ec.single_event(battle, "Try", move, {}, pokemon, t0, move)
@@ -448,7 +465,32 @@ static func hit_step_move_hit_loop(battle: Object, targets: Array, pokemon: Obje
 		move["last_hit"] = (hit == target_hits)
 		targets_copy = [targets[hit - 1]] if (bool(move.get("smart_target", false)) and targets.size() > 1) else targets.duplicate()
 		if bool(move.get("smart_target", false)) and targets.size() > 1: damage = [damage[hit - 1]]
-		# :912-940 multiaccuracy (#167/#813) waits for Slice 4.
+		# sim/battle-actions.ts:912-940 multiaccuracy (#167/#813)
+		var t_first: Variant = targets_copy[0] if not targets_copy.is_empty() else null
+		var is_multiacc: bool = bool(move.get("multiaccuracy", false)) or bool(ec.get_move_effect(move).get("multiaccuracy", false))
+		if t_first is Object and is_multiacc and hit > 1:
+			var raw_ma: Variant = move.get("accuracy", 0)
+			var ma_acc: Variant = true if ((raw_ma is bool and bool(raw_ma)) or int(raw_ma) == 0) else float(raw_ma)
+			if not (ma_acc is bool):
+				if not bool(move.get("ignore_accuracy", false)):
+					var ab: Dictionary = (pokemon.get("boosts") as Dictionary).duplicate()
+					var mab: Variant = ec.run_event(battle, "ModifyBoost", pokemon, null, null, ab)
+					if mab is Dictionary: ab = mab
+					var ba: int = StatsRef.clamp_int(int(ab.get("accuracy", 0)), -6, 6)
+					ma_acc = float(ma_acc) * MULTIACC_BOOST_TABLE[ba] if ba > 0 else float(ma_acc) / MULTIACC_BOOST_TABLE[-ba]
+				if not bool(move.get("ignore_evasion", false)):
+					var db: Dictionary = ((t_first as Object).get("boosts") as Dictionary).duplicate()
+					var mdb: Variant = ec.run_event(battle, "ModifyBoost", t_first, null, null, db)
+					if mdb is Dictionary: db = mdb
+					var be: int = StatsRef.clamp_int(int(db.get("evasion", 0)), -6, 6)
+					ma_acc = float(ma_acc) / MULTIACC_BOOST_TABLE[be] if be > 0 else float(ma_acc) * MULTIACC_BOOST_TABLE[-be]
+			ma_acc = ec.run_event(battle, "ModifyAccuracy", t_first, pokemon, move, ma_acc)
+			if not bool(move.get("always_hit", false)):
+				ma_acc = ec.run_event(battle, "Accuracy", t_first, pokemon, move, ma_acc)
+				if not (ma_acc is bool and bool(ma_acc)):
+					var acc_num: int = 0 if (ma_acc is bool) else int(ceil(float(ma_acc)))
+					if not bool(rng.random_chance(BattleRandomRef.DRAW_ACCURACY, acc_num, 100)):
+						break
 		var pair: Array = spread_move_hit(battle, targets_copy, pokemon, move, move)
 		targets_copy = pair[1]
 		if bool(move.get("smart_target", false)): move_damage.append_array(pair[0])
@@ -667,6 +709,7 @@ static func secondaries(battle: Object, targets: Array, source: Object, move: Di
 	var ec: Object = battle.get("event_core")
 	var rng: Object = battle.get("rng")
 	var raw_secs: Array = move_data["secondaries"]
+	var sec_cb: Variant = ec.get_move_effect(move_data).get("secondary_on_hit", null)
 	for t in targets:
 		if _is_false(t): continue
 		var copy: Array = raw_secs.duplicate(true)
@@ -674,6 +717,10 @@ static func secondaries(battle: Object, targets: Array, source: Object, move: Di
 		for sv in (mod if mod is Array else copy):
 			if not (sv is Dictionary): continue
 			var s: Dictionary = sv
+			if sec_cb is Callable and (sec_cb as Callable).is_valid() and not (s.get("callbacks", null) is Dictionary and (s["callbacks"] as Dictionary).has("onHit")):
+				var cbs: Dictionary = (s.get("callbacks", {}) as Dictionary).duplicate()
+				cbs["onHit"] = sec_cb
+				s["callbacks"] = cbs
 			var roll: int = int(rng.random_int(BattleRandomRef.DRAW_SECONDARY, 0, 99))
 			var ovf: bool = (s.has("boosts") or s.has("self")) and int(battle.get("gen")) <= 8
 			if s.get("chance", null) == null or roll < ((int(s["chance"]) % 256) if ovf else int(s["chance"])):
@@ -688,15 +735,22 @@ static func move_hit(battle: Object, targets: Variant, pokemon: Object, move: Di
 
 
 static func apply_recoil_damage(battle: Object, damage_dealt: int, move: Dictionary, pokemon: Object) -> Variant:
-	# sim/battle-actions.ts:1379-1399 (#720/#896 recoil waits for later slices)
+	# sim/battle-actions.ts:1379-1399 (incl. #720/#796 half-HP recoil)
+	var ec: Object = battle.get("event_core")
 	var is_m165: bool = bool(move.get("struggle_recoil", false))
-	var dmg: int = maxi(1, _round_half_up_div(int(pokemon.get("max_hp")), 4)) if is_m165 else -1
-	if not is_m165:
+	var is_half_recoil: bool = not is_m165 and (bool(move.get("half_hp_recoil", false)) or (ec != null and bool(ec.get_move_effect(move).get("half_hp_recoil", false))))
+	var dmg: int = -1
+	if is_m165:
+		dmg = maxi(1, _round_half_up_div(int(pokemon.get("max_hp")), 4))
+	elif is_half_recoil:
+		dmg = _round_half_up_div(int(pokemon.get("max_hp")), 2)
+	else:
 		var r: Variant = move.get("recoil", null)
 		if not (r is Array and (r as Array).size() >= 2): return null
 		dmg = maxi(1, _round_half_up_div(damage_dealt * int((r as Array)[0]), int((r as Array)[1])))
 	var hp_before: int = int(pokemon.get("hp"))
 	if is_m165: battle.call("direct_damage", dmg, pokemon, pokemon, {"id": "recoil_165", "effect_type": "Condition"})
+	elif is_half_recoil: battle.call("damage", dmg, pokemon, pokemon, {"id": "cond_%d" % int(move.get("id", 0)), "effect_type": "Condition"})
 	else: battle.call("damage", dmg, pokemon, pokemon, {"id": "recoil", "effect_type": "Condition"})
 	_check_ee(battle, pokemon, hp_before, pokemon)
 	return dmg
