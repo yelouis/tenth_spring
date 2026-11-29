@@ -19,6 +19,7 @@ var slot_conditions: Array[Dictionary] = [{}]
 var fainted_last_turn: bool = false
 var fainted_this_turn: bool = false
 var total_fainted: int = 0
+var pokemon_left: int = 0
 var mega_used: bool = false
 
 
@@ -32,6 +33,7 @@ func setup(side_id: int, battle_ref: Object, team_specs: Array, species_lookup: 
 	fainted_last_turn = false
 	fainted_this_turn = false
 	total_fainted = 0
+	pokemon_left = 0
 	mega_used = false
 	for i in range(team_specs.size()):
 		var spec: Dictionary = team_specs[i]
@@ -40,6 +42,7 @@ func setup(side_id: int, battle_ref: Object, team_specs: Array, species_lookup: 
 		var sp_data: Dictionary = battle.call("lookup_species", dex, eff_form) if (battle != null and battle.has_method("lookup_species")) else species_lookup.call(dex)
 		var b := BattlerStateRef.from_spec(spec, sp_data, move_lookup, self, i, false)
 		pokemon.append(b)
+	pokemon_left = pokemon.size()
 	if not pokemon.is_empty():
 		var lead: Object = pokemon[0]
 		lead.set("is_active", true)
@@ -53,6 +56,11 @@ func foe_side() -> Object:
 	if sides.size() < 2:
 		return null
 	return sides[1 - id]
+
+
+func foe_pokemon_left() -> int:
+	var foe := foe_side()
+	return int(foe.get("pokemon_left")) if foe != null else 0
 
 
 func active_battler() -> Object:

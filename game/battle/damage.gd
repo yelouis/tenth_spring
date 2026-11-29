@@ -11,30 +11,37 @@ const EventCoreRef := preload("res://battle/event_core.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 
 
+static func _str_opt(d: Dictionary, key: String, fallback: String = "") -> String:
+	var v: Variant = d.get(key, null)
+	return fallback if (v == null or str(v) == "") else str(v)
+
+
 static func hit_step_accuracy(
 	battle: Object,
 	attacker: Object,
 	defender: Object,
-	move: Dictionary
+	move: Dictionary,
+	out_reason: Array = []
 ) -> bool:
 	var event_core: Object = battle.get("event_core")
 	var rng: Object = battle.get("rng")
+	battle.set("active_target", defender)
 	var acc: Variant = true
-	var raw_acc: int = int(move.get("accuracy", 0))
-	var is_ohko: bool = bool(move.get("ohko", false))
+	var raw_acc_v: Variant = move.get("accuracy", 0)
+	var raw_acc: int = 0 if (raw_acc_v is bool and bool(raw_acc_v)) else int(raw_acc_v)
+	var ohko_val: Variant = move.get("ohko", null)
+	var is_ohko: bool = (ohko_val is bool and bool(ohko_val)) or (ohko_val is String and str(ohko_val) != "")
+	var ohko_type: String = str(ohko_val).to_lower() if (ohko_val is String and str(ohko_val) != "") else _str_opt(move, "ohko_type").to_lower()
 
 	if is_ohko:
-		var base_ohko: int = 30
-		if str(move.get("ohko_type", "")).to_lower() == "ice" and not bool(attacker.call("has_type", "ice")):
-			base_ohko = 20
-		var atk_lvl: int = int(attacker.get("level"))
-		var def_lvl: int = int(defender.get("level"))
-		if atk_lvl < def_lvl:
-			return false
-		var ohko_type: String = str(move.get("ohko_type", "")).to_lower()
-		if ohko_type != "" and bool(defender.call("has_type", ohko_type)):
-			return false
-		acc = base_ohko + (atk_lvl - def_lvl)
+		if not bool(defender.call("is_semi_invulnerable")):
+			var base_ohko: int = 20 if (ohko_type == "ice" and int(battle.get("gen")) >= 7 and not bool(attacker.call("has_type", "ice"))) else 30
+			var atk_lvl: int = int(attacker.get("level"))
+			var def_lvl: int = int(defender.get("level"))
+			if atk_lvl < def_lvl or (ohko_type != "" and bool(defender.call("has_type", ohko_type))):
+				out_reason.append("immune")
+				return false
+			acc = base_ohko + (atk_lvl - def_lvl)
 	else:
 		acc = true if raw_acc == 0 else raw_acc
 		acc = event_core.run_event(battle, "ModifyAccuracy", defender, attacker, move, acc)
@@ -66,9 +73,12 @@ static func hit_step_accuracy(
 	else:
 		acc = event_core.run_event(battle, "Accuracy", defender, attacker, move, acc)
 
-	if acc is bool:
-		return bool(acc)
-	return bool(rng.random_chance(BattleRandomRef.DRAW_ACCURACY, int(acc), 100))
+	if acc is bool and bool(acc):
+		return true
+	var ok: bool = bool(rng.random_chance(BattleRandomRef.DRAW_ACCURACY, 0 if acc is bool else int(acc), 100))
+	if not ok:
+		out_reason.append("miss")
+	return ok
 
 
 static func get_damage(
@@ -77,22 +87,38 @@ static func get_damage(
 	target: Object,
 	move: Dictionary,
 	forced_crit: Variant = null,
-	forced_roll: int = -1
+	forced_roll: int = -1,
+	suppress_messages: bool = false
 ) -> Dictionary:
 	var event_core: Object = battle.get("event_core")
 	var rng: Object = battle.get("rng")
 
-	if not bool(target.call("run_immunity", move)):
-		return {"immune": true, "damage": 0, "crit": false, "type_mod": 0}
+	if not bool(target.call("run_immunity", move, not suppress_messages)):
+		return {"immune": true, "damage": 0, "crit": false, "type_mod": 0, "result": false}
+
+	# OHKO & fixed/level damage (sim/battle-actions.ts:1606-1612)
+	var ohko_v: Variant = move.get("ohko", null)
+	if (ohko_v is bool and bool(ohko_v)) or (ohko_v is String and str(ohko_v) != ""):
+		var ohko_d: int = int(target.get("max_hp"))
+		return {"immune": false, "damage": ohko_d, "crit": false, "type_mod": 0, "result": ohko_d}
+	var fixed_v: Variant = move.get("fixed_damage", move.get("damage", null))
+	if fixed_v != null:
+		if fixed_v is String and str(fixed_v) == "level":
+			var lv_d: int = int(source.get("level"))
+			return {"immune": false, "damage": lv_d, "crit": false, "type_mod": 0, "result": lv_d}
+		if (fixed_v is bool and not bool(fixed_v)) or (fixed_v is String and str(fixed_v) == EventCoreRef.NULL):
+			return {"immune": false, "damage": 0, "crit": false, "type_mod": 0, "result": fixed_v}
+		if (fixed_v is int and int(fixed_v) > 0) or (fixed_v is float and float(fixed_v) > 0.0):
+			return {"immune": false, "damage": int(fixed_v), "crit": false, "type_mod": 0, "result": int(fixed_v)}
 
 	var base_power: int = int(move.get("power", 0))
 	if base_power <= 0:
-		return {"immune": false, "damage": 0, "crit": false, "type_mod": 0}
+		return {"immune": false, "damage": 0, "crit": false, "type_mod": 0, "result": EventCoreRef.NO_CHANGE}
 	base_power = maxi(1, base_power)
 
-	# Crit calculation (sim/battle-actions.ts:1623-1645; Gen 8 1-indexed critRatio)
-	var meta: Dictionary = move.get("meta", {})
-	var base_crit_ratio: int = 1 + int(meta.get("crit_rate", 0))
+	# Crit calculation (sim/battle-actions.ts:1623-1647; Gen 8 1-indexed critRatio, willCrit skips draw)
+	var meta: Dictionary = move.get("meta", {}) if move.get("meta", {}) is Dictionary else {}
+	var base_crit_ratio: int = int(move["crit_ratio"]) if (move.has("crit_ratio") and move["crit_ratio"] != null and int(move["crit_ratio"]) > 0) else (1 + int(meta.get("crit_rate", 0)))
 	var crit_ratio: int = int(event_core.run_event(battle, "ModifyCritRatio", source, target, move, base_crit_ratio))
 	crit_ratio = StatsRef.clamp_int(crit_ratio, 0, 4)
 	var crit_mult: Array[int] = [0, 24, 8, 2, 1]
@@ -100,29 +126,30 @@ static func get_damage(
 	var is_crit: bool = false
 	if forced_crit is bool:
 		is_crit = bool(forced_crit)
-	elif bool(move.get("will_crit", false)):
-		is_crit = true
+	elif move.has("will_crit") and move["will_crit"] is bool:
+		is_crit = bool(move["will_crit"])
 	elif crit_ratio > 0:
 		is_crit = bool(rng.random_chance(BattleRandomRef.DRAW_CRIT, 1, crit_mult[crit_ratio]))
 
-	if is_crit:
-		var ch_res: Variant = event_core.run_event(battle, "CriticalHit", target, null, move, true)
-		if ch_res is bool and not bool(ch_res):
-			is_crit = false
+	var mhd: Dictionary = target.call("get_move_hit_data", move)
+	mhd["crit"] = is_crit
+	if is_crit and EventCoreRef.is_empty_return(event_core.run_event(battle, "CriticalHit", target, null, move, true)):
+		is_crit = false
+		mhd["crit"] = false
 
-	# BasePower event runs AFTER crit calculation (sim/battle-actions.ts:1648)
+	# BasePower event runs AFTER crit calculation (sim/battle-actions.ts:1650)
 	var bp_res: Variant = event_core.run_event(battle, "BasePower", source, target, move, base_power, true)
-	if bp_res is bool and not bool(bp_res):
-		return {"immune": false, "damage": 0, "crit": is_crit, "type_mod": 0}
+	if EventCoreRef.is_empty_return(bp_res):
+		return {"immune": false, "damage": 0, "crit": is_crit, "type_mod": 0, "result": 0}
 	base_power = maxi(1, int(bp_res))
 
 	var level: int = int(source.get("level"))
-	var attacker: Object = target if str(move.get("override_offensive_pokemon", "")) == "target" else source
-	var defender: Object = source if str(move.get("override_defensive_pokemon", "")) == "source" else target
+	var attacker: Object = target if _str_opt(move, "override_offensive_pokemon") == "target" else source
+	var defender: Object = source if _str_opt(move, "override_defensive_pokemon") == "source" else target
 
-	var is_phys: bool = str(move.get("damage_class", "physical")).to_lower() == "physical"
-	var atk_stat: String = str(move.get("override_offensive_stat", "atk" if is_phys else "spa"))
-	var def_stat: String = str(move.get("override_defensive_stat", "def" if is_phys else "spd"))
+	var is_phys: bool = _str_opt(move, "damage_class", "physical").to_lower() == "physical"
+	var atk_stat: String = _str_opt(move, "override_offensive_stat", "atk" if is_phys else "spa")
+	var def_stat: String = _str_opt(move, "override_defensive_stat", "def" if is_phys else "spd")
 
 	var atk_boost: int = int((attacker.get("boosts") as Dictionary).get(atk_stat, 0))
 	var def_boost: int = int((defender.get("boosts") as Dictionary).get(def_stat, 0))
@@ -145,7 +172,7 @@ static func get_damage(
 
 	# Base damage (sim/battle-actions.ts:1718): tr(tr(tr(tr(2 * L / 5 + 2) * P * A) / D) / 50)
 	var base_damage: int = 0 if defense == 0 else (((((2 * level) / 5 + 2) * base_power * attack) / defense) / 50)
-	return modify_damage(battle, base_damage, source, target, move, is_crit, forced_roll)
+	return modify_damage(battle, base_damage, source, target, move, is_crit, forced_roll, suppress_messages)
 
 
 static func modify_damage(
@@ -155,7 +182,8 @@ static func modify_damage(
 	target: Object,
 	move: Dictionary,
 	is_crit: bool,
-	forced_roll: int = -1
+	forced_roll: int = -1,
+	suppress_messages: bool = false
 ) -> Dictionary:
 	var event_core: Object = battle.get("event_core")
 	var rng: Object = battle.get("rng")
@@ -184,14 +212,17 @@ static func modify_damage(
 		stab4096 = int(event_core.run_event(battle, "ModifySTAB", source, target, move, stab4096))
 		dmg = EventCoreRef.poke_round(dmg, stab4096)
 
-	# Type effectiveness (sim/battle-actions.ts:1793-1806)
+	# Type effectiveness (sim/battle-actions.ts:1793-1814)
 	var type_mod: int = StatsRef.clamp_int(int(target.call("run_effectiveness", move)), -6, 6)
+	(target.call("get_move_hit_data", move) as Dictionary)["type_mod"] = type_mod
 	if type_mod > 0:
 		for _i in range(type_mod):
 			dmg *= 2
 	elif type_mod < 0:
 		for _i in range(-type_mod):
 			dmg = dmg / 2
+	if is_crit and not suppress_messages and battle.has_method("mark_last_move"):
+		battle.call("mark_last_move", "crit", true)
 
 	# Burn physical halving (sim/battle-actions.ts:1810-1816; bypassed by active ability #62 and move #263)
 	var is_phys: bool = str(move.get("damage_class", "physical")).to_lower() == "physical"
@@ -213,7 +244,7 @@ static func modify_damage(
 		if fmod != 4096:
 			dmg = maxi(1, EventCoreRef.poke_round(dmg, fmod))
 
-	return {"immune": false, "damage": dmg, "crit": is_crit, "type_mod": type_mod}
+	return {"immune": false, "damage": dmg, "crit": is_crit, "type_mod": type_mod, "result": dmg}
 
 
 static func calc_all_16_rolls(
@@ -225,6 +256,6 @@ static func calc_all_16_rolls(
 ) -> Array[int]:
 	var out: Array[int] = []
 	for roll in range(85, 101):
-		var res := get_damage(battle, source, target, move, is_crit, roll)
+		var res := get_damage(battle, source, target, move, is_crit, roll, true)
 		out.append(int(res["damage"]))
 	return out

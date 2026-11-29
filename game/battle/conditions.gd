@@ -93,6 +93,17 @@ static func register_all(event_core: Object) -> void:
 		},
 	})
 
+	# flinch (data/conditions.ts:198-207)
+	event_core.register_effect("flinch", {
+		"id": "flinch",
+		"effect_type": "Condition",
+		"duration": 1,
+		"priorities": {"onBeforeMove": 8},
+		"callbacks": {
+			"onBeforeMove": Callable(scr, "_flinch_on_before_move"),
+		},
+	})
+
 
 static func _brn_on_residual(ctx: Dictionary) -> Variant:
 	var battle: Object = ctx["battle"]
@@ -276,4 +287,16 @@ static func _confusion_on_before_move(ctx: Dictionary) -> Variant:
 	})
 	var self_move := {"id": "confusion_self_hit", "effect_type": "Move", "type": "???"}
 	battle.call("damage", float(dmg), pkmn, pkmn, self_move)
+	return false
+
+
+static func _flinch_on_before_move(ctx: Dictionary) -> Variant:
+	var battle: Object = ctx["battle"]
+	var pkmn: Object = ctx["effect_holder"]
+	battle.call("record_action", {
+		"side": int((pkmn.get("side") as Object).get("id")),
+		"kind": "cant",
+		"volatile": "flinch",
+	})
+	ctx["event_core"].run_event(battle, "Flinch", pkmn)
 	return false

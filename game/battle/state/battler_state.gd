@@ -48,11 +48,15 @@ var weight_hg: int = 100
 var gender: int = 1
 var is_active: bool = false
 var fainted: bool = false
+var faint_queued: bool = false
 var switch_flag: bool = false
+var force_switch_flag: bool = false
 var active_turns: int = 0
 var move_this_turn: int = 0
 var move_this_turn_result: Variant = null
+var last_move: Dictionary = {}
 var last_move_used: int = 0
+var last_move_target_loc: int = 0
 var last_damage: int = 0
 var hurt_this_turn: int = 0
 var active_move_actions: int = 0
@@ -61,6 +65,10 @@ var trapped: bool = false
 var maybe_trapped: bool = false
 var transformed: bool = false
 var move_hit_data: Dictionary = {}
+var stats_raised_this_turn: bool = false
+var stats_lowered_this_turn: bool = false
+var times_attacked: int = 0
+var attacked_by: Array[Dictionary] = []
 var crits_landed_this_battle: int = 0
 var damage_taken_without_fainting: int = 0
 
@@ -157,17 +165,21 @@ static func from_spec(
 			b.boosts[st_keys[i]] = StatsRef.clamp_int(int(st_arr[i]), -6, 6)
 
 	b.moves.clear()
+	var spec_pp: Variant = spec.get("moves_pp", null)
+	var m_idx: int = 0
 	for m_entry in spec.get("moves", []):
 		var mid: int = int(m_entry) if (m_entry is int or m_entry is float) else int((m_entry as Dictionary).get("move_id", 0))
 		var mdata: Dictionary = move_lookup.call(mid) if move_lookup.is_valid() else {}
-		var pp: int = int(mdata.get("pp", 10))
+		var max_pp: int = int(mdata.get("pp", 10))
+		var pp: int = int((m_entry as Dictionary)["pp"]) if (m_entry is Dictionary and (m_entry as Dictionary).has("pp")) else (int((spec_pp as Array)[m_idx]) if (spec_pp is Array and m_idx < (spec_pp as Array).size()) else max_pp)
 		b.moves.append({
 			"move_id": mid,
 			"pp": pp,
-			"max_pp": pp,
+			"max_pp": max_pp,
 			"disabled": false,
 			"used": false,
 		})
+		m_idx += 1
 	b.speed = StatsRef.apply_stage(int(b.stored_stats["spe"]), int(b.boosts["spe"]))
 	return b
 
@@ -197,13 +209,12 @@ func has_ability(id: int) -> bool:
 
 
 func ignoring_ability() -> bool:
+	var b := _get_battle()
+	if (b == null or int(b.get("gen")) >= 5) and not is_active:
+		return true
 	if volatiles.has("cond_380"):
 		return true
-	if side != null and side.get("battle") != null:
-		var battle: Object = side.get("battle")
-		if bool(battle.call("is_ability_active_on_field", 256)) and ability_id != 256:
-			return true
-	return false
+	return b != null and bool(b.call("is_ability_active_on_field", 256)) and ability_id != 256
 
 
 func ignoring_item() -> bool:
@@ -237,6 +248,8 @@ func run_status_immunity(status_key: String) -> bool:
 		return false
 	if (status_key == "status:5" or status_key == "status:6") and (has_type("poison") or has_type("steel")):
 		return false
+	if (status_key == "powder" and has_type("grass")) or (status_key == "trapped" and has_type("ghost")) or (status_key == "hail" and has_type("ice")) or (status_key == "sandstorm" and (has_type("ground") or has_type("rock") or has_type("steel"))):
+		return false
 	var b := _get_battle()
 	if b != null:
 		var imm: Variant = b.get("event_core").run_event(b, "Immunity", self, null, null, status_key)
@@ -245,8 +258,12 @@ func run_status_immunity(status_key: String) -> bool:
 	return true
 
 
+func try_set_status(status_id: int, source: Variant = null, source_effect: Variant = null) -> Variant:
+	return set_status(status if status > 0 else status_id, source, source_effect)
+
+
 func set_status(status_id: int, source: Variant = null, source_effect: Variant = null, ignore_immunities: bool = false) -> Variant:
-	# sim/pokemon.ts:1690-1758
+	# sim/pokemon.ts:1690-1755 (F122c: missing source_effect defaults from battle.current_effect)
 	if hp <= 0:
 		return false
 	var b := _get_battle()
@@ -255,17 +272,22 @@ func set_status(status_id: int, source: Variant = null, source_effect: Variant =
 		if not ev.is_empty():
 			if source == null:
 				source = ev.get("source", null)
-			if source_effect == null:
-				source_effect = ev.get("effect", null)
+			if source_effect == null and not (b.get("current_effect") as Dictionary).is_empty():
+				source_effect = b.get("current_effect")
 	if source == null:
 		source = self
+	var src_mv_st: int = int((source_effect as Dictionary).get("status", 0)) if source_effect is Dictionary else 0
 	if status == status_id:
+		if src_mv_st > 0 and b != null:
+			b.call("mark_last_move", "failed", true)
 		return false
 	if not ignore_immunities and status_id > 0:
 		var has_corrosion: bool = source is Object and source.has_method("has_ability") and bool(source.call("has_ability", 212))
 		if not (has_corrosion and (status_id == StatsRef.STATUS_PSN or status_id == StatsRef.STATUS_TOX)):
 			var imm_key: String = "status:%d" % (StatsRef.STATUS_PSN if status_id == StatsRef.STATUS_TOX else status_id)
 			if not run_status_immunity(imm_key):
+				if src_mv_st > 0 and b != null:
+					b.call("mark_last_move", "immune", true)
 				return false
 	var prev_status: int = status
 	var prev_state: Dictionary = status_state
@@ -330,8 +352,8 @@ func add_volatile(cond_id: String, source: Variant = null, source_effect: Varian
 		if not ev.is_empty():
 			if source == null:
 				source = ev.get("source", null)
-			if source_effect == null:
-				source_effect = ev.get("effect", null)
+			if source_effect == null and not (b.get("current_effect") as Dictionary).is_empty():
+				source_effect = b.get("current_effect")
 	if source == null:
 		source = self
 	if volatiles.has(cond_id):
@@ -340,6 +362,8 @@ func add_volatile(cond_id: String, source: Variant = null, source_effect: Varian
 			return ev_core.single_event(b, "Restart", eff, volatiles[cond_id], self, source, source_effect)
 		return false
 	if not run_status_immunity(cond_id):
+		if source_effect is Dictionary and int((source_effect as Dictionary).get("status", 0)) > 0 and b != null:
+			b.call("mark_last_move", "immune", true)
 		return false
 	if ev_core != null:
 		var try_res: Variant = ev_core.run_event(b, "TryAddVolatile", self, source, source_effect, eff)
@@ -395,10 +419,58 @@ func deduct_pp(move_id: int, amount: int = 1, slot_hint: int = -1) -> int:
 	return take
 
 
-func move_used(move_id: int) -> void:
-	# sim/pokemon.ts:908-917
+func move_used(move_id: int, target_loc: int = 0) -> void:
 	last_move_used = move_id
+	last_move_target_loc = target_loc
 	move_this_turn = move_id
+
+
+func got_attacked(move: Dictionary, dmg: Variant, source: Object) -> void:
+	attacked_by.append({"source_ref": weakref(source) if source != null else null, "damage": int(dmg) if (dmg is int or dmg is float) else 0, "move_id": int(move.get("id", 0)), "this_turn": true})
+
+
+func get_move_hit_data(move: Dictionary) -> Dictionary:
+	if not (move.get("move_hit_data", null) is Dictionary):
+		move["move_hit_data"] = {}
+	var mhd: Dictionary = move["move_hit_data"]
+	var skey: String = "%d:%d" % [int(side.get("id")) if side != null else 0, slot]
+	if not mhd.has(skey):
+		mhd[skey] = {"crit": false, "type_mod": 0, "bypass_protect": false}
+	return mhd[skey]
+
+
+func is_semi_invulnerable() -> bool:
+	return false
+
+
+func get_move_targets(move: Dictionary, target: Object) -> Dictionary:
+	# sim/pokemon.ts:791-862 for singles
+	var targets: Array = []
+	var mt: String = str(move.get("target", "normal"))
+	var b := _get_battle()
+	var foe_s: Object = side.call("foe_side") if side != null else null
+	var foe_act: Object = foe_s.call("active_battler") if foe_s != null else null
+	var fv: Variant = move.get("flags", [])
+	var has_fut: bool = (fv is Array and (fv as Array).has("future_move")) or (fv is Dictionary and bool((fv as Dictionary).get("future_move", false)))
+	var has_mp: bool = (fv is Array and (fv as Array).has("ability_46_always_applies")) or (fv is Dictionary and bool((fv as Dictionary).get("ability_46_always_applies", false)))
+	if mt in ["all", "foeSide", "allySide", "allyTeam"]:
+		if not mt.begins_with("foe") and hp > 0: targets.append(self)
+		if not mt.begins_with("ally") and foe_act != null: targets.append(foe_act)
+	elif mt == "allAdjacent" or mt == "allAdjacentFoes":
+		if foe_act != null and int(foe_act.get("hp")) > 0: targets.append(foe_act)
+	elif mt == "allies":
+		if hp > 0: targets.append(self)
+	else:
+		var cur_t: Object = target
+		if cur_t == null or (bool(cur_t.get("fainted")) and cur_t.get("side") != side):
+			cur_t = b.call("get_random_target", self, move) if b != null else null
+			if cur_t == null: return {"targets": [], "pressure_targets": []}
+		if bool(move.get("smart_target", false)): move["smart_target"] = false
+		targets.append(cur_t)
+		if bool(cur_t.get("fainted")) and not has_fut: return {"targets": [], "pressure_targets": []}
+	var pt: Array = [] if mt == "foeSide" else targets
+	if has_mp: pt = [foe_act] if (foe_act != null and int(foe_act.get("hp")) > 0) else []
+	return {"targets": targets, "pressure_targets": pt}
 
 
 func clear_ability() -> void:
@@ -451,12 +523,22 @@ func update_speed() -> int:
 	return speed
 
 
-func run_immunity(move: Dictionary) -> bool:
-	var mtype: String = str(move.get("type", "???")).to_lower()
-	if mtype == "???":
-		return true
-	var eff: float = AssetDBRef.type_effectiveness(mtype, get_all_types())
-	return eff > 0.0
+func run_immunity(source: Variant, message: bool = false) -> bool:
+	# sim/pokemon.ts:2242-2273
+	if source == null: return true
+	var mtype: String = str((source as Dictionary).get("type", "???")).to_lower() if source is Dictionary else str(source).to_lower()
+	if source is Dictionary:
+		var ign: Variant = (source as Dictionary).get("ignore_immunity", null)
+		if ign is bool and bool(ign): return true
+		if ign is Dictionary:
+			for k in (ign as Dictionary).keys():
+				if str(k).to_lower() == mtype and bool((ign as Dictionary)[k]): return true
+	if mtype == "" or mtype == "???": return true
+	var b := _get_battle()
+	var neg: bool = b != null and EventCoreRef.is_empty_return(b.get("event_core").run_event(b, "NegateImmunity", self, mtype))
+	if neg or AssetDBRef.type_effectiveness(mtype, get_all_types()) > 0.0: return true
+	if message and b != null: b.call("mark_last_move", "immune", true)
+	return false
 
 
 func run_effectiveness(move: Dictionary) -> int:
@@ -474,39 +556,96 @@ func run_effectiveness(move: Dictionary) -> int:
 	return total_mod
 
 
+func get_capped_boost(boost_map: Dictionary) -> Dictionary:
+	# sim/pokemon.ts:1216-1225
+	var capped := {}
+	for k in boost_map.keys():
+		var bk: String = str(k)
+		var val: int = int(boost_map[k])
+		if val != 0 and boosts.has(bk):
+			capped[bk] = StatsRef.clamp_int(int(boosts[bk]) + val, -6, 6) - int(boosts[bk])
+	return capped
+
+
+func boost_by(boost_map: Dictionary) -> int:
+	# sim/pokemon.ts:1227-1236
+	var capped := get_capped_boost(boost_map)
+	var delta: int = 0
+	for k in capped.keys():
+		delta = int(capped[k])
+		boosts[str(k)] = int(boosts[str(k)]) + delta
+	return delta
+
+
+func set_boost(boost_map: Dictionary) -> void:
+	for k in boost_map.keys():
+		if boosts.has(str(k)): boosts[str(k)] = int(boost_map[k])
+
+
 func clear_boosts() -> void:
 	for k in boosts.keys():
 		boosts[k] = 0
 
 
-func damage(d: Variant, _source: Variant = null, _effect: Variant = null) -> int:
-	# sim/pokemon.ts:1601-1612 (faint stays immediate in apply_damage until Slice 3 faint queue)
+func clear_volatile(include_switch_flags: bool = true) -> void:
+	# sim/pokemon.ts:1514-1566 (status stays)
+	clear_boosts()
+	transformed = false
+	ability_id = base_ability_id
+	volatiles = {}
+	if include_switch_flags:
+		switch_flag = false
+		force_switch_flag = false
+	last_move = {}
+	last_move_used = 0
+	move_this_turn = 0
+	move_this_turn_result = null
+	last_damage = 0
+	attacked_by.clear()
+	hurt_this_turn = 0
+	being_called_back = false
+	ability_state.erase("started")
+	item_state.erase("started")
+
+
+func faint(source: Variant = null, effect: Variant = null) -> int:
+	# sim/pokemon.ts:1587-1599: sets hp to 0 and queues faint.
+	if fainted or faint_queued: return 0
+	var d: int = hp
+	hp = 0
+	switch_flag = false
+	faint_queued = true
+	var b := _get_battle()
+	if b != null: (b.get("faint_queue") as Array).append({"target": self, "source": source, "effect": effect})
+	return d
+
+
+func damage(d: Variant, source: Variant = null, effect: Variant = null) -> int:
+	# sim/pokemon.ts:1601-1612
 	var amt: float = float(d)
-	if hp <= 0 or is_nan(amt) or amt <= 0.0:
-		return 0
-	if amt < 1.0 and amt > 0.0:
-		amt = 1.0
-	return apply_damage(int(amt))
+	if hp <= 0 or is_nan(amt) or amt <= 0.0: return 0
+	if amt < 1.0: amt = 1.0
+	var dmg: int = int(amt)
+	hp -= dmg
+	if hp <= 0:
+		dmg += hp
+		faint(source, effect)
+	else:
+		damage_taken_without_fainting += dmg
+	return dmg
 
 
 func apply_damage(amount: int) -> int:
-	if fainted or amount <= 0:
-		return 0
-	var dealt: int = mini(hp, amount)
-	hp -= dealt
-	hurt_this_turn += dealt
-	if hp <= 0:
-		hp = 0
-		fainted = true
-		is_active = false
-		clear_boosts()
-		volatiles.clear()
-		if side != null:
-			side.set("fainted_this_turn", true)
-			side.set("total_fainted", int(side.get("total_fainted")) + 1)
-	else:
-		damage_taken_without_fainting += dealt
-	return dealt
+	return damage(amount)
+
+
+func heal(d: Variant, _source: Variant = null, _effect: Variant = null) -> Variant:
+	# sim/pokemon.ts:1646-1658
+	var amt_f: float = float(d)
+	if hp <= 0 or is_nan(amt_f) or int(amt_f) <= 0 or hp >= max_hp: return false
+	var amt: int = mini(int(amt_f), max_hp - hp)
+	hp += amt
+	return amt
 
 
 func snapshot() -> Dictionary:

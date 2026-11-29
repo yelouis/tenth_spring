@@ -165,8 +165,20 @@ func speed_sort(battle: Object, list: Array, comparator: Callable = Callable(), 
 		sorted_idx += next_indexes.size()
 
 
-func single_event(battle: Object, event_id: String, effect: Dictionary, state: Dictionary, target: Variant, source: Variant = null, source_effect: Variant = null, relay_var: Variant = NO_CHANGE, custom_callback: Callable = Callable()) -> Variant:
-	# sim/battle.ts:571-652: depth guard, four suppression checks, no modifier/rounding.
+func _lookup_cb(effect: Dictionary, cb_name: String) -> Variant:
+	var cbs: Variant = effect.get("callbacks", null)
+	if cbs is Dictionary and (cbs as Dictionary).has(cb_name):
+		return (cbs as Dictionary)[cb_name]
+	var eid_v: Variant = effect.get("id", null)
+	if eid_v is int or eid_v is float:
+		var reg := get_effect("move:%d" % int(eid_v))
+		if reg.get("callbacks", null) is Dictionary:
+			return (reg["callbacks"] as Dictionary).get(cb_name, null)
+	return null
+
+
+func single_event(battle: Object, event_id: String, effect: Dictionary, state: Variant, target: Variant, source: Variant = null, source_effect: Variant = null, relay_var: Variant = NO_CHANGE, custom_callback: Callable = Callable()) -> Variant:
+	# sim/battle.ts:571-652: depth guard, four suppression checks, current_effect/state, no modifier/rounding.
 	if int(battle.get("event_depth")) >= 8:
 		last_depth_error = "EventCore: event depth over 8: %s" % event_id
 		push_error(last_depth_error)
@@ -175,19 +187,26 @@ func single_event(battle: Object, event_id: String, effect: Dictionary, state: D
 	var cur_relay: Variant = relay_var if has_relay else true
 	if effect.is_empty() or _is_suppressed_single(battle, event_id, effect, target):
 		return cur_relay
-	var cb: Variant = custom_callback if custom_callback.is_valid() else (effect.get("callbacks", {}) as Dictionary).get("on" + event_id, null)
+	var cb: Variant = custom_callback if custom_callback.is_valid() else _lookup_cb(effect, "on" + event_id)
 	if not (cb is Callable) or not (cb as Callable).is_valid():
 		return cur_relay
 
+	var parent_eff: Dictionary = battle.get("current_effect")
+	var parent_eff_st: Dictionary = battle.get("current_effect_state")
 	var parent_event: Dictionary = battle.get("event")
+	var eff_st: Dictionary = state if state is Dictionary else {}
+	battle.set("current_effect", effect)
+	battle.set("current_effect_state", eff_st)
 	battle.set("event", {"id": event_id, "target": target, "source": source, "effect": source_effect})
 	battle.set("event_depth", int(battle.get("event_depth")) + 1)
 	var ret: Variant = (cb as Callable).call({
 		"battle": battle, "target": target, "source": source, "effect": source_effect,
-		"effect_holder": target, "state": state, "has_relay_var": has_relay,
+		"effect_holder": target, "state": eff_st, "has_relay_var": has_relay,
 		"relay_var": cur_relay if has_relay else NO_CHANGE, "event_core": self,
 	})
 	battle.set("event_depth", int(battle.get("event_depth")) - 1)
+	battle.set("current_effect", parent_eff)
+	battle.set("current_effect_state", parent_eff_st)
 	battle.set("event", parent_event)
 	return cur_relay if _is_no_change(ret) else ret
 
@@ -195,6 +214,14 @@ func single_event(battle: Object, event_id: String, effect: Dictionary, state: D
 func find_event_handlers(battle: Object, target: Variant, event_name: String, source: Variant = null) -> Array[Dictionary]:
 	# sim/battle.ts:1035-1095: collects without suppression filtering or sorting.
 	var handlers: Array[Dictionary] = []
+	if target is Array:
+		for i in range((target as Array).size()):
+			var pkmn: Variant = (target as Array)[i]
+			for h in find_event_handlers(battle, pkmn, event_name, source):
+				h["target"] = pkmn
+				h["index"] = i
+				handlers.append(h)
+		return handlers
 	var should_bubble_down: bool = _is_side(target)
 	var prefixed: bool = not (event_name in UNPREFIXED_EVENTS)
 	var cur_target: Variant = target
@@ -247,13 +274,14 @@ func run_event(battle: Object, event_id: String, target: Variant = null, source:
 		last_depth_error = "EventCore: event depth over 8: %s" % event_id
 		push_error(last_depth_error)
 		return false
-	var ev_target: Variant = target if target != null else battle
+	var ev_target: Variant = battle if target == null else target
+	var is_arr: bool = ev_target is Array
 	var eff_source: Variant = source if _is_battler(source) else null
 	var handlers: Array[Dictionary] = find_event_handlers(battle, ev_target, event_id, eff_source)
-	if on_effect and source_effect is Dictionary:
+	if on_effect and source_effect is Dictionary and not is_arr:
 		var cb_name: String = "on" + event_id
-		var cb: Variant = (source_effect.get("callbacks", {}) as Dictionary).get(cb_name, null)
-		if cb is Callable:
+		var cb: Variant = _lookup_cb(source_effect, cb_name)
+		if cb is Callable and (cb as Callable).is_valid():
 			handlers.push_front(resolve_priority({"effect": source_effect, "callback": cb, "state": {}, "end": Callable(), "effect_holder": ev_target, "kind": "effect"}, cb_name))
 	if event_id in LEFT_TO_RIGHT_EVENTS:
 		_sort_by_mode(handlers, 2)
@@ -270,29 +298,55 @@ func run_event(battle: Object, event_id: String, target: Variant = null, source:
 	battle.set("event", cur_event)
 	battle.set("event_depth", int(battle.get("event_depth")) + 1)
 
+	var target_relays: Array = []
+	if is_arr:
+		if has_relay and relay_var is Array: target_relays = (relay_var as Array).duplicate()
+		else:
+			for _i in range((ev_target as Array).size()): target_relays.append(true)
+
 	for h in handlers:
+		var h_target: Variant = ev_target
+		var h_relay: Variant = current_relay
+		var has_idx: bool = h.has("index")
+		var h_idx: int = int(h.get("index", -1))
+		if has_idx:
+			var trv: Variant = target_relays[h_idx]
+			if _is_empty_return(trv) and not (event_id == "DamagingHit" and ((trv is int and int(trv) == 0) or (trv is float and float(trv) == 0.0))):
+				continue
+			if h.get("target", null) != null:
+				h_target = h["target"]
+				cur_event["target"] = h_target
+			if has_relay: h_relay = trv
 		if _is_suppressed_run(battle, event_id, h["effect"], h["effect_holder"]):
 			continue
-		# sim/battle.ts:902: effectState.target = effectHolder
+		var p_eff: Dictionary = battle.get("current_effect")
+		var p_st: Dictionary = battle.get("current_effect_state")
+		battle.set("current_effect", h["effect"])
+		battle.set("current_effect_state", h["state"])
 		var h_tk: String = _holder_target_kind(h["effect_holder"])
-		if h_tk != "":
-			(h["state"] as Dictionary)["target_kind"] = h_tk
+		if h_tk != "": (h["state"] as Dictionary)["target_kind"] = h_tk
 		var ret: Variant = (h["callback"] as Callable).call({
-			"battle": battle, "target": ev_target, "source": source, "effect": source_effect,
+			"battle": battle, "target": h_target, "source": source, "effect": source_effect,
 			"effect_holder": h["effect_holder"], "state": h["state"], "has_relay_var": has_relay,
-			"relay_var": current_relay if has_relay else NO_CHANGE, "event_core": self,
+			"relay_var": h_relay if has_relay else NO_CHANGE, "event_core": self,
 		})
+		battle.set("current_effect", p_eff)
+		battle.set("current_effect_state", p_st)
 		if not _is_no_change(ret):
 			current_relay = ret
 			if _is_empty_return(current_relay) or fast_exit:
-				break
+				if has_idx:
+					target_relays[h_idx] = current_relay
+					if target_relays.all(func(v): return _is_empty_return(v)): break
+				else:
+					break
 
 	battle.set("event_depth", int(battle.get("event_depth")) - 1)
 	# sim/battle.ts:929-933: apply single modifier once to whole numbers >= 0.
 	if (current_relay is int and current_relay >= 0) or (current_relay is float and current_relay >= 0.0 and current_relay == floor(current_relay)):
 		current_relay = poke_round(int(current_relay), int(cur_event.get("modifier", 4096)))
 	battle.set("event", parent_event)
-	return current_relay
+	return target_relays if is_arr else current_relay
 
 
 func priority_event(battle: Object, event_id: String, target: Variant = null, source: Variant = null, source_effect: Variant = null, relay_var: Variant = NO_CHANGE, on_effect: bool = false) -> Variant:
@@ -308,11 +362,13 @@ func each_event(battle: Object, event_id: String, source_effect: Variant = null,
 			for b in s.get("active"):
 				if b != null and not bool(b.get("fainted")):
 					actives.append(b)
+	var eff: Variant = source_effect
+	if eff == null and battle != null and not (battle.get("current_effect") as Dictionary).is_empty():
+		eff = battle.get("current_effect")
 	speed_sort(battle, actives, func(a, b): return int(b.get("speed")) - int(a.get("speed")))
 	var results: Array = []
 	for pkmn in actives:
-		if not bool((pkmn as Object).get("fainted")):
-			results.append(run_event(battle, event_id, pkmn, null, source_effect, relay_var))
+		results.append(run_event(battle, event_id, pkmn, null, eff, relay_var))
 	if event_id == "Weather" and int(battle.get("gen")) >= 7:
 		each_event(battle, "Update")
 	return results
@@ -362,7 +418,7 @@ func field_event(battle: Object, event_id: String, targets: Array = []) -> void:
 		var cb: Variant = h.get("callback", Callable())
 		if cb is Callable and (cb as Callable).is_valid():
 			single_event(battle, h_ev, h["effect"], st, holder, null, null, NO_CHANGE, cb)
-		battle.call("check_faints")
+		battle.call("faint_messages")
 		if bool(battle.get("ended")):
 			return
 
@@ -533,6 +589,10 @@ static func _holder_target_kind(holder: Variant) -> String:
 	if _is_field(holder):
 		return "field"
 	return ""
+
+
+static func effect_type_of(eff: Dictionary) -> String:
+	return _effect_type(eff)
 
 
 static func _effect_type(eff: Dictionary) -> String:

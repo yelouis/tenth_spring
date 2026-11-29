@@ -1,10 +1,12 @@
 extends Node
 
-# Parity Test Runner for Slice 1 (Item 94):
-# - Validates battle_parity_gen8/slice1.json header & schema (always, incl. CI)
-# - Runs synthetic Slice 1 parity battles end-to-end (always, incl. CI)
-# - Executes all 60 pokemon-showdown@0.11.11 parity scenarios against AssetDB
-#   v3 cache when present (local Mac), printing `parity slice1 N/N` and ms/turn.
+# Parity Test Runner for Slices 1, 2, and 3a (Items 94, 99, 101):
+# - Validates battle_parity_gen8/slice1.json, slice2.json, and slice3a.json
+#   headers, schemas, and Slice 3a move coverage (always, incl. CI)
+# - Runs synthetic parity & unforced-draw checks end-to-end (always, incl. CI)
+# - Executes all pokemon-showdown@0.11.11 parity scenarios against AssetDB
+#   cache when present (local Mac), printing `parity slice1/slice2/slice3a N/N`
+#   with `moves M/M` coverage for slice3a and ms/turn.
 
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const BattleStateRef := preload("res://battle/state/battle_state.gd")
@@ -12,6 +14,13 @@ const AssetDBRef := preload("res://rom/asset_db.gd")
 
 const SLICE1_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice1.json"
 const SLICE2_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice2.json"
+const SLICE3A_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice3a.json"
+const MOVE_META_PATH: String = "res://config/battle_move_meta_gen8.json"
+
+const SLICE3A_SINGLES_TARGETS: Array[String] = [
+	"normal", "any", "adjacentFoe", "allAdjacentFoes",
+	"allAdjacent", "randomNormal", "self", "adjacentAllyOrSelf",
+]
 
 
 func run_test() -> bool:
@@ -21,7 +30,59 @@ func run_test() -> bool:
 		return false
 	if not run_fixture_path(SLICE1_FIXTURE_PATH, 50, "slice1"):
 		return false
-	return run_fixture_path(SLICE2_FIXTURE_PATH, 45, "slice2")
+	if not run_fixture_path(SLICE2_FIXTURE_PATH, 45, "slice2"):
+		return false
+	return run_fixture_path(SLICE3A_FIXTURE_PATH, 60, "slice3a")
+
+
+static func _slice3a_target_move_ids() -> Dictionary:
+	var out: Dictionary = {}
+	if not FileAccess.file_exists(MOVE_META_PATH): return out
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(MOVE_META_PATH))
+	var moves_map: Variant = (doc as Dictionary).get("moves", {}) if doc is Dictionary else {}
+	if not (moves_map is Dictionary): return out
+	for id_str in (moves_map as Dictionary).keys():
+		var m: Variant = (moves_map as Dictionary)[id_str]
+		if not (m is Dictionary): continue
+		var md: Dictionary = m
+		if not bool(md.get("data_only", false)) or not SLICE3A_SINGLES_TARGETS.has(str(md.get("target", ""))): continue
+		if str(md.get("side_condition", "")) != "" or str(md.get("slot_condition", "")) != "" or str(md.get("pseudo_weather", "")) != "": continue
+		if int(md.get("weather", 0)) != 0 or int(md.get("terrain", 0)) != 0: continue
+		var ss: Variant = md.get("self_switch", false)
+		if (ss is bool and bool(ss)) or (ss is String and str(ss) != "") or bool(md.get("force_switch", false)): continue
+		var vol: String = str(md.get("volatile", ""))
+		if vol != "" and vol != "confusion": continue
+		var self_d: Variant = md.get("self", null)
+		if self_d is Dictionary and (str((self_d as Dictionary).get("volatile", "")) != "" or str((self_d as Dictionary).get("side_condition", "")) != ""): continue
+		var flags: Array = md.get("flags", []) if (md.get("flags", null) is Array) else []
+		if flags.has("charge") or flags.has("recharge") or flags.has("future_move"): continue
+		var bad_sec: bool = false
+		if md.get("secondaries", null) is Array:
+			for sv in (md["secondaries"] as Array):
+				if not (sv is Dictionary): continue
+				var sd: Dictionary = sv
+				var svol: String = str(sd.get("volatile", ""))
+				if (svol != "" and svol != "flinch" and svol != "confusion") or str(sd.get("side_condition", "")) != "" \
+					or (sd.get("self", null) is Dictionary and str((sd["self"] as Dictionary).get("volatile", "")) != ""):
+					bad_sec = true; break
+		if not bad_sec: out[int(id_str)] = true
+	return out
+
+
+static func _collect_fixture_moves(scenarios: Array, target_moves: Dictionary) -> Dictionary:
+	var seen: Dictionary = {}
+	for sc_var in scenarios:
+		if not (sc_var is Dictionary):
+			continue
+		for t_var in ((sc_var as Dictionary).get("expected_turns", []) as Array):
+			if not (t_var is Dictionary):
+				continue
+			for a_var in ((t_var as Dictionary).get("action_order", []) as Array):
+				if a_var is Dictionary and str((a_var as Dictionary).get("kind", "")) == "move":
+					var mid: int = int((a_var as Dictionary).get("move_id", 0))
+					if target_moves.has(mid):
+						seen[mid] = true
+	return seen
 
 
 static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slice_label: String = "") -> bool:
@@ -42,14 +103,30 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 	if scenarios.size() < min_scenarios:
 		push_error("battle_parity_test: expected >= %d scenarios in %s, got %d" % [min_scenarios, fixture_path, scenarios.size()])
 		return false
+	var schema_ver: int = int(doc.get("schema_version", 2))
 	var label: String = slice_label if slice_label != "" else ("slice%d" % int(doc.get("slice", 1)))
 
+	var check_coverage: bool = (label == "slice3a")
+	var target_moves: Dictionary = _slice3a_target_move_ids() if check_coverage else {}
+	if check_coverage:
+		if target_moves.is_empty():
+			push_error("battle_parity_test: missing or empty %s for slice3a coverage check" % MOVE_META_PATH)
+			return false
+		var fixture_seen := _collect_fixture_moves(scenarios, target_moves)
+		if fixture_seen.size() != target_moves.size():
+			push_error("battle_parity_test: slice3a fixture covers %d/%d target moves" % [fixture_seen.size(), target_moves.size()])
+			return false
+
 	if not AssetDBRef.is_data_ready():
-		print("SKIPPED data-pack parity %s scenarios (%d validated) — no local data cache present" % [label, scenarios.size()])
+		if check_coverage:
+			print("SKIPPED data-pack parity %s scenarios (%d validated, moves %d/%d) — no local data cache present" % [label, scenarios.size(), target_moves.size(), target_moves.size()])
+		else:
+			print("SKIPPED data-pack parity %s scenarios (%d validated) — no local data cache present" % [label, scenarios.size()])
 		return true
 
 	var passed: int = 0
 	var total_turns: int = 0
+	var covered_in_run: Dictionary = {}
 	var t0_us: int = Time.get_ticks_usec()
 
 	for sc_var in scenarios:
@@ -73,10 +150,16 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 			var got_snap: Dictionary = battle.run_turn(str(ch[0]), str(ch[1]))
 			total_turns += 1
 			var exp_snap: Dictionary = expected_turns[t_idx]
-			var diff := _diff_turn_snapshot(got_snap, exp_snap)
+			var diff := _diff_turn_snapshot(got_snap, exp_snap, schema_ver)
 			if diff != "":
 				push_error("battle_parity_test: %s scenario #%d (%s) turn %d mismatch: %s" % [label, sc_id, sc_tag, t_idx + 1, diff])
 				return false
+			if check_coverage:
+				for a_var in (got_snap.get("action_order", []) as Array):
+					if a_var is Dictionary and str((a_var as Dictionary).get("kind", "")) == "move":
+						var mid: int = int((a_var as Dictionary).get("move_id", 0))
+						if target_moves.has(mid):
+							covered_in_run[mid] = true
 		if not rng.unforced_draws.is_empty():
 			push_error("battle_parity_test: %s scenario #%d (%s) unforced draws: %s" % [label, sc_id, sc_tag, str(rng.unforced_draws)])
 			return false
@@ -84,17 +167,32 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 
 	var elapsed_ms: float = float(Time.get_ticks_usec() - t0_us) / 1000.0
 	var ms_per_turn: float = elapsed_ms / float(maxi(1, total_turns))
-	print("parity %s %d/%d (turns=%d, %.3f ms/turn)" % [label, passed, scenarios.size(), total_turns, ms_per_turn])
+	if check_coverage:
+		print("parity %s %d/%d (moves %d/%d, turns=%d, %.3f ms/turn)" % [label, passed, scenarios.size(), covered_in_run.size(), target_moves.size(), total_turns, ms_per_turn])
+		if covered_in_run.size() != target_moves.size():
+			push_error("battle_parity_test: slice3a runtime coverage %d/%d incomplete" % [covered_in_run.size(), target_moves.size()])
+			return false
+	else:
+		print("parity %s %d/%d (turns=%d, %.3f ms/turn)" % [label, passed, scenarios.size(), total_turns, ms_per_turn])
 	return passed == scenarios.size()
 
 
-static func _diff_turn_snapshot(got: Dictionary, exp: Dictionary) -> String:
+static func _diff_turn_snapshot(got: Dictionary, exp: Dictionary, schema_version: int = 2) -> String:
 	if bool(got.get("ended", false)) != bool(exp.get("ended", false)):
 		return "ended got=%s exp=%s" % [str(got.get("ended")), str(exp.get("ended"))]
 	if int(got.get("winner", -1)) != int(exp.get("winner", -1)):
 		return "winner got=%d exp=%d" % [int(got.get("winner", -1)), int(exp.get("winner", -1))]
 
-	var g_acts: Array = got.get("action_order", [])
+	var raw_g_acts: Array = got.get("action_order", [])
+	var g_acts: Array = []
+	if schema_version < 3:
+		# Schema 2 (slice1.json / slice2.json) predates explicit faint records; leave legacy fixtures untouched.
+		for a_var in raw_g_acts:
+			if a_var is Dictionary and str((a_var as Dictionary).get("kind", "")) == "faint":
+				continue
+			g_acts.append(a_var)
+	else:
+		g_acts = raw_g_acts
 	var e_acts: Array = exp.get("action_order", [])
 	if g_acts.size() != e_acts.size():
 		return "action_order len got=%d exp=%d (got=%s exp=%s)" % [g_acts.size(), e_acts.size(), str(g_acts), str(e_acts)]
@@ -111,7 +209,15 @@ static func _diff_turn_snapshot(got: Dictionary, exp: Dictionary) -> String:
 				or bool(ga.get("crit", false)) != bool(ea.get("crit", false)) \
 				or bool(ga.get("immune", false)) != bool(ea.get("immune", false)):
 				return "action[%d] got=%s exp=%s" % [i, str(ga), str(ea)]
-		elif e_kind == "cant" or e_kind == "cure":
+			if schema_version >= 3:
+				if bool(ga.get("failed", false)) != bool(ea.get("failed", false)) \
+					or int(ga.get("hits", 0)) != int(ea.get("hits", 0)):
+					return "action[%d] got=%s exp=%s" % [i, str(ga), str(ea)]
+		elif e_kind == "cant":
+			if int(ga.get("status", 0)) != int(ea.get("status", 0)) \
+				or str(ga.get("volatile", "")) != str(ea.get("volatile", "")):
+				return "action[%d] got=%s exp=%s" % [i, str(ga), str(ea)]
+		elif e_kind == "cure":
 			if int(ga.get("status", -1)) != int(ea.get("status", -1)):
 				return "action[%d] got=%s exp=%s" % [i, str(ga), str(ea)]
 		elif e_kind == "end":

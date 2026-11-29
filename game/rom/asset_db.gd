@@ -8,6 +8,7 @@ extends RefCounted
 const DEFAULT_CACHE_DIR := "user://rom_cache"
 const MIN_DATA_IMPORTER_VERSION := 4
 const DEFAULT_BATTLE_OVERRIDES_PATH := "res://config/battle_data_overrides.json"
+const BATTLE_MOVE_META_PATH := "res://config/battle_move_meta_gen8.json"
 const REQUIRED_DATA_FILES_V2 := [
 	"data/species.json",
 	"data/learnsets.json",
@@ -40,6 +41,7 @@ const KIND_TO_FILE := {
 # works even before data/species.json is loaded.
 static var _credits_cache: Dictionary = {}
 static var _type_chart_cache: Dictionary = {}
+static var _move_meta_cache: Dictionary = {}
 static var _json_cache_by_dir: Dictionary = {}
 static var _texture_lru_map: Dictionary = {}
 static var _texture_lru_order: Array[String] = []
@@ -209,6 +211,7 @@ static func field_effects_atlas(cache_dir: String = DEFAULT_CACHE_DIR) -> Varian
 
 static func clear_memory_cache() -> void:
 	_json_cache_by_dir.clear()
+	_move_meta_cache = {}
 	_texture_lru_map.clear()
 	_texture_lru_order.clear()
 	_tile_atlas_cache.clear()
@@ -524,6 +527,32 @@ static func move(
 ) -> Dictionary:
 	var doc := _load_cached_json(cache_dir, "data/moves.json", overrides_path)
 	var entry: Variant = doc.get(str(id), {})
+	return (entry as Dictionary).duplicate(true) if entry is Dictionary else {}
+
+static func _load_move_meta_doc(meta_path: String = BATTLE_MOVE_META_PATH) -> Dictionary:
+	var p := meta_path.strip_edges()
+	if p == "":
+		p = BATTLE_MOVE_META_PATH
+	if p == BATTLE_MOVE_META_PATH and not _move_meta_cache.is_empty():
+		return _move_meta_cache
+	if not FileAccess.file_exists(p):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
+	if not (parsed is Dictionary):
+		return {}
+	if p == BATTLE_MOVE_META_PATH:
+		_move_meta_cache = parsed
+	return parsed
+
+static func move_meta_doc(meta_path: String = BATTLE_MOVE_META_PATH) -> Dictionary:
+	return _load_move_meta_doc(meta_path).duplicate(true)
+
+static func move_meta(move_id: int, meta_path: String = BATTLE_MOVE_META_PATH) -> Dictionary:
+	var doc := _load_move_meta_doc(meta_path)
+	var moves_map: Variant = doc.get("moves", {})
+	if not (moves_map is Dictionary):
+		return {}
+	var entry: Variant = (moves_map as Dictionary).get(str(move_id), {})
 	return (entry as Dictionary).duplicate(true) if entry is Dictionary else {}
 
 static func item(id: int, cache_dir: String = DEFAULT_CACHE_DIR) -> Dictionary:

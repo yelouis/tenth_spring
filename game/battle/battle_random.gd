@@ -114,6 +114,33 @@ func damage_roll() -> int:
 	return random_int(DRAW_DAMAGE_ROLL, 85, 100)
 
 
+func sample(draw_name: String, items: Array) -> Variant:
+	if items.is_empty():
+		return null
+	var chosen: Variant = items[0]
+	if mode == "policy":
+		if policy.has(draw_name):
+			var forced: Variant = policy[draw_name]
+			var found := false
+			for it in items:
+				if it == forced or ((it is int or it is float) and (forced is int or forced is float) and float(it) == float(forced)):
+					chosen = it
+					found = true
+					break
+			if not found:
+				unforced_draws.append(draw_name)
+				push_error("BattleRandom.sample: forced value %s not in items for %s" % [str(forced), draw_name])
+				chosen = items[0]
+		else:
+			_record_unforced(draw_name)
+			chosen = items[_rng.randi_range(0, items.size() - 1)]
+	else:
+		chosen = items[_rng.randi_range(0, items.size() - 1)]
+	if record_draws:
+		draw_log.append({"draw": draw_name, "kind": "sample", "val": chosen})
+	return chosen
+
+
 func shuffle_slice(draw_name: String, list: Array, start_idx: int, end_idx: int) -> void:
 	var count: int = end_idx - start_idx
 	if count <= 1:
