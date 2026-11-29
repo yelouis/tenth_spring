@@ -458,7 +458,9 @@ static func spread_move_hit(battle: Object, targets: Array, pokemon: Object, mov
 	if move_data.get("secondaries", null) is Array:
 		secondaries(battle, targets, pokemon, move, move_data, is_self)
 	battle.set("active_target", saved_at)
-	# 6. forceSwitch (:1104) waits for Slice 3b.
+	# 6. forceSwitch (:1104)
+	if bool(move_data.get("force_switch", false)):
+		damage = force_switch(battle, damage, targets, pokemon, move)
 	for i in range(targets.size()):
 		if not _is_hit_val(damage[i]): targets[i] = false
 
@@ -509,18 +511,48 @@ static func run_move_effects(battle: Object, damage: Array, targets: Array, sour
 				did_s = combine_results(did_s, t.call("set_status", int(move_data["force_status"]), source, move))
 			var vol: String = DamageRef._str_opt(move_data, "volatile", DamageRef._str_opt(move_data, "volatile_status"))
 			if vol != "": did_s = combine_results(did_s, t.call("add_volatile", vol, source, move))
+			if bool(move_data.get("force_switch", false)):
+				did_s = combine_results(did_s, int(battle.call("can_switch", t.get("side"))) > 0)
 			var cbs: Variant = move_data.get("callbacks", null)
 			if cbs is Dictionary and (cbs as Dictionary).has("onHit"):
 				did_s = combine_results(did_s, ec.single_event(battle, "Hit", move_data, {}, t, source, move))
 			if not is_self and not is_secondary: ec.run_event(battle, "Hit", t, source, move)
 		if str(move_data.get("selfdestruct", "")) == "ifHit" and not _is_false(damage[i]):
 			battle.call("faint", source, source, move)
+		if _has_self_switch(move_data):
+			if int(battle.call("can_switch", source.get("side"))) > 0:
+				did_s = true
+			else:
+				did_s = combine_results(did_s, false)
 		if _is_undef(did_s): did_s = true
 		damage[i] = combine_results(damage[i], false if (did_s is String and did_s == EventCoreRef.NULL) else did_s)
 		did_any = combine_results(did_any, did_s)
 
 	if not _is_hit_val(did_any) and not (move_data.get("self", null) is Dictionary) and str(move_data.get("selfdestruct", "")) == "":
 		if not is_self and not is_secondary and _is_false(did_any): battle.call("mark_last_move", "failed", true)
+	elif _has_self_switch(move) and int(source.get("hp")) > 0:
+		var mid_sw: int = int(move.get("id", 0))
+		source.set("switch_flag", mid_sw if mid_sw > 0 else true)
+	return damage
+
+
+static func _has_self_switch(d: Dictionary) -> bool:
+	var ss: Variant = d.get("self_switch", false)
+	return (ss is bool and bool(ss)) or (ss is String and str(ss) != "")
+
+
+static func force_switch(battle: Object, damage: Array, targets: Array, source: Object, move: Dictionary) -> Array:
+	# sim/battle-actions.ts:1353-1369
+	var ec: Object = battle.get("event_core")
+	for i in range(targets.size()):
+		var t: Variant = targets[i]
+		if t is Object and int((t as Object).get("hp")) > 0 and int(source.get("hp")) > 0 and int(battle.call("can_switch", (t as Object).get("side"))) > 0:
+			var hr: Variant = ec.run_event(battle, "DragOut", t, source, move)
+			if not EventCoreRef.is_empty_return(hr):
+				(t as Object).set("force_switch_flag", true)
+			elif _is_false(hr) and str(move.get("damage_class", "")).to_lower() == "status":
+				battle.call("mark_last_move", "failed", true)
+				damage[i] = false
 	return damage
 
 

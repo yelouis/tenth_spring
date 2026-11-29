@@ -22,6 +22,10 @@ static var _has_move_meta: bool = false
 
 var gen: int = 8
 var turn: int = 0
+var request_state: String = ""
+var mid_turn: bool = false
+var active_per_half: int = 1
+var speed_order: Array[int] = [0, 1]
 var sides: Array = []
 var field: RefCounted = null
 var queue: RefCounted = null
@@ -110,13 +114,19 @@ func lookup_move(move_id: int) -> Dictionary:
 
 func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 	sides.clear()
-	turn = 0
+	turn = 1
+	request_state = ""
+	mid_turn = false
+	speed_order = [0, 1]
+	queue.clear()
 	ended = false
 	winner = -1
 	_effect_order = 0
 	faint_queue.clear()
 	current_effect = {}
 	current_effect_state = {}
+	last_move = {}
+	last_successful_move_this_turn = 0
 	_turn_action_records.clear()
 	_last_move_record = {}
 	var s0 := SideStateRef.new()
@@ -144,6 +154,7 @@ func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 		var act: Object = sides[s_idx].call("active_battler")
 		if act != null:
 			act.call("update_speed")
+	make_request("move")
 
 
 func record_action(rec: Dictionary) -> void:
@@ -210,25 +221,207 @@ func get_target(pokemon: Object, move: Dictionary, _target_loc: int = 0, origina
 	return get_random_target(pokemon, move)
 
 
-func parse_choice(side_idx: int, choice_str: String) -> Dictionary:
-	# sim/side.ts:698-708 (F122a): force #165 when no enabled move has PP left.
-	var s: Object = sides[side_idx]
-	var pkmn: Object = s.call("active_battler")
-	var parts := choice_str.strip_edges().split(" ", false)
-	if parts.size() >= 2 and parts[0] == "move":
-		var moves_arr: Array = pkmn.get("moves")
-		if not moves_arr.any(func(m): return int((m as Dictionary).get("pp", 0)) > 0 and not bool((m as Dictionary).get("disabled", false))):
-			return {"choice": "move", "pokemon": pkmn, "side_idx": side_idx, "move_slot": -1, "move": lookup_move(165)}
-		var slot_idx: int = clampi(int(parts[1]) - 1, 0, moves_arr.size() - 1)
-		return {"choice": "move", "pokemon": pkmn, "side_idx": side_idx, "move_slot": slot_idx, "move": lookup_move(int(moves_arr[slot_idx]["move_id"]))}
-	return {"choice": "pass", "pokemon": pkmn, "side_idx": side_idx}
+func get_all_active(include_fainted: bool = false) -> Array:
+	# sim/battle.ts:1363-1372
+	var out: Array = []
+	for s in sides:
+		for b in s.get("active"):
+			if b != null and (include_fainted or not bool(b.get("fainted"))):
+				out.append(b)
+	return out
+
+
+func can_switch(side: Object) -> int:
+	# sim/battle.ts:1563-1565
+	return int(side.call("can_switch")) if side != null else 0
+
+
+func get_random_switchable(side: Object) -> Object:
+	# sim/battle.ts:1567-1570
+	if side == null:
+		return null
+	var candidates: Array = side.call("possible_switches")
+	if candidates.is_empty():
+		return null
+	var indices: Array = []
+	for i in range(candidates.size()):
+		indices.append(i)
+	var chosen_idx: int = int(rng.sample(BattleRandomRef.DRAW_SWITCH_IN, indices))
+	if chosen_idx < 0 or chosen_idx >= candidates.size():
+		return candidates[0]
+	return candidates[chosen_idx]
 
 
 func update_speed() -> void:
+	# sim/battle.ts:387-391: only active non-fainted pokemon update speed.
+	for b in get_all_active(false):
+		b.call("update_speed")
+
+
+func get_action_speed(action: Dictionary) -> void:
+	# sim/battle.ts:2616-2660
+	var ch: String = str(action.get("choice", ""))
+	var pkmn: Variant = action.get("pokemon", null)
+	if ch == "move":
+		var mv_v: Variant = action.get("move", null)
+		if mv_v is Dictionary:
+			var mv: Dictionary = mv_v
+			var mid: int = int(mv.get("id", 0))
+			var base_mv: Dictionary = lookup_move(mid) if mid > 0 else {}
+			var pri: int = int(base_mv.get("priority", mv.get("priority", 0))) if not base_mv.is_empty() else int(action.get("base_priority", mv.get("priority", 0)))
+			if not action.has("base_priority"):
+				action["base_priority"] = pri
+			if pkmn is Object:
+				var target: Object = get_target(pkmn, mv, int(action.get("target_loc", 0)), action.get("original_target", null))
+				pri = int(event_core.single_event(self, "ModifyPriority", mv, {}, pkmn, target, null, pri))
+				pri = int(event_core.run_event(self, "ModifyPriority", pkmn, target, mv, pri))
+			action["priority"] = float(pri) + float(action.get("fractional_priority", 0.0))
+			if gen > 5:
+				mv["priority"] = pri
+		else:
+			if not action.has("base_priority"):
+				action["base_priority"] = float(action.get("priority", 0.0))
+			action["priority"] = float(action["base_priority"]) + float(action.get("fractional_priority", 0.0))
+	else:
+		if not action.has("priority"):
+			action["priority"] = 0.0
+	if not (pkmn is Object):
+		if not action.has("speed"):
+			action["speed"] = 1
+	else:
+		action["speed"] = int((pkmn as Object).call("get_action_speed"))
+
+
+func make_request(req_type: String = "") -> void:
+	# sim/battle.ts:1374-1462
+	var rtype: String = req_type if req_type != "" else request_state
+	if req_type != "":
+		request_state = req_type
+		for s in sides:
+			s.call("clear_choice")
 	for s in sides:
-		for b in s.get("active"):
-			if b != null:
-				b.call("update_speed")
+		s.set("active_request", {})
+		s.set("request_state", "")
+	if rtype == "switch":
+		for s in sides:
+			if int(s.get("pokemon_left")) <= 0:
+				s.set("active_request", {"wait": true})
+				continue
+			var fs: Array[bool] = []
+			var any_sw: bool = false
+			for p in s.get("active"):
+				var flag: bool = p != null and bool(p.call("has_switch_flag"))
+				fs.append(flag)
+				if flag:
+					any_sw = true
+			if any_sw:
+				s.set("active_request", {"force_switch": fs})
+				s.set("request_state", "switch")
+			else:
+				s.set("active_request", {"wait": true})
+	elif rtype == "move":
+		for s in sides:
+			if int(s.get("pokemon_left")) <= 0:
+				s.set("active_request", {"wait": true})
+			else:
+				s.set("active_request", {"active": true})
+				s.set("request_state", "move")
+
+
+func clear_request() -> void:
+	# sim/battle.ts:1407-1413
+	request_state = ""
+	for s in sides:
+		s.set("active_request", {})
+		s.set("request_state", "")
+		s.call("clear_choice")
+
+
+func request_snapshot() -> Dictionary:
+	return {
+		"state": request_state,
+		"force_switch": [
+			sides[0].call("force_switch_flags") if sides.size() > 0 else [],
+			sides[1].call("force_switch_flags") if sides.size() > 1 else [],
+		],
+	}
+
+
+func _validate_switch_target(s: Object, parts: PackedStringArray, allow_auto: bool) -> Dictionary:
+	var pokes: Array = s.get("pokemon")
+	var target_slot: int = -1
+	if parts.size() >= 2:
+		if not parts[1].is_valid_int():
+			return {"ok": false, "error": "invalid switch slot: %s" % parts[1]}
+		target_slot = int(parts[1]) - 1
+	elif allow_auto:
+		for i in range((s.get("active") as Array).size(), pokes.size()):
+			if not bool(pokes[i].get("fainted")):
+				target_slot = i
+				break
+	else:
+		return {"ok": false, "error": "invalid switch slot"}
+	if target_slot < 0 or target_slot >= pokes.size():
+		return {"ok": false, "error": "switch slot %d out of range" % (target_slot + 1)}
+	if target_slot < (s.get("active") as Array).size():
+		return {"ok": false, "error": "cannot switch to active pokemon"}
+	var target_p: Object = pokes[target_slot]
+	if bool(target_p.get("fainted")):
+		return {"ok": false, "error": "cannot switch to fainted pokemon"}
+	return {"ok": true, "target": target_p}
+
+
+func _validate_side_choice(side_idx: int, raw_choice: String) -> Dictionary:
+	# Pure validation with zero state mutation (sim/side.ts:552-1017, 1174-1346).
+	if ended:
+		return {"ok": false, "error": "battle already ended"}
+	var s: Object = sides[side_idx]
+	var s_req: String = str(s.get("request_state"))
+	var trimmed: String = raw_choice.strip_edges()
+	if s_req == "":
+		if trimmed == "" or trimmed == "pass":
+			return {"ok": true, "actions": []}
+		return {"ok": false, "error": "side %d has no pending request" % side_idx}
+	var pkmn: Object = s.call("active_battler")
+	if pkmn == null:
+		return {"ok": false, "error": "side %d has no active pokemon" % side_idx}
+	var parts := trimmed.split(" ", false)
+	var cmd: String = parts[0].to_lower() if not parts.is_empty() else ""
+
+	if s_req == "switch":
+		if cmd == "switch":
+			var sw := _validate_switch_target(s, parts, true)
+			if not bool(sw.get("ok", false)): return sw
+			return {"ok": true, "actions": [{"choice": "instaswitch", "pokemon": pkmn, "target": sw["target"], "side_idx": side_idx}]}
+		if cmd == "pass" and int(s.get("forced_passes_left")) > 0:
+			return {"ok": true, "actions": [{"choice": "pass", "pokemon": pkmn, "side_idx": side_idx}]}
+		return {"ok": false, "error": "side %d requires a switch choice" % side_idx}
+
+	# s_req == "move"
+	if cmd == "pass":
+		return {"ok": true, "actions": [{"choice": "pass", "pokemon": pkmn, "side_idx": side_idx}]}
+	if cmd == "switch":
+		var sw := _validate_switch_target(s, parts, false)
+		if not bool(sw.get("ok", false)): return sw
+		if bool(pkmn.get("trapped")):
+			return {"ok": false, "error": "active pokemon is trapped"}
+		return {"ok": true, "actions": [{"choice": "switch", "pokemon": pkmn, "target": sw["target"], "side_idx": side_idx}]}
+	if cmd == "move":
+		var moves_arr: Array = pkmn.get("moves")
+		if not moves_arr.any(func(m): return int((m as Dictionary).get("pp", 0)) > 0 and not bool((m as Dictionary).get("disabled", false))):
+			return {"ok": true, "actions": [{"choice": "move", "pokemon": pkmn, "side_idx": side_idx, "move_slot": -1, "move": lookup_move(165)}]}
+		var slot_idx: int = 0
+		if parts.size() >= 2:
+			if not parts[1].is_valid_int():
+				return {"ok": false, "error": "invalid move slot: %s" % parts[1]}
+			slot_idx = int(parts[1]) - 1
+		if slot_idx < 0 or slot_idx >= moves_arr.size():
+			return {"ok": false, "error": "move slot %d out of range" % (slot_idx + 1)}
+		var mslot: Dictionary = moves_arr[slot_idx]
+		if int(mslot.get("pp", 0)) <= 0 or bool(mslot.get("disabled", false)):
+			return {"ok": false, "error": "move slot %d is disabled or out of PP" % (slot_idx + 1)}
+		return {"ok": true, "actions": [{"choice": "move", "pokemon": pkmn, "side_idx": side_idx, "move_slot": slot_idx, "move": lookup_move(int(mslot["move_id"]))}]}
+	return {"ok": false, "error": "unrecognized choice: %s" % raw_choice}
 
 
 func _resolve_eff(effect: Variant) -> Dictionary:
@@ -375,67 +568,355 @@ func get_confusion_damage(pkmn: Object, base_power: int = 40) -> int:
 	return maxi(1, dmg)
 
 
-func run_turn(choice_s0: String, choice_s1: String) -> Dictionary:
-	# Slice 2 turn execution path:
-	# resolve choices -> ActionQueue speedSort -> execute move actions (head of runMove) ->
-	# update_speed -> Residual -> end-of-turn snapshot.
-	turn += 1
-	last_successful_move_this_turn = 0
-	_turn_action_records.clear()
-	_last_move_record = {}
-	for s in sides:
-		s.set("fainted_last_turn", bool(s.get("fainted_this_turn")))
-		s.set("fainted_this_turn", false)
-		var b: Object = s.call("active_battler")
-		if b != null:
-			b.set("hurt_this_turn", 0)
-			b.set("move_this_turn", 0)
-			b.set("stats_raised_this_turn", false)
-			b.set("stats_lowered_this_turn", false)
-			(b.get("attacked_by") as Array).clear()
-			b.call("update_speed")
-
-	queue.clear()
-	var a0 := parse_choice(0, choice_s0)
-	var a1 := parse_choice(1, choice_s1)
-	queue.add_choices(self, event_core, [a0, a1])
-
-	while not queue.is_empty():
-		if ended:
-			break
-		var act: Dictionary = queue.shift()
-		var ch: String = str(act.get("choice", ""))
-		if ch == "pass":
-			continue
-		if ch == "move":
-			var user: Object = act.get("pokemon", null)
-			if user != null and bool(user.get("is_active")) and not bool(user.get("fainted")):
-				BattleActionsRef.run_move(self, act.get("move", {}), user, null, {"move_slot": int(act.get("move_slot", -1))})
-		clear_active_move()
-		faint_messages()
-		if ended:
-			break
-		if gen >= 5:
-			event_core.each_event(self, "Update")
-
-	if not ended:
-		clear_active_move(true)
-		update_speed()
-		event_core.field_event(self, "Residual")
-		clear_active_move()
-		faint_messages()
-		if not ended and gen >= 5:
-			event_core.each_event(self, "Update")
-
+func snapshot() -> Dictionary:
 	var action_order: Array[Dictionary] = _turn_action_records.duplicate(true)
 	return {
+		"ok": true,
 		"turn": turn,
+		"request": request_snapshot(),
 		"action_order": action_order,
 		"sides": [sides[0].call("snapshot"), sides[1].call("snapshot")],
 		"field": field.call("snapshot"),
 		"ended": ended,
 		"winner": winner,
 	}
+
+
+func make_choices(c0: String, c1: String) -> Dictionary:
+	# sim/battle.ts:2982-3028
+	if sides.size() < 2:
+		return {"ok": false, "error": "sides not initialized"}
+	var v0 := _validate_side_choice(0, c0)
+	if not bool(v0.get("ok", false)):
+		return v0
+	var v1 := _validate_side_choice(1, c1)
+	if not bool(v1.get("ok", false)):
+		return v1
+	_turn_action_records.clear()
+	_last_move_record = {}
+	sides[0].set("choice_actions", v0["actions"])
+	sides[1].set("choice_actions", v1["actions"])
+	_commit_choices()
+	return snapshot()
+
+
+func run_turn(choice_s0: String, choice_s1: String) -> Dictionary:
+	return make_choices(choice_s0, choice_s1)
+
+
+func _commit_choices() -> void:
+	# sim/battle.ts:2995-3024
+	update_speed()
+	var old_queue: Array[Dictionary] = queue.list.duplicate()
+	queue.clear()
+	for s in sides:
+		for act in (s.get("choice_actions") as Array):
+			queue.push_choice(self, act)
+	clear_request()
+	queue.sort(self, event_core)
+	for old_act in old_queue:
+		queue.push(old_act)
+	request_state = ""
+	for s in sides:
+		s.set("active_request", {})
+		s.set("request_state", "")
+	turn_loop()
+
+
+func turn_loop() -> void:
+	# sim/battle.ts:2935-2955
+	if request_state != "":
+		request_state = ""
+	if not mid_turn:
+		queue.insert_choice(self, {"choice": "beforeTurn"})
+		queue.push_choice(self, {"choice": "residual"})
+		mid_turn = true
+	while not queue.is_empty():
+		var action: Dictionary = queue.shift()
+		run_action(action)
+		if request_state != "" or ended:
+			return
+	end_turn()
+	mid_turn = false
+	queue.clear()
+
+
+func run_action(action: Dictionary) -> bool:
+	# sim/battle.ts:2662-2926
+	var ch: String = str(action.get("choice", ""))
+	var act_pkmn: Variant = action.get("pokemon", null)
+	var pkmn_orig_hp: int = int((act_pkmn as Object).get("hp")) if act_pkmn is Object else 0
+
+	match ch:
+		"move":
+			if not (act_pkmn is Object) or not bool((act_pkmn as Object).get("is_active")):
+				return false
+			if bool((act_pkmn as Object).get("fainted")):
+				return false
+			BattleActionsRef.run_move(self, action.get("move", {}), act_pkmn, null, {
+				"move_slot": int(action.get("move_slot", -1)),
+				"source_effect": action.get("source_effect", null),
+				"original_target": action.get("original_target", null),
+			})
+		"pass":
+			return false
+		"instaswitch", "switch":
+			var target_p: Variant = action.get("target", null)
+			if act_pkmn is Object and target_p is Object:
+				# Gen 5+: if old active faints before switching out, switch_in cancels the switch (sim/battle.ts:2763-2775).
+				switch_in(target_p, int((act_pkmn as Object).get("slot")), action.get("source_effect", null), false)
+		"runSwitch":
+			if act_pkmn is Object:
+				run_switch(act_pkmn)
+		"beforeTurn":
+			event_core.each_event(self, "BeforeTurn")
+		"residual":
+			clear_active_move(true)
+			update_speed()
+			event_core.field_event(self, "Residual")
+
+	# Phazing loop (sim/battle.ts:2818-2826)
+	for s in sides:
+		for b in s.get("active"):
+			if b != null and bool(b.get("force_switch_flag")):
+				if int(b.get("hp")) > 0:
+					drag_in(b.get("side"), int(b.get("slot")))
+				b.set("force_switch_flag", false)
+
+	clear_active_move()
+
+	# Fainting (sim/battle.ts:2832-2833)
+	faint_messages()
+	if ended:
+		return true
+
+	# Check fainted when queue is empty (sim/battle.ts:2837-2855)
+	var next_act: Dictionary = queue.peek()
+	if next_act.is_empty():
+		check_fainted()
+	elif str(next_act.get("choice", "")) == "instaswitch":
+		return false
+
+	# Update pass after every action except start (sim/battle.ts:2857-2865)
+	if gen >= 5 and ch != "start":
+		event_core.each_event(self, "Update")
+
+	# EmergencyExit after runSwitch (sim/battle.ts:2867-2872)
+	if ch == "runSwitch" and act_pkmn is Object:
+		var mhp: int = int((act_pkmn as Object).get("max_hp"))
+		var chp: int = int((act_pkmn as Object).get("hp"))
+		if chp > 0 and chp * 2 <= mhp and pkmn_orig_hp * 2 > mhp:
+			event_core.run_event(self, "EmergencyExit", act_pkmn)
+
+	# Switch requests (sim/battle.ts:2874-2912)
+	var switches: Array[bool] = []
+	for s in sides:
+		var need_sw: bool = false
+		for b in s.get("active"):
+			if b != null and bool(b.call("has_switch_flag")):
+				need_sw = true
+				break
+		switches.append(need_sw)
+
+	for i in range(sides.size()):
+		if switches[i] and can_switch(sides[i]) <= 0:
+			for b in sides[i].get("active"):
+				if b != null:
+					b.set("switch_flag", false)
+			switches[i] = false
+		elif switches[i]:
+			for b in sides[i].get("active"):
+				if b != null and int(b.get("hp")) > 0 and bool(b.call("has_switch_flag")) and not bool(b.get("skip_before_switch_out_event_flag")):
+					event_core.run_event(self, "BeforeSwitchOut", b)
+					b.set("skip_before_switch_out_event_flag", true)
+					faint_messages()
+					if ended:
+						return true
+					if bool(b.get("fainted")):
+						var still_sw: bool = false
+						for sb in sides[i].get("active"):
+							if sb != null and bool(sb.call("has_switch_flag")):
+								still_sw = true
+								break
+						switches[i] = still_sw
+
+	for need_sw in switches:
+		if need_sw:
+			make_request("switch")
+			return true
+
+	# Gen 8 dynamic speed re-sort when next action is a move (sim/battle.ts:2916-2923)
+	var peek_after: Dictionary = queue.peek()
+	if gen >= 8 and str(peek_after.get("choice", "")) == "move":
+		update_speed()
+		for qa in queue.list:
+			if qa.get("pokemon", null) is Object:
+				get_action_speed(qa)
+		queue.sort(self, event_core)
+
+	return false
+
+
+func end_turn() -> void:
+	# sim/battle.ts:1620-1798
+	turn += 1
+	last_successful_move_this_turn = 0
+	for s in sides:
+		for b in s.get("active"):
+			if b == null:
+				continue
+			b.set("move_this_turn", 0)
+			b.set("newly_switched", false)
+			b.set("move_last_turn_result", b.get("move_this_turn_result"))
+			b.set("move_this_turn_result", EventCoreRef.NO_CHANGE)
+			if turn != 1:
+				b.set("used_item_this_turn", false)
+				b.set("stats_raised_this_turn", false)
+				b.set("stats_lowered_this_turn", false)
+				b.set("hurt_this_turn", 0)
+			for ms in (b.get("moves") as Array):
+				(ms as Dictionary)["disabled"] = false
+				(ms as Dictionary)["disabled_source"] = ""
+			event_core.run_event(self, "DisableMove", b)
+			for ms in (b.get("moves") as Array):
+				var mid: int = int((ms as Dictionary).get("move_id", 0))
+				var amv: Dictionary = lookup_move(mid)
+				if not amv.is_empty():
+					event_core.single_event(self, "DisableMove", amv, {}, b)
+			var atk_by: Array = b.get("attacked_by")
+			for i in range(atk_by.size() - 1, -1, -1):
+				var atk: Dictionary = atk_by[i]
+				var sr: Variant = atk.get("source_ref", null)
+				var src_obj: Variant = (sr as WeakRef).get_ref() if sr is WeakRef else null
+				if src_obj is Object and bool((src_obj as Object).get("is_active")):
+					atk["this_turn"] = false
+				else:
+					atk_by.remove_at(i)
+			b.set("trapped", false)
+			b.set("maybe_trapped", false)
+			event_core.run_event(self, "TrapPokemon", b)
+			if not bool(b.call("has_type", "ghost")):
+				event_core.run_event(self, "MaybeTrapPokemon", b)
+			if bool(b.get("fainted")):
+				continue
+			b.set("active_turns", int(b.get("active_turns")) + 1)
+		s.set("fainted_last_turn", bool(s.get("fainted_this_turn")))
+		s.set("fainted_this_turn", false)
+	make_request("move")
+
+
+func switch_in(pokemon: Object, pos: int, _source_effect: Variant = null, is_drag: bool = false) -> Variant:
+	# sim/battle-actions.ts:62-161 (Gen 8; Illusion & #226 copyVolatileFrom wait for Slices 6/9)
+	if pokemon == null or bool(pokemon.get("is_active")):
+		return false
+	var s: Object = pokemon.get("side")
+	var active_arr: Array = s.get("active")
+	if pos < 0 or pos >= active_arr.size():
+		push_error("BattleState.switch_in: invalid switch position %d / %d" % [pos, active_arr.size()])
+		return false
+	var old_active: Object = active_arr[pos]
+	var unfainted_active: Object = old_active if (old_active != null and int(old_active.get("hp")) > 0) else null
+	if unfainted_active != null:
+		old_active.set("being_called_back", true)
+		if not bool(old_active.get("skip_before_switch_out_event_flag")) and not is_drag:
+			event_core.run_event(self, "BeforeSwitchOut", old_active)
+			if gen >= 5:
+				event_core.each_event(self, "Update")
+		old_active.set("skip_before_switch_out_event_flag", false)
+		if EventCoreRef.is_empty_return(event_core.run_event(self, "SwitchOut", old_active)):
+			return false
+		if int(old_active.get("hp")) <= 0:
+			# Gen 5+: old active fainted before switching out (sim/battle-actions.ts:96-99).
+			return false
+		if int(old_active.get("ability_id")) > 0:
+			event_core.single_event(self, "End", event_core.get_effect("ability:%d" % int(old_active.get("ability_id"))), old_active.get("ability_state"), old_active)
+		if int(old_active.get("item_id")) > 0:
+			event_core.single_event(self, "End", event_core.get_effect("item:%d" % int(old_active.get("item_id"))), old_active.get("item_state"), old_active)
+		queue.cancel_action(old_active)
+		old_active.call("clear_volatile")
+	if old_active != null:
+		old_active.set("is_active", false)
+		old_active.set("is_started", false)
+		old_active.set("used_item_this_turn", false)
+		old_active.set("stats_raised_this_turn", false)
+		old_active.set("stats_lowered_this_turn", false)
+		var new_old_pos: int = int(pokemon.get("slot"))
+		old_active.set("slot", new_old_pos)
+		if bool(old_active.get("fainted")):
+			old_active.set("status", StatsRef.STATUS_NONE)
+		pokemon.set("slot", pos)
+		var pokes: Array = s.get("pokemon")
+		pokes[pos] = pokemon
+		pokes[new_old_pos] = old_active
+	pokemon.set("is_active", true)
+	active_arr[pos] = pokemon
+	pokemon.set("active_turns", 0)
+	pokemon.set("active_move_actions", 0)
+	for ms in (pokemon.get("moves") as Array):
+		(ms as Dictionary)["used"] = false
+	var ab_id: int = int(pokemon.get("ability_id"))
+	pokemon.set("ability_state", {"id": "ability:%d" % ab_id, "target_kind": "pokemon"} if ab_id > 0 else {})
+	var it_id: int = int(pokemon.get("item_id"))
+	pokemon.set("item_state", {"id": "item:%d" % it_id, "target_kind": "pokemon"} if it_id > 0 else {})
+	event_core.run_event(self, "BeforeSwitchIn", pokemon)
+	record_action({
+		"side": int(s.get("id")),
+		"kind": "drag" if is_drag else "switch",
+		"dex": int(pokemon.get("species_dex")),
+	})
+	pokemon.set("previously_switched_in", int(pokemon.get("previously_switched_in")) + 1)
+	if is_drag and gen >= 5:
+		run_switch(pokemon)
+	else:
+		queue.insert_choice(self, {"choice": "runSwitch", "pokemon": pokemon})
+	return true
+
+
+func drag_in(side: Object, pos: int) -> bool:
+	# sim/battle-actions.ts:162-174
+	var pokemon: Object = get_random_switchable(side)
+	if pokemon == null or bool(pokemon.get("is_active")):
+		return false
+	var active_arr: Array = side.get("active")
+	if pos < 0 or pos >= active_arr.size() or active_arr[pos] == null:
+		return false
+	var old_active: Object = active_arr[pos]
+	if int(old_active.get("hp")) <= 0:
+		return false
+	if EventCoreRef.is_empty_return(event_core.run_event(self, "DragOut", old_active)):
+		return false
+	var sw_res: Variant = switch_in(pokemon, pos, null, true)
+	return sw_res is bool and bool(sw_res)
+
+
+func run_switch(pokemon: Object) -> bool:
+	# sim/battle-actions.ts:175-192
+	var switchers_in: Array = [pokemon]
+	while str(queue.peek().get("choice", "")) == "runSwitch":
+		var next_sw: Dictionary = queue.shift()
+		var next_p: Variant = next_sw.get("pokemon", null)
+		if next_p is Object:
+			switchers_in.append(next_p)
+	var all_active: Array = get_all_active(true)
+	event_core.speed_sort(self, all_active, func(a, b): return int(b.get("speed")) - int(a.get("speed")))
+	speed_order.clear()
+	for a in all_active:
+		speed_order.append(int(a.call("get_field_position_value")))
+	event_core.field_event(self, "SwitchIn", switchers_in)
+	for p in switchers_in:
+		if int(p.get("hp")) <= 0:
+			continue
+		p.set("is_started", true)
+	return true
+
+
+func check_fainted() -> void:
+	# sim/battle.ts:2521-2530
+	for s in sides:
+		for b in s.get("active"):
+			if b != null and bool(b.get("fainted")):
+				b.set("status", StatsRef.STATUS_FNT)
+				b.set("switch_flag", true)
 
 
 func faint(pokemon: Object, source: Variant = null, effect: Variant = null) -> void:
@@ -467,6 +948,7 @@ func faint_messages(last_first: bool = false, force_check: bool = false, do_chec
 			pkmn.call("clear_volatile", false)
 			pkmn.set("fainted", true)
 			pkmn.set("is_active", false)
+			pkmn.set("is_started", false)
 			ps.set("fainted_this_turn", true)
 			if faint_queue.size() >= q_left: do_check_win = true
 	if do_check_win and check_win(faint_data): return true
@@ -479,17 +961,24 @@ func check_faints() -> void:
 	faint_messages()
 
 
+func _finish_battle(win_side: int) -> bool:
+	ended = true
+	winner = win_side
+	request_state = ""
+	for s in sides:
+		s.set("active_request", {})
+		s.set("request_state", "")
+	return true
+
+
 func check_win(faint_data: Dictionary = {}) -> bool:
 	# sim/battle.ts:2603-2614: Gen 5+ last-fainted side wins when all sides are out.
 	if ended: return true
 	if sides.all(func(s): return int(s.get("pokemon_left")) <= 0):
-		ended = true
 		var t_obj: Variant = faint_data.get("target", null)
-		winner = int((t_obj as Object).get("side").get("id")) if (gen > 4 and t_obj is Object and (t_obj as Object).get("side") != null) else -1
-		return true
+		var w: int = int((t_obj as Object).get("side").get("id")) if (gen > 4 and t_obj is Object and (t_obj as Object).get("side") != null) else -1
+		return _finish_battle(w)
 	for s in sides:
 		if int(s.call("foe_pokemon_left")) <= 0:
-			ended = true
-			winner = int(s.get("id"))
-			return true
+			return _finish_battle(int(s.get("id")))
 	return false

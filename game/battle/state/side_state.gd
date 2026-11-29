@@ -21,6 +21,13 @@ var fainted_this_turn: bool = false
 var total_fainted: int = 0
 var pokemon_left: int = 0
 var mega_used: bool = false
+var active_request: Dictionary = {}
+var request_state: String = ""
+var choice_actions: Array = []
+var choice_error: String = ""
+var forced_switches_left: int = 0
+var forced_passes_left: int = 0
+var chosen_switch_ins: Array[int] = []
 
 
 func setup(side_id: int, battle_ref: Object, team_specs: Array, species_lookup: Callable, move_lookup: Callable) -> void:
@@ -35,6 +42,13 @@ func setup(side_id: int, battle_ref: Object, team_specs: Array, species_lookup: 
 	total_fainted = 0
 	pokemon_left = 0
 	mega_used = false
+	active_request = {}
+	request_state = ""
+	choice_actions.clear()
+	choice_error = ""
+	forced_switches_left = 0
+	forced_passes_left = 0
+	chosen_switch_ins.clear()
 	for i in range(team_specs.size()):
 		var spec: Dictionary = team_specs[i]
 		var dex: int = int(spec.get("dex", 0))
@@ -46,6 +60,8 @@ func setup(side_id: int, battle_ref: Object, team_specs: Array, species_lookup: 
 	if not pokemon.is_empty():
 		var lead: Object = pokemon[0]
 		lead.set("is_active", true)
+		lead.set("is_started", true)
+		lead.set("active_turns", 1)
 		active.append(lead)
 
 
@@ -74,6 +90,49 @@ func has_living_pokemon() -> bool:
 		if not bool(p.get("fainted")):
 			return true
 	return false
+
+
+func possible_switches() -> Array:
+	# sim/battle.ts:1572-1583
+	if pokemon_left <= 0:
+		return []
+	var out: Array = []
+	for i in range(active.size(), pokemon.size()):
+		var p: Object = pokemon[i]
+		if p != null and not bool(p.get("fainted")):
+			out.append(p)
+	return out
+
+
+func can_switch() -> int:
+	return possible_switches().size()
+
+
+func clear_choice() -> void:
+	# sim/side.ts:1107-1129
+	choice_actions.clear()
+	choice_error = ""
+	chosen_switch_ins.clear()
+	forced_switches_left = 0
+	forced_passes_left = 0
+	if battle != null and str(battle.get("request_state")) == "switch":
+		var can_out: int = 0
+		for p in active:
+			if p != null and bool(p.call("has_switch_flag")):
+				can_out += 1
+		var can_in: int = can_switch()
+		forced_switches_left = mini(can_out, can_in)
+		forced_passes_left = can_out - forced_switches_left
+
+
+func force_switch_flags() -> Array[bool]:
+	var fs: Variant = active_request.get("force_switch", null)
+	if fs is Array:
+		var out: Array[bool] = []
+		for v in (fs as Array):
+			out.append(bool(v))
+		return out
+	return []
 
 
 func add_side_condition(cond_id: String, duration: int = 0) -> Dictionary:
@@ -115,8 +174,14 @@ func remove_slot_condition(slot_idx: int, cond_id: String) -> bool:
 
 func snapshot() -> Dictionary:
 	var act: Object = active_battler()
+	var team_arr: Array[Dictionary] = []
+	for p in pokemon:
+		team_arr.append(p.call("team_snapshot"))
 	return {
 		"active": act.call("snapshot") if act != null else {},
 		"fainted_count": total_fainted,
 		"side_conditions": side_conditions.size(),
+		"pokemon_left": pokemon_left,
+		"active_slot": int(act.get("slot")) if act != null else -1,
+		"team": team_arr,
 	}

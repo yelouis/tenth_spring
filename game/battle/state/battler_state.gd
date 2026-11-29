@@ -47,13 +47,19 @@ var moves: Array[Dictionary] = []
 var weight_hg: int = 100
 var gender: int = 1
 var is_active: bool = false
+var is_started: bool = false
 var fainted: bool = false
 var faint_queued: bool = false
-var switch_flag: bool = false
+var switch_flag: Variant = false
 var force_switch_flag: bool = false
+var skip_before_switch_out_event_flag: bool = false
+var newly_switched: bool = false
+var previously_switched_in: int = 0
+var orig_slot: int = 0
 var active_turns: int = 0
 var move_this_turn: int = 0
 var move_this_turn_result: Variant = null
+var move_last_turn_result: Variant = null
 var last_move: Dictionary = {}
 var last_move_used: int = 0
 var last_move_target_loc: int = 0
@@ -96,6 +102,7 @@ static func from_spec(
 	var b: RefCounted = scr.new()
 	b.side = side_ref
 	b.slot = slot_idx
+	b.orig_slot = slot_idx
 	b.species_dex = int(spec.get("dex", species_data.get("dex", 0)))
 	b.gender = int(spec.get("gender", 1))
 	b.effective_form = resolve_effective_form(spec)
@@ -177,11 +184,50 @@ static func from_spec(
 			"pp": pp,
 			"max_pp": max_pp,
 			"disabled": false,
+			"disabled_source": "",
 			"used": false,
 		})
 		m_idx += 1
-	b.speed = StatsRef.apply_stage(int(b.stored_stats["spe"]), int(b.boosts["spe"]))
+	# sim/pokemon.ts:504 -> clearVolatile -> setSpecies:1424 sets speed = storedStats.spe.
+	b.speed = int(b.stored_stats["spe"])
 	return b
+
+
+func has_switch_flag() -> bool:
+	if switch_flag is bool:
+		return bool(switch_flag)
+	if switch_flag is int:
+		return int(switch_flag) > 0
+	if switch_flag is String:
+		return str(switch_flag) != ""
+	return switch_flag != null
+
+
+func get_field_position_value() -> int:
+	# sim/pokemon.ts:526-529
+	var s_id: int = int(side.get("id")) if side != null else 0
+	var b := _get_battle()
+	var n_sides: int = (b.get("sides") as Array).size() if b != null else 2
+	return s_id + n_sides * slot
+
+
+func try_trap(is_hidden: bool = false) -> bool:
+	# sim/pokemon.ts:1613-1618
+	if not run_status_immunity("trapped"):
+		return false
+	if trapped and is_hidden:
+		return true
+	trapped = true
+	return true
+
+
+func disable_move(move_id: int, is_hidden: bool = false, source_effect: Variant = null) -> void:
+	# sim/pokemon.ts:1631-1643
+	for m in moves:
+		if int(m.get("move_id", 0)) == move_id and not bool(m.get("disabled", false)):
+			m["disabled"] = true
+			m["disabled_hidden"] = is_hidden
+			m["disabled_source"] = str((source_effect as Dictionary).get("id", "")) if source_effect is Dictionary else str(move_id)
 
 
 func has_type(type_name: String) -> bool:
@@ -370,6 +416,10 @@ func add_volatile(cond_id: String, source: Variant = null, source_effect: Varian
 		if EventCoreRef.is_empty_return(try_res):
 			return try_res
 	var st: Dictionary = {"id": cond_id, "target_kind": "pokemon"}
+	if source is Object:
+		st["source_ref"] = weakref(source)
+	if source_effect != null:
+		st["source_effect"] = source_effect
 	if eff.has("duration"):
 		st["duration"] = int(eff["duration"])
 	if eff.has("duration_callback") and eff["duration_callback"] is Callable:
@@ -599,13 +649,18 @@ func clear_volatile(include_switch_flags: bool = true) -> void:
 	last_move = {}
 	last_move_used = 0
 	move_this_turn = 0
+	move_last_turn_result = null
 	move_this_turn_result = null
 	last_damage = 0
 	attacked_by.clear()
 	hurt_this_turn = 0
+	newly_switched = true
 	being_called_back = false
+	added_type = ""
 	ability_state.erase("started")
 	item_state.erase("started")
+	# sim/pokemon.ts:1565 -> setSpecies:1424 resets speed to storedStats.spe.
+	speed = int(stored_stats.get("spe", 0))
 
 
 func faint(source: Variant = null, effect: Variant = null) -> int:
@@ -646,6 +701,16 @@ func heal(d: Variant, _source: Variant = null, _effect: Variant = null) -> Varia
 	var amt: int = mini(int(amt_f), max_hp - hp)
 	hp += amt
 	return amt
+
+
+func team_snapshot() -> Dictionary:
+	return {
+		"dex": species_dex,
+		"hp": hp,
+		"max_hp": max_hp,
+		"status": status,
+		"fainted": fainted,
+	}
 
 
 func snapshot() -> Dictionary:

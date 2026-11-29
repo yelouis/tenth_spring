@@ -20,18 +20,42 @@ const DRAW_FOCUS_BAND: String = "focus_band"
 const DRAW_ESCAPE: String = "escape"
 const DRAW_CATCH_SHAKE: String = "catch_shake"
 const DRAW_CRIT_CAPTURE: String = "crit_capture"
+const DRAW_SWITCH_IN: String = "switch_in"
+const DRAW_PARTIAL_TRAP_TURNS: String = "partial_trap_turns"
 
 var mode: String = "seeded"
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var policy: Dictionary = {}
+var _seq_queues: Dictionary = {}
+var _seq_tie_pref: int = 0
 var draw_log: Array[Dictionary] = []
 var record_draws: bool = false
 var unforced_draws: Array[String] = []
 
 
-func _record_unforced(draw_name: String) -> void:
-	unforced_draws.append(draw_name)
-	push_error("BattleRandom: unforced draw %s in policy mode" % draw_name)
+func _record_unforced(draw_name: String, detail: String = "") -> void:
+	unforced_draws.append(draw_name if detail == "" else ("%s(%s)" % [draw_name, detail]))
+	push_error("BattleRandom: unforced draw %s in %s mode%s" % [draw_name, mode, (": " + detail) if detail != "" else ""])
+
+
+func _pop_seq(draw_name: String) -> Dictionary:
+	if not _seq_queues.has(draw_name):
+		return {}
+	var q: Array = _seq_queues[draw_name]
+	if q.is_empty():
+		return {}
+	return q.pop_front() as Dictionary
+
+
+func leftover_draws() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var keys: Array = _seq_queues.keys()
+	keys.sort()
+	for k in keys:
+		for entry in (_seq_queues[k] as Array):
+			if entry is Dictionary:
+				out.append((entry as Dictionary).duplicate(true))
+	return out
 
 
 static func create_seeded(seed_val: int) -> RefCounted:
@@ -51,11 +75,44 @@ static func create_policy(pol: Dictionary) -> RefCounted:
 	return inst
 
 
+static func create_sequence(draws: Array, tie_pref: int = 0) -> RefCounted:
+	var scr: GDScript = load("res://battle/battle_random.gd") as GDScript
+	var inst: RefCounted = scr.new()
+	inst.mode = "sequence"
+	inst._seq_tie_pref = tie_pref
+	inst._rng.seed = 1
+	for entry_var in draws:
+		if not (entry_var is Dictionary):
+			continue
+		var entry: Dictionary = (entry_var as Dictionary).duplicate(true)
+		var dname: String = str(entry.get("d", ""))
+		if dname == "":
+			continue
+		if not inst._seq_queues.has(dname):
+			inst._seq_queues[dname] = []
+		(inst._seq_queues[dname] as Array).append(entry)
+	return inst
+
+
 func random_int(draw_name: String, min_val: int, max_val: int) -> int:
 	var result: int = min_val
-	if mode == "policy":
+	if mode == "sequence":
+		var entry := _pop_seq(draw_name)
+		if entry.is_empty():
+			_record_unforced(draw_name, "empty")
+			result = min_val
+		else:
+			var v: int = int(entry.get("v", min_val))
+			if v < min_val or v > max_val:
+				_record_unforced(draw_name, "range:%d![%d,%d]" % [v, min_val, max_val])
+				result = clampi(v, min_val, max_val)
+			else:
+				result = v
+	elif mode == "policy":
 		if draw_name == DRAW_DAMAGE_ROLL and policy.has("damage_roll"):
 			result = clampi(int(policy["damage_roll"]), min_val, max_val)
+		elif draw_name == DRAW_SPEED_TIE and policy.has("speed_tie"):
+			result = min_val if int(policy["speed_tie"]) == 1 else max_val
 		elif policy.has(draw_name):
 			result = clampi(int(policy[draw_name]), min_val, max_val)
 		else:
@@ -76,7 +133,18 @@ func random_chance(draw_name: String, numerator: int, denominator: int) -> bool:
 	if numerator <= 0:
 		return false
 	var result: bool = false
-	if mode == "policy":
+	if mode == "sequence":
+		var entry := _pop_seq(draw_name)
+		if entry.is_empty():
+			_record_unforced(draw_name, "empty")
+			result = false
+		else:
+			var e_num: int = int(entry.get("num", -1))
+			var e_den: int = int(entry.get("den", -1))
+			if e_num != numerator or e_den != denominator:
+				_record_unforced(draw_name, "odds:%d/%d!=%d/%d" % [numerator, denominator, e_num, e_den])
+			result = bool(entry.get("v", false))
+	elif mode == "policy":
 		var chance_key := ""
 		if draw_name == DRAW_ACCURACY:
 			chance_key = "accuracy_mode"
@@ -114,23 +182,30 @@ func damage_roll() -> int:
 	return random_int(DRAW_DAMAGE_ROLL, 85, 100)
 
 
+static func _find_sample_match(items: Array, forced: Variant) -> Array:
+	for it in items:
+		if it == forced or ((it is int or it is float) and (forced is int or forced is float) and float(it) == float(forced)):
+			return [true, it]
+	return [false, items[0]]
+
+
 func sample(draw_name: String, items: Array) -> Variant:
 	if items.is_empty():
 		return null
 	var chosen: Variant = items[0]
-	if mode == "policy":
+	if mode == "sequence":
+		var entry := _pop_seq(draw_name)
+		if entry.is_empty():
+			_record_unforced(draw_name, "empty")
+		else:
+			var m := _find_sample_match(items, entry.get("v", null))
+			if bool(m[0]): chosen = m[1]
+			else: _record_unforced(draw_name, "missing:%s" % str(entry.get("v", null)))
+	elif mode == "policy":
 		if policy.has(draw_name):
-			var forced: Variant = policy[draw_name]
-			var found := false
-			for it in items:
-				if it == forced or ((it is int or it is float) and (forced is int or forced is float) and float(it) == float(forced)):
-					chosen = it
-					found = true
-					break
-			if not found:
-				unforced_draws.append(draw_name)
-				push_error("BattleRandom.sample: forced value %s not in items for %s" % [str(forced), draw_name])
-				chosen = items[0]
+			var m := _find_sample_match(items, policy[draw_name])
+			if bool(m[0]): chosen = m[1]
+			else: _record_unforced(draw_name, "missing:%s" % str(policy[draw_name]))
 		else:
 			_record_unforced(draw_name)
 			chosen = items[_rng.randi_range(0, items.size() - 1)]
@@ -141,25 +216,42 @@ func sample(draw_name: String, items: Array) -> Variant:
 	return chosen
 
 
+static func _sort_slice_by_side(list: Array, start_idx: int, end_idx: int, tie_pref: int) -> void:
+	# Stable sort matching JS Array.prototype.sort (ES2019+)
+	for i in range(start_idx + 1, end_idx):
+		var cur: Variant = list[i]
+		var cur_s: int = _extract_side_index(cur)
+		var j: int = i - 1
+		while j >= start_idx:
+			var prev_s: int = _extract_side_index(list[j])
+			if (tie_pref == 1 and cur_s > prev_s) or (tie_pref != 1 and cur_s < prev_s):
+				list[j + 1] = list[j]
+				j -= 1
+			else:
+				break
+		list[j + 1] = cur
+
+
 func shuffle_slice(draw_name: String, list: Array, start_idx: int, end_idx: int) -> void:
 	var count: int = end_idx - start_idx
 	if count <= 1:
 		return
+	if mode == "sequence":
+		var entry := _pop_seq(draw_name)
+		if entry.is_empty():
+			_record_unforced(draw_name, "empty")
+			_sort_slice_by_side(list, start_idx, end_idx, _seq_tie_pref)
+			return
+		var tie_pref: int = _seq_tie_pref
+		if entry.has("v") and (int(entry["v"]) == 0 or int(entry["v"]) == 1):
+			tie_pref = int(entry["v"])
+		_sort_slice_by_side(list, start_idx, end_idx, tie_pref)
+		if record_draws:
+			draw_log.append({"draw": draw_name, "kind": "shuffle_sequence", "pref": tie_pref, "count": count})
+		return
 	if mode == "policy" and draw_name == DRAW_SPEED_TIE and policy.has("speed_tie"):
 		var tie_pref: int = int(policy["speed_tie"])
-		# Stable sort matching JS Array.prototype.sort (ES2019+)
-		for i in range(start_idx + 1, end_idx):
-			var cur: Variant = list[i]
-			var cur_s: int = _extract_side_index(cur)
-			var j: int = i - 1
-			while j >= start_idx:
-				var prev_s: int = _extract_side_index(list[j])
-				if (tie_pref == 1 and cur_s > prev_s) or (tie_pref != 1 and cur_s < prev_s):
-					list[j + 1] = list[j]
-					j -= 1
-				else:
-					break
-			list[j + 1] = cur
+		_sort_slice_by_side(list, start_idx, end_idx, tie_pref)
 		if record_draws:
 			draw_log.append({"draw": draw_name, "kind": "shuffle_policy", "pref": tie_pref, "count": count})
 		return

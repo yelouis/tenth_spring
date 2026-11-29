@@ -76,8 +76,8 @@ static func compare_priority(a: Dictionary, b: Dictionary) -> int:
 	var b_pri: float = float(b.get("priority", 0.0))
 	if a_pri != b_pri:
 		return -1 if a_pri > b_pri else 1
-	var a_spe: int = int(a.get("speed", 0))
-	var b_spe: int = int(b.get("speed", 0))
+	var a_spe: float = float(a.get("speed", 0.0))
+	var b_spe: float = float(b.get("speed", 0.0))
 	if a_spe != b_spe:
 		return -1 if a_spe > b_spe else 1
 	var a_sub: int = int(a.get("sub_order", 0))
@@ -97,8 +97,8 @@ static func compare_redirect_order(a: Dictionary, b: Dictionary) -> int:
 	var b_pri: int = int(b.get("priority", 0))
 	if a_pri != b_pri:
 		return -1 if a_pri > b_pri else 1
-	var a_spe: int = int(a.get("speed", 0))
-	var b_spe: int = int(b.get("speed", 0))
+	var a_spe: float = float(a.get("speed", 0.0))
+	var b_spe: float = float(b.get("speed", 0.0))
 	if a_spe != b_spe:
 		return -1 if a_spe > b_spe else 1
 	var ah: Variant = a.get("effect_holder", null)
@@ -451,11 +451,20 @@ func resolve_priority(handler: Dictionary, cb_name: String) -> Dictionary:
 		elif et == "Item":
 			sub_val = 8
 	var eo_val: int = int(st.get("effect_order", 0)) if (cb_name.ends_with("SwitchIn") or cb_name.ends_with("RedirectTarget")) else 0
-	# Slice 3: SwitchIn speedOrder fractional adjustment (sim/battle.ts:1012).
+	var spe_val: float = float(int(holder.get("speed"))) if _is_battler(holder) else 0.0
+	if _is_battler(holder) and cb_name.ends_with("SwitchIn"):
+		# sim/battle.ts:1008-1013: fractional SwitchIn speedOrder adjustment
+		var hb: Variant = holder.call("_get_battle")
+		if hb is Object:
+			var so: Array = hb.get("speed_order")
+			var fpv: int = int(holder.call("get_field_position_value"))
+			var so_idx: int = so.find(fpv)
+			if so_idx >= 0:
+				spe_val -= float(so_idx) / float(maxi(1, int(hb.get("active_per_half"))) * 2)
 	handler["callback_name"] = cb_name
 	handler["order"] = ord_val
 	handler["priority"] = int((eff.get("priorities", {}) as Dictionary).get(cb_name, 0))
-	handler["speed"] = int(holder.get("speed")) if _is_battler(holder) else 0
+	handler["speed"] = spe_val
 	handler["sub_order"] = sub_val
 	handler["effect_order"] = eo_val
 	return handler

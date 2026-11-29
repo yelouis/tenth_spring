@@ -104,6 +104,31 @@ static func register_all(event_core: Object) -> void:
 		},
 	})
 
+	# trapped (data/conditions.ts:208-217)
+	event_core.register_effect("trapped", {
+		"id": "trapped",
+		"effect_type": "Condition",
+		"no_copy": true,
+		"callbacks": {
+			"onTrapPokemon": Callable(scr, "_trapped_on_trap_pokemon"),
+		},
+	})
+
+	# partially_trapped (data/conditions.ts:222-252)
+	event_core.register_effect("partially_trapped", {
+		"id": "partially_trapped",
+		"effect_type": "Condition",
+		"duration": 5,
+		"duration_callback": Callable(scr, "_partially_trapped_duration"),
+		"residual_order": 13,
+		"callbacks": {
+			"onStart": Callable(scr, "_partially_trapped_on_start"),
+			"onResidual": Callable(scr, "_partially_trapped_on_residual"),
+			"onEnd": Callable(scr, "_partially_trapped_on_end"),
+			"onTrapPokemon": Callable(scr, "_partially_trapped_on_trap_pokemon"),
+		},
+	})
+
 
 static func _brn_on_residual(ctx: Dictionary) -> Variant:
 	var battle: Object = ctx["battle"]
@@ -300,3 +325,63 @@ static func _flinch_on_before_move(ctx: Dictionary) -> Variant:
 	})
 	ctx["event_core"].run_event(battle, "Flinch", pkmn)
 	return false
+
+
+static func _trapped_on_trap_pokemon(ctx: Dictionary) -> Variant:
+	var pkmn: Object = ctx["effect_holder"]
+	pkmn.call("try_trap")
+	return EventCoreRef.NO_CHANGE
+
+
+static func _partially_trapped_duration(battle: Object, _target: Variant, _source: Variant, _source_effect: Variant) -> int:
+	# data/conditions.ts:225-228: Showdown random(5, 7) -> 5 or 6 (item #286 waits for Slice 10).
+	return int(battle.get("rng").random_int(BattleRandomRef.DRAW_PARTIAL_TRAP_TURNS, 5, 6))
+
+
+static func _partially_trapped_on_start(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:229-232 (item #544 divisor 6 waits for Slice 10).
+	(ctx["state"] as Dictionary)["bound_divisor"] = 8
+	return EventCoreRef.NO_CHANGE
+
+
+static func _partially_trapped_source(st: Dictionary) -> Object:
+	var src_ref: Variant = st.get("source_ref", null)
+	if src_ref is WeakRef:
+		return (src_ref as WeakRef).get_ref() as Object
+	return src_ref as Object if src_ref is Object else null
+
+
+static func _partially_trapped_on_residual(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:234-244
+	var battle: Object = ctx["battle"]
+	var pkmn: Object = ctx["effect_holder"]
+	var st: Dictionary = ctx["state"]
+	var src := _partially_trapped_source(st)
+	if src != null and (not bool(src.get("is_active")) or int(src.get("hp")) <= 0 or int(src.get("active_turns")) <= 0):
+		(pkmn.get("volatiles") as Dictionary).erase("partially_trapped")
+		return EventCoreRef.NO_CHANGE
+	var divisor: float = float(int(st.get("bound_divisor", 8)))
+	var eff: Dictionary = ctx["event_core"].get_effect("partially_trapped")
+	battle.call("damage", float(int(pkmn.get("max_hp"))) / divisor, pkmn, null, eff)
+	return EventCoreRef.NO_CHANGE
+
+
+static func _partially_trapped_on_end(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:245-247
+	var battle: Object = ctx["battle"]
+	var target: Object = ctx["target"]
+	battle.call("record_action", {
+		"side": int((target.get("side") as Object).get("id")),
+		"kind": "end",
+		"volatile": "partially_trapped",
+	})
+	return EventCoreRef.NO_CHANGE
+
+
+static func _partially_trapped_on_trap_pokemon(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:248-251
+	var pkmn: Object = ctx["effect_holder"]
+	var src := _partially_trapped_source(ctx["state"] as Dictionary)
+	if src != null and bool(src.get("is_active")):
+		pkmn.call("try_trap")
+	return EventCoreRef.NO_CHANGE

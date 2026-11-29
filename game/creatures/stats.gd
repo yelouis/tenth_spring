@@ -16,6 +16,7 @@ const STATUS_FRZ: int = 3
 const STATUS_BRN: int = 4
 const STATUS_PSN: int = 5
 const STATUS_TOX: int = 6
+const STATUS_FNT: int = 7
 
 
 static func trunc_int(value: int, bits: int = 0) -> int:

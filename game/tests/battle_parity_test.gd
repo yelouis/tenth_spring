@@ -1,12 +1,11 @@
 extends Node
 
-# Parity Test Runner for Slices 1, 2, and 3a (Items 94, 99, 101):
-# - Validates battle_parity_gen8/slice1.json, slice2.json, and slice3a.json
-#   headers, schemas, and Slice 3a move coverage (always, incl. CI)
-# - Runs synthetic parity & unforced-draw checks end-to-end (always, incl. CI)
+# Parity Test Runner for Slices 1, 2, 3a, and 3b (Items 94, 99, 101, 102):
+# - Validates slice1.json, slice2.json, slice3a.json, and slice3b.json
+#   headers, schemas, and Slice 3a/3b move coverage (always, incl. CI)
+# - Runs synthetic parity, unforced-draw, and sequence-mode checks (always, incl. CI)
 # - Executes all pokemon-showdown@0.11.11 parity scenarios against AssetDB
-#   cache when present (local Mac), printing `parity slice1/slice2/slice3a N/N`
-#   with `moves M/M` coverage for slice3a and ms/turn.
+#   cache when present (local Mac), printing `parity slice1..slice3b N/N`.
 
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const BattleStateRef := preload("res://battle/state/battle_state.gd")
@@ -15,12 +14,14 @@ const AssetDBRef := preload("res://rom/asset_db.gd")
 const SLICE1_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice1.json"
 const SLICE2_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice2.json"
 const SLICE3A_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice3a.json"
+const SLICE3B_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice3b.json"
 const MOVE_META_PATH: String = "res://config/battle_move_meta_gen8.json"
 
 const SLICE3A_SINGLES_TARGETS: Array[String] = [
 	"normal", "any", "adjacentFoe", "allAdjacentFoes",
 	"allAdjacent", "randomNormal", "self", "adjacentAllyOrSelf",
 ]
+const SLICE3B_MOVE_IDS: Array[int] = [18, 46, 509, 525, 369, 521, 812, 20, 35, 83, 128, 250, 328, 463, 611, 779, 819]
 
 
 func run_test() -> bool:
@@ -28,11 +29,15 @@ func run_test() -> bool:
 		return false
 	if not _test_unforced_draw_reported():
 		return false
+	if not _test_sequence_unforced_and_leftover():
+		return false
 	if not run_fixture_path(SLICE1_FIXTURE_PATH, 50, "slice1"):
 		return false
 	if not run_fixture_path(SLICE2_FIXTURE_PATH, 45, "slice2"):
 		return false
-	return run_fixture_path(SLICE3A_FIXTURE_PATH, 60, "slice3a")
+	if not run_fixture_path(SLICE3A_FIXTURE_PATH, 60, "slice3a"):
+		return false
+	return run_fixture_path(SLICE3B_FIXTURE_PATH, 100, "slice3b")
 
 
 static func _slice3a_target_move_ids() -> Dictionary:
@@ -69,12 +74,20 @@ static func _slice3a_target_move_ids() -> Dictionary:
 	return out
 
 
-static func _collect_fixture_moves(scenarios: Array, target_moves: Dictionary) -> Dictionary:
+static func _slice3b_target_move_ids() -> Dictionary:
+	var out: Dictionary = {}
+	for mid in SLICE3B_MOVE_IDS:
+		out[mid] = true
+	return out
+
+
+static func _collect_fixture_moves(scenarios: Array, target_moves: Dictionary, schema_ver: int = 3) -> Dictionary:
 	var seen: Dictionary = {}
+	var steps_key: String = "expected_decisions" if schema_ver >= 4 else "expected_turns"
 	for sc_var in scenarios:
 		if not (sc_var is Dictionary):
 			continue
-		for t_var in ((sc_var as Dictionary).get("expected_turns", []) as Array):
+		for t_var in ((sc_var as Dictionary).get(steps_key, []) as Array):
 			if not (t_var is Dictionary):
 				continue
 			for a_var in ((t_var as Dictionary).get("action_order", []) as Array):
@@ -104,18 +117,29 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 		push_error("battle_parity_test: expected >= %d scenarios in %s, got %d" % [min_scenarios, fixture_path, scenarios.size()])
 		return false
 	var schema_ver: int = int(doc.get("schema_version", 2))
-	var label: String = slice_label if slice_label != "" else ("slice%d" % int(doc.get("slice", 1)))
+	var label: String = slice_label if slice_label != "" else ("slice%s" % str(doc.get("slice", "1")))
+	var seq_mode: bool = (schema_ver >= 4)
 
-	var check_coverage: bool = (label == "slice3a")
-	var target_moves: Dictionary = _slice3a_target_move_ids() if check_coverage else {}
+	var check_coverage: bool = (label == "slice3a" or label == "slice3b")
+	var target_moves: Dictionary = _slice3a_target_move_ids() if label == "slice3a" else (_slice3b_target_move_ids() if label == "slice3b" else {})
 	if check_coverage:
 		if target_moves.is_empty():
-			push_error("battle_parity_test: missing or empty %s for slice3a coverage check" % MOVE_META_PATH)
+			push_error("battle_parity_test: missing or empty move target set for %s coverage check" % label)
 			return false
-		var fixture_seen := _collect_fixture_moves(scenarios, target_moves)
+		var fixture_seen := _collect_fixture_moves(scenarios, target_moves, schema_ver)
 		if fixture_seen.size() != target_moves.size():
-			push_error("battle_parity_test: slice3a fixture covers %d/%d target moves" % [fixture_seen.size(), target_moves.size()])
+			push_error("battle_parity_test: %s fixture covers %d/%d target moves" % [label, fixture_seen.size(), target_moves.size()])
 			return false
+
+	if seq_mode:
+		for sc_v in scenarios:
+			if not (sc_v is Dictionary):
+				push_error("battle_parity_test: invalid scenario entry in %s" % label)
+				return false
+			var scd: Dictionary = sc_v
+			if not (scd.get("decisions", null) is Array) or not (scd.get("draws", null) is Array) or not (scd.get("expected_decisions", null) is Array):
+				push_error("battle_parity_test: %s scenario #%d missing schema 4 fields" % [label, int(scd.get("id", 0))])
+				return false
 
 	if not AssetDBRef.is_data_ready():
 		if check_coverage:
@@ -126,33 +150,53 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 
 	var passed: int = 0
 	var total_turns: int = 0
+	var total_rolls: int = 0
+	var total_ties: int = 0
 	var covered_in_run: Dictionary = {}
 	var t0_us: int = Time.get_ticks_usec()
+	var rng_scr: GDScript = BattleRandomRef
 
 	for sc_var in scenarios:
 		var sc: Dictionary = sc_var
 		var sc_id: int = int(sc.get("id", 0))
 		var sc_tag: String = str(sc.get("tag", ""))
-		var pol: Dictionary = sc.get("policy", {})
-		var rng := BattleRandomRef.create_policy(pol)
+		var rng: RefCounted = null
+		if seq_mode:
+			if not rng_scr.get_script_method_list().any(func(m): return str(m.get("name", "")) == "create_sequence"):
+				push_error("battle_parity_test: missing BattleRandom.create_sequence for %s" % label)
+				return false
+			var draws_arr: Array = sc.get("draws", [])
+			total_rolls += draws_arr.size()
+			for dr in draws_arr:
+				if dr is Dictionary and str((dr as Dictionary).get("d", "")) == "speed_tie":
+					total_ties += 1
+			rng = rng_scr.call("create_sequence", draws_arr, int(sc.get("tie_pref", 0)))
+		else:
+			rng = BattleRandomRef.create_policy(sc.get("policy", {}))
 		var battle := BattleStateRef.new(rng)
 		var sides_cfg: Array = sc.get("sides", [[], []])
 		battle.setup_sides(sides_cfg[0], sides_cfg[1])
 
-		var turns: Array = sc.get("turns", [])
-		var expected_turns: Array = sc.get("expected_turns", [])
-		if turns.size() < expected_turns.size():
-			push_error("battle_parity_test: %s scenario #%d (%s) turns < expected_turns" % [label, sc_id, sc_tag])
+		var steps: Array = sc.get("decisions", []) if seq_mode else sc.get("turns", [])
+		var expected_steps: Array = sc.get("expected_decisions", []) if seq_mode else sc.get("expected_turns", [])
+		if steps.size() < expected_steps.size():
+			push_error("battle_parity_test: %s scenario #%d (%s) steps < expected" % [label, sc_id, sc_tag])
 			return false
 
-		for t_idx in range(expected_turns.size()):
-			var ch: Array = turns[t_idx]
-			var got_snap: Dictionary = battle.run_turn(str(ch[0]), str(ch[1]))
+		for t_idx in range(expected_steps.size()):
+			var ch: Array = steps[t_idx]
+			var got_snap: Dictionary = battle.call("make_choices", str(ch[0]), str(ch[1])) if (seq_mode and battle.has_method("make_choices")) else battle.run_turn(str(ch[0]), str(ch[1]))
+			if seq_mode and not bool(got_snap.get("ok", true)):
+				push_error("battle_parity_test: %s scenario #%d (%s) decision %d refused: %s" % [label, sc_id, sc_tag, t_idx + 1, str(got_snap)])
+				return false
 			total_turns += 1
-			var exp_snap: Dictionary = expected_turns[t_idx]
+			if seq_mode and not rng.unforced_draws.is_empty():
+				push_error("battle_parity_test: %s scenario #%d (%s) step %d unforced draws: %s" % [label, sc_id, sc_tag, t_idx + 1, str(rng.unforced_draws)])
+				return false
+			var exp_snap: Dictionary = expected_steps[t_idx]
 			var diff := _diff_turn_snapshot(got_snap, exp_snap, schema_ver)
 			if diff != "":
-				push_error("battle_parity_test: %s scenario #%d (%s) turn %d mismatch: %s" % [label, sc_id, sc_tag, t_idx + 1, diff])
+				push_error("battle_parity_test: %s scenario #%d (%s) step %d mismatch: %s" % [label, sc_id, sc_tag, t_idx + 1, diff])
 				return false
 			if check_coverage:
 				for a_var in (got_snap.get("action_order", []) as Array):
@@ -163,11 +207,23 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 		if not rng.unforced_draws.is_empty():
 			push_error("battle_parity_test: %s scenario #%d (%s) unforced draws: %s" % [label, sc_id, sc_tag, str(rng.unforced_draws)])
 			return false
+		if seq_mode:
+			var leftover: Array = rng.call("leftover_draws") if rng.has_method("leftover_draws") else []
+			if not leftover.is_empty():
+				push_error("battle_parity_test: %s scenario #%d (%s) leftover draws (%d): %s" % [label, sc_id, sc_tag, leftover.size(), str(leftover.slice(0, 6))])
+				return false
 		passed += 1
 
 	var elapsed_ms: float = float(Time.get_ticks_usec() - t0_us) / 1000.0
 	var ms_per_turn: float = elapsed_ms / float(maxi(1, total_turns))
-	if check_coverage:
+	if seq_mode and check_coverage:
+		print("parity %s %d/%d (moves %d/%d, rolls %d, ties %d)" % [label, passed, scenarios.size(), covered_in_run.size(), target_moves.size(), total_rolls, total_ties])
+		if covered_in_run.size() != target_moves.size():
+			push_error("battle_parity_test: %s runtime coverage %d/%d incomplete" % [label, covered_in_run.size(), target_moves.size()])
+			return false
+	elif seq_mode:
+		print("parity %s %d/%d (rolls %d, ties %d, decisions=%d, %.3f ms/decision)" % [label, passed, scenarios.size(), total_rolls, total_ties, total_turns, ms_per_turn])
+	elif check_coverage:
 		print("parity %s %d/%d (moves %d/%d, turns=%d, %.3f ms/turn)" % [label, passed, scenarios.size(), covered_in_run.size(), target_moves.size(), total_turns, ms_per_turn])
 		if covered_in_run.size() != target_moves.size():
 			push_error("battle_parity_test: slice3a runtime coverage %d/%d incomplete" % [covered_in_run.size(), target_moves.size()])
@@ -182,6 +238,13 @@ static func _diff_turn_snapshot(got: Dictionary, exp: Dictionary, schema_version
 		return "ended got=%s exp=%s" % [str(got.get("ended")), str(exp.get("ended"))]
 	if int(got.get("winner", -1)) != int(exp.get("winner", -1)):
 		return "winner got=%d exp=%d" % [int(got.get("winner", -1)), int(exp.get("winner", -1))]
+	if schema_version >= 4:
+		if int(got.get("turn", -1)) != int(exp.get("turn", -1)):
+			return "turn got=%d exp=%d" % [int(got.get("turn", -1)), int(exp.get("turn", -1))]
+		var gr: Dictionary = got.get("request", {})
+		var er: Dictionary = exp.get("request", {})
+		if str(gr.get("state", "")) != str(er.get("state", "")) or gr.get("force_switch", []) != er.get("force_switch", []):
+			return "request got=%s exp=%s" % [str(gr), str(er)]
 
 	var raw_g_acts: Array = got.get("action_order", [])
 	var g_acts: Array = []
@@ -223,6 +286,9 @@ static func _diff_turn_snapshot(got: Dictionary, exp: Dictionary, schema_version
 		elif e_kind == "end":
 			if str(ga.get("volatile", "")) != str(ea.get("volatile", "")):
 				return "action[%d] got=%s exp=%s" % [i, str(ga), str(ea)]
+		elif e_kind == "switch" or e_kind == "drag":
+			if int(ga.get("dex", -1)) != int(ea.get("dex", -1)):
+				return "action[%d] got=%s exp=%s" % [i, str(ga), str(ea)]
 
 	var g_sides: Array = got.get("sides", [])
 	var e_sides: Array = exp.get("sides", [])
@@ -233,6 +299,22 @@ static func _diff_turn_snapshot(got: Dictionary, exp: Dictionary, schema_version
 			return "side%d fainted_count got=%d exp=%d" % [s, int(gs.get("fainted_count", 0)), int(es.get("fainted_count", 0))]
 		if int(gs.get("side_conditions", 0)) != int(es.get("side_conditions", 0)):
 			return "side%d side_conditions got=%d exp=%d" % [s, int(gs.get("side_conditions", 0)), int(es.get("side_conditions", 0))]
+		if schema_version >= 4:
+			if int(gs.get("pokemon_left", -1)) != int(es.get("pokemon_left", -1)):
+				return "side%d pokemon_left got=%d exp=%d" % [s, int(gs.get("pokemon_left", -1)), int(es.get("pokemon_left", -1))]
+			if int(gs.get("active_slot", -1)) != int(es.get("active_slot", -1)):
+				return "side%d active_slot got=%d exp=%d" % [s, int(gs.get("active_slot", -1)), int(es.get("active_slot", -1))]
+			var gt: Array = gs.get("team", [])
+			var et: Array = es.get("team", [])
+			if gt.size() != et.size():
+				return "side%d.team len got=%d exp=%d" % [s, gt.size(), et.size()]
+			for ti in range(gt.size()):
+				var gm: Dictionary = gt[ti]
+				var em: Dictionary = et[ti]
+				if int(gm.get("dex", -1)) != int(em.get("dex", -1)) or int(gm.get("hp", -1)) != int(em.get("hp", -1)) \
+					or int(gm.get("max_hp", -1)) != int(em.get("max_hp", -1)) or int(gm.get("status", -1)) != int(em.get("status", -1)) \
+					or bool(gm.get("fainted", false)) != bool(em.get("fainted", false)):
+					return "side%d.team[%d] got=%s exp=%s" % [s, ti, str(gm), str(em)]
 		var gb: Dictionary = gs.get("active", {})
 		var eb: Dictionary = es.get("active", {})
 		for k in ["dex", "hp", "max_hp", "status", "sleep_turns_left", "toxic_stage", "item_id", "ability_id"]:
@@ -324,5 +406,29 @@ func _test_unforced_draw_reported() -> bool:
 	var unforced_err: String = "" if rng.unforced_draws.is_empty() else ("unforced draws: %s" % str(rng.unforced_draws))
 	if unforced_err == "" or not rng.unforced_draws.has(BattleRandomRef.DRAW_CRIT):
 		push_error("battle_parity_test: expected unforced crit draw to be reported, got %s" % str(rng.unforced_draws))
+		return false
+	return true
+
+
+func _test_sequence_unforced_and_leftover() -> bool:
+	var rng_scr: GDScript = BattleRandomRef
+	if not rng_scr.get_script_method_list().any(func(m): return str(m.get("name", "")) == "create_sequence"):
+		push_error("battle_parity_test: missing BattleRandom.create_sequence")
+		return false
+	var r1: RefCounted = rng_scr.call("create_sequence", [{"d": "damage_roll", "v": 95}], 0)
+	if int(r1.damage_roll()) != 95 or not (r1.call("leftover_draws") as Array).is_empty() or not r1.unforced_draws.is_empty():
+		push_error("battle_parity_test: sequence exact draw failed")
+		return false
+	# Missing draw -> unforced
+	r1.damage_roll()
+	if r1.unforced_draws.is_empty():
+		push_error("battle_parity_test: sequence mode failed to report unforced draw")
+		return false
+	# Extra unused draw -> leftover
+	var r2: RefCounted = rng_scr.call("create_sequence", [{"d": "damage_roll", "v": 90}, {"d": "speed_tie", "v": 0}], 0)
+	r2.damage_roll()
+	var left: Array = r2.call("leftover_draws")
+	if left.size() != 1 or str((left[0] as Dictionary).get("d", "")) != "speed_tie":
+		push_error("battle_parity_test: sequence mode leftover_draws mismatch: %s" % str(left))
 		return false
 	return true
