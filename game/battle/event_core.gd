@@ -165,6 +165,11 @@ func speed_sort(battle: Object, list: Array, comparator: Callable = Callable(), 
 		sorted_idx += next_indexes.size()
 
 
+func has_callback(effect: Dictionary, cb_name: String) -> bool:
+	var cb: Variant = _lookup_cb(effect, cb_name)
+	return cb is Callable and (cb as Callable).is_valid()
+
+
 func _lookup_cb(effect: Dictionary, cb_name: String) -> Variant:
 	var cbs: Variant = effect.get("callbacks", null)
 	if cbs is Dictionary and (cbs as Dictionary).has(cb_name):

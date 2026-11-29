@@ -198,6 +198,15 @@ func cancel_move(pokemon: Object) -> bool:
 	return false
 
 
+func will_act() -> Dictionary:
+	# sim/battle-queue.ts:310-317
+	for a in list:
+		var ch: String = str(a.get("choice", ""))
+		if ch in ["move", "switch", "instaswitch", "shift"]:
+			return a
+	return {}
+
+
 func will_move(pokemon: Object) -> Dictionary:
 	# sim/battle-queue.ts:319-327
 	if pokemon == null or bool(pokemon.get("fainted")):

@@ -503,8 +503,10 @@ func _test_item97_order_and_modifiers() -> bool:
 	var p0: Object = b.sides[0].call("active_battler")
 
 	# 1. Default sub-orders by effectType + state.target_kind (sim/battle.ts:955-990)
-	var sc_st: Dictionary = b.sides[0].add_side_condition("sc_t")
-	var sl_st: Dictionary = b.sides[0].add_slot_condition(0, "sl_t")
+	b.sides[0].add_side_condition("sc_t")
+	b.sides[0].add_slot_condition(0, "sl_t")
+	var sc_st: Dictionary = b.sides[0].side_conditions["sc_t"]
+	var sl_st: Dictionary = b.sides[0].slot_conditions[0]["sl_t"]
 	var pw_st: Dictionary = {"id": "pw_t"}
 	b.field.pseudo_weather["pw_t"] = pw_st
 	ec.register_effect("pw_t", {"id": "pw_t", "callbacks": {"onPwTouch": func(_c): pass}})

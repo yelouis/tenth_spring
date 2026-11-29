@@ -22,6 +22,7 @@ const DRAW_CATCH_SHAKE: String = "catch_shake"
 const DRAW_CRIT_CAPTURE: String = "crit_capture"
 const DRAW_SWITCH_IN: String = "switch_in"
 const DRAW_PARTIAL_TRAP_TURNS: String = "partial_trap_turns"
+const DRAW_STALL: String = "stall"
 
 var mode: String = "seeded"
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -156,6 +157,8 @@ func random_chance(draw_name: String, numerator: int, denominator: int) -> bool:
 			chance_key = "thaw"
 		elif draw_name == DRAW_CONFUSION_SELF_HIT:
 			chance_key = "confusion_self_hit"
+		elif draw_name == DRAW_STALL:
+			chance_key = "stall"
 		if chance_key != "" and policy.has(chance_key):
 			var mv: String = str(policy[chance_key])
 			if mv == "always":

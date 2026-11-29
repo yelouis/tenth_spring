@@ -4,6 +4,7 @@ extends RefCounted
 # Battle side state mirroring pokemon-showdown@0.11.11 sim/side.ts.
 
 const BattlerStateRef := preload("res://battle/state/battler_state.gd")
+const EventCoreRef := preload("res://battle/event_core.gd")
 
 var id: int = 0
 var _battle_ref: WeakRef = null
@@ -135,39 +136,153 @@ func force_switch_flags() -> Array[bool]:
 	return []
 
 
-func add_side_condition(cond_id: String, duration: int = 0) -> Dictionary:
-	var st: Dictionary = {"id": cond_id, "target_kind": "side"}
-	if duration > 0:
-		st["duration"] = duration
+func has_ally(pkmn: Object) -> bool:
+	# sim/side.ts:409-411
+	return pkmn != null and pkmn.get("side") == self
+
+
+func _resolve_condition_source(source: Variant) -> Object:
+	if source == null and battle != null:
+		var ev: Dictionary = battle.get("event")
+		if not ev.is_empty():
+			source = ev.get("target", null)
+	if source is String and str(source) == "debug":
+		source = active_battler()
+	if source is Object and source.has_method("foe_side"):
+		source = source.call("active_battler")
+	if source == null:
+		source = active_battler()
+	return source as Object if source is Object else null
+
+
+static func _resolve_slot_index(target_or_slot: Variant) -> int:
+	if target_or_slot is Object:
+		return int((target_or_slot as Object).get("slot"))
+	return int(target_or_slot)
+
+
+func add_side_condition(cond_id: String, source: Variant = null, source_effect: Variant = null) -> Variant:
+	# sim/side.ts:413-443
+	var src: Object = _resolve_condition_source(source)
+	var ec: Object = battle.get("event_core") if battle != null else null
+	var eff: Dictionary = ec.get_effect(cond_id) if ec != null else {}
+	if eff.is_empty():
+		eff = {"id": cond_id, "effect_type": "Condition"}
+	if side_conditions.has(cond_id):
+		if ec == null or not ec.has_callback(eff, "onSideRestart"):
+			return false
+		return ec.single_event(battle, "SideRestart", eff, side_conditions[cond_id], self, src, source_effect)
+	var st: Dictionary = {
+		"id": cond_id,
+		"target_kind": "side",
+		"effect_order": int(battle.call("next_effect_order")) if battle != null else 0,
+	}
+	if src != null:
+		st["source_ref"] = weakref(src)
+		if src.has_method("get_slot"):
+			st["source_slot"] = str(src.call("get_slot"))
+	if eff.has("duration"):
+		st["duration"] = int(eff["duration"])
+	if eff.has("duration_callback") and eff["duration_callback"] is Callable:
+		st["duration"] = int((eff["duration_callback"] as Callable).call(battle, active_battler(), src, source_effect))
 	side_conditions[cond_id] = st
-	return st
+	if ec != null:
+		var start_res: Variant = ec.single_event(battle, "SideStart", eff, st, self, src, source_effect)
+		if EventCoreRef.is_empty_return(start_res):
+			side_conditions.erase(cond_id)
+			return false
+		ec.run_event(battle, "SideConditionStart", self, src, eff)
+	return true
+
+
+func get_side_condition(cond_id: String) -> Dictionary:
+	# sim/side.ts:445-449
+	if not side_conditions.has(cond_id):
+		return {}
+	if battle != null:
+		var eff: Dictionary = battle.get("event_core").get_effect(cond_id)
+		if not eff.is_empty():
+			return eff
+	return {"id": cond_id, "effect_type": "Condition"}
+
+
+func get_side_condition_data(cond_id: String) -> Dictionary:
+	# sim/side.ts:451-454
+	return side_conditions.get(cond_id, {})
 
 
 func remove_side_condition(cond_id: String) -> bool:
+	# sim/side.ts:456-462
 	if not side_conditions.has(cond_id):
 		return false
 	if battle != null:
-		battle.get("event_core").single_event(battle, "SideEnd", battle.get("event_core").get_effect(cond_id), side_conditions[cond_id], self)
+		var ec: Object = battle.get("event_core")
+		ec.single_event(battle, "SideEnd", ec.get_effect(cond_id), side_conditions[cond_id], self)
 	side_conditions.erase(cond_id)
 	return true
 
 
-func add_slot_condition(slot_idx: int, cond_id: String, duration: int = 0) -> Dictionary:
+func add_slot_condition(target_or_slot: Variant, cond_id: String, source: Variant = null, source_effect: Variant = null) -> Variant:
+	# sim/side.ts:464-495
+	var slot_idx: int = _resolve_slot_index(target_or_slot)
+	if slot_idx < 0:
+		return false
 	while slot_conditions.size() <= slot_idx:
 		slot_conditions.append({})
-	var st: Dictionary = {"id": cond_id, "is_slot_condition": true, "target_kind": "side"}
-	if duration > 0:
-		st["duration"] = duration
+	var src: Object = _resolve_condition_source(source)
+	var ec: Object = battle.get("event_core") if battle != null else null
+	var eff: Dictionary = ec.get_effect(cond_id) if ec != null else {}
+	if eff.is_empty():
+		eff = {"id": cond_id, "effect_type": "Condition"}
+	if slot_conditions[slot_idx].has(cond_id):
+		if ec == null or not ec.has_callback(eff, "onRestart"):
+			return false
+		return ec.single_event(battle, "Restart", eff, slot_conditions[slot_idx][cond_id], self, src, source_effect)
+	var st: Dictionary = {
+		"id": cond_id,
+		"is_slot_condition": true,
+		"target_kind": "side",
+		"effect_order": int(battle.call("next_effect_order")) if battle != null else 0,
+	}
+	if src != null:
+		st["source_ref"] = weakref(src)
+		if src.has_method("get_slot"):
+			st["source_slot"] = str(src.call("get_slot"))
+	if eff.has("duration"):
+		st["duration"] = int(eff["duration"])
+	if eff.has("duration_callback") and eff["duration_callback"] is Callable:
+		st["duration"] = int((eff["duration_callback"] as Callable).call(battle, active_battler(), src, source_effect))
 	slot_conditions[slot_idx][cond_id] = st
-	return st
+	var holder: Variant = active[slot_idx] if slot_idx < active.size() else null
+	if ec != null:
+		var start_res: Variant = ec.single_event(battle, "Start", eff, st, holder, src, source_effect)
+		if EventCoreRef.is_empty_return(start_res):
+			slot_conditions[slot_idx].erase(cond_id)
+			return false
+	return true
 
 
-func remove_slot_condition(slot_idx: int, cond_id: String) -> bool:
+func get_slot_condition(target_or_slot: Variant, cond_id: String) -> Dictionary:
+	# sim/side.ts:497-502
+	var slot_idx: int = _resolve_slot_index(target_or_slot)
+	if slot_idx < 0 or slot_idx >= slot_conditions.size() or not slot_conditions[slot_idx].has(cond_id):
+		return {}
+	if battle != null:
+		var eff: Dictionary = battle.get("event_core").get_effect(cond_id)
+		if not eff.is_empty():
+			return eff
+	return {"id": cond_id, "effect_type": "Condition"}
+
+
+func remove_slot_condition(target_or_slot: Variant, cond_id: String) -> bool:
+	# sim/side.ts:504-511
+	var slot_idx: int = _resolve_slot_index(target_or_slot)
 	if slot_idx < 0 or slot_idx >= slot_conditions.size() or not slot_conditions[slot_idx].has(cond_id):
 		return false
 	var holder: Variant = active[slot_idx] if slot_idx < active.size() else null
 	if battle != null:
-		battle.get("event_core").single_event(battle, "End", battle.get("event_core").get_effect(cond_id), slot_conditions[slot_idx][cond_id], holder)
+		var ec: Object = battle.get("event_core")
+		ec.single_event(battle, "End", ec.get_effect(cond_id), slot_conditions[slot_idx][cond_id], holder)
 	slot_conditions[slot_idx].erase(cond_id)
 	return true
 
@@ -177,10 +292,38 @@ func snapshot() -> Dictionary:
 	var team_arr: Array[Dictionary] = []
 	for p in pokemon:
 		team_arr.append(p.call("team_snapshot"))
+	var sc_keys: Array = side_conditions.keys()
+	sc_keys.sort()
+	var sc_list: Array[Dictionary] = []
+	for ck in sc_keys:
+		var st: Dictionary = side_conditions[ck]
+		var entry: Dictionary = {"name": str(ck)}
+		if st.has("duration") and int(st["duration"]) > 0:
+			entry["duration"] = int(st["duration"])
+		if st.has("layers"):
+			entry["layers"] = int(st["layers"])
+		sc_list.append(entry)
+	var sl_list: Array[Dictionary] = []
+	if not slot_conditions.is_empty():
+		var sl0: Dictionary = slot_conditions[0]
+		var sl_keys: Array = sl0.keys()
+		sl_keys.sort()
+		for sk in sl_keys:
+			var st: Dictionary = sl0[sk]
+			var entry: Dictionary = {"name": str(sk)}
+			if st.has("duration") and int(st["duration"]) > 0:
+				entry["duration"] = int(st["duration"])
+			if st.has("hp"):
+				entry["hp"] = int(st["hp"])
+			if st.has("starting_turn"):
+				entry["starting_turn"] = int(st["starting_turn"])
+			sl_list.append(entry)
 	return {
 		"active": act.call("snapshot") if act != null else {},
 		"fainted_count": total_fainted,
 		"side_conditions": side_conditions.size(),
+		"side_condition_list": sc_list,
+		"slot_conditions": sl_list,
 		"pokemon_left": pokemon_left,
 		"active_slot": int(act.get("slot")) if act != null else -1,
 		"team": team_arr,

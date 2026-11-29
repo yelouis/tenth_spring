@@ -11,16 +11,43 @@ const DamageRef := preload("res://battle/damage.gd")
 
 # Gen 5+ 2-5 multi-hit table: 35/35/15/15 weights (sim/battle-actions.ts:870).
 const MULTIHIT_2_5_TABLE: Array[int] = [2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5]
+const STALL_MOVE_IDS: Array[int] = [182, 197, 203, 588, 596, 661, 792]
+const BREAKABLE_PROTECT_VOLATILES: Array[String] = ["cond_661", "cond_588", "cond_792", "cond_182", "cond_596"]
+const BREAKABLE_SIDE_GUARDS: Array[String] = ["cond_578", "cond_561", "cond_501", "cond_469"]
 
 
 static func register_move_handlers(event_core: Object) -> void:
 	var scr: GDScript = load("res://battle/battle_actions.gd") as GDScript
 	# #165 typeless override (data/moves.ts:18218-18221)
 	event_core.register_effect("move:165", {"id": 165, "effect_type": "Move", "callbacks": {"onModifyMove": Callable(scr, "_move165_on_modify_move")}})
+	# Guard/stall family (#182, #197, #203, #588, #596, #661, #792)
+	for mid in STALL_MOVE_IDS:
+		event_core.register_effect("move:%d" % mid, {
+			"id": mid,
+			"effect_type": "Move",
+			"callbacks": {
+				"onPrepareHit": Callable(scr, "_stall_move_on_prepare_hit"),
+				"onHit": Callable(scr, "_stall_move_on_hit"),
+			},
+		})
 
 static func _move165_on_modify_move(ctx: Dictionary) -> Variant:
 	var mv: Variant = ctx.get("relay_var", ctx.get("effect", null))
 	if mv is Dictionary: (mv as Dictionary)["type"] = "???"
+	return EventCoreRef.NO_CHANGE
+
+static func _stall_move_on_prepare_hit(ctx: Dictionary) -> Variant:
+	var battle: Object = ctx["battle"]
+	var pkmn: Object = ctx["target"]
+	var q: Object = battle.get("queue")
+	if q == null or (q.call("will_act") as Dictionary).is_empty():
+		return false
+	return not EventCoreRef.is_empty_return(ctx["event_core"].run_event(battle, "StallMove", pkmn))
+
+static func _stall_move_on_hit(ctx: Dictionary) -> Variant:
+	var pkmn: Object = ctx["target"]
+	if pkmn != null:
+		pkmn.call("add_volatile", "stall")
 	return EventCoreRef.NO_CHANGE
 
 static func _has_flag(move: Dictionary, flag_name: String) -> bool:
@@ -194,10 +221,19 @@ static func use_move_inner(battle: Object, move_data: Dictionary, pokemon: Objec
 	if int(battle.get("gen")) != 4 and str(move.get("selfdestruct", "")) == "always":
 		battle.call("faint", pokemon, pokemon, move)
 
-	if targets.is_empty():
-		battle.call("mark_last_move", "failed", true)
-		return false
-	var move_result: bool = try_spread_move_hit(battle, targets, pokemon, move)
+	var move_result: bool = false
+	var mt_inner: String = str(move.get("target", "normal"))
+	if mt_inner in ["all", "foeSide", "allySide", "allyTeam"]:
+		var th_dmg: Variant = try_move_hit(battle, targets, pokemon, move)
+		if th_dmg is String and th_dmg == EventCoreRef.NOT_FAIL:
+			pokemon.set("move_this_turn_result", EventCoreRef.NULL)
+		if _is_hit_val(th_dmg) or _is_undef(th_dmg):
+			move_result = true
+	else:
+		if targets.is_empty():
+			battle.call("mark_last_move", "failed", true)
+			return false
+		move_result = try_spread_move_hit(battle, targets, pokemon, move)
 
 	var sb: Variant = move.get("self_boost", null)
 	if sb is Dictionary and not (sb as Dictionary).is_empty() and move_result:
@@ -319,8 +355,27 @@ static func hit_step_accuracy(battle: Object, targets: Array, pokemon: Object, m
 			out.append(false)
 	return out
 
-static func hit_step_break_protect(_battle: Object, _targets: Array, _pokemon: Object, _move: Dictionary) -> Variant:
-	# sim/battle-actions.ts:755-780: no-op until Slice 3b adds protection conditions.
+static func hit_step_break_protect(battle: Object, targets: Array, pokemon: Object, move: Dictionary) -> Variant:
+	# sim/battle-actions.ts:755-780
+	if not bool(move.get("breaks_protect", false)):
+		return null
+	var b_gen: int = int(battle.get("gen"))
+	for t_v in targets:
+		if not (t_v is Object):
+			continue
+		var t: Object = t_v
+		var broke: bool = false
+		for vid in BREAKABLE_PROTECT_VOLATILES:
+			if bool(t.call("remove_volatile", vid)):
+				broke = true
+		if b_gen >= 6 or not bool(t.call("is_ally", pokemon)):
+			var t_side: Object = t.get("side")
+			if t_side != null:
+				for sid in BREAKABLE_SIDE_GUARDS:
+					if bool(t_side.call("remove_side_condition", sid)):
+						broke = true
+		if broke and b_gen >= 6:
+			(t.get("volatiles") as Dictionary).erase("stall")
 	return null
 
 static func hit_step_steal_boosts(battle: Object, targets: Array, pokemon: Object, move: Dictionary) -> Variant:
@@ -342,6 +397,28 @@ static func after_move_secondary_event(battle: Object, targets: Array, pokemon: 
 	if not (bool(move.get("has_ability_125_suppress", false)) and bool(pokemon.call("has_ability", 125))):
 		ec.single_event(battle, "AfterMoveSecondary", move, {}, targets[0] if not targets.is_empty() else null, pokemon, move)
 		ec.run_event(battle, "AfterMoveSecondary", targets, pokemon, move)
+
+
+static func try_move_hit(battle: Object, targets: Array, pokemon: Object, move: Dictionary) -> Variant:
+	# sim/battle-actions.ts:820-856 (used only for moves targeting sides/fields)
+	var ec: Object = battle.get("event_core")
+	var t0: Variant = targets[0] if not targets.is_empty() else null
+	battle.call("set_active_move", move, pokemon, t0)
+	var hr: Variant = ec.single_event(battle, "Try", move, {}, pokemon, t0, move)
+	if not EventCoreRef.is_empty_return(hr): hr = ec.single_event(battle, "PrepareHit", move, {}, t0, pokemon, move)
+	if not EventCoreRef.is_empty_return(hr): hr = ec.run_event(battle, "PrepareHit", pokemon, t0, move)
+	if EventCoreRef.is_empty_return(hr):
+		if _is_false(hr): battle.call("mark_last_move", "failed", true)
+		return false
+	var mt: String = str(move.get("target", "normal"))
+	if mt == "all":
+		hr = ec.run_event(battle, "TryHitField", t0, pokemon, move)
+	else:
+		hr = ec.run_event(battle, "TryHitSide", t0, pokemon, move)
+	if EventCoreRef.is_empty_return(hr):
+		if _is_false(hr): battle.call("mark_last_move", "failed", true)
+		return false
+	return move_hit(battle, t0, pokemon, move)
 
 
 static func hit_step_move_hit_loop(battle: Object, targets: Array, pokemon: Object, move: Dictionary) -> Array:
@@ -511,12 +588,26 @@ static func run_move_effects(battle: Object, damage: Array, targets: Array, sour
 				did_s = combine_results(did_s, t.call("set_status", int(move_data["force_status"]), source, move))
 			var vol: String = DamageRef._str_opt(move_data, "volatile", DamageRef._str_opt(move_data, "volatile_status"))
 			if vol != "": did_s = combine_results(did_s, t.call("add_volatile", vol, source, move))
+			var sc: String = DamageRef._str_opt(move_data, "side_condition")
+			if sc != "" and t.get("side") != null:
+				did_s = combine_results(did_s, (t.get("side") as Object).call("add_side_condition", sc, source, move))
+			var slc: String = DamageRef._str_opt(move_data, "slot_condition")
+			if slc != "" and t.get("side") != null:
+				did_s = combine_results(did_s, (t.get("side") as Object).call("add_slot_condition", t, slc, source, move))
 			if bool(move_data.get("force_switch", false)):
 				did_s = combine_results(did_s, int(battle.call("can_switch", t.get("side"))) > 0)
-			var cbs: Variant = move_data.get("callbacks", null)
-			if cbs is Dictionary and (cbs as Dictionary).has("onHit"):
-				did_s = combine_results(did_s, ec.single_event(battle, "Hit", move_data, {}, t, source, move))
-			if not is_self and not is_secondary: ec.run_event(battle, "Hit", t, source, move)
+			var mt_eff: String = str(move.get("target", "normal"))
+			if mt_eff == "all" and not is_self:
+				if ec.has_callback(move_data, "onHitField"):
+					did_s = combine_results(did_s, ec.single_event(battle, "HitField", move_data, {}, t, source, move))
+			elif (mt_eff == "foeSide" or mt_eff == "allySide") and not is_self:
+				if ec.has_callback(move_data, "onHitSide"):
+					did_s = combine_results(did_s, ec.single_event(battle, "HitSide", move_data, {}, t.get("side"), source, move))
+			else:
+				if ec.has_callback(move_data, "onHit"):
+					did_s = combine_results(did_s, ec.single_event(battle, "Hit", move_data, {}, t, source, move))
+				if not is_self and not is_secondary:
+					ec.run_event(battle, "Hit", t, source, move)
 		if str(move_data.get("selfdestruct", "")) == "ifHit" and not _is_false(damage[i]):
 			battle.call("faint", source, source, move)
 		if _has_self_switch(move_data):

@@ -129,6 +129,19 @@ static func register_all(event_core: Object) -> void:
 		},
 	})
 
+	# stall (data/conditions.ts:439-462)
+	event_core.register_effect("stall", {
+		"id": "stall",
+		"effect_type": "Condition",
+		"duration": 2,
+		"counter_max": 729,
+		"callbacks": {
+			"onStart": Callable(scr, "_stall_on_start"),
+			"onStallMove": Callable(scr, "_stall_on_stall_move"),
+			"onRestart": Callable(scr, "_stall_on_restart"),
+		},
+	})
+
 
 static func _brn_on_residual(ctx: Dictionary) -> Variant:
 	var battle: Object = ctx["battle"]
@@ -384,4 +397,35 @@ static func _partially_trapped_on_trap_pokemon(ctx: Dictionary) -> Variant:
 	var src := _partially_trapped_source(ctx["state"] as Dictionary)
 	if src != null and bool(src.get("is_active")):
 		pkmn.call("try_trap")
+	return EventCoreRef.NO_CHANGE
+
+
+static func _stall_on_start(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:444-446
+	(ctx["state"] as Dictionary)["counter"] = 3
+	return EventCoreRef.NO_CHANGE
+
+
+static func _stall_on_stall_move(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:447-455
+	var battle: Object = ctx["battle"]
+	var pkmn: Object = ctx["effect_holder"]
+	var st: Dictionary = ctx["state"]
+	var counter: int = int(st.get("counter", 1))
+	if counter <= 0:
+		counter = 1
+	var success: bool = bool(battle.get("rng").random_chance(BattleRandomRef.DRAW_STALL, 1, counter))
+	if not success:
+		(pkmn.get("volatiles") as Dictionary).erase("stall")
+	return success
+
+
+static func _stall_on_restart(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:456-461
+	var st: Dictionary = ctx["state"]
+	var eff: Dictionary = ctx["event_core"].get_effect("stall")
+	var cmax: int = int(eff.get("counter_max", 729))
+	if int(st.get("counter", 3)) < cmax:
+		st["counter"] = int(st.get("counter", 3)) * 3
+	st["duration"] = 2
 	return EventCoreRef.NO_CHANGE

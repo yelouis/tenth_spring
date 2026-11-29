@@ -9,6 +9,7 @@ const StatsRef := preload("res://creatures/stats.gd")
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const EventCoreRef := preload("res://battle/event_core.gd")
 const ConditionsRef := preload("res://battle/conditions.gd")
+const SideConditionsRef := preload("res://battle/side_conditions.gd")
 const BattleActionsRef := preload("res://battle/battle_actions.gd")
 const ActionQueueRef := preload("res://battle/action_queue.gd")
 const DamageRef := preload("res://battle/damage.gd")
@@ -65,6 +66,7 @@ func _init(random_source: RefCounted = null, cache_dir: String = AssetDBRef.DEFA
 	rng = random_source if random_source != null else BattleRandomRef.create_seeded(1)
 	event_core = EventCoreRef.new()
 	ConditionsRef.register_all(event_core)
+	SideConditionsRef.register_all(event_core)
 	BattleActionsRef.register_move_handlers(event_core)
 	queue = ActionQueueRef.new()
 	field = FieldStateRef.new()
@@ -183,6 +185,45 @@ func clear_active_move(_failed: bool = false) -> void:
 func next_effect_order() -> int:
 	_effect_order += 1
 	return _effect_order
+
+
+func get_overflowed_turn_count() -> int:
+	# sim/battle.ts:3315-3317
+	return StatsRef.trunc_int(turn - 1, 8) if gen >= 8 else (turn - 1)
+
+
+func get_at_slot(slot_key: String) -> Object:
+	# sim/battle.ts:1608-1614
+	if slot_key == "":
+		return null
+	var parts := slot_key.split(":")
+	if parts.size() != 2:
+		return null
+	var s_idx: int = int(parts[0])
+	var pos: int = int(parts[1])
+	if s_idx < 0 or s_idx >= sides.size():
+		return null
+	var act: Array = sides[s_idx].get("active")
+	if pos < 0 or pos >= act.size():
+		return null
+	return act[pos] as Object
+
+
+func check_move_makes_contact(move: Dictionary, attacker: Object, _defender: Object, _announce_pads: bool = false) -> bool:
+	# sim/battle.ts:1289-1298 (item #897 reads as absent until Slice 10)
+	var has_contact: bool = BattleActionsRef._has_flag(move, "contact")
+	if has_contact and attacker != null and bool(attacker.call("has_item", 897)):
+		return false
+	return has_contact
+
+
+func check_move_bypasses_protect(move: Dictionary, attacker: Object, defender: Object, block_status: bool = true) -> bool:
+	# sim/battle.ts:1300-1310 (Z/Max branch stays out per §4)
+	var is_status: bool = str(move.get("damage_class", "")).to_lower() == "status"
+	if (not is_status or block_status) and BattleActionsRef._has_flag(move, "protect"):
+		if not EventCoreRef.is_empty_return(event_core.run_event(self, "HitProtect", attacker, defender, move)):
+			return false
+	return true
 
 
 func suppressing_ability(target: Variant = null) -> bool:

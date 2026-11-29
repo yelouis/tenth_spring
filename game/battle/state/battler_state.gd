@@ -203,12 +203,23 @@ func has_switch_flag() -> bool:
 	return switch_flag != null
 
 
+func get_slot() -> String:
+	# Unique active slot identifier mirroring sim/pokemon.ts:520-524
+	var s_id: int = int(side.get("id")) if side != null else 0
+	return "%d:%d" % [s_id, slot]
+
+
 func get_field_position_value() -> int:
 	# sim/pokemon.ts:526-529
 	var s_id: int = int(side.get("id")) if side != null else 0
 	var b := _get_battle()
 	var n_sides: int = (b.get("sides") as Array).size() if b != null else 2
 	return s_id + n_sides * slot
+
+
+func is_ally(other: Object) -> bool:
+	# sim/pokemon.ts:737-739
+	return other != null and side != null and other.get("side") == side
 
 
 func try_trap(is_hidden: bool = false) -> bool:
@@ -252,6 +263,13 @@ func has_ability(id: int) -> bool:
 	if ability_id != id:
 		return false
 	return not ignoring_ability()
+
+
+func has_item(id: int) -> bool:
+	# sim/pokemon.ts:1900-1907
+	if item_id != id:
+		return false
+	return not ignoring_item()
 
 
 func ignoring_ability() -> bool:
@@ -391,6 +409,8 @@ func add_volatile(cond_id: String, source: Variant = null, source_effect: Varian
 	var b := _get_battle()
 	var ev_core: Object = b.get("event_core") if b != null else null
 	var eff: Dictionary = ev_core.get_effect(cond_id) if ev_core != null else {}
+	if eff.is_empty():
+		eff = {"id": cond_id, "effect_type": "Condition"}
 	if hp <= 0 and not bool(eff.get("affects_fainted", false)):
 		return false
 	if b != null:
@@ -573,6 +593,30 @@ func update_speed() -> int:
 	return speed
 
 
+func is_grounded(negate_immunity: bool = false) -> Variant:
+	# sim/pokemon.ts:2153-2165: reads future field/volatile/item states as absent; ability #26 returns null.
+	var b := _get_battle()
+	var fld: Object = b.get("field") if b != null else null
+	if fld != null and bool(fld.call("has_pseudo_weather", "cond_356")):
+		return true
+	if volatiles.has("cond_275") and (b == null or int(b.get("gen")) >= 4):
+		return true
+	if volatiles.has("cond_479"):
+		return true
+	var eff_item: int = 0 if ignoring_item() else item_id
+	if eff_item == 255:
+		return true
+	if not negate_immunity and has_type("flying") and not (has_type("???") and volatiles.has("cond_355")):
+		return false
+	if has_ability(26) and (b == null or not bool(b.call("suppressing_ability", self))):
+		return null
+	if volatiles.has("cond_393"):
+		return false
+	if volatiles.has("cond_477"):
+		return false
+	return eff_item != 584
+
+
 func run_immunity(source: Variant, message: bool = false) -> bool:
 	# sim/pokemon.ts:2242-2273
 	if source == null: return true
@@ -586,8 +630,12 @@ func run_immunity(source: Variant, message: bool = false) -> bool:
 	if mtype == "" or mtype == "???": return true
 	var b := _get_battle()
 	var neg: bool = b != null and EventCoreRef.is_empty_return(b.get("event_core").run_event(b, "NegateImmunity", self, mtype))
-	if neg or AssetDBRef.type_effectiveness(mtype, get_all_types()) > 0.0: return true
-	if message and b != null: b.call("mark_last_move", "immune", true)
+	var not_immune: Variant = is_grounded(neg) if mtype == "ground" else (neg or AssetDBRef.type_effectiveness(mtype, get_all_types()) > 0.0)
+	if not_immune is bool and bool(not_immune): return true
+	if message and b != null:
+		b.call("mark_last_move", "immune", true)
+		if not_immune == null and has_ability(26):
+			b.call("mark_last_move", "immune_ability", 26)
 	return false
 
 
@@ -727,6 +775,8 @@ func snapshot() -> Dictionary:
 				entry["time"] = int((vst as Dictionary)["time"])
 			elif (vst as Dictionary).has("duration"):
 				entry["duration"] = int((vst as Dictionary)["duration"])
+			if (vst as Dictionary).has("counter"):
+				entry["counter"] = int((vst as Dictionary)["counter"])
 		vol_list.append(entry)
 	var moves_pp: Array[int] = []
 	for m in moves:
