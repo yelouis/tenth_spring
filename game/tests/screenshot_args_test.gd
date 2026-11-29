@@ -249,5 +249,16 @@ func run_test() -> bool:
 		push_error("Valid --tile=31,25 --no-rom test failed: %s" % str(r_tile_ok))
 		return false
 
+	# 11. Item 100 (F123 & standing constraint 22): --screen=hub is demo-only
+	var r_hub_no_demo: Dictionary = ScreenshotConfig.parse_args(["--screenshot=/tmp/out_test.png", "--screen=hub"], false, repo_root)
+	if r_hub_no_demo.get("ok", true) != false or r_hub_no_demo.get("exit_code", 0) != 2 or r_hub_no_demo.get("error", "") != "[FAIL] --screen=hub needs --demo":
+		push_error("--screen=hub without --demo failed: %s" % str(r_hub_no_demo))
+		return false
+
+	var r_hub_ok: Dictionary = ScreenshotConfig.parse_args(["--demo", "--screenshot=/tmp/out_test.png", "--screen=hub"], false, repo_root)
+	if not r_hub_ok.get("ok", false) or r_hub_ok.get("screen", "") != "hub":
+		push_error("Valid --screen=hub config test failed: %s" % str(r_hub_ok))
+		return false
+
 	print("screenshot_args_test checks passed")
 	return true

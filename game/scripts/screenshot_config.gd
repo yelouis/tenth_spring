@@ -15,6 +15,7 @@ const ERR_HEADLESS: String = "[FAIL] screenshots need a window"
 const ERR_AREA_NEEDS_DEMO: String = "[FAIL] --area needs --demo"
 const ERR_UNKNOWN_AREA: String = "[FAIL] unknown area %s"
 const ERR_CITY_NEEDS_DEMO: String = "[FAIL] --screen=city needs --demo"
+const ERR_HUB_NEEDS_DEMO: String = "[FAIL] --screen=hub needs --demo"
 const ERR_INTERIOR_NEEDS_DEMO: String = "[FAIL] --interior needs --demo"
 const ERR_FLOOR_NEEDS_INTERIOR: String = "[FAIL] --floor needs --interior"
 const ERR_UNKNOWN_INTERIOR: String = "[FAIL] unknown interior %s"
@@ -223,7 +224,7 @@ static func parse_args(user_args: Array, is_headless: bool, repo_root_override: 
 			i += 1
 		i += 1
 
-	# Refusal 0: --area, --screen=city, and --interior are demo-only (standing constraint 22, §4.3, §10.12, §11.3 D)
+	# Refusal 0: --area, --screen=city, --screen=hub, and --interior are demo-only (standing constraint 22, §4.3, §10.12, §11.3 D, F123)
 	if has_area:
 		if not has_demo:
 			return {"ok": false, "error": ERR_AREA_NEEDS_DEMO, "exit_code": 2}
@@ -240,6 +241,8 @@ static func parse_args(user_args: Array, is_headless: bool, repo_root_override: 
 			return {"ok": false, "error": ERR_INVALID_TILE % tile_str, "exit_code": 2}
 	if screen_str == "city" and not has_demo:
 		return {"ok": false, "error": ERR_CITY_NEEDS_DEMO, "exit_code": 2}
+	if screen_str == "hub" and not has_demo:
+		return {"ok": false, "error": ERR_HUB_NEEDS_DEMO, "exit_code": 2}
 	if has_floor and not has_interior:
 		return {"ok": false, "error": ERR_FLOOR_NEEDS_INTERIOR, "exit_code": 2}
 	if has_interior_view and not has_interior:

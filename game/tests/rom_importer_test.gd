@@ -911,7 +911,7 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 	if str(st.get("status", "")) != "outdated" or str(st.get("message", "")).find("re-run the data import") == -1:
 		push_error("Unexpected outdated data_status: %s" % str(st))
 		return false
-	if not AssetDBRef.tm_learnset(1, old_v1).is_empty() or not AssetDBRef.battle_form(10026, old_v1).is_empty() or AssetDBRef.machine_move_for_item(1288, old_v1) != 0:
+	if not AssetDBRef.tm_learnset(1, "", old_v1).is_empty() or not AssetDBRef.battle_form(10026, old_v1).is_empty() or AssetDBRef.machine_move_for_item(1288, old_v1) != 0:
 		push_error("Expected safe empty defaults when reading missing v2 files from old v1 cache")
 		return false
 

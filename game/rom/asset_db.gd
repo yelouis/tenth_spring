@@ -452,26 +452,16 @@ static func _resolve_form_learnset_key(dex: int, form: String, cache_dir: String
 	return str(dex)
 
 static func learnset(dex: int, form: String = "", cache_dir: String = DEFAULT_CACHE_DIR) -> Array:
-	var eff_form := form
-	var eff_dir := cache_dir
-	if eff_dir == DEFAULT_CACHE_DIR and (eff_form.begins_with("user://") or eff_form.begins_with("res://") or eff_form.begins_with("/")):
-		eff_dir = eff_form
-		eff_form = ""
-	var doc := _load_cached_json(eff_dir, "data/learnsets.json")
-	var form_key := _resolve_form_learnset_key(dex, eff_form, eff_dir)
+	var doc := _load_cached_json(cache_dir, "data/learnsets.json")
+	var form_key := _resolve_form_learnset_key(dex, form, cache_dir)
 	var arr: Variant = doc.get(form_key, [])
 	if (not (arr is Array) or (arr as Array).is_empty()) and form_key != str(dex):
 		arr = doc.get(str(dex), [])
 	return (arr as Array).duplicate(true) if arr is Array else []
 
 static func tm_learnset(dex: int, form: String = "", cache_dir: String = DEFAULT_CACHE_DIR) -> Array[int]:
-	var eff_form := form
-	var eff_dir := cache_dir
-	if eff_dir == DEFAULT_CACHE_DIR and (eff_form.begins_with("user://") or eff_form.begins_with("res://") or eff_form.begins_with("/")):
-		eff_dir = eff_form
-		eff_form = ""
-	var doc := _load_cached_json(eff_dir, "data/tm_learnsets.json")
-	var form_key := _resolve_form_learnset_key(dex, eff_form, eff_dir)
+	var doc := _load_cached_json(cache_dir, "data/tm_learnsets.json")
+	var form_key := _resolve_form_learnset_key(dex, form, cache_dir)
 	var arr: Variant = doc.get(form_key, [])
 	if (not (arr is Array) or (arr as Array).is_empty()) and form_key != str(dex):
 		arr = doc.get(str(dex), [])

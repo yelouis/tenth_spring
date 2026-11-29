@@ -203,10 +203,10 @@ func _ready() -> void:
 			return
 
 		if s_cfg.get("screen", "map") == "hub":
-			var sp_override := int(s_cfg.get("sprite_index", -1))
-			if sp_override >= 0 and DB.is_open() and DB.has_method("set_player_sprite_index"):
-				DB.set_player_sprite_index(clampi(sp_override, 0, 1))
 			var hub = open_home_hub()
+			var sp_override := int(s_cfg.get("sprite_index", -1))
+			if sp_override >= 0 and hub != null and hub.has_method("preview_character"):
+				hub.preview_character(clampi(sp_override, 0, 1))
 			if hub != null and hub.has_method("setup_screenshot"):
 				hub.setup_screenshot(
 					str(s_cfg.get("screenshot_path", "")),

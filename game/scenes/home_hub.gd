@@ -131,6 +131,11 @@ func _refresh_character_button() -> void:
 		idx = int(db_inst.get_player_sprite_index())
 	character_button.text = "Character: %s" % PlayerSprites.display_name_for_index(idx)
 
+func preview_character(sprite_index: int) -> void:
+	if character_button == null:
+		return
+	character_button.text = "Character: %s" % PlayerSprites.display_name_for_index(sprite_index)
+
 func toggle_character_sprite() -> int:
 	var db_inst = _get_db()
 	var cur := 0
