@@ -127,6 +127,7 @@ def main():
 
 	EXPECTED = [
 		"area_level_band_test",
+		"battle_abilities_test",
 		"battle_conditions_test",
 		"battle_data_overrides_test",
 		"battle_event_core_test",

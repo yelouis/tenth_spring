@@ -9,6 +9,7 @@ const DEFAULT_CACHE_DIR := "user://rom_cache"
 const MIN_DATA_IMPORTER_VERSION := 4
 const DEFAULT_BATTLE_OVERRIDES_PATH := "res://config/battle_data_overrides.json"
 const BATTLE_MOVE_META_PATH := "res://config/battle_move_meta_gen8.json"
+const BATTLE_ABILITY_META_PATH := "res://config/battle_ability_meta_gen8.json"
 const REQUIRED_DATA_FILES_V2 := [
 	"data/species.json",
 	"data/learnsets.json",
@@ -42,6 +43,7 @@ const KIND_TO_FILE := {
 static var _credits_cache: Dictionary = {}
 static var _type_chart_cache: Dictionary = {}
 static var _move_meta_cache: Dictionary = {}
+static var _ability_meta_cache: Dictionary = {}
 static var _json_cache_by_dir: Dictionary = {}
 static var _texture_lru_map: Dictionary = {}
 static var _texture_lru_order: Array[String] = []
@@ -212,6 +214,7 @@ static func field_effects_atlas(cache_dir: String = DEFAULT_CACHE_DIR) -> Varian
 static func clear_memory_cache() -> void:
 	_json_cache_by_dir.clear()
 	_move_meta_cache = {}
+	_ability_meta_cache = {}
 	_texture_lru_map.clear()
 	_texture_lru_order.clear()
 	_tile_atlas_cache.clear()
@@ -554,6 +557,45 @@ static func move_meta(move_id: int, meta_path: String = BATTLE_MOVE_META_PATH) -
 		return {}
 	var entry: Variant = (moves_map as Dictionary).get(str(move_id), {})
 	return (entry as Dictionary).duplicate(true) if entry is Dictionary else {}
+
+static func _load_ability_meta_doc(meta_path: String = BATTLE_ABILITY_META_PATH) -> Dictionary:
+	var p := meta_path.strip_edges()
+	if p == "":
+		p = BATTLE_ABILITY_META_PATH
+	if p == BATTLE_ABILITY_META_PATH and not _ability_meta_cache.is_empty():
+		return _ability_meta_cache
+	if not FileAccess.file_exists(p):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
+	if not (parsed is Dictionary):
+		return {}
+	if p == BATTLE_ABILITY_META_PATH:
+		_ability_meta_cache = parsed
+	return parsed
+
+static func ability_meta_doc(meta_path: String = BATTLE_ABILITY_META_PATH) -> Dictionary:
+	return _load_ability_meta_doc(meta_path).duplicate(true)
+
+static func ability_meta(ability_id: int, meta_path: String = BATTLE_ABILITY_META_PATH) -> Dictionary:
+	var doc := _load_ability_meta_doc(meta_path)
+	var ab_map: Variant = doc.get("abilities", {})
+	if not (ab_map is Dictionary):
+		return {}
+	var entry: Variant = (ab_map as Dictionary).get(str(ability_id), {})
+	return (entry as Dictionary).duplicate(true) if entry is Dictionary else {}
+
+static func ability_has_flag(ability_id: int, flag: String, meta_path: String = BATTLE_ABILITY_META_PATH) -> bool:
+	if ability_id <= 0 or flag == "":
+		return false
+	var doc := _load_ability_meta_doc(meta_path)
+	var ab_map: Variant = doc.get("abilities", {})
+	if not (ab_map is Dictionary):
+		return false
+	var entry: Variant = (ab_map as Dictionary).get(str(ability_id), null)
+	if not (entry is Dictionary):
+		return false
+	var flags_v: Variant = (entry as Dictionary).get("flags", null)
+	return flags_v is Array and (flags_v as Array).has(flag)
 
 static func item(id: int, cache_dir: String = DEFAULT_CACHE_DIR) -> Dictionary:
 	var doc := _load_cached_json(cache_dir, "data/items.json")

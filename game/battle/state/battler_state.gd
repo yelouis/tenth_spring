@@ -406,12 +406,26 @@ func has_item(id: int) -> bool:
 
 
 func ignoring_ability() -> bool:
+	# sim/pokemon.ts:864-883 (Gen 9 branches omitted)
 	var b := _get_battle()
 	if (b == null or int(b.get("gen")) >= 5) and not is_active:
 		return true
+	if transformed and AssetDBRef.ability_has_flag(ability_id, "off_while_transformed"):
+		return true
+	if AssetDBRef.ability_has_flag(ability_id, "cant_suppress"):
+		return false
 	if volatiles.has("cond_380"):
 		return true
-	return b != null and bool(b.call("is_ability_active_on_field", 256)) and ability_id != 256
+	if ability_id == 256:
+		return false
+	if b != null:
+		for p in b.call("get_all_active"):
+			if p is Object and int((p as Object).get("ability_id")) == 256:
+				var pv: Dictionary = (p as Object).get("volatiles")
+				var pas: Dictionary = (p as Object).get("ability_state")
+				if not pv.has("cond_380") and not bool((p as Object).get("transformed")) and not bool(pas.get("ending", false)):
+					return true
+	return false
 
 
 func ignoring_item() -> bool:
@@ -832,9 +846,9 @@ func get_move_targets(move: Dictionary, target: Object) -> Dictionary:
 	return {"targets": targets, "pressure_targets": pt}
 
 
-func clear_ability() -> void:
-	ability_id = 0
-	ability_state = {}
+func clear_ability() -> Variant:
+	# sim/pokemon.ts:1966-1968
+	return set_ability(0)
 
 
 func clear_item() -> void:
@@ -842,8 +856,8 @@ func clear_item() -> void:
 	item_state = {}
 
 
-func calculate_stat(stat_name: String, boost: int, modifier: float = 1.0) -> int:
-	# sim/pokemon.ts:560-594 (ModifyBoost arrives in Slice 7)
+func calculate_stat(stat_name: String, boost: int, modifier: float = 1.0, stat_user: Object = null) -> int:
+	# sim/pokemon.ts:560-594
 	var actual_stat: String = stat_name
 	var b := _get_battle()
 	var fld: Object = b.get("field") if b != null else null
@@ -852,7 +866,13 @@ func calculate_stat(stat_name: String, boost: int, modifier: float = 1.0) -> int
 			actual_stat = "spd"
 		elif actual_stat == "spd":
 			actual_stat = "def"
-	var val: int = StatsRef.apply_stage(int(stored_stats.get(actual_stat, 1)), boost)
+	var eff_boost: int = boost
+	if b != null:
+		var b_map: Dictionary = {stat_name: boost}
+		var mod_b: Variant = b.get("event_core").run_event(b, "ModifyBoost", stat_user if stat_user != null else self, null, null, b_map)
+		if mod_b is Dictionary:
+			eff_boost = int((mod_b as Dictionary).get(stat_name, eff_boost))
+	var val: int = StatsRef.apply_stage(int(stored_stats.get(actual_stat, 1)), eff_boost)
 	return EventCoreRef.modify(val, modifier) if modifier != 1.0 else val
 
 
@@ -869,7 +889,12 @@ func get_stat(stat_name: String, unboosted: bool = false, unmodified: bool = fal
 			elif boost_stat == "spd":
 				boost_stat = "def"
 	if not unboosted:
-		val = StatsRef.apply_stage(val, int(boosts.get(boost_stat, 0)))
+		var cur_boosts: Dictionary = boosts
+		if not unmodified and b != null:
+			var mod_b: Variant = b.get("event_core").run_event(b, "ModifyBoost", self, null, null, boosts.duplicate())
+			if mod_b is Dictionary:
+				cur_boosts = mod_b
+		val = StatsRef.apply_stage(val, int(cur_boosts.get(boost_stat, 0)))
 	if not unmodified and b != null:
 		var ev_core: Object = b.get("event_core")
 		var ev_map := {"atk": "ModifyAtk", "def": "ModifyDef", "spa": "ModifySpA", "spd": "ModifySpD", "spe": "ModifySpe"}
@@ -999,7 +1024,7 @@ func clear_boosts() -> void:
 
 
 func set_ability(new_ability_id: int, source: Variant = null, source_effect: Variant = null, is_from_forme_change: bool = false, is_transform: bool = false) -> Variant:
-	# sim/pokemon.ts:1915-1951 (cantsuppress flags arrive in Slice 7)
+	# sim/pokemon.ts:1915-1951
 	if hp <= 0:
 		return false
 	var b := _get_battle()
@@ -1007,7 +1032,12 @@ func set_ability(new_ability_id: int, source: Variant = null, source_effect: Var
 	if source_effect == null and b != null and not (b.get("current_effect") as Dictionary).is_empty():
 		source_effect = b.get("current_effect")
 	var old_id: int = ability_id
-	var new_eff: Dictionary = ec.get_effect("ability:%d" % new_ability_id) if (ec != null and new_ability_id > 0) else {"id": "ability:%d" % new_ability_id, "effect_type": "Ability"}
+	if not is_from_forme_change:
+		if AssetDBRef.ability_has_flag(new_ability_id, "cant_suppress") or AssetDBRef.ability_has_flag(old_id, "cant_suppress"):
+			return false
+	var new_eff: Dictionary = ec.get_effect("ability:%d" % new_ability_id) if (ec != null and new_ability_id > 0) else {}
+	if new_eff.is_empty():
+		new_eff = {"id": "ability:%d" % new_ability_id if new_ability_id > 0 else "", "effect_type": "Ability", "num": new_ability_id}
 	if not is_from_forme_change and not is_transform and ec != null:
 		var sa_res: Variant = ec.run_event(b, "SetAbility", self, source, source_effect, new_eff)
 		if EventCoreRef.is_empty_return(sa_res):

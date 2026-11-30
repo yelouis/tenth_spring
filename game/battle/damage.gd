@@ -173,8 +173,8 @@ static func get_damage(
 	if bool(move.get("ignore_defensive", false)) or (ignore_pos_def and def_boost > 0):
 		def_boost = 0
 
-	var attack: int = int(attacker.call("calculate_stat", atk_stat, atk_boost))
-	var defense: int = int(defender.call("calculate_stat", def_stat, def_boost))
+	var attack: int = int(attacker.call("calculate_stat", atk_stat, atk_boost, 1.0, source))
+	var defense: int = int(defender.call("calculate_stat", def_stat, def_boost, 1.0, target))
 
 	var atk_ev: String = "ModifyAtk" if is_phys else "ModifySpA"
 	var def_ev: String = "ModifyDef" if def_stat == "def" else "ModifySpD"

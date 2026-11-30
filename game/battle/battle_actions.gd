@@ -21,13 +21,19 @@ const MOVES_BATCH_B1_PATH: String = "res://battle/effects/moves_batch_b1.gd"
 const MOVES_BATCH_B2_PATH: String = "res://battle/effects/moves_batch_b2.gd"
 const MOVES_BATCH_C1_PATH: String = "res://battle/effects/moves_batch_c1.gd"
 const MOVES_BATCH_C2_PATH: String = "res://battle/effects/moves_batch_c2.gd"
+const MOVES_BATCH_D_PATH: String = "res://battle/effects/moves_batch_d.gd"
+const ABILITIES_BATCH_A_PATH: String = "res://battle/abilities/abilities_batch_a.gd"
 const MULTIACC_BOOST_TABLE: Array[float] = [1.0, 4.0 / 3.0, 5.0 / 3.0, 2.0, 7.0 / 3.0, 8.0 / 3.0, 3.0]
-static var _batch_a_exists: int = -1
-static var _batch_b_exists: int = -1
-static var _batch_b1_exists: int = -1
-static var _batch_b2_exists: int = -1
-static var _batch_c1_exists: int = -1
-static var _batch_c2_exists: int = -1
+static var _batch_exists: Dictionary = {}
+
+
+static func _register_optional_batch(event_core: Object, script_path: String) -> void:
+	if not _batch_exists.has(script_path):
+		_batch_exists[script_path] = ResourceLoader.exists(script_path)
+	if bool(_batch_exists[script_path]):
+		var scr: GDScript = load(script_path) as GDScript
+		if scr != null:
+			scr.call("register_all", event_core)
 
 
 static func register_move_handlers(event_core: Object) -> void:
@@ -44,42 +50,8 @@ static func register_move_handlers(event_core: Object) -> void:
 				"onHit": Callable(scr, "_stall_move_on_hit"),
 			},
 		})
-	if _batch_a_exists < 0:
-		_batch_a_exists = 1 if ResourceLoader.exists(MOVES_BATCH_A_PATH) else 0
-	if _batch_a_exists == 1:
-		var batch_a: GDScript = load(MOVES_BATCH_A_PATH) as GDScript
-		if batch_a != null:
-			batch_a.call("register_all", event_core)
-	if _batch_b_exists < 0:
-		_batch_b_exists = 1 if ResourceLoader.exists(MOVES_BATCH_B_PATH) else 0
-	if _batch_b_exists == 1:
-		var batch_b: GDScript = load(MOVES_BATCH_B_PATH) as GDScript
-		if batch_b != null:
-			batch_b.call("register_all", event_core)
-	if _batch_b1_exists < 0:
-		_batch_b1_exists = 1 if ResourceLoader.exists(MOVES_BATCH_B1_PATH) else 0
-	if _batch_b1_exists == 1:
-		var batch_b1: GDScript = load(MOVES_BATCH_B1_PATH) as GDScript
-		if batch_b1 != null:
-			batch_b1.call("register_all", event_core)
-	if _batch_b2_exists < 0:
-		_batch_b2_exists = 1 if ResourceLoader.exists(MOVES_BATCH_B2_PATH) else 0
-	if _batch_b2_exists == 1:
-		var batch_b2: GDScript = load(MOVES_BATCH_B2_PATH) as GDScript
-		if batch_b2 != null:
-			batch_b2.call("register_all", event_core)
-	if _batch_c1_exists < 0:
-		_batch_c1_exists = 1 if ResourceLoader.exists(MOVES_BATCH_C1_PATH) else 0
-	if _batch_c1_exists == 1:
-		var batch_c1: GDScript = load(MOVES_BATCH_C1_PATH) as GDScript
-		if batch_c1 != null:
-			batch_c1.call("register_all", event_core)
-	if _batch_c2_exists < 0:
-		_batch_c2_exists = 1 if ResourceLoader.exists(MOVES_BATCH_C2_PATH) else 0
-	if _batch_c2_exists == 1:
-		var batch_c2: GDScript = load(MOVES_BATCH_C2_PATH) as GDScript
-		if batch_c2 != null:
-			batch_c2.call("register_all", event_core)
+	for p in [MOVES_BATCH_A_PATH, MOVES_BATCH_B_PATH, MOVES_BATCH_B1_PATH, MOVES_BATCH_B2_PATH, MOVES_BATCH_C1_PATH, MOVES_BATCH_C2_PATH, MOVES_BATCH_D_PATH, ABILITIES_BATCH_A_PATH]:
+		_register_optional_batch(event_core, p)
 
 static func _move165_on_modify_move(ctx: Dictionary) -> Variant:
 	var mv: Variant = ctx.get("relay_var", ctx.get("effect", null))
@@ -108,6 +80,8 @@ static func _prep_move(move_data: Dictionary) -> Dictionary:
 	var mv: Dictionary = move_data.duplicate(true)
 	mv["effect_type"] = "Move"
 	if mv.get("flags", null) == null: mv["flags"] = []
+	if not mv.has("ignore_immunity") or mv["ignore_immunity"] == null:
+		mv["ignore_immunity"] = (str(mv.get("damage_class", "")).to_lower() == "status")
 	return mv
 
 static func _round_half_up_div(num: int, den: int) -> int:
@@ -235,6 +209,8 @@ static func use_move_inner(battle: Object, move_or_id: Variant, pokemon: Object,
 			source_effect = null
 
 	var move: Dictionary = _prep_move(move_data)
+	if not move.has("multiaccuracy") and bool(ec.get_move_effect(move).get("multiaccuracy", false)):
+		move["multiaccuracy"] = true
 	pokemon.set("last_move_used", move)
 	var prev_act: Dictionary = battle.get("active_move")
 	if not prev_act.is_empty():
@@ -526,7 +502,7 @@ static func hit_step_move_hit_loop(battle: Object, targets: Array, pokemon: Obje
 		if bool(move.get("smart_target", false)) and targets.size() > 1: damage = [damage[hit - 1]]
 		# sim/battle-actions.ts:912-940 multiaccuracy (#167/#813)
 		var t_first: Variant = targets_copy[0] if not targets_copy.is_empty() else null
-		var is_multiacc: bool = bool(move.get("multiaccuracy", false)) or bool(ec.get_move_effect(move).get("multiaccuracy", false))
+		var is_multiacc: bool = bool(move["multiaccuracy"]) if move.has("multiaccuracy") else bool(ec.get_move_effect(move).get("multiaccuracy", false))
 		if t_first is Object and is_multiacc and hit > 1:
 			var raw_ma: Variant = move.get("accuracy", 0)
 			var ma_acc: Variant = true if ((raw_ma is bool and bool(raw_ma)) or int(raw_ma) == 0) else float(raw_ma)

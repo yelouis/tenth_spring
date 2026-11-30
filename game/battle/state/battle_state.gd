@@ -235,6 +235,48 @@ func check_move_bypasses_protect(move: Dictionary, attacker: Object, defender: O
 	return true
 
 
+func _ability_effect_or_stub(aid: int) -> Dictionary:
+	var eff: Dictionary = event_core.get_effect("ability:%d" % aid) if aid > 0 else {}
+	if eff.is_empty():
+		eff = {"id": "ability:%d" % aid if aid > 0 else "", "effect_type": "Ability", "num": aid}
+	return eff
+
+
+func skill_swap(source: Object, target: Object) -> Variant:
+	# sim/battle.ts:1311-1342 (Dynamax omitted per Gen 8 rules)
+	if source == null or target == null or bool(source.get("fainted")) or bool(target.get("fainted")):
+		return false
+	var src_aid: int = int(source.get("ability_id"))
+	var tgt_aid: int = int(target.get("ability_id"))
+	if AssetDBRef.ability_has_flag(src_aid, "fails_swapped_by_285") or AssetDBRef.ability_has_flag(tgt_aid, "fails_swapped_by_285"):
+		return false
+	if gen <= 5 and src_aid == tgt_aid:
+		return false
+	var src_eff: Dictionary = _ability_effect_or_stub(src_aid)
+	var tgt_eff: Dictionary = _ability_effect_or_stub(tgt_aid)
+	var sw_eff: Dictionary = {"id": "cond_285", "effect_type": "Condition"}
+	var target_ok: Variant = event_core.run_event(self, "SetAbility", target, source, sw_eff, src_eff)
+	if EventCoreRef.is_empty_return(target_ok):
+		return target_ok
+	var source_ok: Variant = event_core.run_event(self, "SetAbility", source, source, sw_eff, tgt_eff)
+	if EventCoreRef.is_empty_return(source_ok):
+		return source_ok
+	if src_aid > 0:
+		event_core.single_event(self, "End", src_eff, source.get("ability_state"), source)
+	if tgt_aid > 0:
+		event_core.single_event(self, "End", tgt_eff, target.get("ability_state"), target)
+	source.set("ability_id", tgt_aid)
+	target.set("ability_id", src_aid)
+	source.set("ability_state", {"id": "ability:%d" % tgt_aid, "target_kind": "pokemon"} if tgt_aid > 0 else {})
+	target.set("ability_state", {"id": "ability:%d" % src_aid, "target_kind": "pokemon"} if src_aid > 0 else {})
+	if gen > 3:
+		if src_aid > 0:
+			event_core.single_event(self, "Start", src_eff, target.get("ability_state"), target)
+		if tgt_aid > 0:
+			event_core.single_event(self, "Start", tgt_eff, source.get("ability_state"), source)
+	return true
+
+
 func suppressing_ability(target: Variant = null) -> bool:
 	# sim/battle.ts:365-368: Gen 8 active_pokemon never suppresses itself
 	if active_pokemon == null or not bool(active_pokemon.get("is_active")):

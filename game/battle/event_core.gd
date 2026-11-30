@@ -8,6 +8,7 @@ extends RefCounted
 
 const StatsRef := preload("res://creatures/stats.gd")
 const BattleRandomRef := preload("res://battle/battle_random.gd")
+const AssetDBRef := preload("res://rom/asset_db.gd")
 
 # Sentinels mirroring Showdown JS undefined / null / '' / HIT_SUBSTITUTE (sim/battle.ts:272-273, 912-923).
 const NO_CHANGE: String = "__TS_EVENT_NO_CHANGE__"
@@ -205,7 +206,7 @@ func single_event(battle: Object, event_id: String, effect: Dictionary, state: V
 	if effect.is_empty() or _is_suppressed_single(battle, event_id, effect, target):
 		return cur_relay
 	var cb: Variant = custom_callback if custom_callback.is_valid() else _lookup_cb(effect, "on" + event_id)
-	if not (cb is Callable) or not (cb as Callable).is_valid():
+	if _is_no_change(cb) or (cb is Callable and not (cb as Callable).is_valid()):
 		return cur_relay
 
 	var parent_eff: Dictionary = battle.get("current_effect")
@@ -220,7 +221,7 @@ func single_event(battle: Object, event_id: String, effect: Dictionary, state: V
 		"battle": battle, "target": target, "source": source, "effect": source_effect,
 		"effect_holder": target, "state": eff_st, "has_relay_var": has_relay,
 		"relay_var": cur_relay if has_relay else NO_CHANGE, "event_core": self,
-	})
+	}) if cb is Callable else cb
 	battle.set("event_depth", int(battle.get("event_depth")) - 1)
 	battle.set("current_effect", parent_eff)
 	battle.set("current_effect_state", parent_eff_st)
@@ -336,19 +337,23 @@ func run_event(battle: Object, event_id: String, target: Variant = null, source:
 			if has_relay: h_relay = trv
 		if _is_suppressed_run(battle, event_id, h["effect"], h["effect_holder"]):
 			continue
-		var p_eff: Dictionary = battle.get("current_effect")
-		var p_st: Dictionary = battle.get("current_effect_state")
-		battle.set("current_effect", h["effect"])
-		battle.set("current_effect_state", h["state"])
-		var h_tk: String = _holder_target_kind(h["effect_holder"])
-		if h_tk != "": (h["state"] as Dictionary)["target_kind"] = h_tk
-		var ret: Variant = (h["callback"] as Callable).call({
-			"battle": battle, "target": h_target, "source": source, "effect": source_effect,
-			"effect_holder": h["effect_holder"], "state": h["state"], "has_relay_var": has_relay,
-			"relay_var": h_relay if has_relay else NO_CHANGE, "event_core": self,
-		})
-		battle.set("current_effect", p_eff)
-		battle.set("current_effect_state", p_st)
+		var ret: Variant = NO_CHANGE
+		if h["callback"] is Callable:
+			var p_eff: Dictionary = battle.get("current_effect")
+			var p_st: Dictionary = battle.get("current_effect_state")
+			battle.set("current_effect", h["effect"])
+			battle.set("current_effect_state", h["state"])
+			var h_tk: String = _holder_target_kind(h["effect_holder"])
+			if h_tk != "": (h["state"] as Dictionary)["target_kind"] = h_tk
+			ret = (h["callback"] as Callable).call({
+				"battle": battle, "target": h_target, "source": source, "effect": source_effect,
+				"effect_holder": h["effect_holder"], "state": h["state"], "has_relay_var": has_relay,
+				"relay_var": h_relay if has_relay else NO_CHANGE, "event_core": self,
+			})
+			battle.set("current_effect", p_eff)
+			battle.set("current_effect_state", p_st)
+		else:
+			ret = h["callback"]
 		if not _is_no_change(ret):
 			current_relay = ret
 			if _is_empty_return(current_relay) or fast_exit:
@@ -491,14 +496,19 @@ func resolve_priority(handler: Dictionary, cb_name: String) -> Dictionary:
 
 func _collect_entry(handlers: Array[Dictionary], key: String, st: Dictionary, cb_name: String, get_key: String, holder: Variant, owner: Variant, kind: String, end_cb: Callable, slot_idx: int = -1) -> void:
 	var eff := get_effect(key)
-	var cb: Callable = Callable()
+	var cb: Variant = Callable()
+	var has_cb: bool = false
 	if not eff.is_empty():
 		var cbs: Dictionary = eff.get("callbacks", {})
-		if cbs.has(cb_name) and cbs[cb_name] is Callable:
-			cb = cbs[cb_name]
-		elif _is_battler(holder) and cb_name == "onSwitchIn" and not cbs.has("onAnySwitchIn") and _effect_type(eff) in ["Ability", "Item"] and cbs.has("onStart") and cbs["onStart"] is Callable:
+		if cbs.has(cb_name) and not _is_no_change(cbs[cb_name]):
+			var raw_cb: Variant = cbs[cb_name]
+			if not (raw_cb is Callable) or (raw_cb as Callable).is_valid():
+				cb = raw_cb
+				has_cb = true
+		elif _is_battler(holder) and cb_name == "onSwitchIn" and not cbs.has("onAnySwitchIn") and _effect_type(eff) in ["Ability", "Item"] and cbs.has("onStart") and cbs["onStart"] is Callable and (cbs["onStart"] as Callable).is_valid():
 			cb = cbs["onStart"]
-	if cb.is_valid() or (get_key != "" and int(st.get(get_key, 0)) > 0):
+			has_cb = true
+	if has_cb or (get_key != "" and int(st.get(get_key, 0)) > 0):
 		handlers.append(resolve_priority({"effect": eff, "effect_key": key, "callback": cb, "state": st, "end": end_cb, "effect_holder": holder, "owner": owner, "kind": kind, "slot_idx": slot_idx}, cb_name))
 
 
@@ -536,12 +546,18 @@ func _collect_field(handlers: Array[Dictionary], fld: Object, cb_name: String, g
 		_collect_entry(handlers, "terrain:%d" % int(fld.get("terrain_id")), fld.get("terrain_state"), cb_name, get_key, h, fld, "terrain", Callable() if custom_holder != null else Callable(fld, "clear_terrain"))
 
 
+static func _is_ability_breakable(eff: Dictionary) -> bool:
+	if eff.has("breakable"):
+		return bool(eff["breakable"])
+	return AssetDBRef.ability_has_flag(_effect_num(eff), "breakable")
+
+
 static func _is_suppressed_single(battle: Object, event_id: String, eff: Dictionary, target: Variant) -> bool:
 	# sim/battle.ts:598-622
 	var et: String = _effect_type(eff)
 	if et == "Status" and _is_battler(target) and str(eff.get("id", "")) != ("status:%d" % int(target.get("status"))):
 		return true
-	if event_id == "SwitchIn" and et == "Ability" and bool(eff.get("breakable", false)) and bool(battle.call("suppressing_ability", target)):
+	if event_id == "SwitchIn" and et == "Ability" and _is_ability_breakable(eff) and bool(battle.call("suppressing_ability", target)):
 		return true
 	if event_id not in ["Start", "TakeItem", "SetAbility"] and et == "Item" and _is_battler(target) and bool(target.call("ignoring_item")):
 		return true
@@ -556,7 +572,7 @@ static func _is_suppressed_run(battle: Object, event_id: String, eff: Dictionary
 	var et: String = _effect_type(eff)
 	if et == "Status" and _is_battler(holder) and str(eff.get("id", "")) != ("status:%d" % int(holder.get("status"))):
 		return true
-	if et == "Ability" and bool(eff.get("breakable", false)) and bool(battle.call("suppressing_ability", holder)):
+	if et == "Ability" and _is_ability_breakable(eff) and bool(battle.call("suppressing_ability", holder)):
 		return true
 	if event_id not in ["Start", "SwitchIn", "TakeItem"] and et == "Item" and _is_battler(holder) and bool(holder.call("ignoring_item")):
 		return true

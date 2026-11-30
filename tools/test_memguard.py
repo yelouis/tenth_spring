@@ -590,10 +590,17 @@ class TestMemguard(unittest.TestCase):
         pid_file = os.path.join(self.test_dir, "child.pid")
         child = [sys.executable, "-c",
                  f"import os, time; open({pid_file!r}, 'w').write(str(os.getpid())); time.sleep(60)"]
+        tools_dir = os.path.dirname(MEMGUARD_PATH)
+        wrapper = (
+            f"import sys; sys.path.insert(0, {tools_dir!r}); import memguard; "
+            "memguard.set_memory_reader(lambda: memguard.MemoryInfo("
+            "available_bytes=48 * (1024**3), total_bytes=64 * (1024**3), pressure_level=1)); "
+            "memguard.main()"
+        )
         for sig in (signal.SIGTERM, signal.SIGINT):
             if os.path.exists(pid_file):
                 os.remove(pid_file)
-            guard = subprocess.Popen([sys.executable, "-I", MEMGUARD_PATH, "run", "--parallel", "godot_selftest", "--",
+            guard = subprocess.Popen([sys.executable, "-I", "-c", wrapper, "run", "--parallel", "godot_selftest", "--",
                                       *child], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
             deadline = time.time() + 20.0
             while not (os.path.exists(pid_file) and open(pid_file).read()):
