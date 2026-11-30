@@ -1,10 +1,10 @@
 extends Node
 
-# Parity Test Runner for Slices 1, 2, 3a, 3b, 3c, 4, and 5a (Items 94, 99, 101–105):
-# - Validates slice1.json through slice5a.json headers, schemas, and move coverage (always, incl. CI)
+# Parity Test Runner for Slices 1, 2, 3a, 3b, 3c, 4, 5a, and 5b1 (Items 94, 99, 101–106):
+# - Validates slice1.json through slice5b1.json headers, schemas, and move coverage (always, incl. CI)
 # - Runs synthetic parity, unforced-draw, and sequence-mode checks (always, incl. CI)
 # - Executes all pokemon-showdown@0.11.11 parity scenarios against AssetDB
-#   cache when present (local Mac), printing `parity slice1..slice5a N/N`.
+#   cache when present (local Mac), printing `parity slice1..slice5b1 N/N`.
 
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const BattleStateRef := preload("res://battle/state/battle_state.gd")
@@ -17,6 +17,7 @@ const SLICE3B_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/sl
 const SLICE3C_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice3c.json"
 const SLICE4_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice4.json"
 const SLICE5A_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice5a.json"
+const SLICE5B1_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice5b1.json"
 const MOVE_META_PATH: String = "res://config/battle_move_meta_gen8.json"
 
 const SLICE3A_SINGLES_TARGETS: Array[String] = [
@@ -37,6 +38,11 @@ const SLICE5A_MOVE_IDS: Array[int] = [
 	59, 74, 87, 114, 150, 201, 229, 234, 235, 236, 240, 241, 248, 258, 290, 300, 311, 346, 353, 356,
 	432, 433, 472, 478, 497, 542, 569, 580, 581, 587, 604, 659, 666, 678, 694, 721, 756, 788, 797, 798,
 	802, 803, 804, 805,
+]
+const SLICE5B1_MOVE_IDS: Array[int] = [
+	50, 73, 99, 107, 111, 116, 164, 169, 170, 171, 174, 193, 194, 195, 199, 212, 213, 227, 259, 268,
+	269, 275, 281, 286, 288, 316, 335, 357, 373, 377, 392, 393, 445, 477, 479, 481, 582, 600, 614, 615,
+	662, 673, 675, 677, 738, 746, 749, 753, 783, 801,
 ]
 
 
@@ -59,7 +65,9 @@ func run_test() -> bool:
 		return false
 	if not run_fixture_path(SLICE4_FIXTURE_PATH, 150, "slice4"):
 		return false
-	return run_fixture_path(SLICE5A_FIXTURE_PATH, 120, "slice5a")
+	if not run_fixture_path(SLICE5A_FIXTURE_PATH, 120, "slice5a"):
+		return false
+	return run_fixture_path(SLICE5B1_FIXTURE_PATH, 140, "slice5b1")
 
 
 static func _slice3a_target_move_ids() -> Dictionary:
@@ -124,6 +132,13 @@ static func _slice5a_target_move_ids() -> Dictionary:
 	return out
 
 
+static func _slice5b1_target_move_ids() -> Dictionary:
+	var out: Dictionary = {}
+	for mid in SLICE5B1_MOVE_IDS:
+		out[mid] = true
+	return out
+
+
 static func _collect_fixture_moves(scenarios: Array, target_moves: Dictionary, schema_ver: int = 3) -> Dictionary:
 	var seen: Dictionary = {}
 	var steps_key: String = "expected_decisions" if schema_ver >= 4 else "expected_turns"
@@ -163,7 +178,7 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 	var label: String = slice_label if slice_label != "" else ("slice%s" % str(doc.get("slice", "1")))
 	var seq_mode: bool = (schema_ver >= 4)
 
-	var check_coverage: bool = (label == "slice3a" or label == "slice3b" or label == "slice3c" or label == "slice4" or label == "slice5a")
+	var check_coverage: bool = (label == "slice3a" or label == "slice3b" or label == "slice3c" or label == "slice4" or label == "slice5a" or label == "slice5b1")
 	var target_moves: Dictionary = {}
 	if label == "slice3a":
 		target_moves = _slice3a_target_move_ids()
@@ -175,6 +190,8 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 		target_moves = _slice4_target_move_ids()
 	elif label == "slice5a":
 		target_moves = _slice5a_target_move_ids()
+	elif label == "slice5b1":
+		target_moves = _slice5b1_target_move_ids()
 	if check_coverage:
 		if target_moves.is_empty():
 			push_error("battle_parity_test: missing or empty move target set for %s coverage check" % label)
@@ -238,6 +255,14 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 
 		for t_idx in range(expected_steps.size()):
 			var ch: Array = steps[t_idx]
+			var exp_snap: Dictionary = expected_steps[t_idx]
+			if seq_mode and exp_snap.has("refused_before"):
+				for bad_v in (exp_snap["refused_before"] as Array):
+					var bad_ch: Array = bad_v
+					var bad_res: Dictionary = battle.call("make_choices", str(bad_ch[0]), str(bad_ch[1]))
+					if bool(bad_res.get("ok", true)):
+						push_error("battle_parity_test: %s scenario #%d (%s) step %d failed to refuse choice %s" % [label, sc_id, sc_tag, t_idx + 1, str(bad_ch)])
+						return false
 			var got_snap: Dictionary = battle.call("make_choices", str(ch[0]), str(ch[1])) if (seq_mode and battle.has_method("make_choices")) else battle.run_turn(str(ch[0]), str(ch[1]))
 			if seq_mode and not bool(got_snap.get("ok", true)):
 				push_error("battle_parity_test: %s scenario #%d (%s) decision %d refused: %s" % [label, sc_id, sc_tag, t_idx + 1, str(got_snap)])
@@ -246,7 +271,6 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 			if seq_mode and not rng.unforced_draws.is_empty():
 				push_error("battle_parity_test: %s scenario #%d (%s) step %d unforced draws: %s" % [label, sc_id, sc_tag, t_idx + 1, str(rng.unforced_draws)])
 				return false
-			var exp_snap: Dictionary = expected_steps[t_idx]
 			var diff := _diff_turn_snapshot(got_snap, exp_snap, schema_ver)
 			if diff != "":
 				push_error("battle_parity_test: %s scenario #%d (%s) step %d mismatch: %s" % [label, sc_id, sc_tag, t_idx + 1, diff])
@@ -417,7 +441,8 @@ static func _diff_turn_snapshot(got: Dictionary, exp: Dictionary, schema_version
 			if str(gv.get("name", "")) != str(ev.get("name", "")) \
 				or int(gv.get("time", -1)) != int(ev.get("time", -1)) \
 				or int(gv.get("duration", -1)) != int(ev.get("duration", -1)) \
-				or ((ev.has("counter") or gv.has("counter")) and int(gv.get("counter", -1)) != int(ev.get("counter", -1))):
+				or ((ev.has("counter") or gv.has("counter")) and int(gv.get("counter", -1)) != int(ev.get("counter", -1))) \
+				or ((ev.has("hp") or gv.has("hp")) and int(gv.get("hp", -1)) != int(ev.get("hp", -1))):
 				return "side%d.volatiles[%d] got=%s exp=%s" % [s, vi, str(gv), str(ev)]
 		var g_pp: Array = gb.get("moves_pp", [])
 		var e_pp: Array = eb.get("moves_pp", [])

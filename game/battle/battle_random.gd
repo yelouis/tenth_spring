@@ -28,6 +28,8 @@ const DRAW_PSYWAVE: String = "psywave"
 const DRAW_PRESENT: String = "present"
 const DRAW_MAGNITUDE: String = "magnitude"
 const DRAW_TRI_ATTACK: String = "tri_attack"
+const DRAW_ATTRACT: String = "attract"
+const DRAW_CATEGORY_TIE: String = "category_tie"
 
 var mode: String = "seeded"
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -164,6 +166,10 @@ func random_chance(draw_name: String, numerator: int, denominator: int) -> bool:
 			chance_key = "confusion_self_hit"
 		elif draw_name == DRAW_STALL:
 			chance_key = "stall"
+		elif draw_name == DRAW_ATTRACT:
+			chance_key = "attract"
+		elif draw_name == DRAW_CATEGORY_TIE:
+			chance_key = "category_tie"
 		if chance_key != "" and policy.has(chance_key):
 			var mv: String = str(policy[chance_key])
 			if mv == "always":

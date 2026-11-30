@@ -137,6 +137,7 @@ def main():
 		"battle_parity_test",
 		"battle_side_test",
 		"battle_switch_test",
+		"battle_volatiles_test",
 		"board_and_lamp_travel_test",
 		"caricature_check_test",
 		"caricature_dc_test",

@@ -9,10 +9,11 @@ extends RefCounted
 const StatsRef := preload("res://creatures/stats.gd")
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 
-# Sentinels mirroring Showdown JS undefined / null / '' (sim/battle.ts:272, 912-923).
+# Sentinels mirroring Showdown JS undefined / null / '' / HIT_SUBSTITUTE (sim/battle.ts:272-273, 912-923).
 const NO_CHANGE: String = "__TS_EVENT_NO_CHANGE__"
 const NULL: String = "__TS_EVENT_NULL__"
 const NOT_FAIL: String = "__TS_EVENT_NOT_FAIL__"
+const HIT_SUBSTITUTE: String = "__TS_EVENT_HIT_SUBSTITUTE__"
 const DEFAULT_ORDER: int = 4294967296
 const LEFT_TO_RIGHT_EVENTS: Array[String] = ["Invulnerability", "TryHit", "DamagingHit", "EntryHazard"]
 const UNPREFIXED_EVENTS: Array[String] = ["BeforeTurn", "Update", "Weather", "WeatherChange", "TerrainChange"]
@@ -650,4 +651,4 @@ static func is_empty_return(v: Variant) -> bool:
 
 
 static func _is_empty_return(v: Variant) -> bool:
-	return (v is bool and not v) or (v is int and v == 0) or (v is float and v == 0.0) or (v is String and (v == "" or v == NULL or v == NOT_FAIL))
+	return (v is bool and not v) or (v is int and v == 0) or (v is float and v == 0.0) or (v is String and (v == "" or v == NULL or v == NOT_FAIL or v == HIT_SUBSTITUTE))

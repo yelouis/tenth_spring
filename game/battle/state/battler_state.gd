@@ -80,6 +80,7 @@ var active_move_actions: int = 0
 var being_called_back: bool = false
 var trapped: bool = false
 var maybe_trapped: bool = false
+var maybe_disabled: bool = false
 var transformed: bool = false
 var move_hit_data: Dictionary = {}
 var stats_raised_this_turn: bool = false
@@ -101,12 +102,24 @@ static func compute_iv_type(iv_arr: Array) -> Dictionary:
 	return {"type": HP_TYPES[(type_x * 15) / 63], "power": 60}
 
 
+static func parse_gender(val: Variant, fallback: int = 1) -> int:
+	if val is int or val is float:
+		var iv: int = int(val)
+		return iv if (iv >= 0 and iv <= 2) else fallback
+	if val is String:
+		var s: String = str(val).strip_edges().to_upper()
+		if s == "M": return 1
+		if s == "F": return 2
+		if s == "N" or s == "": return 0
+	return fallback
+
+
 static func resolve_effective_form(spec: Dictionary) -> String:
 	var explicit := str(spec.get("form", "")).strip_edges().to_lower()
 	if explicit != "":
 		return explicit
 	var dex: int = int(spec.get("dex", 0))
-	var gen_val: int = int(spec.get("gender", 1))
+	var gen_val: int = parse_gender(spec.get("gender", 1), 1)
 	if dex in FEMALE_BATTLE_FORM_DEXES and gen_val == 2:
 		return "female"
 	return ""
@@ -126,7 +139,11 @@ static func from_spec(
 	b.slot = slot_idx
 	b.orig_slot = slot_idx
 	b.species_dex = int(spec.get("dex", species_data.get("dex", 0)))
-	b.gender = int(spec.get("gender", 1))
+	if spec.has("gender"):
+		b.gender = parse_gender(spec["gender"], 1)
+	else:
+		var gr: int = int(species_data.get("gender_rate", 4))
+		b.gender = 0 if gr < 0 else (2 if gr == 8 else 1)
 	b.happiness = StatsRef.clamp_int(int(spec.get("happiness", 255)), 0, 255)
 	b.effective_form = resolve_effective_form(spec)
 	b.pokemon_id = int(spec.get("pokemon_id", species_data.get("pokemon_id", b.species_dex)))
@@ -212,6 +229,7 @@ static func from_spec(
 			"pp": pp,
 			"max_pp": max_pp,
 			"disabled": false,
+			"disabled_hidden": false,
 			"disabled_source": "",
 			"used": false,
 		})
@@ -260,10 +278,36 @@ func try_trap(is_hidden: bool = false) -> bool:
 	return true
 
 
+func gender_code() -> String:
+	return "M" if gender == 1 else ("F" if gender == 2 else "N")
+
+
+func is_opposite_gender(other: Object) -> bool:
+	if other == null:
+		return false
+	var og: int = parse_gender(other.get("gender"), 0)
+	return (gender == 1 and og == 2) or (gender == 2 and og == 1)
+
+
+func has_move(move_id: int) -> bool:
+	# sim/pokemon.ts:1620-1629
+	for m in moves:
+		if int(m.get("move_id", 0)) == move_id:
+			return true
+	return false
+
+
 func disable_move(move_id: int, is_hidden: bool = false, source_effect: Variant = null) -> void:
 	# sim/pokemon.ts:1631-1643
+	if source_effect == null:
+		var b := _get_battle()
+		if b != null and not (b.get("event") as Dictionary).is_empty():
+			var cur_eff: Dictionary = b.get("current_effect")
+			if not cur_eff.is_empty():
+				source_effect = cur_eff
 	for m in moves:
-		if int(m.get("move_id", 0)) == move_id and not bool(m.get("disabled", false)):
+		var hard_disabled: bool = bool(m.get("disabled", false)) and not bool(m.get("disabled_hidden", false))
+		if int(m.get("move_id", 0)) == move_id and not hard_disabled:
 			m["disabled"] = true
 			m["disabled_hidden"] = is_hidden
 			m["disabled_source"] = str((source_effect as Dictionary).get("id", "")) if source_effect is Dictionary else str(move_id)
@@ -435,14 +479,16 @@ func clear_status() -> bool:
 	return true
 
 
-func add_volatile(cond_id: String, source: Variant = null, source_effect: Variant = null) -> Variant:
-	# sim/pokemon.ts:1974-2038
+func add_volatile(cond_id: String, source: Variant = null, source_effect: Variant = null, linked_status: String = "") -> Variant:
+	# sim/pokemon.ts:1974-2032
 	var b := _get_battle()
 	var ev_core: Object = b.get("event_core") if b != null else null
 	var eff: Dictionary = ev_core.get_effect(cond_id) if ev_core != null else {}
 	if eff.is_empty():
 		eff = {"id": cond_id, "effect_type": "Condition"}
 	if hp <= 0 and not bool(eff.get("affects_fainted", false)):
+		return false
+	if linked_status != "" and source is Object and int((source as Object).get("hp")) <= 0:
 		return false
 	if b != null:
 		var ev: Dictionary = b.get("event")
@@ -483,18 +529,66 @@ func add_volatile(cond_id: String, source: Variant = null, source_effect: Varian
 		if EventCoreRef.is_empty_return(start_res):
 			volatiles.erase(cond_id)
 			return start_res
+	if linked_status != "" and source is Object:
+		var src_obj: Object = source
+		var src_vols: Dictionary = src_obj.get("volatiles")
+		if not src_vols.has(linked_status):
+			src_obj.call("add_volatile", linked_status, self, source_effect)
+			if src_vols.has(linked_status):
+				(src_vols[linked_status] as Dictionary)["linked_pokemon"] = [weakref(self)]
+				(src_vols[linked_status] as Dictionary)["linked_status"] = cond_id
+		else:
+			var src_st: Dictionary = src_vols[linked_status]
+			var src_lp: Array = src_st.get("linked_pokemon", [])
+			src_lp.append(weakref(self))
+			src_st["linked_pokemon"] = src_lp
+			if str(src_st.get("linked_status", "")) == "":
+				src_st["linked_status"] = cond_id
+		st["linked_pokemon"] = [weakref(src_obj)]
+		st["linked_status"] = linked_status
 	return true
 
 
 func remove_volatile(cond_id: String) -> bool:
-	# sim/pokemon.ts:2040-2053: HP check required.
+	# sim/pokemon.ts:2040-2051: HP check required; removes linked partner volatiles.
 	if hp <= 0 or not volatiles.has(cond_id):
 		return false
+	var vst: Dictionary = volatiles[cond_id] if volatiles[cond_id] is Dictionary else {}
+	var linked_pokemon: Array = (vst.get("linked_pokemon", []) as Array).duplicate() if vst.get("linked_pokemon", null) is Array else []
+	var linked_status: String = str(vst.get("linked_status", ""))
 	var b := _get_battle()
 	if b != null:
 		b.get("event_core").single_event(b, "End", b.get("event_core").get_effect(cond_id), volatiles[cond_id], self)
 	volatiles.erase(cond_id)
+	if not linked_pokemon.is_empty() and linked_status != "":
+		remove_linked_volatiles(linked_status, linked_pokemon)
 	return true
+
+
+func remove_linked_volatiles(linked_status: String, linked_pokemon: Array) -> void:
+	# sim/pokemon.ts:2053-2063
+	for entry in linked_pokemon.duplicate():
+		var lp_obj: Object = (entry as WeakRef).get_ref() as Object if entry is WeakRef else (entry as Object if entry is Object else null)
+		if lp_obj == null:
+			continue
+		var p_vols: Dictionary = lp_obj.get("volatiles")
+		if not p_vols.has(linked_status):
+			continue
+		var vdata: Dictionary = p_vols[linked_status]
+		var links: Array = vdata.get("linked_pokemon", [])
+		var kept: Array = []
+		var removed_one: bool = false
+		for r in links:
+			var ro: Object = (r as WeakRef).get_ref() as Object if r is WeakRef else (r as Object if r is Object else null)
+			if ro == null:
+				continue
+			if not removed_one and ro == self:
+				removed_one = true
+				continue
+			kept.append(r)
+		vdata["linked_pokemon"] = kept
+		if kept.is_empty():
+			lp_obj.call("remove_volatile", linked_status)
 
 
 func deduct_pp(move_id: int, amount: int = 1, slot_hint: int = -1) -> int:
@@ -844,7 +938,17 @@ func clear_volatile(include_switch_flags: bool = true) -> void:
 	clear_boosts()
 	transformed = false
 	ability_id = base_ability_id
+	var link_pairs: Array = []
+	for vk in volatiles.keys():
+		var vst: Variant = volatiles[vk]
+		if vst is Dictionary:
+			var ls: String = str((vst as Dictionary).get("linked_status", ""))
+			var lp: Variant = (vst as Dictionary).get("linked_pokemon", null)
+			if ls != "" and lp is Array and not (lp as Array).is_empty():
+				link_pairs.append([ls, (lp as Array).duplicate()])
 	volatiles = {}
+	for pair in link_pairs:
+		remove_linked_volatiles(str(pair[0]), pair[1] as Array)
 	if include_switch_flags:
 		switch_flag = false
 		force_switch_flag = false
@@ -931,6 +1035,8 @@ func snapshot() -> Dictionary:
 				entry["duration"] = int((vst as Dictionary)["duration"])
 			if (vst as Dictionary).has("counter"):
 				entry["counter"] = int((vst as Dictionary)["counter"])
+			if (vst as Dictionary).has("hp"):
+				entry["hp"] = int((vst as Dictionary)["hp"])
 		vol_list.append(entry)
 	var moves_pp: Array[int] = []
 	for m in moves:

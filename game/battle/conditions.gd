@@ -114,6 +114,13 @@ static func register_all(event_core: Object) -> void:
 		},
 	})
 
+	# trapper (data/conditions.ts:218-221)
+	event_core.register_effect("trapper", {
+		"id": "trapper",
+		"effect_type": "Condition",
+		"no_copy": true,
+	})
+
 	# partially_trapped (data/conditions.ts:222-252)
 	event_core.register_effect("partially_trapped", {
 		"id": "partially_trapped",

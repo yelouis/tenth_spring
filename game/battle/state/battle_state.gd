@@ -101,7 +101,7 @@ static func _fetch_move_meta(move_id: int) -> Dictionary:
 func _default_move_lookup(move_id: int) -> Dictionary:
 	var mv: Dictionary = AssetDBRef.move(move_id, _cache_dir)
 	if mv.is_empty() and move_id == 165:
-		mv = {"id": 165, "power": 50, "accuracy": 0, "pp": 1, "priority": 0, "type": "normal", "damage_class": "physical", "target": "randomNormal", "struggle_recoil": true, "flags": ["contact", "protect"]}
+		mv = {"id": 165, "power": 50, "accuracy": 0, "pp": 1, "priority": 0, "type": "normal", "damage_class": "physical", "target": "randomNormal", "struggle_recoil": true, "flags": ["contact", "fails_encore_227", "protect"]}
 	var meta: Dictionary = _fetch_move_meta(move_id)
 	for k in meta.keys():
 		if not (str(k) in PACK_MOVE_FIELDS): mv[k] = meta[k]
@@ -112,7 +112,7 @@ func _default_move_lookup(move_id: int) -> Dictionary:
 func lookup_move(move_id: int) -> Dictionary:
 	var mv: Dictionary = _move_lookup.call(move_id) if _move_lookup.is_valid() else {}
 	if move_id == 165 and _has_custom_move_lookup and not bool(mv.get("struggle_recoil", false)):
-		return {"id": 165, "power": 50, "accuracy": 0, "pp": 1, "priority": 0, "type": "normal", "damage_class": "physical", "target": "randomNormal", "struggle_recoil": true, "flags": ["contact", "protect"], "effect_type": "Move"}
+		return {"id": 165, "power": 50, "accuracy": 0, "pp": 1, "priority": 0, "type": "normal", "damage_class": "physical", "target": "randomNormal", "struggle_recoil": true, "flags": ["contact", "fails_encore_227", "protect"], "effect_type": "Move"}
 	return mv
 
 
@@ -163,8 +163,11 @@ func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 
 func record_action(rec: Dictionary) -> void:
 	_turn_action_records.append(rec)
-	if str(rec.get("kind", "")) == "move":
+	var k: String = str(rec.get("kind", ""))
+	if k == "move":
 		_last_move_record = rec
+	elif k == "cant":
+		_last_move_record = {}
 
 
 func mark_last_move(key: String, val: Variant) -> void:
@@ -865,8 +868,10 @@ func end_turn() -> void:
 				b.set("stats_raised_this_turn", false)
 				b.set("stats_lowered_this_turn", false)
 				b.set("hurt_this_turn", 0)
+			b.set("maybe_disabled", false)
 			for ms in (b.get("moves") as Array):
 				(ms as Dictionary)["disabled"] = false
+				(ms as Dictionary)["disabled_hidden"] = false
 				(ms as Dictionary)["disabled_source"] = ""
 			event_core.run_event(self, "DisableMove", b)
 			for ms in (b.get("moves") as Array):

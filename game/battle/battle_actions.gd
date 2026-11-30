@@ -14,11 +14,14 @@ const MULTIHIT_2_5_TABLE: Array[int] = [2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3
 const STALL_MOVE_IDS: Array[int] = [182, 197, 203, 588, 596, 661, 792]
 const BREAKABLE_PROTECT_VOLATILES: Array[String] = ["cond_661", "cond_588", "cond_792", "cond_182", "cond_596"]
 const BREAKABLE_SIDE_GUARDS: Array[String] = ["cond_578", "cond_561", "cond_501", "cond_469"]
+const HIT_SUBSTITUTE: String = EventCoreRef.HIT_SUBSTITUTE
 const MOVES_BATCH_A_PATH: String = "res://battle/effects/moves_batch_a.gd"
 const MOVES_BATCH_B_PATH: String = "res://battle/effects/moves_batch_b.gd"
+const MOVES_BATCH_B1_PATH: String = "res://battle/effects/moves_batch_b1.gd"
 const MULTIACC_BOOST_TABLE: Array[float] = [1.0, 4.0 / 3.0, 5.0 / 3.0, 2.0, 7.0 / 3.0, 8.0 / 3.0, 3.0]
 static var _batch_a_exists: int = -1
 static var _batch_b_exists: int = -1
+static var _batch_b1_exists: int = -1
 
 
 static func register_move_handlers(event_core: Object) -> void:
@@ -47,6 +50,12 @@ static func register_move_handlers(event_core: Object) -> void:
 		var batch_b: GDScript = load(MOVES_BATCH_B_PATH) as GDScript
 		if batch_b != null:
 			batch_b.call("register_all", event_core)
+	if _batch_b1_exists < 0:
+		_batch_b1_exists = 1 if ResourceLoader.exists(MOVES_BATCH_B1_PATH) else 0
+	if _batch_b1_exists == 1:
+		var batch_b1: GDScript = load(MOVES_BATCH_B1_PATH) as GDScript
+		if batch_b1 != null:
+			batch_b1.call("register_all", event_core)
 
 static func _move165_on_modify_move(ctx: Dictionary) -> Variant:
 	var mv: Variant = ctx.get("relay_var", ctx.get("effect", null))
@@ -159,7 +168,7 @@ static func run_move(battle: Object, move_data: Dictionary, pokemon: Object, tar
 		else:
 			source_effect = ec.get_effect("locked_move")
 		pokemon.call("move_used", int(move.get("id", 0)), 0)
-		pokemon.set("last_move", {"id": int(move.get("id", 0))})
+		pokemon.set("last_move", move)
 
 	var did_smth: Variant = use_move(battle, base_move, pokemon, {"target": target, "source_effect": source_effect})
 	var cur_act: Dictionary = battle.get("active_move")
@@ -177,7 +186,8 @@ static func use_move(battle: Object, move_data: Dictionary, pokemon: Object, opt
 	pokemon.set("move_this_turn_result", EventCoreRef.NO_CHANGE)
 	var old_res: Variant = pokemon.get("move_this_turn_result")
 	var move_res: Variant = use_move_inner(battle, move_data, pokemon, options)
-	if pokemon.get("move_this_turn_result") == old_res:
+	var cur_res: Variant = pokemon.get("move_this_turn_result")
+	if typeof(cur_res) == typeof(old_res) and cur_res == old_res:
 		pokemon.set("move_this_turn_result", move_res)
 	return move_res
 
@@ -324,7 +334,7 @@ static func hit_step_invulnerability_event(battle: Object, targets: Array, pokem
 	var out: Array = []
 	for t in targets:
 		var ok: bool = (mid == 270) or (int(battle.get("gen")) >= 8 and mid == 92 and bool(pokemon.call("has_type", "poison"))) \
-			or not EventCoreRef.is_empty_return(ec.run_event(battle, "Invulnerability", t, pokemon, move))
+			or not _is_false(ec.run_event(battle, "Invulnerability", t, pokemon, move))
 		if not ok:
 			if bool(move.get("smart_target", false)): move["smart_target"] = false
 			else: battle.call("mark_last_move", "hit", false)
@@ -558,6 +568,9 @@ static func spread_move_hit(battle: Object, targets: Array, pokemon: Object, mov
 		for i in range(targets.size()):
 			if targets[i] is Object: damage[i] = ec.run_event(battle, "TryPrimaryHit", targets[i], pokemon, move_data)
 	for i in range(targets.size()):
+		if damage[i] is String and damage[i] == HIT_SUBSTITUTE:
+			damage[i] = true
+			targets[i] = null
 		if targets[i] is Object and is_secondary and not move_data.has("self"): damage[i] = true
 		if EventCoreRef.is_empty_return(damage[i]) or _is_undef(damage[i]): targets[i] = false
 
