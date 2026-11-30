@@ -32,6 +32,8 @@ func _synth_species(dex: int) -> Dictionary:
 
 func _synth_move(mid: int) -> Dictionary:
 	match mid:
+		149:
+			return {"id": 149, "effect_type": "Move", "type": "psychic", "damage_class": "special", "power": 0, "accuracy": 100, "pp": 15, "priority": 0, "target": "normal", "flags": ["protect"], "meta": {"crit_rate": 0}}
 		164:
 			return {"id": 164, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 10, "priority": 0, "target": "self", "volatile": "cond_164", "flags": ["nonsky", "snatch"], "meta": {"crit_rate": 0}}
 		195:
@@ -54,8 +56,9 @@ func _synth_move(mid: int) -> Dictionary:
 			return {"id": mid, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 30, "priority": 0, "target": "self", "flags": [], "meta": {"crit_rate": 0}}
 
 
-func _make_battle() -> RefCounted:
+func _make_battle(extra_pol: Dictionary = {}) -> RefCounted:
 	var pol := {"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0}
+	for k in extra_pol.keys(): pol[k] = extra_pol[k]
 	return BattleStateRef.new(BattleRandomRef.create_policy(pol), AssetDBRef.DEFAULT_CACHE_DIR, Callable(self, "_synth_species"), Callable(self, "_synth_move"))
 
 
@@ -307,6 +310,39 @@ func _case_m255_power_1_2_3_layers() -> String:
 	return ""
 
 
+func _case_f127_m149_decoy_fraction() -> String:
+	# F127 (data/moves.ts:14295, :18335-18363): decoy keeps exact fractional #149 damage; snapshot truncates.
+	# L37 roll 74 -> 27.38 into 30-HP decoy -> hp 2.62, snapshot 2; two 18.5 hits into 37-HP decoy -> breaks.
+	_species_overrides = {9901: {"spe": 40}, 9902: {"spe": 110}}
+	var b := _make_battle({BattleRandomRef.DRAW_MOVE_149: 74})
+	b.setup_sides([{"dex": 9901, "level": 37, "moves": [149]}], [{"dex": 9902, "level": 50, "moves": [164, 9599]}])
+	var p1: Object = b.sides[1].active_battler()
+	p1.set("max_hp", 120)
+	p1.set("hp", 120)
+	var snap: Dictionary = b.make_choices("move 1", "move 1")
+	var vols: Dictionary = p1.get("volatiles")
+	if not vols.has("cond_164"):
+		return "#149(27.38) unexpectedly broke 30-HP decoy"
+	var got_hp: float = float((vols["cond_164"] as Dictionary).get("hp", -1.0))
+	var snap_hp: int = -1
+	for v in ((snap["sides"] as Array)[1]["active"]["volatiles"] as Array):
+		if v is Dictionary and str((v as Dictionary).get("name", "")) == "cond_164":
+			snap_hp = int((v as Dictionary).get("hp", -1))
+	if absf(got_hp - 2.62) > 1e-6 or snap_hp != 2:
+		return "#149(27.38) into 30-HP decoy got hp=%.4f snap=%d (exp 2.62, 2)" % [got_hp, snap_hp]
+	# Two L37 roll-50 hits (18.5 + 18.5 = 37.0) into 37-HP decoy (max_hp=148) must break it
+	var b2 := _make_battle({BattleRandomRef.DRAW_MOVE_149: 50})
+	b2.setup_sides([{"dex": 9901, "level": 37, "moves": [149]}], [{"dex": 9902, "level": 50, "moves": [164, 9599]}])
+	var p1b: Object = b2.sides[1].active_battler()
+	p1b.set("max_hp", 148)
+	p1b.set("hp", 148)
+	b2.make_choices("move 1", "move 1")
+	b2.make_choices("move 1", "move 2")
+	if (p1b.get("volatiles") as Dictionary).has("cond_164"):
+		return "#149(18.5+18.5) failed to break 37-HP decoy (left hp=%s)" % str((p1b.get("volatiles") as Dictionary)["cond_164"].get("hp"))
+	return ""
+
+
 func run_test() -> bool:
 	var cases := [
 		["linked_pair_removed_either_side", Callable(self, "_case_linked_pair_removed_either_side")],
@@ -316,6 +352,7 @@ func run_test() -> bool:
 		["m220_split_hp_rounding", Callable(self, "_case_m220_split_hp_rounding")],
 		["m668_heal_pre_drop_atk", Callable(self, "_case_m668_heal_pre_drop_atk")],
 		["m255_power_1_2_3_layers", Callable(self, "_case_m255_power_1_2_3_layers")],
+		["f127_m149_decoy_fraction", Callable(self, "_case_f127_m149_decoy_fraction")],
 	]
 	var all_ok := true
 	for pair in cases:

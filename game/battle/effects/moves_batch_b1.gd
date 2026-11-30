@@ -327,7 +327,7 @@ static func _m164_on_hit(ctx: Dictionary) -> Variant:
 
 static func _cond164_on_start(ctx: Dictionary) -> Variant:
 	var tgt: Object = ctx["target"]
-	(ctx["state"] as Dictionary)["hp"] = int(tgt.get("max_hp")) / 4
+	(ctx["state"] as Dictionary)["hp"] = float(int(tgt.get("max_hp")) / 4)
 	(tgt.get("volatiles") as Dictionary).erase("partially_trapped")
 	return EventCoreRef.NO_CHANGE
 
@@ -349,17 +349,19 @@ static func _cond164_on_try_primary_hit(ctx: Dictionary) -> Variant:
 	if not (sub_v is Dictionary):
 		return EventCoreRef.NO_CHANGE
 	var sub_st: Dictionary = sub_v
-	var cur_hp: int = int(sub_st.get("hp", 0))
-	var dmg: int = mini(int(dmg_res["damage"]), cur_hp)
+	var cur_hp: float = float(sub_st.get("hp", 0.0))
+	var dmg: float = float(raw_d)
+	if dmg > cur_hp:
+		dmg = cur_hp
 	sub_st["hp"] = cur_hp - dmg
-	src.set("last_damage", dmg)
-	if int(sub_st["hp"]) <= 0:
+	src.set("last_damage", int(dmg))
+	if float(sub_st["hp"]) <= 0.0:
 		tgt.call("remove_volatile", "cond_164")
-	if dmg > 0:
+	if dmg > 0.0:
 		BattleActionsRef.apply_recoil_damage(battle, dmg, move, src)
 	var dr: Variant = move.get("drain", null)
 	if dr is Array and (dr as Array).size() >= 2:
-		battle.call("heal", int(ceil(float(dmg * int((dr as Array)[0])) / float(int((dr as Array)[1])))), src, tgt, "drain")
+		battle.call("heal", int(ceil((dmg * float(int((dr as Array)[0]))) / float(int((dr as Array)[1])))), src, tgt, "drain")
 	ec.single_event(battle, "AfterSubDamage", move, {}, tgt, src, move, dmg)
 	ec.run_event(battle, "AfterSubDamage", tgt, src, move, dmg)
 	return BattleActionsRef.HIT_SUBSTITUTE
@@ -651,7 +653,7 @@ static func _cond213_on_update(ctx: Dictionary) -> Variant:
 
 static func _cond213_on_before_move(ctx: Dictionary) -> Variant:
 	var battle: Object = ctx["battle"]
-	if bool(battle.get("rng").random_chance(BattleRandomRef.DRAW_ATTRACT, 1, 2)):
+	if bool(battle.get("rng").random_chance(BattleRandomRef.DRAW_COND_213, 1, 2)):
 		_record_cant(battle, ctx["target"], "cond_213")
 		return false
 	return EventCoreRef.NO_CHANGE

@@ -15,8 +15,6 @@ const DRAW_CONFUSION_SELF_HIT: String = "confusion_self_hit"
 const DRAW_PARALYSIS: String = "paralysis"
 const DRAW_THAW: String = "thaw"
 const DRAW_FLINCH: String = "flinch"
-const DRAW_QUICK_CLAW: String = "quick_claw"
-const DRAW_FOCUS_BAND: String = "focus_band"
 const DRAW_ESCAPE: String = "escape"
 const DRAW_CATCH_SHAKE: String = "catch_shake"
 const DRAW_CRIT_CAPTURE: String = "crit_capture"
@@ -24,12 +22,44 @@ const DRAW_SWITCH_IN: String = "switch_in"
 const DRAW_PARTIAL_TRAP_TURNS: String = "partial_trap_turns"
 const DRAW_STALL: String = "stall"
 const DRAW_LOCKED_MOVE_TURNS: String = "locked_move_turns"
-const DRAW_PSYWAVE: String = "psywave"
-const DRAW_PRESENT: String = "present"
-const DRAW_MAGNITUDE: String = "magnitude"
-const DRAW_TRI_ATTACK: String = "tri_attack"
-const DRAW_ATTRACT: String = "attract"
+const DRAW_MOVE_149: String = "move_149"
+const DRAW_MOVE_217: String = "move_217"
+const DRAW_MOVE_222: String = "move_222"
+const DRAW_MOVE_161: String = "move_161"
+const DRAW_COND_213: String = "cond_213"
 const DRAW_CATEGORY_TIE: String = "category_tie"
+
+const KNOWN_DRAWS: Array[String] = [
+	DRAW_ACCURACY,
+	DRAW_CRIT,
+	DRAW_DAMAGE_ROLL,
+	DRAW_SECONDARY,
+	DRAW_MULTIHIT,
+	DRAW_SPEED_TIE,
+	DRAW_SLEEP_TURNS,
+	DRAW_CONFUSION_TURNS,
+	DRAW_CONFUSION_SELF_HIT,
+	DRAW_PARALYSIS,
+	DRAW_THAW,
+	DRAW_FLINCH,
+	DRAW_ESCAPE,
+	DRAW_CATCH_SHAKE,
+	DRAW_CRIT_CAPTURE,
+	DRAW_SWITCH_IN,
+	DRAW_PARTIAL_TRAP_TURNS,
+	DRAW_STALL,
+	DRAW_LOCKED_MOVE_TURNS,
+	DRAW_MOVE_149,
+	DRAW_MOVE_217,
+	DRAW_MOVE_222,
+	DRAW_MOVE_161,
+	DRAW_COND_213,
+	DRAW_CATEGORY_TIE,
+]
+
+
+static func is_known_draw(draw_name: String) -> bool:
+	return KNOWN_DRAWS.has(draw_name)
 
 var mode: String = "seeded"
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -95,6 +125,9 @@ static func create_sequence(draws: Array, tie_pref: int = 0) -> RefCounted:
 		var entry: Dictionary = (entry_var as Dictionary).duplicate(true)
 		var dname: String = str(entry.get("d", ""))
 		if dname == "":
+			continue
+		if not is_known_draw(dname):
+			inst._record_unforced(dname, "unknown_roll")
 			continue
 		if not inst._seq_queues.has(dname):
 			inst._seq_queues[dname] = []
@@ -166,8 +199,8 @@ func random_chance(draw_name: String, numerator: int, denominator: int) -> bool:
 			chance_key = "confusion_self_hit"
 		elif draw_name == DRAW_STALL:
 			chance_key = "stall"
-		elif draw_name == DRAW_ATTRACT:
-			chance_key = "attract"
+		elif draw_name == DRAW_COND_213:
+			chance_key = DRAW_COND_213
 		elif draw_name == DRAW_CATEGORY_TIE:
 			chance_key = "category_tie"
 		if chance_key != "" and policy.has(chance_key):

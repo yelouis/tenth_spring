@@ -784,7 +784,7 @@ static func move_hit(battle: Object, targets: Variant, pokemon: Object, move: Di
 	return EventCoreRef.NO_CHANGE if (rv is bool and bool(rv)) else rv
 
 
-static func apply_recoil_damage(battle: Object, damage_dealt: int, move: Dictionary, pokemon: Object) -> Variant:
+static func apply_recoil_damage(battle: Object, damage_dealt: float, move: Dictionary, pokemon: Object) -> Variant:
 	# sim/battle-actions.ts:1379-1399 (incl. #720/#796 half-HP recoil)
 	var ec: Object = battle.get("event_core")
 	var is_m165: bool = bool(move.get("struggle_recoil", false))
@@ -797,7 +797,7 @@ static func apply_recoil_damage(battle: Object, damage_dealt: int, move: Diction
 	else:
 		var r: Variant = move.get("recoil", null)
 		if not (r is Array and (r as Array).size() >= 2): return null
-		dmg = maxi(1, _round_half_up_div(damage_dealt * int((r as Array)[0]), int((r as Array)[1])))
+		dmg = maxi(1, int(floor((damage_dealt * float(int((r as Array)[0]))) / float(int((r as Array)[1])) + 0.5)))
 	var hp_before: int = int(pokemon.get("hp"))
 	if is_m165: battle.call("direct_damage", dmg, pokemon, pokemon, {"id": "recoil_165", "effect_type": "Condition"})
 	elif is_half_recoil: battle.call("damage", dmg, pokemon, pokemon, {"id": "cond_%d" % int(move.get("id", 0)), "effect_type": "Condition"})

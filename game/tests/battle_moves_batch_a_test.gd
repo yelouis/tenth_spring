@@ -5,6 +5,7 @@ extends Node
 # sim/dex.ts:350-385, sim/pokemon.ts:955-991, and sim/side.ts:570-689.
 # Self-contained synthetic species/moves so CI runs without local cache.
 
+const StatsRef := preload("res://creatures/stats.gd")
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const BattleStateRef := preload("res://battle/state/battle_state.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
@@ -45,10 +46,14 @@ func _synth_move(mid: int) -> Dictionary:
 			return {"id": 200, "effect_type": "Move", "type": "dragon", "damage_class": "physical", "power": 120, "accuracy": 100, "pp": 10, "priority": 0, "target": "randomNormal", "flags": ["contact", "protect"], "self": {"volatile": "locked_move"}, "meta": {"crit_rate": 0}}
 		237:
 			return {"id": 237, "effect_type": "Move", "type": "normal", "damage_class": "special", "power": 60, "accuracy": 100, "pp": 15, "priority": 0, "target": "normal", "flags": ["protect"], "meta": {"crit_rate": 0}}
+		360:
+			return {"id": 360, "effect_type": "Move", "type": "steel", "damage_class": "physical", "power": 0, "accuracy": 100, "pp": 5, "priority": 0, "target": "normal", "flags": ["contact", "protect"], "meta": {"crit_rate": 0}}
 		447:
 			return {"id": 447, "effect_type": "Move", "type": "grass", "damage_class": "special", "power": 0, "accuracy": 100, "pp": 20, "priority": 0, "target": "normal", "flags": ["contact", "protect"], "meta": {"crit_rate": 0}}
 		484:
 			return {"id": 484, "effect_type": "Move", "type": "steel", "damage_class": "physical", "power": 0, "accuracy": 100, "pp": 10, "priority": 0, "target": "normal", "flags": ["contact", "protect"], "meta": {"crit_rate": 0}}
+		486:
+			return {"id": 486, "effect_type": "Move", "type": "electric", "damage_class": "special", "power": 0, "accuracy": 100, "pp": 10, "priority": 0, "target": "normal", "flags": ["protect"], "meta": {"crit_rate": 0}}
 		535:
 			return {"id": 535, "effect_type": "Move", "type": "fire", "damage_class": "physical", "power": 0, "accuracy": 100, "pp": 10, "priority": 0, "target": "normal", "flags": ["contact", "protect"], "meta": {"crit_rate": 0}}
 		_:
@@ -268,6 +273,42 @@ func _case_must_recharge_spends_no_pp() -> String:
 	return ""
 
 
+func _case_f126_zero_speed_stat() -> String:
+	# F126 (sim/pokemon.ts:596-639): stored Spe 7 at stage -6 paralyzed -> floor(7/4)=1 -> par 50% -> 0.
+	_species_overrides = {9901: {"spe": 80}, 9902: {"spe": 80}}
+	var b := _make_battle()
+	b.setup_sides([{"dex": 9901, "level": 1, "moves": [9501]}], [{"dex": 9902, "level": 1, "moves": [9501]}])
+	var p0: Object = b.sides[0].active_battler()
+	p0.stored_stats["spe"] = 7
+	p0.boosts["spe"] = -6
+	p0.call("set_status", StatsRef.STATUS_PAR)
+	var spe: int = int(p0.call("get_stat", "spe"))
+	if spe != 0:
+		return "stored spe=7 stage=-6 par get_stat('spe') got=%d exp=0" % spe
+	return ""
+
+
+func _case_f126_m360_m486_zero_speed() -> String:
+	# F126 (data/moves.ts:8054-8059 #360, :4593-4598 #486): !isFinite guards return BP 1 (#360) & 40 (#486) at Spe 0.
+	_species_overrides = {9901: {"spe": 80}, 9902: {"spe": 100}}
+	var b := _make_battle()
+	b.setup_sides([{"dex": 9901, "level": 1, "moves": [360]}], [{"dex": 9902, "level": 50, "moves": [486]}])
+	var p0: Object = b.sides[0].active_battler()
+	var p1: Object = b.sides[1].active_battler()
+	p0.stored_stats["spe"] = 7
+	p0.boosts["spe"] = -6
+	p0.call("set_status", StatsRef.STATUS_PAR)
+	var m360: Dictionary = b.lookup_move(360)
+	var m486: Dictionary = b.lookup_move(486)
+	var cb360: Callable = b.event_core.get_callback(m360, "basePowerCallback")
+	var cb486: Callable = b.event_core.get_callback(m486, "basePowerCallback")
+	var bp360: int = int(cb360.call(b, p0, p1, m360))
+	var bp486: int = int(cb486.call(b, p1, p0, m486))
+	if bp360 != 1 or bp486 != 40:
+		return "Spe=0 BP mismatch: #360 got=%d (exp 1), #486 got=%d (exp 40)" % [bp360, bp486]
+	return ""
+
+
 func run_test() -> bool:
 	var cases := [
 		["weight_bands_and_ratios", Callable(self, "_case_weight_bands_and_ratios")],
@@ -276,6 +317,8 @@ func run_test() -> bool:
 		["locked_move_confusion_2_and_3_turns", Callable(self, "_case_locked_move_confusion_2_and_3_turns")],
 		["two_turn_move_forces_choice", Callable(self, "_case_two_turn_move_forces_choice")],
 		["must_recharge_spends_no_pp", Callable(self, "_case_must_recharge_spends_no_pp")],
+		["f126_zero_speed_stat", Callable(self, "_case_f126_zero_speed_stat")],
+		["f126_m360_m486_zero_speed", Callable(self, "_case_f126_m360_m486_zero_speed")],
 	]
 	var all_ok := true
 	for pair in cases:

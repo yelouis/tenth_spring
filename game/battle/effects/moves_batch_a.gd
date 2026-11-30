@@ -539,7 +539,7 @@ static func _dmg_calc(battle: Object, source: Object, target: Object, _move: Dic
 				return d if d > 0.0 else 1
 			return 0
 		"m149": # #149 (:14300)
-			return float(int(battle.get("rng").random_int(BattleRandomRef.DRAW_PSYWAVE, 50, 150)) * int(source.get("level"))) / 100.0
+			return float(int(battle.get("rng").random_int(BattleRandomRef.DRAW_MOVE_149, 50, 150)) * int(source.get("level"))) / 100.0
 		"half_hp": # #162 (:18460), #717 (:12635)
 			return maxi(1, int(target.get("hp")) / 2)
 		"m283": # #283 (:4790)
@@ -746,7 +746,7 @@ static func _cond253_on_any_set_status(ctx: Dictionary) -> Variant:
 	return EventCoreRef.NO_CHANGE
 
 static func _m161_sec_on_hit(ctx: Dictionary) -> Variant:
-	var idx: int = int((ctx["battle"] as Object).get("rng").random_int(BattleRandomRef.DRAW_TRI_ATTACK, 0, 2))
+	var idx: int = int((ctx["battle"] as Object).get("rng").random_int(BattleRandomRef.DRAW_MOVE_161, 0, 2))
 	(ctx["target"] as Object).call("try_set_status", [StatsRef.STATUS_BRN, StatsRef.STATUS_PAR, StatsRef.STATUS_FRZ][idx], ctx["source"])
 	return EventCoreRef.NO_CHANGE
 
@@ -762,7 +762,7 @@ static func _on_dmg_leave_1hp(ctx: Dictionary) -> Variant:
 
 static func _m217_on_modify_move(ctx: Dictionary) -> Variant:
 	var move: Dictionary = ctx["relay_var"] if ctx["relay_var"] is Dictionary else ctx["effect"]
-	var r: int = int((ctx["battle"] as Object).get("rng").random_int(BattleRandomRef.DRAW_PRESENT, 0, 9))
+	var r: int = int((ctx["battle"] as Object).get("rng").random_int(BattleRandomRef.DRAW_MOVE_217, 0, 9))
 	if r < 2:
 		move["heal"] = [1, 4]
 		move["infiltrates"] = true
@@ -772,7 +772,7 @@ static func _m217_on_modify_move(ctx: Dictionary) -> Variant:
 
 static func _m222_on_modify_move(ctx: Dictionary) -> Variant:
 	var move: Dictionary = ctx["relay_var"] if ctx["relay_var"] is Dictionary else ctx["effect"]
-	var r: int = int((ctx["battle"] as Object).get("rng").random_int(BattleRandomRef.DRAW_MAGNITUDE, 0, 99))
+	var r: int = int((ctx["battle"] as Object).get("rng").random_int(BattleRandomRef.DRAW_MOVE_222, 0, 99))
 	for i in range(MAG_THRESHOLDS.size()):
 		if r < MAG_THRESHOLDS[i]:
 			move["power_tier"] = i + 4

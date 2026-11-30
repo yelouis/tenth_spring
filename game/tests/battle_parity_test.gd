@@ -1,10 +1,10 @@
 extends Node
 
-# Parity Test Runner for Slices 1, 2, 3a, 3b, 3c, 4, 5a, 5b1, and 5b2 (Items 94, 99, 101–107):
-# - Validates slice1.json through slice5b2.json headers, schemas, and move coverage (always, incl. CI)
+# Parity Test Runner for Slices 1–5b2 and Fixes (Items 94, 99, 101–108):
+# - Validates slice1.json through slice5b2.json & fixes.json headers, schemas, roll names, and move coverage (always, incl. CI)
 # - Runs synthetic parity, unforced-draw, and sequence-mode checks (always, incl. CI)
 # - Executes all pokemon-showdown@0.11.11 parity scenarios against AssetDB
-#   cache when present (local Mac), printing `parity slice1..slice5b2 N/N`.
+#   cache when present (local Mac), printing `parity slice1..slice5b2` and `parity fixes N/N (rolls R, ties T)`.
 
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const BattleStateRef := preload("res://battle/state/battle_state.gd")
@@ -19,6 +19,7 @@ const SLICE4_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/sli
 const SLICE5A_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice5a.json"
 const SLICE5B1_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice5b1.json"
 const SLICE5B2_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice5b2.json"
+const FIXES_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/fixes.json"
 const MOVE_META_PATH: String = "res://config/battle_move_meta_gen8.json"
 
 const SLICE3A_SINGLES_TARGETS: Array[String] = [
@@ -74,7 +75,9 @@ func run_test() -> bool:
 		return false
 	if not run_fixture_path(SLICE5B1_FIXTURE_PATH, 140, "slice5b1"):
 		return false
-	return run_fixture_path(SLICE5B2_FIXTURE_PATH, 90, "slice5b2")
+	if not run_fixture_path(SLICE5B2_FIXTURE_PATH, 90, "slice5b2"):
+		return false
+	return run_fixture_path(FIXES_FIXTURE_PATH, 14, "fixes")
 
 
 static func _slice3a_target_move_ids() -> Dictionary:
@@ -226,6 +229,14 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 			if not (scd.get("decisions", null) is Array) or not (scd.get("draws", null) is Array) or not (scd.get("expected_decisions", null) is Array):
 				push_error("battle_parity_test: %s scenario #%d missing schema 4 fields" % [label, int(scd.get("id", 0))])
 				return false
+			for dr_v in (scd["draws"] as Array):
+				if not (dr_v is Dictionary):
+					push_error("battle_parity_test: %s scenario #%d invalid draw entry" % [label, int(scd.get("id", 0))])
+					return false
+				var dname: String = str((dr_v as Dictionary).get("d", ""))
+				if not BattleRandomRef.is_known_draw(dname):
+					push_error("battle_parity_test: %s scenario #%d unknown roll '%s'" % [label, int(scd.get("id", 0)), dname])
+					return false
 
 	if not AssetDBRef.is_data_ready():
 		if check_coverage:
@@ -314,6 +325,8 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 		if covered_in_run.size() != target_moves.size():
 			push_error("battle_parity_test: %s runtime coverage %d/%d incomplete" % [label, covered_in_run.size(), target_moves.size()])
 			return false
+	elif seq_mode and label == "fixes":
+		print("parity %s %d/%d (rolls %d, ties %d)" % [label, passed, scenarios.size(), total_rolls, total_ties])
 	elif seq_mode:
 		print("parity %s %d/%d (rolls %d, ties %d, decisions=%d, %.3f ms/decision)" % [label, passed, scenarios.size(), total_rolls, total_ties, total_turns, ms_per_turn])
 	elif check_coverage:
@@ -569,5 +582,13 @@ func _test_sequence_unforced_and_leftover() -> bool:
 	var left: Array = r2.call("leftover_draws")
 	if left.size() != 1 or str((left[0] as Dictionary).get("d", "")) != "speed_tie":
 		push_error("battle_parity_test: sequence mode leftover_draws mismatch: %s" % str(left))
+		return false
+	# Unknown roll name -> rejected (F128)
+	if BattleRandomRef.is_known_draw("bogus_roll"):
+		push_error("battle_parity_test: is_known_draw accepted bogus_roll")
+		return false
+	var r3: RefCounted = rng_scr.call("create_sequence", [{"d": "bogus_roll", "v": 1}], 0)
+	if r3.unforced_draws.is_empty():
+		push_error("battle_parity_test: sequence mode failed to reject unknown roll name")
 		return false
 	return true

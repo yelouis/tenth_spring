@@ -830,7 +830,7 @@ func get_stat(stat_name: String, unboosted: bool = false, unmodified: bool = fal
 			val = int(ev_core.run_event(b, ev_map[stat_name], self, null, null, val))
 	if stat_name == "spe" and val > 10000:
 		val = 10000
-	return maxi(1, val)
+	return val
 
 
 func get_action_speed() -> int:
