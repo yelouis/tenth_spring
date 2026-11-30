@@ -181,10 +181,14 @@ func set_active_move(move: Dictionary, pokemon: Object = null, target: Object = 
 	active_target = target
 
 
-func clear_active_move(_failed: bool = false) -> void:
-	active_move = {}
-	active_pokemon = null
-	active_target = null
+func clear_active_move(failed: bool = false) -> void:
+	# sim/battle.ts:376-385
+	if not active_move.is_empty():
+		if not failed:
+			last_move = active_move
+		active_move = {}
+		active_pokemon = null
+		active_target = null
 
 
 func next_effect_order() -> int:
@@ -901,8 +905,8 @@ func end_turn() -> void:
 	make_request("move")
 
 
-func switch_in(pokemon: Object, pos: int, _source_effect: Variant = null, is_drag: bool = false) -> Variant:
-	# sim/battle-actions.ts:62-161 (Gen 8; Illusion & #226 copyVolatileFrom wait for Slices 6/9)
+func switch_in(pokemon: Object, pos: int, source_effect: Variant = null, is_drag: bool = false) -> Variant:
+	# sim/battle-actions.ts:62-161 (Gen 8; ability #149 waits for Slice 7/9)
 	if pokemon == null or bool(pokemon.get("is_active")):
 		return false
 	var s: Object = pokemon.get("side")
@@ -914,6 +918,11 @@ func switch_in(pokemon: Object, pos: int, _source_effect: Variant = null, is_dra
 	var unfainted_active: Object = old_active if (old_active != null and int(old_active.get("hp")) > 0) else null
 	if unfainted_active != null:
 		old_active.set("being_called_back", true)
+		var switch_copy_flag: String = ""
+		if source_effect is Dictionary:
+			var ss: Variant = (source_effect as Dictionary).get("self_switch", false)
+			if ss is String and str(ss) != "":
+				switch_copy_flag = str(ss)
 		if not bool(old_active.get("skip_before_switch_out_event_flag")) and not is_drag:
 			event_core.run_event(self, "BeforeSwitchOut", old_active)
 			if gen >= 5:
@@ -929,6 +938,8 @@ func switch_in(pokemon: Object, pos: int, _source_effect: Variant = null, is_dra
 		if int(old_active.get("item_id")) > 0:
 			event_core.single_event(self, "End", event_core.get_effect("item:%d" % int(old_active.get("item_id"))), old_active.get("item_state"), old_active)
 		queue.cancel_action(old_active)
+		if switch_copy_flag != "":
+			pokemon.call("copy_volatile_from", old_active, switch_copy_flag)
 		old_active.call("clear_volatile")
 	if old_active != null:
 		old_active.set("is_active", false)

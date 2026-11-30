@@ -331,7 +331,7 @@ static func _m256_on_try(ctx: Dictionary) -> Variant:
 	# #256 (data/moves.ts:18576-18579; #289 source bypass)
 	var move: Dictionary = ctx["effect"] if ctx["effect"] is Dictionary else {}
 	var se_id: Variant = move.get("source_effect", null)
-	if (se_id is int and int(se_id) == 289) or str(se_id) == "move:289":
+	if (se_id is int and int(se_id) == 289) or str(se_id) == "move:289" or str(se_id) == "cond_289":
 		return EventCoreRef.NO_CHANGE
 	return ((ctx["target"] as Object).get("volatiles") as Dictionary).has("cond_254")
 

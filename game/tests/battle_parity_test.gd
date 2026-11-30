@@ -1,10 +1,10 @@
 extends Node
 
-# Parity Test Runner for Slices 1–5b2 and Fixes (Items 94, 99, 101–108):
-# - Validates slice1.json through slice5b2.json & fixes.json headers, schemas, roll names, and move coverage (always, incl. CI)
+# Parity Test Runner for Slices 1–6a and Fixes (Items 94, 99, 101–109):
+# - Validates slice1.json through slice6a.json & fixes.json headers, schemas, roll names, and move coverage (always, incl. CI)
 # - Runs synthetic parity, unforced-draw, and sequence-mode checks (always, incl. CI)
 # - Executes all pokemon-showdown@0.11.11 parity scenarios against AssetDB
-#   cache when present (local Mac), printing `parity slice1..slice5b2` and `parity fixes N/N (rolls R, ties T)`.
+#   cache when present (local Mac), printing `parity slice1..slice6a` and `parity fixes N/N (rolls R, ties T)`.
 
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const BattleStateRef := preload("res://battle/state/battle_state.gd")
@@ -20,6 +20,7 @@ const SLICE5A_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/sl
 const SLICE5B1_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice5b1.json"
 const SLICE5B2_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice5b2.json"
 const FIXES_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/fixes.json"
+const SLICE6A_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice6a.json"
 const MOVE_META_PATH: String = "res://config/battle_move_meta_gen8.json"
 
 const SLICE3A_SINGLES_TARGETS: Array[String] = [
@@ -50,6 +51,10 @@ const SLICE5B2_MOVE_IDS: Array[int] = [
 	156, 180, 187, 220, 254, 255, 256, 287, 355, 361, 375, 461, 475, 499, 505,
 	563, 576, 579, 599, 664, 668, 685, 686, 722, 739, 740, 748, 775, 826,
 ]
+const SLICE6A_MOVE_IDS: Array[int] = [
+	100, 102, 119, 144, 160, 166, 176, 214, 215, 226, 244, 267, 274, 277, 289, 293, 312, 367, 379,
+	382, 383, 384, 385, 391, 470, 471, 487, 495, 511, 513, 567, 571, 575, 682, 683, 689, 750, 816,
+]
 
 
 func run_test() -> bool:
@@ -77,7 +82,9 @@ func run_test() -> bool:
 		return false
 	if not run_fixture_path(SLICE5B2_FIXTURE_PATH, 90, "slice5b2"):
 		return false
-	return run_fixture_path(FIXES_FIXTURE_PATH, 14, "fixes")
+	if not run_fixture_path(FIXES_FIXTURE_PATH, 14, "fixes"):
+		return false
+	return run_fixture_path(SLICE6A_FIXTURE_PATH, 120, "slice6a")
 
 
 static func _slice3a_target_move_ids() -> Dictionary:
@@ -156,6 +163,13 @@ static func _slice5b2_target_move_ids() -> Dictionary:
 	return out
 
 
+static func _slice6a_target_move_ids() -> Dictionary:
+	var out: Dictionary = {}
+	for mid in SLICE6A_MOVE_IDS:
+		out[mid] = true
+	return out
+
+
 static func _collect_fixture_moves(scenarios: Array, target_moves: Dictionary, schema_ver: int = 3) -> Dictionary:
 	var seen: Dictionary = {}
 	var steps_key: String = "expected_decisions" if schema_ver >= 4 else "expected_turns"
@@ -195,7 +209,7 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 	var label: String = slice_label if slice_label != "" else ("slice%s" % str(doc.get("slice", "1")))
 	var seq_mode: bool = (schema_ver >= 4)
 
-	var check_coverage: bool = (label == "slice3a" or label == "slice3b" or label == "slice3c" or label == "slice4" or label == "slice5a" or label == "slice5b1" or label == "slice5b2")
+	var check_coverage: bool = (label == "slice3a" or label == "slice3b" or label == "slice3c" or label == "slice4" or label == "slice5a" or label == "slice5b1" or label == "slice5b2" or label == "slice6a")
 	var target_moves: Dictionary = {}
 	if label == "slice3a":
 		target_moves = _slice3a_target_move_ids()
@@ -211,6 +225,8 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 		target_moves = _slice5b1_target_move_ids()
 	elif label == "slice5b2":
 		target_moves = _slice5b2_target_move_ids()
+	elif label == "slice6a":
+		target_moves = _slice6a_target_move_ids()
 	if check_coverage:
 		if target_moves.is_empty():
 			push_error("battle_parity_test: missing or empty move target set for %s coverage check" % label)
@@ -481,6 +497,20 @@ static func _diff_turn_snapshot(got: Dictionary, exp: Dictionary, schema_version
 		for pi in range(g_pp.size()):
 			if int(g_pp[pi]) != int(e_pp[pi]):
 				return "side%d.moves_pp[%d] got=%d exp=%d" % [s, pi, int(g_pp[pi]), int(e_pp[pi])]
+		if eb.has("moves"):
+			var g_mv: Array = gb.get("moves", [])
+			var e_mv: Array = eb.get("moves", [])
+			if g_mv.size() != e_mv.size():
+				return "side%d.moves got=%s exp=%s" % [s, str(g_mv), str(e_mv)]
+			for mi in range(g_mv.size()):
+				if int(g_mv[mi]) != int(e_mv[mi]):
+					return "side%d.moves[%d] got=%d exp=%d" % [s, mi, int(g_mv[mi]), int(e_mv[mi])]
+		if eb.has("stats"):
+			var g_st: Dictionary = gb.get("stats", {})
+			var e_st: Dictionary = eb.get("stats", {})
+			for sk in ["atk", "def", "spa", "spd", "spe"]:
+				if int(g_st.get(sk, -1)) != int(e_st.get(sk, -1)):
+					return "side%d.stats.%s got=%d exp=%d" % [s, sk, int(g_st.get(sk, -1)), int(e_st.get(sk, -1))]
 		var g_boosts: Dictionary = gb.get("boosts", {})
 		var e_boosts: Dictionary = eb.get("boosts", {})
 		for bk in ["atk", "def", "spa", "spd", "spe", "accuracy", "evasion"]:

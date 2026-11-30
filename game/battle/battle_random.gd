@@ -23,9 +23,13 @@ const DRAW_PARTIAL_TRAP_TURNS: String = "partial_trap_turns"
 const DRAW_STALL: String = "stall"
 const DRAW_LOCKED_MOVE_TURNS: String = "locked_move_turns"
 const DRAW_MOVE_149: String = "move_149"
+const DRAW_MOVE_176: String = "move_176"
+const DRAW_MOVE_214: String = "move_214"
 const DRAW_MOVE_217: String = "move_217"
 const DRAW_MOVE_222: String = "move_222"
 const DRAW_MOVE_161: String = "move_161"
+const DRAW_MOVE_274: String = "move_274"
+const DRAW_MOVE_367: String = "move_367"
 const DRAW_COND_213: String = "cond_213"
 const DRAW_CATEGORY_TIE: String = "category_tie"
 
@@ -50,9 +54,13 @@ const KNOWN_DRAWS: Array[String] = [
 	DRAW_STALL,
 	DRAW_LOCKED_MOVE_TURNS,
 	DRAW_MOVE_149,
+	DRAW_MOVE_176,
+	DRAW_MOVE_214,
 	DRAW_MOVE_217,
 	DRAW_MOVE_222,
 	DRAW_MOVE_161,
+	DRAW_MOVE_274,
+	DRAW_MOVE_367,
 	DRAW_COND_213,
 	DRAW_CATEGORY_TIE,
 ]

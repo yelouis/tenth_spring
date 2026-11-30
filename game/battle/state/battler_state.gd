@@ -15,6 +15,7 @@ const HP_TYPES: Array[String] = [
 const SEMI_INVULNERABLE_VOLATILES: Array[String] = [
 	"cond_19", "cond_91", "cond_291", "cond_340", "cond_467", "cond_566",
 ]
+const CRIT_VOLATILES: Array[String] = ["cond_116", "cond_673"]
 
 var _side_ref: WeakRef = null
 var side: Object:
@@ -24,21 +25,27 @@ var side: Object:
 		_side_ref = weakref(v) if v != null else null
 var slot: int = 0
 var species_dex: int = 0
+var base_species_dex: int = 0
 var effective_form: String = ""
+var base_effective_form: String = ""
 var pokemon_id: int = 0
+var base_pokemon_id: int = 0
 var level: int = 50
 var max_hp: int = 1
 var hp: int = 1
 var base_stats: Dictionary = {"hp": 1, "atk": 1, "def": 1, "spa": 1, "spd": 1, "spe": 1}
+var orig_base_stats: Dictionary = {"hp": 1, "atk": 1, "def": 1, "spa": 1, "spd": 1, "spe": 1}
 var ivs: Array[int] = [31, 31, 31, 31, 31, 31]
 var evs: Array[int] = [0, 0, 0, 0, 0, 0]
 var nature: int = 0
 var stored_stats: Dictionary = {"atk": 1, "def": 1, "spa": 1, "spd": 1, "spe": 1}
+var base_stored_stats: Dictionary = {"atk": 1, "def": 1, "spa": 1, "spd": 1, "spe": 1}
 var speed: int = 0
 var boosts: Dictionary = {
 	"atk": 0, "def": 0, "spa": 0, "spd": 0, "spe": 0, "accuracy": 0, "evasion": 0,
 }
 var types: Array[String] = []
+var base_types: Array[String] = []
 var added_type: String = ""
 var status: int = StatsRef.STATUS_NONE
 var status_state: Dictionary = {}
@@ -51,6 +58,7 @@ var last_item_id: int = 0
 var used_item_this_turn: bool = false
 var item_state: Dictionary = {}
 var moves: Array[Dictionary] = []
+var base_moves: Array[Dictionary] = []
 var weight_hg: int = 100
 var base_weight_hg: int = 100
 var gender: int = 1
@@ -58,6 +66,7 @@ var happiness: int = 255
 var hp_type: String = "dark"
 var base_hp_type: String = "dark"
 var hp_power: int = 60
+var base_hp_power: int = 60
 var is_active: bool = false
 var is_started: bool = false
 var fainted: bool = false
@@ -73,7 +82,7 @@ var move_this_turn: int = 0
 var move_this_turn_result: Variant = null
 var move_last_turn_result: Variant = null
 var last_move: Dictionary = {}
-var last_move_used: int = 0
+var last_move_used: Dictionary = {}
 var last_move_target_loc: int = 0
 var last_damage: int = 0
 var hurt_this_turn: int = 0
@@ -140,6 +149,7 @@ static func from_spec(
 	b.slot = slot_idx
 	b.orig_slot = slot_idx
 	b.species_dex = int(spec.get("dex", species_data.get("dex", 0)))
+	b.base_species_dex = b.species_dex
 	if spec.has("gender"):
 		b.gender = parse_gender(spec["gender"], 1)
 	else:
@@ -147,7 +157,9 @@ static func from_spec(
 		b.gender = 0 if gr < 0 else (2 if gr == 8 else 1)
 	b.happiness = StatsRef.clamp_int(int(spec.get("happiness", 255)), 0, 255)
 	b.effective_form = resolve_effective_form(spec)
+	b.base_effective_form = b.effective_form
 	b.pokemon_id = int(spec.get("pokemon_id", species_data.get("pokemon_id", b.species_dex)))
+	b.base_pokemon_id = b.pokemon_id
 	b.level = int(spec.get("level", 50))
 	b.nature = int(spec.get("nature", 0))
 
@@ -160,6 +172,7 @@ static func from_spec(
 		"spd": int(raw_bs.get("spd", 50)),
 		"spe": int(raw_bs.get("spe", 50)),
 	}
+	b.orig_base_stats = b.base_stats.duplicate()
 	var raw_ivs: Array = spec.get("ivs", [31, 31, 31, 31, 31, 31])
 	var raw_evs: Array = spec.get("evs", [0, 0, 0, 0, 0, 0])
 	var iv_typed: Array[int] = [int(raw_ivs[0]), int(raw_ivs[1]), int(raw_ivs[2]), int(raw_ivs[3]), int(raw_ivs[4]), int(raw_ivs[5])]
@@ -171,6 +184,7 @@ static func from_spec(
 	b.hp_type = spec_hpt if spec_hpt != "" else str(hp_data["type"])
 	b.base_hp_type = b.hp_type
 	b.hp_power = int(hp_data["power"])
+	b.base_hp_power = b.hp_power
 
 	var calc := StatsRef.calc_all_stats(b.base_stats, b.ivs, b.evs, b.level, b.nature, b.species_dex)
 	b.max_hp = int(calc["hp"])
@@ -183,10 +197,12 @@ static func from_spec(
 		"spd": int(calc["spd"]),
 		"spe": int(calc["spe"]),
 	}
+	b.base_stored_stats = b.stored_stats.duplicate()
 
 	b.types.clear()
 	for t in species_data.get("types", []):
 		b.types.append(str(t).to_lower())
+	b.base_types = b.types.duplicate()
 	b.weight_hg = int(species_data.get("weight_hg", 100))
 	b.base_weight_hg = b.weight_hg
 	if apply_initial_status:
@@ -218,7 +234,7 @@ static func from_spec(
 		for i in range(mini(st_arr.size(), st_keys.size())):
 			b.boosts[st_keys[i]] = StatsRef.clamp_int(int(st_arr[i]), -6, 6)
 
-	b.moves.clear()
+	b.base_moves.clear()
 	var spec_pp: Variant = spec.get("moves_pp", null)
 	var m_idx: int = 0
 	for m_entry in spec.get("moves", []):
@@ -226,7 +242,7 @@ static func from_spec(
 		var mdata: Dictionary = move_lookup.call(mid) if move_lookup.is_valid() else {}
 		var max_pp: int = int(mdata.get("pp", 10))
 		var pp: int = int((m_entry as Dictionary)["pp"]) if (m_entry is Dictionary and (m_entry as Dictionary).has("pp")) else (int((spec_pp as Array)[m_idx]) if (spec_pp is Array and m_idx < (spec_pp as Array).size()) else max_pp)
-		b.moves.append({
+		b.base_moves.append({
 			"move_id": mid,
 			"pp": pp,
 			"max_pp": max_pp,
@@ -236,6 +252,7 @@ static func from_spec(
 			"used": false,
 		})
 		m_idx += 1
+	b.moves = b.base_moves.duplicate(false)
 	# sim/pokemon.ts:504 -> clearVolatile -> setSpecies:1424 sets speed = storedStats.spe.
 	b.speed = int(b.stored_stats["spe"])
 	return b
@@ -315,13 +332,41 @@ func disable_move(move_id: int, is_hidden: bool = false, source_effect: Variant 
 			m["disabled_source"] = str((source_effect as Dictionary).get("id", "")) if source_effect is Dictionary else str(move_id)
 
 
+func set_type(new_type: Variant, enforce: bool = false) -> bool:
+	# sim/pokemon.ts:2114-2134 (Gen 9 branches omitted per Gen 8)
+	var new_types: Array[String] = []
+	if new_type is String:
+		if str(new_type) != "":
+			new_types.append(str(new_type).to_lower())
+	elif new_type is Array:
+		for t in (new_type as Array):
+			new_types.append(str(t).to_lower())
+	if not enforce:
+		var b := _get_battle()
+		var b_gen: int = int(b.get("gen")) if b != null else 8
+		if (b_gen >= 5 and (species_dex == 493 or species_dex == 773)) or (b_gen == 4 and has_ability(121)):
+			return false
+	if new_types.is_empty():
+		push_error("BattlerState.set_type: must pass type to set_type")
+		return false
+	types = new_types
+	added_type = ""
+	return true
+
+
+func add_type(new_type: String) -> bool:
+	# sim/pokemon.ts:2137-2141 (Gen 9 branch omitted per Gen 8)
+	added_type = new_type.to_lower()
+	return true
+
+
 func get_types(exclude_added: bool = false) -> Array[String]:
 	# sim/pokemon.ts:2143-2151 (Tera omitted per Gen 8)
-	var base_types: Array[String] = types.duplicate()
+	var base_t: Array[String] = types.duplicate()
 	var b := _get_battle()
-	var res_types: Array[String] = base_types
+	var res_types: Array[String] = base_t
 	if b != null:
-		var ev_res: Variant = b.get("event_core").run_event(b, "Type", self, null, null, base_types)
+		var ev_res: Variant = b.get("event_core").run_event(b, "Type", self, null, null, base_t)
 		if ev_res is Array:
 			res_types = []
 			for t in (ev_res as Array):
@@ -329,9 +374,7 @@ func get_types(exclude_added: bool = false) -> Array[String]:
 	if res_types.is_empty():
 		res_types.append("normal" if (b == null or int(b.get("gen")) >= 5) else "???")
 	if not exclude_added and added_type != "":
-		var low_add := added_type.to_lower()
-		if not res_types.has(low_add):
-			res_types.append(low_add)
+		res_types.append(added_type.to_lower())
 	return res_types
 
 
@@ -634,10 +677,14 @@ func deduct_pp(move_id: int, amount: int = 1, slot_hint: int = -1) -> int:
 	return take
 
 
-func move_used(move_id: int, target_loc: int = 0) -> void:
-	last_move_used = move_id
+func move_used(move_or_id: Variant, target_loc: int = 0) -> void:
+	# sim/pokemon.ts:910-921 (last_move_used is set in BattleActions.use_move_inner)
+	if move_or_id is Dictionary:
+		last_move = move_or_id
+		move_this_turn = int((move_or_id as Dictionary).get("id", 0))
+	else:
+		move_this_turn = int(move_or_id)
 	last_move_target_loc = target_loc
-	move_this_turn = move_id
 
 
 func get_weight() -> int:
@@ -951,11 +998,191 @@ func clear_boosts() -> void:
 		boosts[k] = 0
 
 
+func set_ability(new_ability_id: int, source: Variant = null, source_effect: Variant = null, is_from_forme_change: bool = false, is_transform: bool = false) -> Variant:
+	# sim/pokemon.ts:1915-1951 (cantsuppress flags arrive in Slice 7)
+	if hp <= 0:
+		return false
+	var b := _get_battle()
+	var ec: Object = b.get("event_core") if b != null else null
+	if source_effect == null and b != null and not (b.get("current_effect") as Dictionary).is_empty():
+		source_effect = b.get("current_effect")
+	var old_id: int = ability_id
+	var new_eff: Dictionary = ec.get_effect("ability:%d" % new_ability_id) if (ec != null and new_ability_id > 0) else {"id": "ability:%d" % new_ability_id, "effect_type": "Ability"}
+	if not is_from_forme_change and not is_transform and ec != null:
+		var sa_res: Variant = ec.run_event(b, "SetAbility", self, source, source_effect, new_eff)
+		if EventCoreRef.is_empty_return(sa_res):
+			return sa_res
+	if ec != null and old_id > 0:
+		ec.single_event(b, "End", ec.get_effect("ability:%d" % old_id), ability_state, self, source)
+	ability_id = new_ability_id
+	ability_state = {"id": "ability:%d" % ability_id, "target_kind": "pokemon"} if ability_id > 0 else {}
+	if ec != null and ability_id > 0 and (b == null or int(b.get("gen")) > 3) and (not is_transform or old_id != ability_id or (b != null and int(b.get("gen")) <= 4)):
+		ec.single_event(b, "Start", ec.get_effect("ability:%d" % ability_id), ability_state, self, source)
+	return old_id
+
+
+func set_species(sp_data: Dictionary, source: Variant = null, is_transform: bool = false) -> bool:
+	# sim/pokemon.ts:1393-1426
+	var b := _get_battle()
+	var sp: Variant = sp_data
+	if b != null:
+		var ev_src: Variant = source if source != null else b.get("current_effect")
+		sp = b.get("event_core").run_event(b, "ModifySpecies", self, null, ev_src, sp_data)
+		if EventCoreRef.is_empty_return(sp) or not (sp is Dictionary):
+			return false
+	var spd: Dictionary = sp as Dictionary
+	species_dex = int(spd.get("dex", species_dex))
+	effective_form = str(spd.get("effective_form", spd.get("form", "")))
+	pokemon_id = int(spd.get("pokemon_id", species_dex))
+	var raw_bs: Variant = spd.get("base_stats", null)
+	if raw_bs is Dictionary and not (raw_bs as Dictionary).is_empty():
+		for k in ["hp", "atk", "def", "spa", "spd", "spe"]:
+			base_stats[k] = int((raw_bs as Dictionary).get(k, base_stats.get(k, 50)))
+	var sp_types: Variant = spd.get("types", [])
+	if sp_types is Array and not (sp_types as Array).is_empty():
+		set_type(sp_types, true)
+	added_type = str(spd.get("added_type", "")).to_lower()
+	weight_hg = int(spd.get("weight_hg", base_weight_hg))
+	var calc := StatsRef.calc_all_stats(base_stats, ivs, evs, level, nature, species_dex)
+	var new_stats := {
+		"atk": int(calc["atk"]), "def": int(calc["def"]),
+		"spa": int(calc["spa"]), "spd": int(calc["spd"]), "spe": int(calc["spe"]),
+	}
+	if not is_transform:
+		base_stored_stats = new_stats.duplicate()
+	for sk in ["atk", "def", "spa", "spd", "spe"]:
+		stored_stats[sk] = int(new_stats[sk])
+	speed = int(stored_stats["spe"])
+	return true
+
+
+func transform_into(target_pkmn: Object, effect: Variant = null) -> bool:
+	# sim/pokemon.ts:1276-1386 (Gen 8; keeps HP/max_hp & gender; ability #149 & Gen 9 branches omitted)
+	if target_pkmn == null or bool(target_pkmn.get("fainted")):
+		return false
+	var b := _get_battle()
+	var b_gen: int = int(b.get("gen")) if b != null else 8
+	var t_vols: Dictionary = target_pkmn.get("volatiles")
+	if (t_vols.has("cond_164") and b_gen >= 5) or (bool(target_pkmn.get("transformed")) and b_gen >= 2) or (transformed and b_gen >= 5):
+		return false
+	var t_base_types: Array = (target_pkmn.get("base_types") as Array).duplicate()
+	if t_base_types.is_empty():
+		t_base_types = (target_pkmn.get("types") as Array).duplicate()
+	var sp_dict := {
+		"dex": int(target_pkmn.get("species_dex")),
+		"effective_form": str(target_pkmn.get("effective_form")),
+		"pokemon_id": int(target_pkmn.get("pokemon_id")),
+		"base_stats": (target_pkmn.get("base_stats") as Dictionary).duplicate(),
+		"types": t_base_types,
+		"weight_hg": int(target_pkmn.get("base_weight_hg")),
+	}
+	if not set_species(sp_dict, effect, true):
+		return false
+	transformed = true
+	weight_hg = int(target_pkmn.get("weight_hg"))
+	var t_types: Variant = target_pkmn.call("get_types", true)
+	if t_vols.has("cond_355") and t_vols["cond_355"] is Dictionary and (t_vols["cond_355"] as Dictionary).has("type_was"):
+		t_types = (t_vols["cond_355"] as Dictionary)["type_was"]
+	set_type(t_types, true)
+	added_type = str(target_pkmn.get("added_type"))
+	var t_stats: Dictionary = target_pkmn.get("stored_stats")
+	for sk in ["atk", "def", "spa", "spd", "spe"]:
+		stored_stats[sk] = int(t_stats.get(sk, 1))
+	times_attacked = int(target_pkmn.get("times_attacked"))
+	moves = []
+	for ms in (target_pkmn.get("moves") as Array):
+		var msd: Dictionary = ms as Dictionary
+		var mid: int = int(msd.get("move_id", 0))
+		var base_pp: int = int(msd.get("max_pp", 5))
+		if b != null:
+			var mdata: Dictionary = b.call("lookup_move", mid)
+			if not mdata.is_empty():
+				base_pp = int(mdata.get("pp", base_pp))
+		var pp: int = mini(5, base_pp)
+		moves.append({
+			"move_id": mid,
+			"pp": pp,
+			"max_pp": pp,
+			"disabled": false,
+			"disabled_hidden": false,
+			"disabled_source": "",
+			"used": false,
+			"virtual": true,
+		})
+	var t_boosts: Dictionary = target_pkmn.get("boosts")
+	for bk in boosts.keys():
+		boosts[bk] = int(t_boosts.get(bk, 0))
+	if b_gen >= 6:
+		for cv in CRIT_VOLATILES:
+			remove_volatile(cv)
+		for cv in CRIT_VOLATILES:
+			if t_vols.has(cv):
+				add_volatile(cv)
+	if b_gen > 2:
+		set_ability(int(target_pkmn.get("ability_id")), self, null, true, true)
+	return true
+
+
+func copy_volatile_from(source_pkmn: Object, switch_cause: Variant = null) -> void:
+	# sim/pokemon.ts:1252-1274 (Gen 9 #880 branch gated on "copy_164")
+	clear_volatile()
+	if source_pkmn == null:
+		return
+	var cause_str: String = str(switch_cause) if switch_cause is String else ""
+	if cause_str != "copy_164":
+		boosts = (source_pkmn.get("boosts") as Dictionary).duplicate()
+	var b := _get_battle()
+	var ec: Object = b.get("event_core") if b != null else null
+	var src_vols: Dictionary = source_pkmn.get("volatiles")
+	for vk in src_vols.keys():
+		var cond_id: String = str(vk)
+		if cause_str == "copy_164" and cond_id != "cond_164":
+			continue
+		var eff: Dictionary = ec.get_effect(cond_id) if ec != null else {}
+		if bool(eff.get("no_copy", false)):
+			continue
+		var old_st: Variant = src_vols[vk]
+		var new_st: Dictionary = (old_st as Dictionary).duplicate(false) if old_st is Dictionary else {"id": cond_id}
+		new_st["target_kind"] = "pokemon"
+		new_st["target_ref"] = weakref(self)
+		volatiles[cond_id] = new_st
+		if new_st.get("linked_pokemon", null) is Array:
+			var lp_arr: Array = (new_st["linked_pokemon"] as Array).duplicate()
+			new_st["linked_pokemon"] = lp_arr
+			var ls: String = str(new_st.get("linked_status", ""))
+			if old_st is Dictionary:
+				(old_st as Dictionary).erase("linked_pokemon")
+				(old_st as Dictionary).erase("linked_status")
+			for entry in lp_arr:
+				var lp_obj: Object = (entry as WeakRef).get_ref() as Object if entry is WeakRef else (entry as Object if entry is Object else null)
+				if lp_obj == null or ls == "":
+					continue
+				var lp_vols: Dictionary = lp_obj.get("volatiles")
+				if not lp_vols.has(ls) or not (lp_vols[ls] is Dictionary):
+					continue
+				var partner_links: Array = (lp_vols[ls] as Dictionary).get("linked_pokemon", [])
+				for idx in range(partner_links.size()):
+					var r: Variant = partner_links[idx]
+					var ro: Object = (r as WeakRef).get_ref() as Object if r is WeakRef else (r as Object if r is Object else null)
+					if ro == source_pkmn:
+						partner_links[idx] = weakref(self)
+						break
+	source_pkmn.call("clear_volatile")
+	if b != null and ec != null:
+		for vk in volatiles.keys().duplicate():
+			var cond_id: String = str(vk)
+			if volatiles.has(cond_id):
+				ec.single_event(b, "Copy", ec.get_effect(cond_id), volatiles[cond_id], self)
+
+
 func clear_volatile(include_switch_flags: bool = true) -> void:
 	# sim/pokemon.ts:1514-1566 (status stays)
 	clear_boosts()
+	moves = base_moves.duplicate(false)
 	transformed = false
 	ability_id = base_ability_id
+	hp_type = base_hp_type
+	hp_power = base_hp_power
 	var link_pairs: Array = []
 	for vk in volatiles.keys():
 		var vst: Variant = volatiles[vk]
@@ -971,7 +1198,7 @@ func clear_volatile(include_switch_flags: bool = true) -> void:
 		switch_flag = false
 		force_switch_flag = false
 	last_move = {}
-	last_move_used = 0
+	last_move_used = {}
 	move_this_turn = 0
 	move_last_turn_result = null
 	move_this_turn_result = null
@@ -980,12 +1207,23 @@ func clear_volatile(include_switch_flags: bool = true) -> void:
 	hurt_this_turn = 0
 	newly_switched = true
 	being_called_back = false
-	added_type = ""
 	ability_state.erase("started")
 	item_state.erase("started")
-	# sim/pokemon.ts:1565 -> setSpecies:1402,1424 resets weighthg and speed.
-	weight_hg = base_weight_hg
-	speed = int(stored_stats.get("spe", 0))
+	# sim/pokemon.ts:1565 -> setSpecies(this.baseSpecies) restores species, types, weight, stored_stats, speed.
+	if not base_types.is_empty() or base_species_dex > 0:
+		set_species({
+			"dex": base_species_dex,
+			"effective_form": base_effective_form,
+			"pokemon_id": base_pokemon_id,
+			"base_stats": orig_base_stats,
+			"types": base_types,
+			"weight_hg": base_weight_hg,
+		})
+	else:
+		added_type = ""
+		weight_hg = base_weight_hg
+		stored_stats = base_stored_stats.duplicate()
+		speed = int(stored_stats.get("spe", 0))
 
 
 func faint(source: Variant = null, effect: Variant = null) -> int:
@@ -1075,8 +1313,10 @@ func snapshot() -> Dictionary:
 			if (vst as Dictionary).has("layers"):
 				entry["layers"] = int((vst as Dictionary)["layers"])
 		vol_list.append(entry)
+	var move_ids: Array[int] = []
 	var moves_pp: Array[int] = []
 	for m in moves:
+		move_ids.append(int(m.get("move_id", 0)))
 		moves_pp.append(int(m.get("pp", 0)))
 	return {
 		"dex": species_dex,
@@ -1090,6 +1330,14 @@ func snapshot() -> Dictionary:
 		"item_id": item_id,
 		"ability_id": ability_id,
 		"types": get_all_types(),
+		"moves": move_ids,
 		"moves_pp": moves_pp,
+		"stats": {
+			"atk": int(stored_stats.get("atk", 1)),
+			"def": int(stored_stats.get("def", 1)),
+			"spa": int(stored_stats.get("spa", 1)),
+			"spd": int(stored_stats.get("spd", 1)),
+			"spe": int(stored_stats.get("spe", 1)),
+		},
 		"fainted": fainted,
 	}

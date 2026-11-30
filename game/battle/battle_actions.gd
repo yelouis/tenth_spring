@@ -19,11 +19,13 @@ const MOVES_BATCH_A_PATH: String = "res://battle/effects/moves_batch_a.gd"
 const MOVES_BATCH_B_PATH: String = "res://battle/effects/moves_batch_b.gd"
 const MOVES_BATCH_B1_PATH: String = "res://battle/effects/moves_batch_b1.gd"
 const MOVES_BATCH_B2_PATH: String = "res://battle/effects/moves_batch_b2.gd"
+const MOVES_BATCH_C1_PATH: String = "res://battle/effects/moves_batch_c1.gd"
 const MULTIACC_BOOST_TABLE: Array[float] = [1.0, 4.0 / 3.0, 5.0 / 3.0, 2.0, 7.0 / 3.0, 8.0 / 3.0, 3.0]
 static var _batch_a_exists: int = -1
 static var _batch_b_exists: int = -1
 static var _batch_b1_exists: int = -1
 static var _batch_b2_exists: int = -1
+static var _batch_c1_exists: int = -1
 
 
 static func register_move_handlers(event_core: Object) -> void:
@@ -64,6 +66,12 @@ static func register_move_handlers(event_core: Object) -> void:
 		var batch_b2: GDScript = load(MOVES_BATCH_B2_PATH) as GDScript
 		if batch_b2 != null:
 			batch_b2.call("register_all", event_core)
+	if _batch_c1_exists < 0:
+		_batch_c1_exists = 1 if ResourceLoader.exists(MOVES_BATCH_C1_PATH) else 0
+	if _batch_c1_exists == 1:
+		var batch_c1: GDScript = load(MOVES_BATCH_C1_PATH) as GDScript
+		if batch_c1 != null:
+			batch_c1.call("register_all", event_core)
 
 static func _move165_on_modify_move(ctx: Dictionary) -> Variant:
 	var mv: Variant = ctx.get("relay_var", ctx.get("effect", null))
@@ -175,8 +183,7 @@ static func run_move(battle: Object, move_data: Dictionary, pokemon: Object, tar
 				return
 		else:
 			source_effect = ec.get_effect("locked_move")
-		pokemon.call("move_used", int(move.get("id", 0)), 0)
-		pokemon.set("last_move", move)
+		pokemon.call("move_used", move, 0)
 
 	var did_smth: Variant = use_move(battle, base_move, pokemon, {"target": target, "source_effect": source_effect})
 	var cur_act: Dictionary = battle.get("active_move")
@@ -189,31 +196,43 @@ static func run_move(battle: Object, move_data: Dictionary, pokemon: Object, tar
 	battle.call("check_win")
 
 
-static func use_move(battle: Object, move_data: Dictionary, pokemon: Object, options: Dictionary = {}) -> Variant:
-	# sim/battle-actions.ts:365-376
+static func use_move(battle: Object, move_or_id: Variant, pokemon: Object, target_or_options: Variant = null, source_effect: Variant = null) -> Variant:
+	# sim/battle-actions.ts:365-376 (accepts target Object + source_effect or options Dictionary)
+	var opts: Dictionary = (target_or_options as Dictionary).duplicate() if target_or_options is Dictionary else {"target": target_or_options}
+	if source_effect != null:
+		opts["source_effect"] = source_effect
 	pokemon.set("move_this_turn_result", EventCoreRef.NO_CHANGE)
 	var old_res: Variant = pokemon.get("move_this_turn_result")
-	var move_res: Variant = use_move_inner(battle, move_data, pokemon, options)
+	var move_res: Variant = use_move_inner(battle, move_or_id, pokemon, opts)
 	var cur_res: Variant = pokemon.get("move_this_turn_result")
 	if typeof(cur_res) == typeof(old_res) and cur_res == old_res:
 		pokemon.set("move_this_turn_result", move_res)
 	return move_res
 
 
-static func use_move_inner(battle: Object, move_data: Dictionary, pokemon: Object, options: Dictionary = {}) -> Variant:
-	# sim/battle-actions.ts:377-548 (Z/Max :392-408 & side/field :505-508 wait for later slices)
+static func use_move_inner(battle: Object, move_or_id: Variant, pokemon: Object, options: Dictionary = {}) -> Variant:
+	# sim/battle-actions.ts:377-548 (Z/Max :392-408 omitted per Gen 8)
 	var ec: Object = battle.get("event_core")
+	var move_data: Dictionary = move_or_id if move_or_id is Dictionary else (battle.call("lookup_move", int(move_or_id)) if _is_num(move_or_id) else {})
+	if move_data.is_empty():
+		return false
 	var target: Variant = options.get("target", null)
 	var source_effect: Variant = options.get("source_effect", null)
 	var cur_eff: Dictionary = battle.get("current_effect")
 	if source_effect == null and not cur_eff.is_empty() and str(cur_eff.get("id", "")) != "":
 		source_effect = cur_eff
+	if source_effect is Dictionary:
+		var se_id: Variant = (source_effect as Dictionary).get("id", "")
+		if (se_id is int and int(se_id) == 689) or str(se_id) in ["689", "move:689", "item:187"]:
+			source_effect = null
 
 	var move: Dictionary = _prep_move(move_data)
-	pokemon.set("last_move_used", int(move.get("id", 0)))
+	pokemon.set("last_move_used", move)
 	var prev_act: Dictionary = battle.get("active_move")
 	if not prev_act.is_empty():
 		move["priority"] = int(prev_act.get("priority", move.get("priority", 0)))
+		if not bool(move.get("has_bounced", false)) and prev_act.has("ability_158_boosted"):
+			move["ability_158_boosted"] = bool(prev_act["ability_158_boosted"])
 	var base_target: String = str(move.get("target", "normal"))
 	var mt_r: Variant = ec.run_event(battle, "ModifyTarget", pokemon, target, move, {"target": target}, true)
 	if mt_r is Dictionary and (mt_r as Dictionary).has("target"): target = (mt_r as Dictionary)["target"]
@@ -228,9 +247,15 @@ static func use_move_inner(battle: Object, move_data: Dictionary, pokemon: Objec
 	ec.single_event(battle, "ModifyMove", move, {}, pokemon, target, move, move)
 	if base_target != str(move.get("target", "normal")): target = battle.call("get_random_target", pokemon, move)
 	var mt_ev: Variant = ec.run_event(battle, "ModifyType", pokemon, target, move, move)
-	if mt_ev is Dictionary: move = mt_ev; battle.set("active_move", move)
+	if mt_ev is Dictionary:
+		move = mt_ev
+		battle.set("active_move", move)
+		pokemon.set("last_move_used", move)
 	var mm_ev: Variant = ec.run_event(battle, "ModifyMove", pokemon, target, move, move)
-	if mm_ev is Dictionary: move = mm_ev; battle.set("active_move", move)
+	if mm_ev is Dictionary:
+		move = mm_ev
+		battle.set("active_move", move)
+		pokemon.set("last_move_used", move)
 	if base_target != str(move.get("target", "normal")): target = battle.call("get_random_target", pokemon, move)
 	if EventCoreRef.is_empty_return(mt_ev) or EventCoreRef.is_empty_return(mm_ev) or bool(pokemon.get("fainted")):
 		return false

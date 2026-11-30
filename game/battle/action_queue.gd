@@ -74,6 +74,8 @@ func resolve_actions(battle: Object, action: Dictionary, mid_turn: bool = false)
 	if choice == "pass":
 		return []
 	var out: Dictionary = action.duplicate(false)
+	if not out.has("move") and int(out.get("move_id", 0)) > 0 and battle != null:
+		out["move"] = battle.call("lookup_move", int(out["move_id"]))
 	if out.get("move", null) is Dictionary:
 		out["move"] = (out["move"] as Dictionary).duplicate(true)
 	out["choice"] = choice
@@ -257,7 +259,6 @@ func prioritize_action(target_action: Dictionary, source_effect: Variant = null)
 		if is_same(list[i], target_action) or list[i] == target_action:
 			list.remove_at(i)
 			break
-	if source_effect != null:
-		target_action["source_effect"] = source_effect
+	target_action["source_effect"] = source_effect
 	target_action["order"] = 3
 	list.push_front(target_action)
