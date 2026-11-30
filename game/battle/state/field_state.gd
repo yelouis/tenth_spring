@@ -4,13 +4,14 @@ extends RefCounted
 # Battle field state mirroring pokemon-showdown@0.11.11 sim/field.ts:39-230.
 
 const EventCoreRef := preload("res://battle/event_core.gd")
+const AssetDBRef := preload("res://rom/asset_db.gd")
 
 const WEATHER_NONE: int = 0
 const WEATHER_RAIN: int = 1
 const WEATHER_SUN: int = 2
 const WEATHER_SAND: int = 3
 const WEATHER_HAIL: int = 4
-const WEATHER_DELTA_STREAM: int = 5
+const WEATHER_STRONG_WIND: int = 5
 
 const TERRAIN_NONE: int = 0
 const TERRAIN_ELECTRIC: int = 1
@@ -115,12 +116,14 @@ func effective_weather() -> int:
 
 
 func suppressing_weather() -> bool:
-	# sim/field.ts:106-116: active non-fainted battler with ability #13 or #76
+	# sim/field.ts:106-116: active non-fainted battler whose ability has suppresses_weather
 	if battle == null: return false
 	for s in battle.get("sides"):
 		for p in s.get("active"):
-			if p != null and not bool(p.get("fainted")) and (bool(p.call("has_ability", 13)) or bool(p.call("has_ability", 76))) and not bool((p.get("ability_state") as Dictionary).get("ending", false)):
-				return true
+			if p != null and not bool(p.get("fainted")) and not bool(p.call("ignoring_ability")):
+				var aid: int = int(p.get("ability_id"))
+				if aid > 0 and bool(AssetDBRef.ability_meta(aid).get("suppresses_weather", false)) and not bool((p.get("ability_state") as Dictionary).get("ending", false)):
+					return true
 	return false
 
 

@@ -1,10 +1,10 @@
 # Translated from Pokémon Showdown (MIT); see CREDITS.md.
 extends RefCounted
 
-# Gen 8 Batch D ability-changing moves (Item 111 / Slice 7, 7 moves)
+# Gen 8 Batch D ability- & form-changing moves (Item 111 / Slice 7: 7 moves; Item 113 / Slice 9: #547)
 # translated from pokemon-showdown@0.11.11 data/moves.ts:
 #   #272 (:15318), #285 (:16585), #380 (:6427 + cond_380),
-#   #388 (:21044), #493 (:16477), #494 (:4860), #687 (:2874, gen8 :86).
+#   #388 (:21044), #493 (:16477), #494 (:4860), #547 (:14929), #687 (:2874, gen8 :86).
 # Dynamax and Gen 9 item branches omitted per Gen 8 rules.
 
 const StatsRef := preload("res://creatures/stats.gd")
@@ -32,6 +32,7 @@ static func register_all(event_core: Object) -> void:
 	})
 	_reg_move(event_core, 493, {"onTryHit": Callable(scr, "_m493_on_try_hit"), "onHit": Callable(scr, "_m493_on_hit")})
 	_reg_move(event_core, 494, {"onTryHit": Callable(scr, "_m494_on_try_hit"), "onHit": Callable(scr, "_m494_on_hit")})
+	_reg_move(event_core, 547, {"onAfterMoveSecondarySelf": Callable(scr, "_m547_on_after_move_sec_self")})
 	var m687_cb := Callable(scr, "_m687_on_hit")
 	_reg_move(event_core, 687, {"onHit": m687_cb, "onAfterSubDamage": m687_cb})
 
@@ -123,6 +124,14 @@ static func _m494_on_try_hit(ctx: Dictionary) -> Variant:
 static func _m494_on_hit(ctx: Dictionary) -> Variant:
 	var src: Object = ctx["source"]
 	return _check_set_ab((ctx["target"] as Object).call("set_ability", int(src.get("ability_id")), src))
+
+# #547 (data/moves.ts:14929-14951)
+static func _m547_on_after_move_sec_self(ctx: Dictionary) -> Variant:
+	var pkmn: Object = ctx["target"]
+	if int(pkmn.get("base_species_dex")) == 648 and not bool(pkmn.get("transformed")):
+		var next_pid: int = 648 if int(pkmn.get("pokemon_id")) == 10018 else 10018
+		pkmn.call("forme_change", next_pid, ctx["effect"], false)
+	return EventCoreRef.NO_CHANGE
 
 # #687 (data/moves.ts:2884-2893)
 static func _m687_on_hit(ctx: Dictionary) -> Variant:

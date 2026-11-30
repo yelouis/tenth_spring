@@ -86,7 +86,41 @@ func _default_species_lookup(dex: int, form: String = "") -> Dictionary:
 func lookup_species(dex: int, form: String = "") -> Dictionary:
 	if _has_custom_species_lookup:
 		return _species_lookup.call(dex)
-	return AssetDBRef.species(dex, form, _cache_dir)
+	var sp := AssetDBRef.species(dex, form, _cache_dir)
+	if dex == 774 and form == "core":
+		# Showdown's base #774 is the core form (pokemon 10136 in battle_forms.json, Data Pack v5).
+		var bf := AssetDBRef.battle_form(10136, _cache_dir)
+		if not bf.is_empty():
+			sp = sp.duplicate(true)
+			sp["dex"] = 774
+			sp["pokemon_id"] = int(bf.get("pokemon_id", 10136))
+			sp["effective_form"] = "core"
+			if bf.get("base_stats", null) is Dictionary and not (bf["base_stats"] as Dictionary).is_empty():
+				sp["base_stats"] = (bf["base_stats"] as Dictionary).duplicate(true)
+			if bf.get("types", null) is Array and not (bf["types"] as Array).is_empty():
+				sp["types"] = (bf["types"] as Array).duplicate(true)
+			if bf.get("abilities", null) is Array and not (bf["abilities"] as Array).is_empty():
+				sp["abilities"] = (bf["abilities"] as Array).duplicate(true)
+			sp["hidden_ability_id"] = int(bf.get("hidden_ability_id", 0))
+			if int(bf.get("weight_hg", 0)) > 0:
+				sp["weight_hg"] = int(bf["weight_hg"])
+			if int(bf.get("height_dm", 0)) > 0:
+				sp["height_dm"] = int(bf["height_dm"])
+	return sp
+
+
+func lookup_battle_form(pid: int) -> Dictionary:
+	if _has_custom_species_lookup:
+		var custom: Variant = _species_lookup.call(pid)
+		if custom is Dictionary and not (custom as Dictionary).is_empty():
+			return custom
+	var bf := AssetDBRef.battle_form(pid, _cache_dir)
+	if bf.is_empty():
+		return {}
+	var out: Dictionary = bf.duplicate(true)
+	out["dex"] = int(out.get("species_dex", pid))
+	out["effective_form"] = str(out.get("form_identifier", ""))
+	return out
 
 
 static func _fetch_move_meta(move_id: int) -> Dictionary:
@@ -1071,10 +1105,12 @@ func switch_in(pokemon: Object, pos: int, source_effect: Variant = null, is_drag
 	var it_id: int = int(pokemon.get("item_id"))
 	pokemon.set("item_state", {"id": "item:%d" % it_id, "target_kind": "pokemon", "effect_order": next_effect_order()} if it_id > 0 else {})
 	event_core.run_event(self, "BeforeSwitchIn", pokemon)
+	var ill: Variant = pokemon.get("illusion")
+	var shown_dex: int = int((ill as Object).get("species_dex")) if ill is Object else int(pokemon.get("species_dex"))
 	record_action({
 		"side": int(s.get("id")),
 		"kind": "drag" if is_drag else "switch",
-		"dex": int(pokemon.get("species_dex")),
+		"dex": shown_dex,
 	})
 	pokemon.set("previously_switched_in", int(pokemon.get("previously_switched_in")) + 1)
 	if is_drag and gen >= 5:
@@ -1157,10 +1193,16 @@ func faint_messages(last_first: bool = false, force_check: bool = false, do_chec
 				event_core.single_event(self, "End", event_core.get_effect("ability:%d" % int(pkmn.get("ability_id"))), pkmn.get("ability_state"), pkmn)
 			if int(pkmn.get("item_id")) > 0:
 				event_core.single_event(self, "End", event_core.get_effect("item:%d" % int(pkmn.get("item_id"))), pkmn.get("item_state"), pkmn)
+			if bool(pkmn.get("forme_regression")) and not bool(pkmn.get("transformed")):
+				pkmn.call("regress_base_form")
 			pkmn.call("clear_volatile", false)
 			pkmn.set("fainted", true)
+			pkmn.set("illusion", null)
 			pkmn.set("is_active", false)
 			pkmn.set("is_started", false)
+			if bool(pkmn.get("forme_regression")):
+				pkmn.call("update_max_hp")
+				pkmn.set("forme_regression", false)
 			ps.set("fainted_this_turn", true)
 			if faint_queue.size() >= q_left: do_check_win = true
 	if do_check_win and check_win(faint_data): return true

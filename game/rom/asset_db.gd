@@ -6,7 +6,7 @@ extends RefCounted
 ## No module outside game/rom/ reads user://rom_cache/ directly.
 
 const DEFAULT_CACHE_DIR := "user://rom_cache"
-const MIN_DATA_IMPORTER_VERSION := 4
+const MIN_DATA_IMPORTER_VERSION := 5
 const DEFAULT_BATTLE_OVERRIDES_PATH := "res://config/battle_data_overrides.json"
 const BATTLE_MOVE_META_PATH := "res://config/battle_move_meta_gen8.json"
 const BATTLE_ABILITY_META_PATH := "res://config/battle_ability_meta_gen8.json"

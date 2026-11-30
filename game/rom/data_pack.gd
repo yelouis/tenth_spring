@@ -17,6 +17,7 @@ const GENDER_FORM_DEX_BY_PID := {
 	10248: 902,
 }
 const GENDER_FORM_LEARNSET_PIDS := [10025, 10186]
+const EXTRA_BATTLE_FORM_PIDS := [10136] # #774 core form (Data Pack v5, Item 113)
 
 const STAT_KEY_BY_ID := {
 	1: "hp",
@@ -356,7 +357,7 @@ static func _compile_verified_csvs(csv_dir: String, staging_dir: String, source_
 			mega_forms_by_dex[dex].append(m_entry)
 			mega_forms_by_pid[str(pid)] = m_entry
 			mega_form_count += 1
-		elif is_battle_only:
+		elif is_battle_only or (pid in EXTRA_BATTLE_FORM_PIDS):
 			# Decision 36 excludes Gigantamax (Dynamax), Primal Reversion, Ultra Burst, and Gen 7 Totems.
 			if form_ident in ["gmax", "primal", "ultra"] or form_ident.begins_with("totem"):
 				continue
@@ -372,6 +373,24 @@ static func _compile_verified_csvs(csv_dir: String, staging_dir: String, source_
 				"weight_hg": int(pinfo.get("weight", 0)),
 				"height_dm": int(pinfo.get("height", 0)),
 			}
+
+	for epid in EXTRA_BATTLE_FORM_PIDS:
+		if not battle_forms_out.has(str(epid)) and pokemon_by_id.has(epid):
+			var epinfo: Dictionary = pokemon_by_id[epid]
+			var edex := int(epinfo.get("species_id", 0))
+			if edex >= 1 and edex <= 905:
+				battle_forms_out[str(epid)] = {
+					"pokemon_id": epid,
+					"form_id": 0,
+					"species_dex": edex,
+					"form_identifier": "core",
+					"base_stats": stats_by_pid.get(epid, {}),
+					"types": types_by_pid.get(epid, []),
+					"abilities": abil_by_pid.get(epid, []),
+					"hidden_ability_id": int(hidden_abil_by_pid.get(epid, 0)),
+					"weight_hg": int(epinfo.get("weight", 0)),
+					"height_dm": int(epinfo.get("height", 0)),
+				}
 
 	# 7. Species 1..905
 	var species_out := {}

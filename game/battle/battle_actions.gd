@@ -24,6 +24,7 @@ const MOVES_BATCH_C2_PATH: String = "res://battle/effects/moves_batch_c2.gd"
 const MOVES_BATCH_D_PATH: String = "res://battle/effects/moves_batch_d.gd"
 const ABILITIES_BATCH_A_PATH: String = "res://battle/abilities/abilities_batch_a.gd"
 const ABILITIES_BATCH_B_PATH: String = "res://battle/abilities/abilities_batch_b.gd"
+const ABILITIES_BATCH_C_PATH: String = "res://battle/abilities/abilities_batch_c.gd"
 const MULTIACC_BOOST_TABLE: Array[float] = [1.0, 4.0 / 3.0, 5.0 / 3.0, 2.0, 7.0 / 3.0, 8.0 / 3.0, 3.0]
 static var _batch_exists: Dictionary = {}
 
@@ -51,7 +52,7 @@ static func register_move_handlers(event_core: Object) -> void:
 				"onHit": Callable(scr, "_stall_move_on_hit"),
 			},
 		})
-	for p in [MOVES_BATCH_A_PATH, MOVES_BATCH_B_PATH, MOVES_BATCH_B1_PATH, MOVES_BATCH_B2_PATH, MOVES_BATCH_C1_PATH, MOVES_BATCH_C2_PATH, MOVES_BATCH_D_PATH, ABILITIES_BATCH_A_PATH, ABILITIES_BATCH_B_PATH]:
+	for p in [MOVES_BATCH_A_PATH, MOVES_BATCH_B_PATH, MOVES_BATCH_B1_PATH, MOVES_BATCH_B2_PATH, MOVES_BATCH_C1_PATH, MOVES_BATCH_C2_PATH, MOVES_BATCH_D_PATH, ABILITIES_BATCH_A_PATH, ABILITIES_BATCH_B_PATH, ABILITIES_BATCH_C_PATH]:
 		_register_optional_batch(event_core, p)
 
 static func _move165_on_modify_move(ctx: Dictionary) -> Variant:
@@ -128,12 +129,14 @@ static func run_move(battle: Object, move_data: Dictionary, pokemon: Object, tar
 	var base_move: Dictionary = _prep_move(move_data)
 	var target: Object = target_arg if target_arg != null else battle.call("get_target", pokemon, base_move, 0, options.get("original_target", null))
 	var priority: int = int(base_move.get("priority", 0))
+	var ab158_boosted: bool = bool(base_move.get("ability_158_boosted", false))
 	if int(base_move.get("id", 0)) != 165 and not external_move:
 		var ch: Variant = ec.run_event(battle, "OverrideAction", pokemon, target, base_move)
 		if ch != null and not (ch is bool):
 			if ch is Dictionary and not (ch as Dictionary).is_empty(): base_move = _prep_move(ch)
 			elif _is_num(ch) and int(ch) > 0: base_move = _prep_move(battle.call("lookup_move", int(ch)))
 			base_move["priority"] = priority
+			if ab158_boosted: base_move["ability_158_boosted"] = true
 			target = battle.call("get_random_target", pokemon, base_move)
 
 	# :237-241 Z/Max omitted.
@@ -405,12 +408,15 @@ static func hit_step_type_immunity(_battle: Object, targets: Array, _pokemon: Ob
 	return targets.map(func(t): return bool((t as Object).call("run_immunity", move, msg)))
 
 static func hit_step_try_immunity(battle: Object, targets: Array, pokemon: Object, move: Dictionary) -> Array:
-	# sim/battle-actions.ts:666-689 (powder + TryImmunity; ability #158 Dark check waits for Slice 7)
+	# sim/battle-actions.ts:666-689 (powder, TryImmunity, and Gen 7+ #158 Dark immunity)
 	var ec: Object = battle.get("event_core")
+	var b_gen: int = int(battle.get("gen"))
+	var ab158_on: bool = b_gen >= 7 and bool(move.get("ability_158_boosted", false)) and bool(pokemon.call("has_ability", 158))
 	var out: Array = []
 	for t in targets:
-		if (int(battle.get("gen")) >= 6 and _has_flag(move, "powder") and t != pokemon and bool((t as Object).call("has_type", "grass"))) \
-			or EventCoreRef.is_empty_return(ec.single_event(battle, "TryImmunity", move, {}, t, pokemon, move)):
+		if (b_gen >= 6 and _has_flag(move, "powder") and t != pokemon and bool((t as Object).call("has_type", "grass"))) \
+			or EventCoreRef.is_empty_return(ec.single_event(battle, "TryImmunity", move, {}, t, pokemon, move)) \
+			or (ab158_on and not bool((t as Object).call("is_ally", pokemon)) and bool((t as Object).call("has_type", "dark"))):
 			battle.call("mark_last_move", "immune", true)
 			out.append(false)
 		else:

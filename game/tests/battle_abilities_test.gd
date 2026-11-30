@@ -1,9 +1,10 @@
 extends Node
 
-# Unit tests for Slice 7 & Slice 8 ability machinery & abilities (Items 111–112), verified on
-# pokemon-showdown@0.11.11 (sim/pokemon.ts:560-639,864-883,1715,1915-1968;
+# Unit tests for Slices 7–9 ability machinery & abilities (Items 111–113), verified on
+# pokemon-showdown@0.11.11 (sim/pokemon.ts:560-639,864-883,1433-1512,1715,1915-1968;
 # sim/battle.ts:1311-1342,1902-1966,2667-2700; sim/battle-actions.ts:62-192,476,1585-1650;
-# data/conditions.ts:68; data/abilities.ts:345,1116,1876,2105,2301,3427,5206; data/mods/gen8/abilities.ts:482,521,1203).
+# sim/field.ts:101-116; data/conditions.ts:68; data/abilities.ts:90,345,1116,1876,2105,
+# 2301,3375,3427,4229,5206; data/mods/gen8/abilities.ts:482,521,1203).
 # Self-contained synthetic species/moves so CI runs without local data cache.
 
 const BattleRandomRef := preload("res://battle/battle_random.gd")
@@ -34,8 +35,10 @@ func _synth_species(dex: int) -> Dictionary:
 func _synth_move(mid: int) -> Dictionary:
 	match mid:
 		33: return {"id": 33, "effect_type": "Move", "type": "normal", "damage_class": "physical", "power": 40, "accuracy": 100, "pp": 35, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
+		55: return {"id": 55, "effect_type": "Move", "type": "water", "damage_class": "special", "power": 40, "accuracy": 100, "pp": 25, "priority": 0, "target": "normal", "flags": ["protect", "mirror"], "meta": {"crit_rate": 0}}
 		89: return {"id": 89, "effect_type": "Move", "type": "ground", "damage_class": "physical", "power": 100, "accuracy": 100, "pp": 10, "priority": 0, "target": "allAdjacent", "flags": ["protect", "mirror", "nonsky"], "meta": {"crit_rate": 0}}
 		92: return {"id": 92, "effect_type": "Move", "type": "poison", "damage_class": "status", "power": 0, "accuracy": 90, "pp": 10, "priority": 0, "target": "normal", "status": 6, "flags": ["protect", "reflectable", "mirror"], "meta": {"crit_rate": 0}}
+		240: return {"id": 240, "effect_type": "Move", "type": "water", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 5, "priority": 0, "target": "all", "weather": 1, "flags": [], "meta": {"crit_rate": 0}}
 		285: return {"id": 285, "effect_type": "Move", "type": "psychic", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 10, "priority": 0, "target": "normal", "flags": ["protect", "mirror", "bypasssub"], "meta": {"crit_rate": 0}}
 		_: return {"id": mid, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 40, "priority": 0, "target": "self", "flags": [], "meta": {"crit_rate": 0}}
 
@@ -239,6 +242,127 @@ func _case_ab48_sleep_counts_down_twice() -> String:
 	return ""
 
 
+func _case_forme_change_permanent_and_ab211_max_hp() -> String:
+	# Showdown sim/pokemon.ts:1433-1512 & data/abilities.ts:3375 verified on pokemon-showdown@0.11.11:
+	#   Non-permanent form change keeps status/boosts and reverts on switch;
+	#   Permanent #718 -> 10120 (L50 31 IVs 0 EVs Hardy): max_hp 183->291, hp 90->198, spa 101->111, spe 115->105,
+	#   keeps par + atk +2 immediately, and retains form/max_hp/stats after switch out & back.
+	_species_overrides = {
+		9910: {"hp": 60, "atk": 50, "def": 140, "spa": 50, "spd": 140, "spe": 60, "types": ["steel", "ghost"]},
+		718: {"hp": 108, "atk": 100, "def": 121, "spa": 81, "spd": 95, "spe": 95, "types": ["dragon", "ground"]},
+		9902: {"types": ["normal"], "spe": 50},
+	}
+	var b1 := _make_battle()
+	b1.setup_sides([{"dex": 9910, "level": 50, "ability_id": 35, "moves": [150]}, {"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}], [{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}])
+	var p0: Object = b1.sides[0].active_battler()
+	if not p0.has_method("forme_change"): return "BattlerState missing forme_change"
+	p0.call("set_status", 1)
+	(p0.get("boosts") as Dictionary)["atk"] = 2
+	var temp_form := {"dex": 9910, "pokemon_id": 10026, "base_stats": {"hp": 60, "atk": 140, "def": 50, "spa": 140, "spd": 50, "spe": 60}, "types": ["steel", "ghost"], "weight_hg": 530}
+	if not bool(p0.call("forme_change", temp_form, null, false)): return "non-permanent forme_change returned false"
+	if int(p0.get("pokemon_id")) != 10026 or int((p0.get("stored_stats") as Dictionary).get("atk", 0)) != 160 or int(p0.get("status")) != 1 or int((p0.get("boosts") as Dictionary).get("atk", 0)) != 2:
+		return "non-permanent form state mismatch: pid=%d atk=%d st=%d b=%d" % [int(p0.get("pokemon_id")), int((p0.get("stored_stats") as Dictionary).get("atk", 0)), int(p0.get("status")), int((p0.get("boosts") as Dictionary).get("atk", 0))]
+	b1.make_choices("switch 2", "move 1")
+	b1.make_choices("switch 2", "move 1")
+	p0 = b1.sides[0].active_battler()
+	if int(p0.get("pokemon_id")) != 9910 or int((p0.get("stored_stats") as Dictionary).get("atk", 0)) != 70 or int(p0.get("status")) != 1:
+		return "non-permanent form failed to revert on switch: pid=%d atk=%d" % [int(p0.get("pokemon_id")), int((p0.get("stored_stats") as Dictionary).get("atk", 0))]
+
+	var b2 := _make_battle()
+	b2.setup_sides([{"dex": 718, "level": 50, "ability_id": 211, "moves": [150], "status": 1, "stages": [2, 0, 0, 0, 0, 0, 0], "start_hp": 90}, {"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}], [{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}])
+	var z: Object = b2.sides[0].active_battler()
+	if int(z.get("max_hp")) != 183 or int(z.get("hp")) != 90: return "#718 init hp=%d/%d exp 90/183" % [int(z.get("hp")), int(z.get("max_hp"))]
+	var perm_form := {"dex": 718, "pokemon_id": 10120, "base_stats": {"hp": 216, "atk": 100, "def": 121, "spa": 91, "spd": 95, "spe": 85}, "types": ["dragon", "ground"], "abilities": [211], "weight_hg": 6100}
+	if not bool(z.call("forme_change", perm_form, {"id": "ability:211", "effect_type": "Ability"}, true)): return "permanent forme_change returned false"
+	var zst: Dictionary = z.get("stored_stats")
+	if int(z.get("pokemon_id")) != 10120 or int(z.get("max_hp")) != 291 or int(z.get("hp")) != 198 or int(z.get("status")) != 1 or int((z.get("boosts") as Dictionary).get("atk", 0)) != 2 or int(zst.get("spa", 0)) != 111 or int(zst.get("spe", 0)) != 105:
+		return "#211 perm mismatch: pid=%d hp=%d/%d st=%d atk_b=%d spa=%d spe=%d" % [int(z.get("pokemon_id")), int(z.get("hp")), int(z.get("max_hp")), int(z.get("status")), int((z.get("boosts") as Dictionary).get("atk", 0)), int(zst.get("spa", 0)), int(zst.get("spe", 0))]
+	b2.make_choices("switch 2", "move 1")
+	b2.make_choices("switch 2", "move 1")
+	z = b2.sides[0].active_battler()
+	zst = z.get("stored_stats")
+	if int(z.get("pokemon_id")) != 10120 or int(z.get("max_hp")) != 291 or int(z.get("hp")) != 198 or int(z.get("status")) != 1 or int((z.get("boosts") as Dictionary).get("atk", 0)) != 0 or int(zst.get("spa", 0)) != 111 or int(zst.get("spe", 0)) != 105:
+		return "#211 post-switch mismatch: pid=%d hp=%d/%d st=%d spa=%d spe=%d" % [int(z.get("pokemon_id")), int(z.get("hp")), int(z.get("max_hp")), int(z.get("status")), int(zst.get("spa", 0)), int(zst.get("spe", 0))]
+	return ""
+
+
+func _case_sp774_core_form_read_from_pack() -> String:
+	# Verifies #774 core form numbers come from battle_forms.json ("10136") via AssetDB, never hardcoded.
+	var tmp_dir := "user://test/ab_pack_774"
+	var data_dir := tmp_dir.path_join("data")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(data_dir))
+	var sp_f := FileAccess.open(data_dir.path_join("species.json"), FileAccess.WRITE)
+	sp_f.store_string(JSON.stringify({"species": {"774": {"dex": 774, "base_stats": {"hp": 60, "atk": 60, "def": 100, "spa": 60, "spd": 100, "spe": 60}, "types": ["rock", "flying"], "weight_hg": 400, "gender_rate": -1, "abilities": [197]}}}))
+	sp_f.close()
+	var bf_f := FileAccess.open(data_dir.path_join("battle_forms.json"), FileAccess.WRITE)
+	bf_f.store_string(JSON.stringify({"10136": {"species_dex": 774, "pokemon_id": 10136, "base_stats": {"hp": 70, "atk": 111, "def": 55, "spa": 111, "spd": 55, "spe": 133}, "types": ["rock", "flying"], "weight_hg": 7, "abilities": [197]}}))
+	bf_f.close()
+	AssetDBRef.clear_memory_cache()
+	var err := ""
+	var rng := BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0})
+	var b := BattleStateRef.new(rng, tmp_dir, Callable(), Callable(self, "_synth_move"))
+	b.setup_sides([{"dex": 774, "level": 50, "ability_id": 35, "moves": [150]}], [{"dex": 774, "level": 50, "ability_id": 35, "moves": [150]}])
+	var p0: Object = b.sides[0].active_battler()
+	var bs: Dictionary = p0.get("base_stats")
+	if int(p0.get("pokemon_id")) != 10136 or int(bs.get("hp", 0)) != 70 or int(bs.get("atk", 0)) != 111 or int(bs.get("spe", 0)) != 133 or int(p0.get("weight_hg")) != 7:
+		err = "synthetic pack #774 core not read from battle_forms.json: pid=%d bs=%s wt=%d" % [int(p0.get("pokemon_id")), str(bs), int(p0.get("weight_hg"))]
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(data_dir.path_join("species.json")))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(data_dir.path_join("battle_forms.json")))
+	AssetDBRef.clear_memory_cache()
+	if err != "": return err
+	if AssetDBRef.is_data_ready():
+		var bf: Dictionary = AssetDBRef.battle_form(10136)
+		var sp_met: Dictionary = AssetDBRef.species(774)
+		if bf.is_empty() or int(bf.get("species_dex", 0)) != 774 or int(bf.get("pokemon_id", 0)) != 10136:
+			return "local v5 pack missing battle_form(10136): %s" % str(bf)
+		if (bf.get("base_stats", {}) as Dictionary) == (sp_met.get("base_stats", {}) as Dictionary):
+			return "local v5 pack 10136 base_stats identical to base 774"
+		var b_real := BattleStateRef.new(rng)
+		b_real.setup_sides([{"dex": 774, "level": 50, "ability_id": 35, "moves": [150]}], [{"dex": 143, "level": 50, "ability_id": 35, "moves": [150]}])
+		var pr: Object = b_real.sides[0].active_battler()
+		var pr_bs: Dictionary = pr.get("base_stats")
+		var bf_bs: Dictionary = bf["base_stats"]
+		var bs_ok: bool = int(pr.get("pokemon_id")) == 10136 and int(pr.get("weight_hg")) == int(bf.get("weight_hg", -1))
+		for sk in ["hp", "atk", "def", "spa", "spd", "spe"]:
+			if int(pr_bs.get(sk, -1)) != int(bf_bs.get(sk, -2)): bs_ok = false
+		if not bs_ok:
+			return "real pack #774 start mismatch: pid=%d bs=%s exp=%s" % [int(pr.get("pokemon_id")), str(pr_bs), str(bf_bs)]
+	return ""
+
+
+func _case_suppressing_weather_ab76() -> String:
+	# Showdown sim/field.ts:101-116 & data/abilities.ts:90 verified on pokemon-showdown@0.11.11:
+	#   L50 base-100 Psychic (HP 175) #55 Water Special (BP 40) in weather 1:
+	#   with #76 active -> suppressing_weather=true, effective_weather=0, dmg=19 (hp 156);
+	#   after #76 leaves -> suppressing_weather=false, effective_weather=1, dmg=28 (hp 147);
+	#   with #76 under cond_380 -> suppressing_weather=false.
+	_species_overrides = {9901: {"types": ["psychic"], "spe": 110}, 9902: {"types": ["psychic"], "spe": 90}}
+	var b := _make_battle()
+	if (b.event_core.get_effect("ability:76") as Dictionary).is_empty(): return "ability:76 not registered"
+	b.setup_sides(
+		[{"dex": 9901, "level": 50, "ability_id": 35, "moves": [240, 55, 150]}],
+		[{"dex": 9902, "level": 50, "ability_id": 76, "moves": [150]}, {"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}]
+	)
+	b.make_choices("move 1", "move 1")
+	if int(b.field.weather_id) != 1 or not bool(b.field.suppressing_weather()) or int(b.field.effective_weather()) != 0 or bool(b.field.is_weather(1)):
+		return "#76 failed to suppress weather 1: wid=%d sup=%s eff=%d" % [int(b.field.weather_id), str(b.field.suppressing_weather()), int(b.field.effective_weather())]
+	var s2: Dictionary = b.make_choices("move 2", "move 1")
+	if int(s2["sides"][1]["active"]["hp"]) != 156:
+		return "#76 suppressed weather #55 hp got=%d exp=156" % int(s2["sides"][1]["active"]["hp"])
+	var p1: Object = b.sides[1].active_battler()
+	(p1.get("volatiles") as Dictionary)["cond_380"] = {"id": "cond_380"}
+	var sup_under_380: bool = bool(b.field.suppressing_weather())
+	(p1.get("volatiles") as Dictionary).erase("cond_380")
+	if sup_under_380: return "#76 under cond_380 still suppressed weather"
+	b.make_choices("move 3", "switch 2")
+	if int(b.field.weather_id) != 1 or bool(b.field.suppressing_weather()) or int(b.field.effective_weather()) != 1 or not bool(b.field.is_weather(1)):
+		return "weather 1 did not resume after #76 left: wid=%d sup=%s eff=%d" % [int(b.field.weather_id), str(b.field.suppressing_weather()), int(b.field.effective_weather())]
+	var s4: Dictionary = b.make_choices("move 2", "move 1")
+	if int(s4["sides"][1]["active"]["hp"]) != 147:
+		return "unsuppressed weather #55 hp got=%d exp=147" % int(s4["sides"][1]["active"]["hp"])
+	return ""
+
+
 func run_test() -> bool:
 	var all_ok := true
 	for pair in [
@@ -251,6 +375,9 @@ func run_test() -> bool:
 		["ab46_spends_2_pp", Callable(self, "_case_ab46_spends_2_pp")],
 		["ab212_poisons_steel_type", Callable(self, "_case_ab212_poisons_steel_type")],
 		["ab48_sleep_counts_down_twice", Callable(self, "_case_ab48_sleep_counts_down_twice")],
+		["forme_change_permanent_and_ab211_max_hp", Callable(self, "_case_forme_change_permanent_and_ab211_max_hp")],
+		["sp774_core_form_read_from_pack", Callable(self, "_case_sp774_core_form_read_from_pack")],
+		["suppressing_weather_ab76", Callable(self, "_case_suppressing_weather_ab76")],
 	]:
 		var err: String = str((pair[1] as Callable).call())
 		if err != "":

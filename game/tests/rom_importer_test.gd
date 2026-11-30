@@ -620,6 +620,7 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 		+ "10186,sp876-f,876,9,280,166,994,0\n"
 		+ "10248,sp902-f,902,30,1100,265,993,0\n"
 		+ "10026,sp681-blade,2,17,530,234,999,0\n"
+		+ "10136,sp774-core,774,3,4,175,992,0\n"
 		+ "10033,sp1-mega,1,24,1555,281,998,0\n"
 		+ "10195,sp1-gmax,1,240,10000,281,997,0\n"
 		+ "10077,sp1-primal,1,98,4300,347,996,0\n"
@@ -651,11 +652,12 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 		+ "10186,1,70,0\n10186,2,55,0\n10186,3,65,0\n10186,4,95,0\n10186,5,105,2\n10186,6,85,0\n"
 		+ "10248,1,120,3\n10248,2,92,0\n10248,3,65,0\n10248,4,100,0\n10248,5,75,0\n10248,6,78,0\n"
 		+ "10026,1,60,0\n10026,2,140,2\n10026,3,50,0\n10026,4,140,1\n10026,5,50,0\n10026,6,60,0\n"
+		+ "10136,1,55,0\n10136,2,88,0\n10136,3,55,0\n10136,4,88,0\n10136,5,55,0\n10136,6,111,0\n"
 		+ "10033,1,80,0\n10033,2,100,0\n10033,3,123,0\n10033,4,122,2\n10033,5,120,1\n10033,6,80,0\n"
 	)
 	_write_text_file(csv_dir.path_join("pokemon_types.csv"),
 		"pokemon_id,type_id,slot\n"
-		+ "1,1,1\n2,10,1\n900,10,1\n678,1,1\n876,1,1\n902,11,1\n10025,1,1\n10186,1,1\n10248,11,1\n10026,10,1\n10026,13,2\n10033,1,1\n"
+		+ "1,1,1\n2,10,1\n900,10,1\n678,1,1\n876,1,1\n902,11,1\n10025,1,1\n10186,1,1\n10248,11,1\n10026,10,1\n10026,13,2\n10136,1,1\n10033,1,1\n"
 	)
 	_write_text_file(csv_dir.path_join("pokemon_abilities.csv"),
 		"pokemon_id,ability_id,is_hidden,slot\n"
@@ -666,7 +668,7 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 		+ "10025,51,0,1\n10025,151,0,2\n10025,172,1,3\n"
 		+ "10186,20,0,1\n10186,28,0,2\n10186,227,1,3\n"
 		+ "10248,33,0,1\n10248,91,0,2\n10248,104,1,3\n"
-		+ "10026,176,0,1\n10033,47,0,1\n"
+		+ "10026,176,0,1\n10136,197,0,1\n10033,47,0,1\n"
 	)
 	_write_text_file(csv_dir.path_join("version_groups.csv"),
 		"id,identifier,generation_id,order\n"
@@ -707,6 +709,7 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 	_write_text_file(csv_dir.path_join("pokemon_forms.csv"),
 		"id,identifier,form_identifier,pokemon_id,introduced_in_version_group_id,is_default,is_battle_only,is_mega,form_order,order\n"
 		+ "10125,sp2-blade,blade,10026,15,1,1,0,2,2\n"
+		+ "10255,sp774-core,red,10136,17,1,0,0,8,8\n"
 		+ "10124,sp678-f,female,10025,15,1,0,0,2,5\n"
 		+ "10355,sp876-f,female,10186,20,1,0,0,2,6\n"
 		+ "10417,sp902-f,female,10248,24,1,0,0,2,7\n"
@@ -847,12 +850,16 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 		push_error("machine_move_for_item(1288) failed")
 		return false
 	var bfs := AssetDBRef.battle_forms(staged_res)
-	if bfs.size() != 1 or not bfs.has("10026"):
-		push_error("Expected exactly 1 non-Mega/Gmax/Primal battle form (10026), got %s" % str(bfs.keys()))
+	if bfs.size() != 2 or not bfs.has("10026") or not bfs.has("10136"):
+		push_error("Expected exactly 2 non-Mega/Gmax/Primal battle forms (10026, 10136), got %s" % str(bfs.keys()))
 		return false
 	var bf := AssetDBRef.battle_form(10026, staged_res)
 	if int(bf.get("species_dex", 0)) != 2 or str(bf.get("form_identifier", "")) != "blade" or int(bf.get("weight_hg", 0)) != 530 or int((bf.get("base_stats", {}) as Dictionary).get("atk", 0)) != 165:
 		push_error("Unexpected battle_form(10026) payload (expected gen8 atk=165): %s" % str(bf))
+		return false
+	var bf_core := AssetDBRef.battle_form(10136, staged_res)
+	if int(bf_core.get("species_dex", 0)) != 774 or int(bf_core.get("weight_hg", 0)) != 4 or int((bf_core.get("base_stats", {}) as Dictionary).get("spe", 0)) != 111:
+		push_error("Unexpected synthetic battle_form(10136) payload: %s" % str(bf_core))
 		return false
 	if not AssetDBRef.battle_form(10999, staged_res).is_empty():
 		push_error("Untracked pokemon_id 10999 should be ignored")
@@ -915,8 +922,8 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 		push_error("Expected safe empty defaults when reading missing v2 files from old v1 cache")
 		return false
 
-	# Outdated v2 & v3 cache tests (Items 92 & 99): AssetDB reports v2/v3 as outdated ("re-run the data import") and never crashes
-	for old_ver in [2, 3]:
+	# Outdated v2, v3 & v4 cache tests (Items 92, 99, 113): AssetDB reports v2/v3/v4 as outdated ("re-run the data import") and never crashes
+	for old_ver in [2, 3, 4]:
 		var old_v := TEST_ROOT + "/v2_mini/old_v%d" % old_ver
 		var old_v_abs := ProjectSettings.globalize_path(old_v)
 		DataPackImporterRef._write_json_file(old_v_abs.path_join("manifest.json"), {
@@ -937,10 +944,10 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 	return true
 
 
-func _test_local_cache_v4_integrity() -> bool:
+func _test_local_cache_v5_integrity() -> bool:
 	var evo_path := ProjectSettings.globalize_path("user://rom_cache/data/evolutions.json")
 	if not FileAccess.file_exists(evo_path):
-		print("SKIPPED local user://rom_cache v4 audit — no local data cache present")
+		print("SKIPPED local user://rom_cache v5 audit — no local data cache present")
 		return true
 	var evo_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(evo_path))
 	if not (evo_doc is Dictionary):
@@ -951,11 +958,11 @@ func _test_local_cache_v4_integrity() -> bool:
 	var tyr_ident := bool(audit.get("tyrogue_rows_identical", true))
 	print("LOCAL_CACHE_AUDIT level_up_rows_without_condition=%d tyrogue_rows_identical=%s" % [no_cond, str(tyr_ident)])
 	if no_cond != 0 or tyr_ident:
-		push_error("Local data cache failed v4 evolution check: level_up_rows_without_condition=%d tyrogue_rows_identical=%s" % [no_cond, str(tyr_ident)])
+		push_error("Local data cache failed v5 evolution check: level_up_rows_without_condition=%d tyrogue_rows_identical=%s" % [no_cond, str(tyr_ident)])
 		return false
 	AssetDBRef.clear_memory_cache()
 	var st := AssetDBRef.data_status("user://rom_cache")
-	if not bool(st.get("ready", false)) or bool(st.get("outdated", true)) or int(st.get("importer_version", 0)) != 4:
+	if not bool(st.get("ready", false)) or bool(st.get("outdated", true)) or int(st.get("importer_version", 0)) != 5:
 		push_error("Local user://rom_cache is outdated or incomplete: %s" % str(st))
 		return false
 	var tyr_rules := AssetDBRef.evolutions(236, "user://rom_cache")
@@ -991,8 +998,8 @@ func _test_local_cache_v4_integrity() -> bool:
 			flags_present += 1
 			if (fl as Array).has("contact"):
 				contact_count += 1
-	if flags_present != 778 or contact_count <= 0 or (mach.get("by_item", {}) as Dictionary).is_empty() or bfs.is_empty() or tm_count <= 0 or gf_map.size() != 3:
-		push_error("Local v4 data metrics invalid: flags=%d/778 contact=%d machines=%d battle_forms=%d gender_forms=%d tm_species=%d" % [flags_present, contact_count, (mach.get("by_item", {}) as Dictionary).size(), bfs.size(), gf_map.size(), tm_count])
+	if flags_present != 778 or contact_count <= 0 or (mach.get("by_item", {}) as Dictionary).is_empty() or bfs.size() != 20 or tm_count <= 0 or gf_map.size() != 3:
+		push_error("Local v5 data metrics invalid: flags=%d/778 contact=%d machines=%d battle_forms=%d gender_forms=%d tm_species=%d" % [flags_present, contact_count, (mach.get("by_item", {}) as Dictionary).size(), bfs.size(), gf_map.size(), tm_count])
 		return false
 
 	# Item 92 (Decision 87) Gen 8 GREEN contract checks via AssetDB
@@ -1011,7 +1018,7 @@ func _test_local_cache_v4_integrity() -> bool:
 			return false
 	# Raw moves.json retains PokéAPI values (#803=55, #105=5); overrides live in AssetDB
 	if int((mv_doc["803"] as Dictionary).get("power", -1)) != 55 or int((mv_doc["105"] as Dictionary).get("pp", -1)) != 5 or int((mv_doc["296"] as Dictionary).get("power", -1)) != 70:
-		push_error("Raw v4 moves.json rollback check failed (#803/#105/#296)")
+		push_error("Raw v5 moves.json rollback check failed (#803/#105/#296)")
 		return false
 
 	var exp_abils := {
@@ -1082,8 +1089,20 @@ func _test_local_cache_v4_integrity() -> bool:
 		push_error("Expected female #902 learnset to fall back to #902")
 		return false
 
+	# Item 113 (v5): verify #774 core form (10136) exists in battle_forms.json with pack-derived stats/types/abilities
+	var sp774 := AssetDBRef.species(774, "", "user://rom_cache")
+	var bf10136 := AssetDBRef.battle_form(10136, "user://rom_cache")
+	var sp774_bs: Dictionary = sp774.get("base_stats", {})
+	var bf10136_bs: Dictionary = bf10136.get("base_stats", {})
+	if int(bf10136.get("species_dex", 0)) != 774 or int(bf10136.get("pokemon_id", 0)) != 10136 \
+		or int(bf10136_bs.get("spe", 0)) <= int(sp774_bs.get("spe", 0)) \
+		or int(bf10136.get("weight_hg", 0)) <= 0 or int(bf10136.get("weight_hg", 0)) >= int(sp774.get("weight_hg", 0)) \
+		or bf10136.get("types", []) != sp774.get("types", []) or bf10136.get("abilities", []) != sp774.get("abilities", []):
+		push_error("Data pack v5 #774 core form (10136) validation failed: %s" % str(bf10136))
+		return false
+
 	var ov_count := (AssetDBRef.battle_data_overrides().get("moves", {}) as Dictionary).size()
-	print("LOCAL_CACHE_V4_OK tm_species=%d/905 machines_vg20=%d moves_flags=%d/778 contact=%d battle_forms=%d gender_forms=%d importer_version=%d gen8_overrides=%d" % [
+	print("LOCAL_CACHE_V5_OK tm_species=%d/905 machines_vg20=%d moves_flags=%d/778 contact=%d battle_forms=%d gender_forms=%d importer_version=%d gen8_overrides=%d" % [
 		tm_count, (mach.get("by_item", {}) as Dictionary).size(), flags_present, contact_count, bfs.size(), gf_map.size(), int(st.get("importer_version", 0)), ov_count
 	])
 	return true
@@ -1100,7 +1119,7 @@ func run_test() -> bool:
 		return false
 	if not _test_data_pack_v2_synthetic_and_outdated():
 		return false
-	if not _test_local_cache_v4_integrity():
+	if not _test_local_cache_v5_integrity():
 		return false
 	if not _test_env_gated_real_imports():
 		return false

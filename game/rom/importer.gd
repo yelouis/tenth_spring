@@ -15,7 +15,7 @@ const GbaRomRef := preload("res://rom/gba_rom.gd")
 const TileAtlasBuilderRef := preload("res://rom/tile_atlas_builder.gd")
 
 const DEFAULT_CACHE_DIR := "user://rom_cache"
-const IMPORTER_VERSION := 4
+const IMPORTER_VERSION := 5
 
 const EXPECTED_TYPING_CHECKS := {
 	"36": ["fairy"],
@@ -490,6 +490,11 @@ static func validate_data_staging(staging_dir: String) -> Dictionary:
 		return {"ok": false, "error": "Gen 8 female gender_forms spot check failed (#678/#876/#902)", "failed_check": "gender_forms_values"}
 	if ((ls_doc as Dictionary).get("10025", []) as Array).is_empty() or ((ls_doc as Dictionary).get("10186", []) as Array).is_empty():
 		return {"ok": false, "error": "Missing female form learnsets for 10025/10186", "failed_check": "gender_forms_learnsets"}
+	# Item 113 (v5): verify #774 core form (10136) compiled into battle_forms.json
+	var bf10136: Dictionary = (bf_doc as Dictionary).get("10136", {})
+	var bf10136_bs: Dictionary = bf10136.get("base_stats", {})
+	if (bf_doc as Dictionary).size() != 20 or int(bf10136.get("species_dex", 0)) != 774 or int(bf10136_bs.get("spe", 0)) <= 0 or (bf10136.get("types", []) as Array).is_empty() or (bf10136.get("abilities", []) as Array).is_empty():
+		return {"ok": false, "error": "Expected 20 battle forms including #774 core (10136), got %d" % (bf_doc as Dictionary).size(), "failed_check": "battle_form_10136"}
 
 	# 10 §7 typing checks
 	for dex_str in EXPECTED_TYPING_CHECKS.keys():

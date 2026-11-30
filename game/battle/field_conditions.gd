@@ -3,11 +3,11 @@ extends RefCounted
 
 # Gen 8 field, weather, terrain, room, side (#694), and future-attack slot
 # conditions translated from pokemon-showdown@0.11.11:
-#   data/conditions.ts:379-423, 476-513, 546-591, 628-695
+#   data/conditions.ts:379-423, 476-513, 546-591, 628-695, 729-751
 #   data/moves.ts:843-872, 4424-4437, 4508-4551, 5061-5069, 7684-7726,
 #     7765-7838, 9689-9702, 10767-10795, 12164-12206, 12469-12486,
 #     14108-14152, 19944-19969, 20632-20649, 20973-21006
-# Strong weathers arrive with their abilities in Slice 9.
+# Primal weathers stay out (Decision 36); #191 strong wind is weather:5.
 
 const StatsRef := preload("res://creatures/stats.gd")
 const EventCoreRef := preload("res://battle/event_core.gd")
@@ -41,6 +41,12 @@ static func register_all(event_core: Object) -> void:
 		"id": "weather:4", "effect_type": "Weather", "duration": 5, "duration_callback": ext.bind(259),
 		"orders": {"onFieldResidual": 1},
 		"callbacks": {"onFieldResidual": Callable(scr, "_weather_on_residual").bind(4), "onWeather": Callable(scr, "_weather_chip_16").bind("weather:4")},
+	})
+	# #191 strong wind (data/conditions.ts:729-751)
+	event_core.register_effect("weather:5", {
+		"id": "weather:5", "effect_type": "Weather", "duration": 0,
+		"priorities": {"onEffectiveness": -1}, "orders": {"onFieldResidual": 1},
+		"callbacks": {"onEffectiveness": Callable(scr, "_weather5_on_effectiveness"), "onFieldResidual": Callable(scr, "_weather_on_residual").bind(0)},
 	})
 
 	# 4 Terrains (data/moves.ts:4508, 7684, 12164, 14108; item #896 -> 8t)
@@ -174,6 +180,16 @@ static func _weather_on_residual(ctx: Dictionary, req_wid: int) -> Variant:
 static func _weather_chip_16(ctx: Dictionary, eff_key: String) -> Variant:
 	var pkmn: Object = ctx["target"]
 	ctx["battle"].call("damage", float(int(pkmn.get("max_hp"))) / 16.0, pkmn, null, ctx["event_core"].get_effect(eff_key))
+	return EventCoreRef.NO_CHANGE
+
+
+static func _weather5_on_effectiveness(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:734-739: clear super-effective hits on Flying type
+	var mv: Variant = ctx["effect"]
+	if mv is Dictionary and EventCoreRef.effect_type_of(mv as Dictionary) == "Move" \
+		and str((mv as Dictionary).get("damage_class", "")).to_lower() != "status" \
+		and str(ctx["source"]).to_lower() == "flying" and int(ctx["relay_var"]) > 0:
+		return 0
 	return EventCoreRef.NO_CHANGE
 
 

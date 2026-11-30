@@ -99,6 +99,15 @@ var times_attacked: int = 0
 var attacked_by: Array[Dictionary] = []
 var crits_landed_this_battle: int = 0
 var damage_taken_without_fainting: int = 0
+var _illusion_ref: WeakRef = null
+var illusion: Object:
+	get:
+		return _illusion_ref.get_ref() if _illusion_ref != null else null
+	set(v):
+		_illusion_ref = weakref(v) if v != null else null
+var forme_regression: bool = false
+var _init_species_data: Dictionary = {}
+var _init_ability_id: int = 0
 
 
 static func compute_iv_type(iv_arr: Array) -> Dictionary:
@@ -132,6 +141,8 @@ static func resolve_effective_form(spec: Dictionary) -> String:
 	var gen_val: int = parse_gender(spec.get("gender", 1), 1)
 	if dex in FEMALE_BATTLE_FORM_DEXES and gen_val == 2:
 		return "female"
+	if dex == 774:
+		return "core"
 	return ""
 
 
@@ -253,6 +264,15 @@ static func from_spec(
 		})
 		m_idx += 1
 	b.moves = b.base_moves.duplicate(false)
+	b._init_species_data = {
+		"dex": b.base_species_dex,
+		"effective_form": b.base_effective_form,
+		"pokemon_id": b.base_pokemon_id,
+		"base_stats": b.orig_base_stats.duplicate(),
+		"types": b.base_types.duplicate(),
+		"weight_hg": b.base_weight_hg,
+	}
+	b._init_ability_id = b.base_ability_id
 	# sim/pokemon.ts:504 -> clearVolatile -> setSpecies:1424 sets speed = storedStats.spe.
 	b.speed = int(b.stored_stats["spe"])
 	return b
@@ -1098,9 +1118,117 @@ func set_species(sp_data: Dictionary, source: Variant = null, is_transform: bool
 	return true
 
 
+func update_max_hp() -> void:
+	# sim/pokemon.ts:1504-1512 (no Dynamax per Decision 36; base_max_hp == max_hp)
+	var calc := StatsRef.calc_all_stats(base_stats, ivs, evs, level, nature, species_dex)
+	var new_max_hp: int = int(calc["hp"])
+	if new_max_hp == max_hp:
+		return
+	hp = 0 if hp <= 0 else maxi(1, new_max_hp - (max_hp - hp))
+	max_hp = new_max_hp
+
+
+func regress_base_form() -> void:
+	# sim/battle.ts:2555-2559: restore initial set base form & ability before clear_volatile on faint
+	if not _init_species_data.is_empty():
+		base_species_dex = int(_init_species_data.get("dex", base_species_dex))
+		base_effective_form = str(_init_species_data.get("effective_form", ""))
+		base_pokemon_id = int(_init_species_data.get("pokemon_id", base_species_dex))
+		orig_base_stats = (_init_species_data.get("base_stats", orig_base_stats) as Dictionary).duplicate()
+		base_types = []
+		for t in (_init_species_data.get("types", []) as Array):
+			base_types.append(str(t))
+		base_weight_hg = int(_init_species_data.get("weight_hg", base_weight_hg))
+	base_ability_id = _init_ability_id
+
+
+func _resolve_form_data(form_id: Variant) -> Dictionary:
+	var b := _get_battle()
+	if form_id is Dictionary:
+		var d: Dictionary = (form_id as Dictionary).duplicate(true)
+		if not d.has("dex"): d["dex"] = int(d.get("species_dex", species_dex))
+		if not d.has("pokemon_id"): d["pokemon_id"] = int(d["dex"])
+		if not d.has("effective_form"): d["effective_form"] = str(d.get("form_identifier", d.get("form", "")))
+		return d
+	var use_bf: bool = false
+	var pid: int = 0
+	if form_id is int or form_id is float:
+		pid = int(form_id)
+		use_bf = pid >= 10000
+	elif form_id is String:
+		var s: String = str(form_id).strip_edges()
+		if s == "":
+			pid = base_pokemon_id if base_pokemon_id >= 10000 else base_species_dex
+			use_bf = pid >= 10000
+		elif s.begins_with("bf:"):
+			pid = int(s.substr(3))
+			use_bf = true
+		elif s.is_valid_int():
+			pid = int(s)
+			use_bf = pid >= 10000
+	if pid <= 0:
+		return {}
+	var raw: Dictionary = {}
+	if use_bf:
+		raw = b.call("lookup_battle_form", pid) if (b != null and b.has_method("lookup_battle_form")) else AssetDBRef.battle_form(pid)
+		if not raw.is_empty():
+			raw = raw.duplicate(true)
+			raw["dex"] = int(raw.get("species_dex", raw.get("dex", species_dex)))
+			raw["pokemon_id"] = int(raw.get("pokemon_id", pid))
+			var ef: String = str(raw.get("effective_form", raw.get("form_identifier", "")))
+			raw["effective_form"] = ef if ef != "" else ("bf_%d" % pid)
+	else:
+		raw = b.call("lookup_species", pid, "") if (b != null and b.has_method("lookup_species")) else AssetDBRef.species(pid)
+		if not raw.is_empty():
+			raw = raw.duplicate(true)
+			raw["dex"] = int(raw.get("dex", pid))
+			raw["pokemon_id"] = int(raw.get("pokemon_id", pid))
+			raw["effective_form"] = ""
+	return raw
+
+
+func forme_change(form_id: Variant, source: Variant = null, is_permanent: bool = false, ability_slot: Variant = 0) -> bool:
+	# sim/pokemon.ts:1433-1502 (Gen 8; keeps status, boosts, volatiles, moves)
+	var b := _get_battle()
+	if source == null and b != null and not (b.get("current_effect") as Dictionary).is_empty():
+		source = b.get("current_effect")
+	var raw_sp: Dictionary = _resolve_form_data(form_id)
+	if raw_sp.is_empty():
+		return false
+	if not set_species(raw_sp, source, false):
+		return false
+	if b != null and int(b.get("gen")) <= 2:
+		return true
+	if is_permanent:
+		base_species_dex = species_dex
+		base_effective_form = effective_form
+		base_pokemon_id = pokemon_id
+		orig_base_stats = base_stats.duplicate()
+		base_types = types.duplicate()
+		base_weight_hg = weight_hg
+		update_max_hp()
+	var src_id: String = str((source as Dictionary).get("id", "")) if source is Dictionary else ""
+	if is_permanent and src_id != "ability:209" and src_id != "ability:248":
+		var new_ab: int = 0
+		var ab_list: Variant = raw_sp.get("abilities", null)
+		var sl_str: String = str(ability_slot).strip_edges().to_upper()
+		if sl_str == "H" or sl_str == "2":
+			new_ab = int(raw_sp.get("hidden_ability_id", 0))
+		if new_ab <= 0 and ab_list is Array and not (ab_list as Array).is_empty():
+			var sl_idx: int = 1 if sl_str == "1" else 0
+			new_ab = int((ab_list as Array)[sl_idx]) if sl_idx < (ab_list as Array).size() else int((ab_list as Array)[0])
+		if new_ab > 0:
+			if illusion != null and source != null:
+				ability_id = 0
+			if source != null or not AssetDBRef.ability_has_flag(ability_id, "cant_suppress"):
+				set_ability(new_ab, null, null, true)
+			base_ability_id = new_ab
+	return true
+
+
 func transform_into(target_pkmn: Object, effect: Variant = null) -> bool:
-	# sim/pokemon.ts:1276-1386 (Gen 8; keeps HP/max_hp & gender; ability #149 & Gen 9 branches omitted)
-	if target_pkmn == null or bool(target_pkmn.get("fainted")):
+	# sim/pokemon.ts:1276-1386 (Gen 8; keeps HP/max_hp & gender; fails on active #149 illusion)
+	if target_pkmn == null or bool(target_pkmn.get("fainted")) or illusion != null or target_pkmn.get("illusion") != null:
 		return false
 	var b := _get_battle()
 	var b_gen: int = int(b.get("gen")) if b != null else 8
@@ -1327,6 +1455,7 @@ func sethp(d: Variant) -> int:
 func team_snapshot() -> Dictionary:
 	return {
 		"dex": species_dex,
+		"pokemon_id": pokemon_id,
 		"hp": hp,
 		"max_hp": max_hp,
 		"status": status,
@@ -1362,6 +1491,7 @@ func snapshot() -> Dictionary:
 		moves_pp.append(int(m.get("pp", 0)))
 	return {
 		"dex": species_dex,
+		"pokemon_id": pokemon_id,
 		"hp": hp,
 		"max_hp": max_hp,
 		"status": status,
