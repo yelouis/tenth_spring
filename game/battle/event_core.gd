@@ -249,13 +249,13 @@ func find_event_handlers(battle: Object, target: Variant, event_name: String, so
 			var t_side: Variant = cur_target.get("side")
 			if _is_side(t_side):
 				for ally in t_side.get("active"):
-					if ally != null and not bool(ally.get("fainted")):
+					if ally != null and int(ally.get("hp")) > 0:
 						_collect_pokemon(handlers, ally, "onAlly" + event_name)
 						_collect_pokemon(handlers, ally, "onAny" + event_name)
 				var f_side: Variant = t_side.call("foe_side")
 				if _is_side(f_side):
 					for foe in f_side.get("active"):
-						if foe != null and not bool(foe.get("fainted")):
+						if foe != null and int(foe.get("hp")) > 0:
 							_collect_pokemon(handlers, foe, "onFoe" + event_name)
 							_collect_pokemon(handlers, foe, "onAny" + event_name)
 		cur_target = cur_target.get("side")

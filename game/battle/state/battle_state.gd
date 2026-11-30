@@ -118,7 +118,7 @@ func lookup_move(move_id: int) -> Dictionary:
 
 func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 	sides.clear()
-	turn = 1
+	turn = 0
 	request_state = ""
 	mid_turn = false
 	speed_order = [0, 1]
@@ -138,8 +138,30 @@ func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 	sides = [s0, s1]
 	s0.setup(0, self, side0_specs, _species_lookup, _move_lookup)
 	s1.setup(1, self, side1_specs, _species_lookup, _move_lookup)
-	# Apply initial statuses & volatiles via Showdown's set_status/add_volatile after leads are active
+	# Mirror Showdown start() (sim/battle.ts:1963-1965, :2667-2700): leads begin inactive,
+	# then "start" switches each lead in and runs queued runSwitch actions in Speed order.
+	for s in sides:
+		var act_arr: Array = s.get("active")
+		for i in range(act_arr.size()):
+			var p: Variant = act_arr[i]
+			if p is Object:
+				(p as Object).set("is_active", false)
+				(p as Object).set("is_started", false)
+				(p as Object).set("active_turns", 0)
+			act_arr[i] = null
+	var has_rng_sup: bool = rng is Object and "suppress_speed_tie_draws" in rng
+	if has_rng_sup:
+		rng.set("suppress_speed_tie_draws", true)
+	queue.add_choice(self, event_core, {"choice": "start"})
+	mid_turn = true
+	turn_loop()
+	if has_rng_sup:
+		rng.set("suppress_speed_tie_draws", false)
+	_turn_action_records.clear()
+	_last_move_record = {}
+	# Apply initial statuses, volatiles, non-zero stages, and start_hp after battle start
 	var all_specs := [side0_specs, side1_specs]
+	var st_keys: Array[String] = ["atk", "def", "spa", "spd", "spe", "accuracy", "evasion"]
 	for s_idx in range(2):
 		var specs: Array = all_specs[s_idx]
 		var mons: Array = sides[s_idx].get("pokemon")
@@ -155,10 +177,22 @@ func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 			if init_vols is Array:
 				for v in init_vols:
 					pkmn.call("add_volatile", str(v))
+			if spec.has("stages") and spec["stages"] is Array:
+				var st_arr: Array = spec["stages"]
+				var cur_boosts: Dictionary = pkmn.get("boosts")
+				for k in range(mini(st_arr.size(), st_keys.size())):
+					var sv: int = int(st_arr[k])
+					if sv != 0:
+						cur_boosts[st_keys[k]] = StatsRef.clamp_int(sv, -6, 6)
+			var start_hp: int = int(spec.get("start_hp", 0))
+			var mhp: int = int(pkmn.get("max_hp"))
+			if start_hp > 0 and start_hp < mhp:
+				pkmn.set("hp", start_hp)
 		var act: Object = sides[s_idx].call("active_battler")
 		if act != null:
 			act.call("update_speed")
-	make_request("move")
+	if not ended and request_state == "move":
+		make_request("move")
 
 
 func record_action(rec: Dictionary) -> void:
@@ -166,7 +200,7 @@ func record_action(rec: Dictionary) -> void:
 	var k: String = str(rec.get("kind", ""))
 	if k == "move":
 		_last_move_record = rec
-	elif k == "cant":
+	elif k in ["cant", "switch", "drag"]:
 		_last_move_record = {}
 
 
@@ -267,8 +301,8 @@ func skill_swap(source: Object, target: Object) -> Variant:
 		event_core.single_event(self, "End", tgt_eff, target.get("ability_state"), target)
 	source.set("ability_id", tgt_aid)
 	target.set("ability_id", src_aid)
-	source.set("ability_state", {"id": "ability:%d" % tgt_aid, "target_kind": "pokemon"} if tgt_aid > 0 else {})
-	target.set("ability_state", {"id": "ability:%d" % src_aid, "target_kind": "pokemon"} if src_aid > 0 else {})
+	source.set("ability_state", {"id": "ability:%d" % tgt_aid, "target_kind": "pokemon", "effect_order": next_effect_order()} if tgt_aid > 0 else {})
+	target.set("ability_state", {"id": "ability:%d" % src_aid, "target_kind": "pokemon", "effect_order": next_effect_order()} if src_aid > 0 else {})
 	if gen > 3:
 		if src_aid > 0:
 			event_core.single_event(self, "Start", src_eff, target.get("ability_state"), target)
@@ -561,30 +595,31 @@ func _event_defaults(target: Variant, source: Variant, effect: Variant) -> Array
 func boost(boost_map: Dictionary, target: Variant = null, source: Variant = null, effect: Variant = null, _is_secondary: bool = false, _is_self: bool = false) -> Variant:
 	# sim/battle.ts:2017-2086 (F122c)
 	var d := _event_defaults(target, source, effect)
-	target = d[0]; source = d[1]; effect = d[2]
+	target = d[0]; source = d[1]; effect = _resolve_eff(d[2]) if d[2] is String else d[2]
 	if not (target is Object) or int((target as Object).get("hp")) <= 0: return 0
 	if not bool((target as Object).get("is_active")): return false
 	var t_side: Object = (target as Object).get("side")
 	if gen > 5 and t_side != null and int(t_side.call("foe_pokemon_left")) <= 0: return false
 	var cur: Dictionary = boost_map.duplicate()
 	var cb: Variant = event_core.run_event(self, "ChangeBoost", target, source, effect, cur)
-	if cb is Dictionary: cur = cb
+	cur = cb if cb is Dictionary else {}
 	cur = (target as Object).call("get_capped_boost", cur)
 	var tb: Variant = event_core.run_event(self, "TryBoost", target, source, effect, cur.duplicate())
-	if tb is Dictionary: cur = tb
+	cur = tb if tb is Dictionary else {}
 	var success: Variant = EventCoreRef.NULL
-	var any_pos := false
-	var any_neg := false
 	for bk_v in cur.keys():
 		var bk: String = str(bk_v)
 		var bv: int = int(cur[bk_v])
-		if bv > 0: any_pos = true
-		elif bv < 0: any_neg = true
 		if int((target as Object).call("boost_by", {bk: bv})) != 0:
 			success = true
 			event_core.run_event(self, "AfterEachBoost", target, source, effect, {bk: bv})
 	event_core.run_event(self, "AfterBoost", target, source, effect, cur)
 	if success is bool and bool(success):
+		var any_pos := false
+		var any_neg := false
+		for bv_v in cur.values():
+			if int(bv_v) > 0: any_pos = true
+			elif int(bv_v) < 0: any_neg = true
 		if any_pos: (target as Object).set("stats_raised_this_turn", true)
 		if any_neg: (target as Object).set("stats_lowered_this_turn", true)
 	return success
@@ -764,8 +799,26 @@ func run_action(action: Dictionary) -> bool:
 	var ch: String = str(action.get("choice", ""))
 	var act_pkmn: Variant = action.get("pokemon", null)
 	var pkmn_orig_hp: int = int((act_pkmn as Object).get("hp")) if act_pkmn is Object else 0
+	var residual_pokemon: Array = []
 
 	match ch:
+		"start":
+			# sim/battle.ts:2667-2700 (species BattleStart waits for Slice 10)
+			for s in sides:
+				var pokes: Array = s.get("pokemon")
+				var act_arr: Array = s.get("active")
+				if int(s.get("pokemon_left")) > 0:
+					s.set("pokemon_left", pokes.size())
+				for i in range(act_arr.size()):
+					if i >= pokes.size():
+						continue
+					if int(s.get("pokemon_left")) <= 0:
+						act_arr[i] = pokes[i]
+						pokes[i].set("fainted", true)
+						pokes[i].set("hp", 0)
+					else:
+						switch_in(pokes[i], i, null, false)
+			mid_turn = true
 		"move":
 			if not (act_pkmn is Object) or not bool((act_pkmn as Object).get("is_active")):
 				return false
@@ -813,6 +866,8 @@ func run_action(action: Dictionary) -> bool:
 			_last_move_record = {}
 			clear_active_move(true)
 			update_speed()
+			for rp in get_all_active(false):
+				residual_pokemon.append([rp, int((rp as Object).get("hp"))])
 			event_core.field_event(self, "Residual")
 
 	# Phazing loop (sim/battle.ts:2818-2826)
@@ -840,6 +895,13 @@ func run_action(action: Dictionary) -> bool:
 	# Update pass after every action except start (sim/battle.ts:2857-2865)
 	if gen >= 5 and ch != "start":
 		event_core.each_event(self, "Update")
+		for pair in residual_pokemon:
+			var rp: Object = pair[0]
+			var r_orig_hp: int = int(pair[1])
+			var r_mhp: int = int(rp.get("max_hp"))
+			var r_hp: int = int(rp.get("hp"))
+			if r_hp > 0 and r_hp * 2 <= r_mhp and r_orig_hp * 2 > r_mhp:
+				event_core.run_event(self, "EmergencyExit", rp)
 
 	# EmergencyExit after runSwitch (sim/battle.ts:2867-2872)
 	if ch == "runSwitch" and act_pkmn is Object:
@@ -1005,9 +1067,9 @@ func switch_in(pokemon: Object, pos: int, source_effect: Variant = null, is_drag
 	for ms in (pokemon.get("moves") as Array):
 		(ms as Dictionary)["used"] = false
 	var ab_id: int = int(pokemon.get("ability_id"))
-	pokemon.set("ability_state", {"id": "ability:%d" % ab_id, "target_kind": "pokemon"} if ab_id > 0 else {})
+	pokemon.set("ability_state", {"id": "ability:%d" % ab_id, "target_kind": "pokemon", "effect_order": next_effect_order()} if ab_id > 0 else {})
 	var it_id: int = int(pokemon.get("item_id"))
-	pokemon.set("item_state", {"id": "item:%d" % it_id, "target_kind": "pokemon"} if it_id > 0 else {})
+	pokemon.set("item_state", {"id": "item:%d" % it_id, "target_kind": "pokemon", "effect_order": next_effect_order()} if it_id > 0 else {})
 	event_core.run_event(self, "BeforeSwitchIn", pokemon)
 	record_action({
 		"side": int(s.get("id")),

@@ -23,6 +23,7 @@ const MOVES_BATCH_C1_PATH: String = "res://battle/effects/moves_batch_c1.gd"
 const MOVES_BATCH_C2_PATH: String = "res://battle/effects/moves_batch_c2.gd"
 const MOVES_BATCH_D_PATH: String = "res://battle/effects/moves_batch_d.gd"
 const ABILITIES_BATCH_A_PATH: String = "res://battle/abilities/abilities_batch_a.gd"
+const ABILITIES_BATCH_B_PATH: String = "res://battle/abilities/abilities_batch_b.gd"
 const MULTIACC_BOOST_TABLE: Array[float] = [1.0, 4.0 / 3.0, 5.0 / 3.0, 2.0, 7.0 / 3.0, 8.0 / 3.0, 3.0]
 static var _batch_exists: Dictionary = {}
 
@@ -50,7 +51,7 @@ static func register_move_handlers(event_core: Object) -> void:
 				"onHit": Callable(scr, "_stall_move_on_hit"),
 			},
 		})
-	for p in [MOVES_BATCH_A_PATH, MOVES_BATCH_B_PATH, MOVES_BATCH_B1_PATH, MOVES_BATCH_B2_PATH, MOVES_BATCH_C1_PATH, MOVES_BATCH_C2_PATH, MOVES_BATCH_D_PATH, ABILITIES_BATCH_A_PATH]:
+	for p in [MOVES_BATCH_A_PATH, MOVES_BATCH_B_PATH, MOVES_BATCH_B1_PATH, MOVES_BATCH_B2_PATH, MOVES_BATCH_C1_PATH, MOVES_BATCH_C2_PATH, MOVES_BATCH_D_PATH, ABILITIES_BATCH_A_PATH, ABILITIES_BATCH_B_PATH]:
 		_register_optional_batch(event_core, p)
 
 static func _move165_on_modify_move(ctx: Dictionary) -> Variant:
@@ -167,13 +168,40 @@ static func run_move(battle: Object, move_data: Dictionary, pokemon: Object, tar
 			source_effect = ec.get_effect("locked_move")
 		pokemon.call("move_used", move, 0)
 
+	var no_lock: bool = external_move and not (pokemon.get("volatiles") as Dictionary).has("locked_move")
 	var did_smth: Variant = use_move(battle, base_move, pokemon, {"target": target, "source_effect": source_effect})
 	var cur_act: Dictionary = battle.get("active_move")
-	battle.set("last_successful_move_this_turn", int(cur_act.get("id", 0)) if (not _is_undef(did_smth) and not EventCoreRef.is_empty_return(did_smth) and not cur_act.is_empty()) else 0)
+	var did_ok: bool = not _is_undef(did_smth) and not EventCoreRef.is_empty_return(did_smth)
+	battle.set("last_successful_move_this_turn", int(cur_act.get("id", 0)) if (did_ok and not cur_act.is_empty()) else 0)
 	if not cur_act.is_empty(): move = cur_act
 	ec.single_event(battle, "AfterMove", move, {}, pokemon, target, move)
 	ec.run_event(battle, "AfterMove", pokemon, target, move)
-	# :319-345 dance copy ability (#216) waits for Slice 7.
+	# Ability #216 dance copy (sim/battle-actions.ts:319-346)
+	if _has_flag(move, "dance") and did_ok and not bool(move.get("is_external", false)):
+		var copies: Array = []
+		for cur_p in battle.call("get_all_active"):
+			if cur_p == pokemon or not (cur_p is Object): continue
+			if bool((cur_p as Object).call("has_ability", 216)) and not bool((cur_p as Object).call("is_semi_invulnerable")):
+				copies.append(cur_p)
+		copies.sort_custom(func(a: Object, b: Object) -> bool:
+			var sa: int = int((a.get("stored_stats") as Dictionary).get("spe", 0))
+			var sb: int = int((b.get("stored_stats") as Dictionary).get("spe", 0))
+			if sa != sb: return sa < sb
+			return int((a.get("ability_state") as Dictionary).get("effect_order", 0)) > int((b.get("ability_state") as Dictionary).get("effect_order", 0))
+		)
+		var target_1st: Variant = battle.get("active_target")
+		var ab216_eff: Dictionary = ec.get_effect("ability:216")
+		if ab216_eff.is_empty(): ab216_eff = {"id": "ability:216", "effect_type": "Ability", "num": 216}
+		for copy_v in copies:
+			if bool(battle.call("faint_messages")): break
+			var copy_p: Object = copy_v
+			if bool(copy_p.get("fainted")): continue
+			var copy_tgt: Object = target_1st if (target_1st is Object and not bool((target_1st as Object).call("is_ally", copy_p)) and bool(pokemon.call("is_ally", copy_p))) else pokemon
+			var fresh_mv: Dictionary = battle.call("lookup_move", int(move.get("id", 0)))
+			if fresh_mv.is_empty(): fresh_mv = move
+			run_move(battle, fresh_mv, copy_p, copy_tgt, {"source_effect": ab216_eff, "external_move": true})
+	if no_lock and (pokemon.get("volatiles") as Dictionary).has("locked_move"):
+		(pokemon.get("volatiles") as Dictionary).erase("locked_move")
 	battle.call("faint_messages")
 	battle.call("check_win")
 

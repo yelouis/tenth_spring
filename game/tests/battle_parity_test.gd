@@ -1,10 +1,10 @@
 extends Node
 
-# Parity Test Runner for Slices 1–7 and Fixes (Items 94, 99, 101–111):
-# - Validates slice1.json through slice7.json & fixes.json headers, schemas, roll names, and move/ability coverage (always, incl. CI)
-# - Runs synthetic parity, unforced-draw, sequence-mode, 106/254 ability-sweep, and 756/778 move-sweep checks (always, incl. CI)
+# Parity Test Runner for Slices 1–8 and Fixes (Items 94, 99, 101–112):
+# - Validates slice1.json through slice8.json & fixes.json headers, schemas, roll names, and move/ability coverage (always, incl. CI)
+# - Runs synthetic parity, unforced-draw, sequence-mode, 191/254 ability-sweep, and 756/778 move-sweep checks (always, incl. CI)
 # - Executes all pokemon-showdown@0.11.11 parity scenarios against AssetDB
-#   cache when present (local Mac), printing `parity slice1..slice7`, `parity fixes`, `abilities 106/254 (148 left: Items 112–113, §5a)`, and `moves 756/778 (22 left: §5a)`.
+#   cache when present (local Mac), printing `parity slice1..slice8`, `parity fixes`, `abilities 191/254 (63 left: Item 113, §5a)`, and `moves 756/778 (22 left: §5a)`.
 
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const BattleStateRef := preload("res://battle/state/battle_state.gd")
@@ -23,6 +23,7 @@ const FIXES_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/fixe
 const SLICE6A_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice6a.json"
 const SLICE6B_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice6b.json"
 const SLICE7_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice7.json"
+const SLICE8_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice8.json"
 const MOVE_META_PATH: String = "res://config/battle_move_meta_gen8.json"
 const ABILITY_META_PATH: String = "res://config/battle_ability_meta_gen8.json"
 
@@ -122,6 +123,8 @@ func run_test() -> bool:
 	if not run_fixture_path(SLICE6B_FIXTURE_PATH, 130, "slice6b"):
 		return false
 	if not run_fixture_path(SLICE7_FIXTURE_PATH, 160, "slice7"):
+		return false
+	if not run_fixture_path(SLICE8_FIXTURE_PATH, 150, "slice8"):
 		return false
 	if not _test_ability_coverage_sweep():
 		return false
@@ -230,6 +233,11 @@ static func _slice7_target_ability_ids() -> Dictionary:
 	for aid in SLICE7_ABILITY_NOOP_14_IDS: out[aid] = true
 	return out
 
+static func _slice8_target_ability_ids() -> Dictionary:
+	var out: Dictionary = {}
+	for aid in ITEM112_ABILITY_IDS: out[aid] = true
+	return out
+
 static func _collect_fixture_abilities(scenarios: Array, target_abilities: Dictionary, schema_ver: int = 4) -> Dictionary:
 	var seen: Dictionary = {}
 	var steps_key: String = "expected_decisions" if schema_ver >= 4 else "expected_turns"
@@ -283,7 +291,7 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 	var label: String = slice_label if slice_label != "" else ("slice%s" % str(doc.get("slice", "1")))
 	var seq_mode: bool = (schema_ver >= 4)
 
-	var check_coverage: bool = (label == "slice3a" or label == "slice3b" or label == "slice3c" or label == "slice4" or label == "slice5a" or label == "slice5b1" or label == "slice5b2" or label == "slice6a" or label == "slice6b" or label == "slice7")
+	var check_coverage: bool = (label == "slice3a" or label == "slice3b" or label == "slice3c" or label == "slice4" or label == "slice5a" or label == "slice5b1" or label == "slice5b2" or label == "slice6a" or label == "slice6b" or label == "slice7" or label == "slice8")
 	var target_moves: Dictionary = {}
 	var target_abilities: Dictionary = {}
 	if label == "slice3a":
@@ -307,14 +315,17 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 	elif label == "slice7":
 		target_moves = _slice7_target_move_ids()
 		target_abilities = _slice7_target_ability_ids()
+	elif label == "slice8":
+		target_abilities = _slice8_target_ability_ids()
 	if check_coverage:
-		if target_moves.is_empty():
-			push_error("battle_parity_test: missing or empty move target set for %s coverage check" % label)
+		if target_moves.is_empty() and target_abilities.is_empty():
+			push_error("battle_parity_test: missing or empty target set for %s coverage check" % label)
 			return false
-		var fixture_seen := _collect_fixture_moves(scenarios, target_moves, schema_ver)
-		if fixture_seen.size() != target_moves.size():
-			push_error("battle_parity_test: %s fixture covers %d/%d target moves" % [label, fixture_seen.size(), target_moves.size()])
-			return false
+		if not target_moves.is_empty():
+			var fixture_seen := _collect_fixture_moves(scenarios, target_moves, schema_ver)
+			if fixture_seen.size() != target_moves.size():
+				push_error("battle_parity_test: %s fixture covers %d/%d target moves" % [label, fixture_seen.size(), target_moves.size()])
+				return false
 		if not target_abilities.is_empty():
 			var ab_seen := _collect_fixture_abilities(scenarios, target_abilities, schema_ver)
 			if ab_seen.size() != target_abilities.size():
@@ -340,8 +351,10 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 					return false
 
 	if not AssetDBRef.is_data_ready():
-		if check_coverage and not target_abilities.is_empty():
+		if check_coverage and not target_abilities.is_empty() and not target_moves.is_empty():
 			print("SKIPPED data-pack parity %s scenarios (%d validated, abilities %d/%d, moves %d/%d) — no local data cache present" % [label, scenarios.size(), target_abilities.size(), target_abilities.size(), target_moves.size(), target_moves.size()])
+		elif check_coverage and not target_abilities.is_empty():
+			print("SKIPPED data-pack parity %s scenarios (%d validated, abilities %d/%d) — no local data cache present" % [label, scenarios.size(), target_abilities.size(), target_abilities.size()])
 		elif check_coverage:
 			print("SKIPPED data-pack parity %s scenarios (%d validated, moves %d/%d) — no local data cache present" % [label, scenarios.size(), target_moves.size(), target_moves.size()])
 		else:
@@ -430,10 +443,15 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 
 	var elapsed_ms: float = float(Time.get_ticks_usec() - t0_us) / 1000.0
 	var ms_per_turn: float = elapsed_ms / float(maxi(1, total_turns))
-	if seq_mode and check_coverage and not target_abilities.is_empty():
+	if seq_mode and check_coverage and not target_abilities.is_empty() and not target_moves.is_empty():
 		print("parity %s %d/%d (abilities %d/%d, moves %d/%d, rolls %d, ties %d)" % [label, passed, scenarios.size(), covered_abilities_in_run.size(), target_abilities.size(), covered_in_run.size(), target_moves.size(), total_rolls, total_ties])
 		if covered_in_run.size() != target_moves.size() or covered_abilities_in_run.size() != target_abilities.size():
 			push_error("battle_parity_test: %s runtime coverage abilities=%d/%d moves=%d/%d incomplete" % [label, covered_abilities_in_run.size(), target_abilities.size(), covered_in_run.size(), target_moves.size()])
+			return false
+	elif seq_mode and check_coverage and not target_abilities.is_empty():
+		print("parity %s %d/%d (abilities %d/%d, rolls %d, ties %d)" % [label, passed, scenarios.size(), covered_abilities_in_run.size(), target_abilities.size(), total_rolls, total_ties])
+		if covered_abilities_in_run.size() != target_abilities.size():
+			push_error("battle_parity_test: %s runtime coverage abilities=%d/%d incomplete" % [label, covered_abilities_in_run.size(), target_abilities.size()])
 			return false
 	elif seq_mode and check_coverage:
 		print("parity %s %d/%d (moves %d/%d, rolls %d, ties %d)" % [label, passed, scenarios.size(), covered_in_run.size(), target_moves.size(), total_rolls, total_ties])
@@ -735,18 +753,18 @@ func _test_ability_coverage_sweep() -> bool:
 	for k in (abs_map as Dictionary).keys(): meta_ids[int(k)] = true
 	var impl: Dictionary = {}
 	var later: Dictionary = {}
-	for grp in [SLICE7_ABILITY_92_IDS, SLICE7_ABILITY_NOOP_14_IDS]:
+	for grp in [SLICE7_ABILITY_92_IDS, SLICE7_ABILITY_NOOP_14_IDS, ITEM112_ABILITY_IDS]:
 		for aid_v in grp:
 			var aid: int = int(aid_v)
 			if impl.has(aid): push_error("battle_parity_test: ability sweep duplicate #%d" % aid); return false
 			impl[aid] = true
-	for grp in [ITEM112_ABILITY_IDS, ITEM113_ABILITY_IDS, DEFERRED_ABILITY_IDS_5A]:
+	for grp in [ITEM113_ABILITY_IDS, DEFERRED_ABILITY_IDS_5A]:
 		for aid_v in grp:
 			var aid: int = int(aid_v)
 			if impl.has(aid) or later.has(aid): push_error("battle_parity_test: ability sweep overlap #%d" % aid); return false
 			later[aid] = true
-	if impl.size() != 106 or later.size() != 148:
-		push_error("battle_parity_test: ability sweep counts impl=%d later=%d (exp 106/148)" % [impl.size(), later.size()]); return false
+	if impl.size() != 191 or later.size() != 63:
+		push_error("battle_parity_test: ability sweep counts impl=%d later=%d (exp 191/63)" % [impl.size(), later.size()]); return false
 	for aid in meta_ids.keys():
 		if not impl.has(aid) and not later.has(aid): push_error("battle_parity_test: ability sweep uncovered meta #%d" % int(aid)); return false
 	for aid in impl.keys():
@@ -771,7 +789,7 @@ func _test_ability_coverage_sweep() -> bool:
 			push_error("battle_parity_test: ability sweep pack count %d != %d" % [pack_ids.size(), impl.size() + later.size()]); return false
 		for aid in pack_ids.keys():
 			if not impl.has(aid) and not later.has(aid): push_error("battle_parity_test: ability sweep uncovered pack #%d" % int(aid)); return false
-	print("abilities %d/%d (%d left: Items 112–113, §5a)" % [impl.size(), impl.size() + later.size(), later.size()])
+	print("abilities %d/%d (%d left: Item 113, §5a)" % [impl.size(), impl.size() + later.size(), later.size()])
 	return true
 
 

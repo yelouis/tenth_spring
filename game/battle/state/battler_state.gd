@@ -188,7 +188,7 @@ static func from_spec(
 
 	var calc := StatsRef.calc_all_stats(b.base_stats, b.ivs, b.evs, b.level, b.nature, b.species_dex)
 	b.max_hp = int(calc["hp"])
-	var start_hp: int = int(spec.get("start_hp", 0))
+	var start_hp: int = int(spec.get("start_hp", 0)) if apply_initial_status else 0
 	b.hp = start_hp if (start_hp > 0 and start_hp < b.max_hp) else b.max_hp
 	b.stored_stats = {
 		"atk": int(calc["atk"]),
@@ -228,7 +228,7 @@ static func from_spec(
 	if b.item_id > 0:
 		b.item_state = {"id": "item:%d" % b.item_id, "target_kind": "pokemon"}
 
-	if spec.has("stages") and spec["stages"] is Array:
+	if apply_initial_status and spec.has("stages") and spec["stages"] is Array:
 		var st_arr: Array = spec["stages"]
 		var st_keys: Array[String] = ["atk", "def", "spa", "spd", "spe", "accuracy", "evasion"]
 		for i in range(mini(st_arr.size(), st_keys.size())):
@@ -496,8 +496,8 @@ func set_status(status_id: int, source: Variant = null, source_effect: Variant =
 			b.call("mark_last_move", "failed", true)
 		return false
 	if not ignore_immunities and status_id > 0:
-		var has_corrosion: bool = source is Object and source.has_method("has_ability") and bool(source.call("has_ability", 212))
-		if not (has_corrosion and (status_id == StatsRef.STATUS_PSN or status_id == StatsRef.STATUS_TOX)):
+		var has_ab212: bool = source is Object and source.has_method("has_ability") and bool(source.call("has_ability", 212))
+		if not (has_ab212 and (status_id == StatsRef.STATUS_PSN or status_id == StatsRef.STATUS_TOX)):
 			var imm_key: String = "status:%d" % (StatsRef.STATUS_PSN if status_id == StatsRef.STATUS_TOX else status_id)
 			if not run_status_immunity(imm_key):
 				if src_mv_st > 0 and b != null:
@@ -905,6 +905,18 @@ func get_stat(stat_name: String, unboosted: bool = false, unmodified: bool = fal
 	return val
 
 
+func get_best_stat(unboosted: bool = false, unmodified: bool = false) -> String:
+	# sim/pokemon.ts:656-668
+	var stat_name: String = "atk"
+	var best_stat: int = 0
+	for sk in ["atk", "def", "spa", "spd", "spe"]:
+		var val: int = get_stat(sk, unboosted, unmodified)
+		if val > best_stat:
+			stat_name = sk
+			best_stat = val
+	return stat_name
+
+
 func get_action_speed() -> int:
 	# sim/pokemon.ts:641-649
 	var spe: int = get_stat("spe", false, false)
@@ -1045,7 +1057,7 @@ func set_ability(new_ability_id: int, source: Variant = null, source_effect: Var
 	if ec != null and old_id > 0:
 		ec.single_event(b, "End", ec.get_effect("ability:%d" % old_id), ability_state, self, source)
 	ability_id = new_ability_id
-	ability_state = {"id": "ability:%d" % ability_id, "target_kind": "pokemon"} if ability_id > 0 else {}
+	ability_state = {"id": "ability:%d" % ability_id, "target_kind": "pokemon", "effect_order": int(b.call("next_effect_order")) if (b != null and is_active) else 0} if ability_id > 0 else {}
 	if ec != null and ability_id > 0 and (b == null or int(b.get("gen")) > 3) and (not is_transform or old_id != ability_id or (b != null and int(b.get("gen")) <= 4)):
 		ec.single_event(b, "Start", ec.get_effect("ability:%d" % ability_id), ability_state, self, source)
 	return old_id

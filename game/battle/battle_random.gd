@@ -33,6 +33,17 @@ const DRAW_MOVE_367: String = "move_367"
 const DRAW_MOVE_827: String = "move_827"
 const DRAW_COND_213: String = "cond_213"
 const DRAW_CATEGORY_TIE: String = "category_tie"
+const DRAW_ABILITY_9: String = "ability_9"
+const DRAW_ABILITY_27: String = "ability_27"
+const DRAW_ABILITY_36: String = "ability_36"
+const DRAW_ABILITY_38: String = "ability_38"
+const DRAW_ABILITY_49: String = "ability_49"
+const DRAW_ABILITY_56: String = "ability_56"
+const DRAW_ABILITY_61: String = "ability_61"
+const DRAW_ABILITY_108: String = "ability_108"
+const DRAW_ABILITY_130: String = "ability_130"
+const DRAW_ABILITY_141: String = "ability_141"
+const DRAW_ABILITY_143: String = "ability_143"
 
 const KNOWN_DRAWS: Array[String] = [
 	DRAW_ACCURACY,
@@ -65,6 +76,17 @@ const KNOWN_DRAWS: Array[String] = [
 	DRAW_MOVE_827,
 	DRAW_COND_213,
 	DRAW_CATEGORY_TIE,
+	DRAW_ABILITY_9,
+	DRAW_ABILITY_27,
+	DRAW_ABILITY_36,
+	DRAW_ABILITY_38,
+	DRAW_ABILITY_49,
+	DRAW_ABILITY_56,
+	DRAW_ABILITY_61,
+	DRAW_ABILITY_108,
+	DRAW_ABILITY_130,
+	DRAW_ABILITY_141,
+	DRAW_ABILITY_143,
 ]
 
 
@@ -79,6 +101,7 @@ var _seq_tie_pref: int = 0
 var draw_log: Array[Dictionary] = []
 var record_draws: bool = false
 var unforced_draws: Array[String] = []
+var suppress_speed_tie_draws: bool = false
 
 
 func _record_unforced(draw_name: String, detail: String = "") -> void:
@@ -146,6 +169,9 @@ static func create_sequence(draws: Array, tie_pref: int = 0) -> RefCounted:
 
 
 func random_int(draw_name: String, min_val: int, max_val: int) -> int:
+	if suppress_speed_tie_draws and draw_name == DRAW_SPEED_TIE and (mode == "sequence" or mode == "policy"):
+		var pref: int = _seq_tie_pref if mode == "sequence" else int(policy.get("speed_tie", 0))
+		return min_val if pref == 1 else max_val
 	var result: int = min_val
 	if mode == "sequence":
 		var entry := _pop_seq(draw_name)
@@ -213,6 +239,8 @@ func random_chance(draw_name: String, numerator: int, denominator: int) -> bool:
 			chance_key = DRAW_COND_213
 		elif draw_name == DRAW_CATEGORY_TIE:
 			chance_key = "category_tie"
+		elif policy.has(draw_name):
+			chance_key = draw_name
 		if chance_key != "" and policy.has(chance_key):
 			var mv: String = str(policy[chance_key])
 			if mv == "always":
@@ -292,6 +320,10 @@ static func _sort_slice_by_side(list: Array, start_idx: int, end_idx: int, tie_p
 func shuffle_slice(draw_name: String, list: Array, start_idx: int, end_idx: int) -> void:
 	var count: int = end_idx - start_idx
 	if count <= 1:
+		return
+	if suppress_speed_tie_draws and draw_name == DRAW_SPEED_TIE and (mode == "sequence" or mode == "policy"):
+		var pref: int = _seq_tie_pref if mode == "sequence" else int(policy.get("speed_tie", 0))
+		_sort_slice_by_side(list, start_idx, end_idx, pref)
 		return
 	if mode == "sequence":
 		var entry := _pop_seq(draw_name)

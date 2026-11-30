@@ -145,7 +145,7 @@ func _case_hp33_residuals() -> String:
 func _case_par_final_modify_order() -> String:
 	# Showdown conditions.ts par.onModifySpe (pri -101): finalModify(spe) then floor(spe*50/100) unless #95
 	# With stored spe=103 and a pri-0 chain_modify(1.5): finalModify -> poke_round(103,6144)=154 -> floor(154*50/100)=77
-	# Without finalModify: floor(103*50/100)=51 -> poke_round(51,6144)=76. With #95 -> 154.
+	# Without finalModify: floor(103*50/100)=51 -> poke_round(51,6144)=76. With #95 (1.5x chained, verified on pokemon-showdown@0.11.11) -> 232.
 	var b := _make_battle(_base_pol())
 	b.setup_sides(
 		[{"dex": 9809, "level": 50, "moves": [9501]}],
@@ -173,8 +173,8 @@ func _case_par_final_modify_order() -> String:
 	var spe0: int = int(p0.call("get_stat", "spe"))
 	var spe1: int = int(p1.call("get_stat", "spe"))
 	b.event_core._effects.clear()
-	if spe0 != 77 or spe1 != 154:
-		return "par ModifySpe got normal=%d abil95=%d (exp 77, 154)" % [spe0, spe1]
+	if spe0 != 77 or spe1 != 232:
+		return "par ModifySpe got normal=%d abil95=%d (exp 77, 232)" % [spe0, spe1]
 	return ""
 
 

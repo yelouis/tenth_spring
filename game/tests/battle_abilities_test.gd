@@ -1,9 +1,9 @@
 extends Node
 
-# Unit tests for Slice 7 ability machinery & abilities (Item 111), verified on
-# pokemon-showdown@0.11.11 (sim/pokemon.ts:560-639,864-883,1915-1968;
-# sim/battle.ts:1311-1342; sim/battle-actions.ts:1585-1650;
-# data/abilities.ts:345,1876,2301,5206; data/mods/gen8/abilities.ts:482,1203).
+# Unit tests for Slice 7 & Slice 8 ability machinery & abilities (Items 111–112), verified on
+# pokemon-showdown@0.11.11 (sim/pokemon.ts:560-639,864-883,1715,1915-1968;
+# sim/battle.ts:1311-1342,1902-1966,2667-2700; sim/battle-actions.ts:62-192,476,1585-1650;
+# data/conditions.ts:68; data/abilities.ts:345,1116,1876,2105,2301,3427,5206; data/mods/gen8/abilities.ts:482,521,1203).
 # Self-contained synthetic species/moves so CI runs without local data cache.
 
 const BattleRandomRef := preload("res://battle/battle_random.gd")
@@ -35,6 +35,7 @@ func _synth_move(mid: int) -> Dictionary:
 	match mid:
 		33: return {"id": 33, "effect_type": "Move", "type": "normal", "damage_class": "physical", "power": 40, "accuracy": 100, "pp": 35, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
 		89: return {"id": 89, "effect_type": "Move", "type": "ground", "damage_class": "physical", "power": 100, "accuracy": 100, "pp": 10, "priority": 0, "target": "allAdjacent", "flags": ["protect", "mirror", "nonsky"], "meta": {"crit_rate": 0}}
+		92: return {"id": 92, "effect_type": "Move", "type": "poison", "damage_class": "status", "power": 0, "accuracy": 90, "pp": 10, "priority": 0, "target": "normal", "status": 6, "flags": ["protect", "reflectable", "mirror"], "meta": {"crit_rate": 0}}
 		285: return {"id": 285, "effect_type": "Move", "type": "psychic", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 10, "priority": 0, "target": "normal", "flags": ["protect", "mirror", "bypasssub"], "meta": {"crit_rate": 0}}
 		_: return {"id": mid, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 40, "priority": 0, "target": "self", "flags": [], "meta": {"crit_rate": 0}}
 
@@ -158,6 +159,86 @@ func _case_skill_swap_37_and_26() -> String:
 	return ""
 
 
+func _case_start_order_tied_leads_zero_rolls() -> String:
+	# Showdown sim/battle.ts:1902-1966,2667-2700 verified on pokemon-showdown@0.11.11:
+	#   Tied L50 leads #150 vs #234: tie_pref=0 -> s0 atk=+1, s1 atk=+1; tie_pref=1 -> s0 atk=+2, s1 atk=+1.
+	#   Tied L50 leads #150 vs #22:  tie_pref=0 -> s0 atk=-1, s1 atk=-1; tie_pref=1 -> s0 atk=0,  s1 atk=-1.
+	#   Zero rolls consumed in sequence mode for start Speed ties.
+	_species_overrides = {9901: {"types": ["psychic"], "spe": 100}, 9902: {"types": ["psychic"], "spe": 100}}
+	for row in [[234, 0, 1, 1], [234, 1, 2, 1], [22, 0, -1, -1], [22, 1, 0, -1]]:
+		var ab1: int = int(row[0])
+		var tp: int = int(row[1])
+		var rng := BattleRandomRef.create_sequence([], tp)
+		var b := _make_battle(rng)
+		b.setup_sides([{"dex": 9901, "level": 50, "ability_id": 150, "moves": [150]}], [{"dex": 9902, "level": 50, "ability_id": ab1, "moves": [33]}])
+		if not rng.unforced_draws.is_empty(): return "start ab1=%d tp=%d unforced=%s" % [ab1, tp, str(rng.unforced_draws)]
+		if not (rng.call("leftover_draws") as Array).is_empty(): return "start ab1=%d tp=%d unexpected leftover" % [ab1, tp]
+		var p0: Object = b.sides[0].active_battler()
+		var p1: Object = b.sides[1].active_battler()
+		var atk0: int = int((p0.get("boosts") as Dictionary).get("atk", 0))
+		var atk1: int = int((p1.get("boosts") as Dictionary).get("atk", 0))
+		if not bool(p0.get("transformed")) or int(p0.get("ability_id")) != ab1 or atk0 != int(row[2]) or atk1 != int(row[3]):
+			return "start ab1=%d tp=%d got tf=%s ab=%d atk=%d/%d exp %d/%d" % [ab1, tp, str(p0.get("transformed")), int(p0.get("ability_id")), atk0, atk1, int(row[2]), int(row[3])]
+	return ""
+
+
+func _case_ab46_spends_2_pp() -> String:
+	# Showdown sim/battle-actions.ts:476 & data/abilities.ts:3427 verified on pokemon-showdown@0.11.11:
+	#   #33 (35 PP) vs #35 -> 34 PP, vs #46 -> 33 PP (2 PP spent); self-target #150 (40 PP) -> 39 PP either way.
+	_species_overrides = {9901: {"types": ["psychic"], "spe": 110}, 9902: {"types": ["psychic"], "spe": 90}}
+	for row in [[35, 34, 39], [46, 33, 39]]:
+		var b := _make_battle()
+		b.setup_sides([{"dex": 9901, "level": 50, "ability_id": 35, "moves": [33, 150]}], [{"dex": 9902, "level": 50, "ability_id": int(row[0]), "moves": [150]}])
+		var s1: Dictionary = b.make_choices("move 1", "move 1")
+		var s2: Dictionary = b.make_choices("move 2", "move 1")
+		var pp1: Array = s1["sides"][0]["active"]["moves_pp"]
+		var pp2: Array = s2["sides"][0]["active"]["moves_pp"]
+		if int(pp1[0]) != int(row[1]) or int(pp2[1]) != int(row[2]):
+			return "#46 def_ab=%d got pp=%s/%s exp %d/%d" % [int(row[0]), str(pp1), str(pp2), int(row[1]), int(row[2])]
+	return ""
+
+
+func _case_ab212_poisons_steel_type() -> String:
+	# Showdown sim/pokemon.ts:1715 verified on pokemon-showdown@0.11.11:
+	#   L50 base-100 Steel/Poison (HP 175) hit by #92: #35 -> immune (st=0, hp=175); #212 -> st=6, tox=1, hp=165.
+	_species_overrides = {
+		9901: {"types": ["psychic"], "spe": 110},
+		9903: {"types": ["steel"], "spe": 90},
+		9904: {"types": ["poison"], "spe": 90},
+	}
+	for row in [[35, 9903, 0, 0, 175], [212, 9903, 6, 1, 165], [35, 9904, 0, 0, 175], [212, 9904, 6, 1, 165]]:
+		var b := _make_battle()
+		b.setup_sides([{"dex": 9901, "level": 50, "ability_id": int(row[0]), "moves": [92]}], [{"dex": int(row[1]), "level": 50, "ability_id": 35, "moves": [150]}])
+		var act1: Dictionary = b.make_choices("move 1", "move 1")["sides"][1]["active"]
+		if int(act1["status"]) != int(row[2]) or int(act1["toxic_stage"]) != int(row[3]) or int(act1["hp"]) != int(row[4]):
+			return "#212 case %s got st=%d tox=%d hp=%d" % [str(row), int(act1["status"]), int(act1["toxic_stage"]), int(act1["hp"])]
+	return ""
+
+
+func _case_ab48_sleep_counts_down_twice() -> String:
+	# Showdown data/conditions.ts:68 verified on pokemon-showdown@0.11.11:
+	#   Initial sleep=4: #35 -> T1 rem=3, T2 rem=2, T3 rem=1, T4 wakes & hits (foe hp 175->156);
+	#   #48 (init=4) -> T1 rem=2, T2 wakes & hits (156); #48 (init=3) -> T1 rem=1, T2 wakes & hits (156).
+	_species_overrides = {9901: {"types": ["psychic"], "spe": 110}, 9902: {"types": ["psychic"], "spe": 90}}
+	for row in [[35, 4, [3, 2, 1, 0]], [48, 4, [2, 0]], [48, 3, [1, 0]]]:
+		var ab: int = int(row[0])
+		var init_t: int = int(row[1])
+		var exp_rems: Array = row[2]
+		var rng := BattleRandomRef.create_sequence([{"d": "sleep_turns", "v": init_t}, {"d": "crit", "num": 1, "den": 24, "v": false}, {"d": "damage_roll", "v": 100}], 0)
+		var b := _make_battle(rng)
+		b.setup_sides([{"dex": 9901, "level": 50, "ability_id": ab, "status": 2, "moves": [33]}], [{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}])
+		for ti in range(exp_rems.size()):
+			var snap: Dictionary = b.make_choices("move 1", "move 1")
+			var rem: int = int(snap["sides"][0]["active"]["sleep_turns_left"])
+			var foe_hp: int = int(snap["sides"][1]["active"]["hp"])
+			var exp_hp: int = 156 if ti == exp_rems.size() - 1 else 175
+			if rem != int(exp_rems[ti]) or foe_hp != exp_hp:
+				return "#48 ab=%d init=%d T%d got rem=%d hp=%d exp rem=%d hp=%d" % [ab, init_t, ti + 1, rem, foe_hp, int(exp_rems[ti]), exp_hp]
+		if not rng.unforced_draws.is_empty() or not (rng.call("leftover_draws") as Array).is_empty():
+			return "#48 ab=%d init=%d draw mismatch unforced=%s leftover=%s" % [ab, init_t, str(rng.unforced_draws), str(rng.call("leftover_draws"))]
+	return ""
+
+
 func run_test() -> bool:
 	var all_ok := true
 	for pair in [
@@ -166,6 +247,10 @@ func run_test() -> bool:
 		["ab109_ignores_foe_boosts_keeps_own", Callable(self, "_case_ab109_ignores_foe_boosts_keeps_own")],
 		["ignoring_ability_flags", Callable(self, "_case_ignoring_ability_flags")],
 		["skill_swap_37_and_26", Callable(self, "_case_skill_swap_37_and_26")],
+		["start_order_tied_leads_zero_rolls", Callable(self, "_case_start_order_tied_leads_zero_rolls")],
+		["ab46_spends_2_pp", Callable(self, "_case_ab46_spends_2_pp")],
+		["ab212_poisons_steel_type", Callable(self, "_case_ab212_poisons_steel_type")],
+		["ab48_sleep_counts_down_twice", Callable(self, "_case_ab48_sleep_counts_down_twice")],
 	]:
 		var err: String = str((pair[1] as Callable).call())
 		if err != "":

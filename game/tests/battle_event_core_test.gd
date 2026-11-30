@@ -463,7 +463,7 @@ func _test_item96_showdown_rules() -> bool:
 		push_error("battle_event_core_test: depth guard failed")
 		return false
 
-	# 7. damage.gd: cond_380 on burned #62 halves physical damage (74 -> 37), #185 hit 2 (18), defense==0 (4)
+	# 7. damage.gd: burned #62 (1.5x Atk + burn bypass = 108, verified on pokemon-showdown@0.11.11; cond_380 -> 37), #185 hit 2 (18), defense==0 (4)
 	var bdm := _make_test_battle(BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0}))
 	bdm.setup_sides([{"dex": 1, "level": 50, "ability_id": 62, "status": StatsRef.STATUS_BRN, "moves": [1]}], [{"dex": 2, "level": 50, "moves": [1]}])
 	var da: Object = bdm.sides[0].call("active_battler")
@@ -481,8 +481,8 @@ func _test_item96_showdown_rules() -> bool:
 	bdm.event_core.register_effect("ability:9211", {"id": "ability:9211", "callbacks": {"onModifyDef": func(_c): return 0}})
 	dd.ability_id = 9211
 	var d4: int = int(DamageRef.get_damage(bdm, da, dd, mv, false, 100)["damage"])
-	if d1 != 74 or d2 != 37 or d3 != 18 or d4 != 4:
-		push_error("battle_event_core_test: damage fixes expected 74/37/18/4 got %d/%d/%d/%d" % [d1, d2, d3, d4])
+	if d1 != 108 or d2 != 37 or d3 != 18 or d4 != 4:
+		push_error("battle_event_core_test: damage fixes expected 108/37/18/4 got %d/%d/%d/%d" % [d1, d2, d3, d4])
 		return false
 	return true
 
