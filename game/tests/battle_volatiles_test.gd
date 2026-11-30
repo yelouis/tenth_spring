@@ -1,9 +1,9 @@
 extends Node
 
-# Unit tests for Slice 5b part 1 linked volatiles, #164 HP thresholds,
-# disable_move slot refusal, and #195 countdown (Item 106), verified on
-# pokemon-showdown@0.11.11 (sim/pokemon.ts:1631-1643, 1974-2063;
-# data/moves.ts:3649, 13236, 18298, 18968).
+# Unit tests for Slice 5b part 1 & part 2 volatiles, trapping, HP split,
+# pre-drop Attack heal, and layered power (Items 106 & 107), verified on
+# pokemon-showdown@0.11.11 (sim/pokemon.ts:1631-1643, 1661-1673, 1974-2063;
+# data/moves.ts:3649, 13131, 13236, 17656, 17954, 18168, 18298, 18968).
 # Self-contained synthetic species/moves so CI runs without local cache.
 
 const BattleRandomRef := preload("res://battle/battle_random.gd")
@@ -38,8 +38,16 @@ func _synth_move(mid: int) -> Dictionary:
 			return {"id": 195, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 5, "priority": 0, "target": "all", "flags": ["bypasssub", "distance", "sound"], "meta": {"crit_rate": 0}}
 		212:
 			return {"id": 212, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 5, "priority": 0, "target": "normal", "flags": ["mirror", "reflectable"], "meta": {"crit_rate": 0}}
+		220:
+			return {"id": 220, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 20, "priority": 0, "target": "normal", "flags": ["mirror", "protect"], "meta": {"crit_rate": 0}}
+		254:
+			return {"id": 254, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 20, "priority": 0, "target": "self", "volatile": "cond_254", "flags": ["snatch"], "meta": {"crit_rate": 0}}
+		255:
+			return {"id": 255, "effect_type": "Move", "type": "normal", "damage_class": "special", "power": 0, "accuracy": 100, "pp": 10, "priority": 0, "target": "normal", "flags": ["protect"], "meta": {"crit_rate": 0}}
 		269:
 			return {"id": 269, "effect_type": "Move", "type": "dark", "damage_class": "status", "power": 0, "accuracy": 100, "pp": 20, "priority": 0, "target": "normal", "volatile": "cond_269", "flags": ["bypasssub", "protect", "reflectable"], "meta": {"crit_rate": 0}}
+		668:
+			return {"id": 668, "effect_type": "Move", "type": "grass", "damage_class": "status", "power": 0, "accuracy": 100, "pp": 10, "priority": 0, "target": "normal", "flags": ["heal", "mirror", "protect", "reflectable"], "meta": {"crit_rate": 0}}
 		9501:
 			return {"id": 9501, "effect_type": "Move", "type": "normal", "damage_class": "physical", "power": 40, "accuracy": 100, "pp": 35, "priority": 0, "target": "normal", "flags": ["contact", "protect"], "meta": {"crit_rate": 0}}
 		_:
@@ -198,12 +206,116 @@ func _case_m195_countdown_3_to_0() -> String:
 	return ""
 
 
+func _case_m220_split_hp_rounding() -> String:
+	# Showdown data/moves.ts:13139-13146 & sim/pokemon.ts:1661-1673:
+	# avg = floor((target.hp + user.hp) / 2) || 1; each side clamped to [1, max_hp].
+	# Verified on pokemon-showdown@0.11.11:
+	#   [10,21,100,100]->[15,15], [10,20,100,100]->[15,15], [1,1,100,100]->[1,1], [1,200,50,250]->[50,100].
+	_species_overrides = {9901: {"spe": 110}, 9902: {"spe": 60}}
+	var rows := [
+		[10, 21, 100, 100, 15, 15],
+		[10, 20, 100, 100, 15, 15],
+		[1, 1, 100, 100, 1, 1],
+		[1, 200, 50, 250, 50, 100],
+	]
+	for r in rows:
+		var b := _make_battle()
+		b.setup_sides([{"dex": 9901, "level": 50, "moves": [220]}], [{"dex": 9902, "level": 50, "moves": [9599]}])
+		var p0: Object = b.sides[0].active_battler()
+		var p1: Object = b.sides[1].active_battler()
+		p0.set("max_hp", int(r[2]))
+		p0.set("hp", int(r[0]))
+		p1.set("max_hp", int(r[3]))
+		p1.set("hp", int(r[1]))
+		b.make_choices("move 1", "move 1")
+		var g0: int = int(p0.get("hp"))
+		var g1: int = int(p1.get("hp"))
+		if g0 != int(r[4]) or g1 != int(r[5]):
+			return "#220 in=%s got=[%d,%d] exp=[%d,%d]" % [str(r.slice(0, 4)), g0, g1, int(r[4]), int(r[5])]
+	return ""
+
+
+func _case_m668_heal_pre_drop_atk() -> String:
+	# Showdown data/moves.ts:18176-18180: reads target.getStat('atk', false, true) BEFORE -1 Atk drop,
+	# then drops Atk -1, then heals source by pre-drop Atk; fails at target Atk == -6.
+	# Verified on pokemon-showdown@0.11.11 (target base Atk 130 -> stored 150 at L50 IV31 Hardy):
+	#   stage 0 -> heal 150 (1->151), atk -> -1; stage +2 -> heal 300 (1->301), atk -> +1;
+	#   stage -5 -> heal 42 (1->43), atk -> -6; stage -6 -> fail (hp stays 1, atk stays -6).
+	_species_overrides = {
+		9901: {"hp": 255, "atk": 90, "def": 90, "spa": 90, "spd": 90, "spe": 110},
+		9902: {"hp": 100, "atk": 130, "def": 90, "spa": 90, "spd": 90, "spe": 60},
+	}
+	var rows := [
+		[0, 151, -1],
+		[2, 301, 1],
+		[-5, 43, -6],
+		[-6, 1, -6],
+	]
+	for r in rows:
+		var atk_st: int = int(r[0])
+		var exp_hp: int = int(r[1])
+		var exp_st: int = int(r[2])
+		var b := _make_battle()
+		b.setup_sides(
+			[{"dex": 9901, "level": 50, "moves": [668], "start_hp": 1}],
+			[{"dex": 9902, "level": 50, "moves": [9599], "stages": [atk_st, 0, 0, 0, 0, 0, 0]}]
+		)
+		b.make_choices("move 1", "move 1")
+		var p0: Object = b.sides[0].active_battler()
+		var p1: Object = b.sides[1].active_battler()
+		var got_hp: int = int(p0.get("hp"))
+		var got_st: int = int((p1.get("boosts") as Dictionary).get("atk", 99))
+		if got_hp != exp_hp or got_st != exp_st:
+			return "#668 atk_stage=%d got (hp=%d,atk=%d) exp (%d,%d)" % [atk_st, got_hp, got_st, exp_hp, exp_st]
+	return ""
+
+
+func _case_m255_power_1_2_3_layers() -> String:
+	# Showdown data/moves.ts:17660-17663 & :17954-18006: #255 basePower = layers * 100 (100/200/300),
+	# fails at 0 layers, removes cond_254 and reverts Def/SpD boosts on completion.
+	# Verified on pokemon-showdown@0.11.11 (base 100 all Psychic L50 IV31 Hardy, roll 100, non-crit):
+	#   0 layers -> 0 dmg (fail); 1 layer -> 46 dmg; 2 layers -> 90 dmg; 3 layers -> 134 dmg.
+	_species_overrides = {
+		9901: {"hp": 100, "atk": 100, "def": 100, "spa": 100, "spd": 100, "spe": 110, "types": ["psychic"]},
+		9902: {"hp": 100, "atk": 100, "def": 100, "spa": 100, "spd": 100, "spe": 60, "types": ["psychic"]},
+	}
+	for row in [[0, 0], [1, 46], [2, 90], [3, 134]]:
+		var layers: int = int(row[0])
+		var exp_dmg: int = int(row[1])
+		var b := _make_battle()
+		b.setup_sides(
+			[{"dex": 9901, "level": 50, "moves": [254, 255]}],
+			[{"dex": 9902, "level": 50, "moves": [9599]}]
+		)
+		var p0: Object = b.sides[0].active_battler()
+		var p1: Object = b.sides[1].active_battler()
+		for li in range(layers):
+			b.make_choices("move 1", "move 1")
+			var vols: Dictionary = p0.get("volatiles")
+			if not vols.has("cond_254") or int((vols["cond_254"] as Dictionary).get("layers", 0)) != li + 1:
+				return "#254 after %d uses missing cond_254 layers=%d: %s" % [li + 1, li + 1, str(vols)]
+		var hp_before: int = int(p1.get("hp"))
+		b.make_choices("move 2", "move 1")
+		var got_dmg: int = hp_before - int(p1.get("hp"))
+		if got_dmg != exp_dmg:
+			return "#255 layers=%d dmg got=%d exp=%d" % [layers, got_dmg, exp_dmg]
+		if (p0.get("volatiles") as Dictionary).has("cond_254"):
+			return "#255 layers=%d did not clear cond_254" % layers
+		var bs: Dictionary = p0.get("boosts")
+		if int(bs.get("def", 0)) != 0 or int(bs.get("spd", 0)) != 0:
+			return "#255 layers=%d did not revert boosts: %s" % [layers, str(bs)]
+	return ""
+
+
 func run_test() -> bool:
 	var cases := [
 		["linked_pair_removed_either_side", Callable(self, "_case_linked_pair_removed_either_side")],
 		["m164_hp_thresholds", Callable(self, "_case_m164_hp_thresholds")],
 		["disable_move_refuses_slot", Callable(self, "_case_disable_move_refuses_slot")],
 		["m195_countdown_3_to_0", Callable(self, "_case_m195_countdown_3_to_0")],
+		["m220_split_hp_rounding", Callable(self, "_case_m220_split_hp_rounding")],
+		["m668_heal_pre_drop_atk", Callable(self, "_case_m668_heal_pre_drop_atk")],
+		["m255_power_1_2_3_layers", Callable(self, "_case_m255_power_1_2_3_layers")],
 	]
 	var all_ok := true
 	for pair in cases:

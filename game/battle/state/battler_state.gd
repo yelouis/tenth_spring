@@ -52,6 +52,7 @@ var used_item_this_turn: bool = false
 var item_state: Dictionary = {}
 var moves: Array[Dictionary] = []
 var weight_hg: int = 100
+var base_weight_hg: int = 100
 var gender: int = 1
 var happiness: int = 255
 var hp_type: String = "dark"
@@ -187,6 +188,7 @@ static func from_spec(
 	for t in species_data.get("types", []):
 		b.types.append(str(t).to_lower())
 	b.weight_hg = int(species_data.get("weight_hg", 100))
+	b.base_weight_hg = b.weight_hg
 	if apply_initial_status:
 		b.status = int(spec.get("status", StatsRef.STATUS_NONE))
 		if b.status > 0:
@@ -313,21 +315,37 @@ func disable_move(move_id: int, is_hidden: bool = false, source_effect: Variant 
 			m["disabled_source"] = str((source_effect as Dictionary).get("id", "")) if source_effect is Dictionary else str(move_id)
 
 
+func get_types(exclude_added: bool = false) -> Array[String]:
+	# sim/pokemon.ts:2143-2151 (Tera omitted per Gen 8)
+	var base_types: Array[String] = types.duplicate()
+	var b := _get_battle()
+	var res_types: Array[String] = base_types
+	if b != null:
+		var ev_res: Variant = b.get("event_core").run_event(b, "Type", self, null, null, base_types)
+		if ev_res is Array:
+			res_types = []
+			for t in (ev_res as Array):
+				res_types.append(str(t).to_lower())
+	if res_types.is_empty():
+		res_types.append("normal" if (b == null or int(b.get("gen")) >= 5) else "???")
+	if not exclude_added and added_type != "":
+		var low_add := added_type.to_lower()
+		if not res_types.has(low_add):
+			res_types.append(low_add)
+	return res_types
+
+
 func has_type(type_name: String) -> bool:
+	# sim/pokemon.ts:1568-1578
 	var low := type_name.to_lower()
-	if added_type != "" and added_type.to_lower() == low:
-		return true
-	for t in types:
+	for t in get_types(false):
 		if t.to_lower() == low:
 			return true
 	return false
 
 
 func get_all_types() -> Array[String]:
-	var out: Array[String] = types.duplicate()
-	if added_type != "" and not out.has(added_type):
-		out.append(added_type)
-	return out
+	return get_types(false)
 
 
 func has_ability(id: int) -> bool:
@@ -965,7 +983,8 @@ func clear_volatile(include_switch_flags: bool = true) -> void:
 	added_type = ""
 	ability_state.erase("started")
 	item_state.erase("started")
-	# sim/pokemon.ts:1565 -> setSpecies:1424 resets speed to storedStats.spe.
+	# sim/pokemon.ts:1565 -> setSpecies:1402,1424 resets weighthg and speed.
+	weight_hg = base_weight_hg
 	speed = int(stored_stats.get("spe", 0))
 
 
@@ -1009,6 +1028,22 @@ func heal(d: Variant, _source: Variant = null, _effect: Variant = null) -> Varia
 	return amt
 
 
+func sethp(d: Variant) -> int:
+	# sim/pokemon.ts:1661-1673
+	if hp <= 0:
+		return 0
+	var amt_f: float = float(d)
+	if is_nan(amt_f):
+		return 0
+	var target_hp: int = maxi(1, int(amt_f))
+	var delta: int = target_hp - hp
+	hp += delta
+	if hp > max_hp:
+		delta -= hp - max_hp
+		hp = max_hp
+	return delta
+
+
 func team_snapshot() -> Dictionary:
 	return {
 		"dex": species_dex,
@@ -1037,6 +1072,8 @@ func snapshot() -> Dictionary:
 				entry["counter"] = int((vst as Dictionary)["counter"])
 			if (vst as Dictionary).has("hp"):
 				entry["hp"] = int((vst as Dictionary)["hp"])
+			if (vst as Dictionary).has("layers"):
+				entry["layers"] = int((vst as Dictionary)["layers"])
 		vol_list.append(entry)
 	var moves_pp: Array[int] = []
 	for m in moves:

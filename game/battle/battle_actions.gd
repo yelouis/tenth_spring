@@ -18,10 +18,12 @@ const HIT_SUBSTITUTE: String = EventCoreRef.HIT_SUBSTITUTE
 const MOVES_BATCH_A_PATH: String = "res://battle/effects/moves_batch_a.gd"
 const MOVES_BATCH_B_PATH: String = "res://battle/effects/moves_batch_b.gd"
 const MOVES_BATCH_B1_PATH: String = "res://battle/effects/moves_batch_b1.gd"
+const MOVES_BATCH_B2_PATH: String = "res://battle/effects/moves_batch_b2.gd"
 const MULTIACC_BOOST_TABLE: Array[float] = [1.0, 4.0 / 3.0, 5.0 / 3.0, 2.0, 7.0 / 3.0, 8.0 / 3.0, 3.0]
 static var _batch_a_exists: int = -1
 static var _batch_b_exists: int = -1
 static var _batch_b1_exists: int = -1
+static var _batch_b2_exists: int = -1
 
 
 static func register_move_handlers(event_core: Object) -> void:
@@ -56,6 +58,12 @@ static func register_move_handlers(event_core: Object) -> void:
 		var batch_b1: GDScript = load(MOVES_BATCH_B1_PATH) as GDScript
 		if batch_b1 != null:
 			batch_b1.call("register_all", event_core)
+	if _batch_b2_exists < 0:
+		_batch_b2_exists = 1 if ResourceLoader.exists(MOVES_BATCH_B2_PATH) else 0
+	if _batch_b2_exists == 1:
+		var batch_b2: GDScript = load(MOVES_BATCH_B2_PATH) as GDScript
+		if batch_b2 != null:
+			batch_b2.call("register_all", event_core)
 
 static func _move165_on_modify_move(ctx: Dictionary) -> Variant:
 	var mv: Variant = ctx.get("relay_var", ctx.get("effect", null))
@@ -593,7 +601,9 @@ static func spread_move_hit(battle: Object, targets: Array, pokemon: Object, mov
 
 	var saved_at: Variant = battle.get("active_target")
 	# 4. selfDrops (:1096) & 5. secondaries (:1099)
-	if move_data.get("self", null) is Dictionary and not bool(move.get("self_dropped", false)):
+	var self_cb: Variant = ec.get_move_effect(move_data).get("self_on_hit", null) if not is_self else null
+	var has_self_eff: bool = (move_data.get("self", null) is Dictionary) or (self_cb is Callable and (self_cb as Callable).is_valid())
+	if has_self_eff and not bool(move.get("self_dropped", false)):
 		self_drops(battle, targets, pokemon, move, move_data, is_secondary)
 	if move_data.get("secondaries", null) is Array:
 		secondaries(battle, targets, pokemon, move, move_data, is_self)
@@ -691,7 +701,8 @@ static func run_move_effects(battle: Object, damage: Array, targets: Array, sour
 		damage[i] = combine_results(damage[i], false if (did_s is String and did_s == EventCoreRef.NULL) else did_s)
 		did_any = combine_results(did_any, did_s)
 
-	if not _is_hit_val(did_any) and not (move_data.get("self", null) is Dictionary) and str(move_data.get("selfdestruct", "")) == "":
+	var has_self_eff: bool = (move_data.get("self", null) is Dictionary) or (not is_self and ec.get_move_effect(move_data).get("self_on_hit", null) is Callable)
+	if not _is_hit_val(did_any) and not has_self_eff and str(move_data.get("selfdestruct", "")) == "":
 		if not is_self and not is_secondary and _is_false(did_any): battle.call("mark_last_move", "failed", true)
 	elif _has_self_switch(move) and int(source.get("hp")) > 0:
 		var mid_sw: int = int(move.get("id", 0))
@@ -721,10 +732,19 @@ static func force_switch(battle: Object, damage: Array, targets: Array, source: 
 
 static func self_drops(battle: Object, targets: Array, source: Object, move: Dictionary, move_data: Dictionary, is_secondary: bool = false) -> void:
 	# sim/battle-actions.ts:1317-1335
+	var ec: Object = battle.get("event_core")
 	var rng: Object = battle.get("rng")
+	var self_cb: Variant = ec.get_move_effect(move_data).get("self_on_hit", null)
+	var has_self_cb: bool = self_cb is Callable and (self_cb as Callable).is_valid()
 	for t in targets:
-		if _is_false(t) or not (move_data.get("self", null) is Dictionary) or bool(move.get("self_dropped", false)): continue
-		var se: Dictionary = move_data["self"]
+		if _is_false(t) or bool(move.get("self_dropped", false)): continue
+		var has_se: bool = move_data.get("self", null) is Dictionary
+		if not has_se and not has_self_cb: continue
+		var se: Dictionary = (move_data["self"] as Dictionary).duplicate(true) if has_se else {}
+		if has_self_cb and not (se.get("callbacks", null) is Dictionary and (se["callbacks"] as Dictionary).has("onHit")):
+			var cbs: Dictionary = (se.get("callbacks", {}) as Dictionary).duplicate()
+			cbs["onHit"] = self_cb
+			se["callbacks"] = cbs
 		if not is_secondary and se.get("boosts", null) is Dictionary:
 			var roll: int = int(rng.random_int(BattleRandomRef.DRAW_SECONDARY, 0, 99))
 			if se.get("chance", null) == null or roll < int(se["chance"]): move_hit(battle, source, source, move, se, is_secondary, true)
