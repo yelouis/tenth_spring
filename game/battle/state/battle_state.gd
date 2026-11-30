@@ -10,6 +10,7 @@ const BattleRandomRef := preload("res://battle/battle_random.gd")
 const EventCoreRef := preload("res://battle/event_core.gd")
 const ConditionsRef := preload("res://battle/conditions.gd")
 const SideConditionsRef := preload("res://battle/side_conditions.gd")
+const FieldConditionsRef := preload("res://battle/field_conditions.gd")
 const BattleActionsRef := preload("res://battle/battle_actions.gd")
 const ActionQueueRef := preload("res://battle/action_queue.gd")
 const DamageRef := preload("res://battle/damage.gd")
@@ -67,6 +68,7 @@ func _init(random_source: RefCounted = null, cache_dir: String = AssetDBRef.DEFA
 	event_core = EventCoreRef.new()
 	ConditionsRef.register_all(event_core)
 	SideConditionsRef.register_all(event_core)
+	FieldConditionsRef.register_all(event_core)
 	BattleActionsRef.register_move_handlers(event_core)
 	queue = ActionQueueRef.new()
 	field = FieldStateRef.new()
@@ -759,6 +761,7 @@ func run_action(action: Dictionary) -> bool:
 		"beforeTurn":
 			event_core.each_event(self, "BeforeTurn")
 		"residual":
+			_last_move_record = {}
 			clear_active_move(true)
 			update_speed()
 			event_core.field_event(self, "Residual")

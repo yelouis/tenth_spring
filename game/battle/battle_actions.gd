@@ -15,8 +15,10 @@ const STALL_MOVE_IDS: Array[int] = [182, 197, 203, 588, 596, 661, 792]
 const BREAKABLE_PROTECT_VOLATILES: Array[String] = ["cond_661", "cond_588", "cond_792", "cond_182", "cond_596"]
 const BREAKABLE_SIDE_GUARDS: Array[String] = ["cond_578", "cond_561", "cond_501", "cond_469"]
 const MOVES_BATCH_A_PATH: String = "res://battle/effects/moves_batch_a.gd"
+const MOVES_BATCH_B_PATH: String = "res://battle/effects/moves_batch_b.gd"
 const MULTIACC_BOOST_TABLE: Array[float] = [1.0, 4.0 / 3.0, 5.0 / 3.0, 2.0, 7.0 / 3.0, 8.0 / 3.0, 3.0]
 static var _batch_a_exists: int = -1
+static var _batch_b_exists: int = -1
 
 
 static func register_move_handlers(event_core: Object) -> void:
@@ -39,6 +41,12 @@ static func register_move_handlers(event_core: Object) -> void:
 		var batch_a: GDScript = load(MOVES_BATCH_A_PATH) as GDScript
 		if batch_a != null:
 			batch_a.call("register_all", event_core)
+	if _batch_b_exists < 0:
+		_batch_b_exists = 1 if ResourceLoader.exists(MOVES_BATCH_B_PATH) else 0
+	if _batch_b_exists == 1:
+		var batch_b: GDScript = load(MOVES_BATCH_B_PATH) as GDScript
+		if batch_b != null:
+			batch_b.call("register_all", event_core)
 
 static func _move165_on_modify_move(ctx: Dictionary) -> Variant:
 	var mv: Variant = ctx.get("relay_var", ctx.get("effect", null))
@@ -636,6 +644,15 @@ static func run_move_effects(battle: Object, damage: Array, targets: Array, sour
 			var slc: String = DamageRef._str_opt(move_data, "slot_condition")
 			if slc != "" and t.get("side") != null:
 				did_s = combine_results(did_s, (t.get("side") as Object).call("add_slot_condition", t, slc, source, move))
+			var w_id: int = int(move_data.get("weather", 0))
+			if w_id > 0:
+				did_s = combine_results(did_s, (battle.get("field") as Object).call("set_weather", w_id, source, move))
+			var t_id: int = int(move_data.get("terrain", 0))
+			if t_id > 0:
+				did_s = combine_results(did_s, (battle.get("field") as Object).call("set_terrain", t_id, source, move))
+			var pw_id: String = DamageRef._str_opt(move_data, "pseudo_weather")
+			if pw_id != "":
+				did_s = combine_results(did_s, (battle.get("field") as Object).call("add_pseudo_weather", pw_id, source, move))
 			if bool(move_data.get("force_switch", false)):
 				did_s = combine_results(did_s, int(battle.call("can_switch", t.get("side"))) > 0)
 			var mt_eff: String = str(move.get("target", "normal"))

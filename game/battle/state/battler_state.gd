@@ -310,15 +310,18 @@ func ignoring_ability() -> bool:
 
 
 func ignoring_item() -> bool:
-	if has_ability(103):
+	# sim/pokemon.ts:885-892
+	var b := _get_battle()
+	if (b == null or int(b.get("gen")) >= 5) and not is_active:
 		return true
 	if volatiles.has("cond_373"):
 		return true
-	if side != null and side.get("battle") != null:
-		var battle: Object = side.get("battle")
-		var fld: Object = battle.get("field")
+	if b != null:
+		var fld: Object = b.get("field")
 		if fld != null and bool(fld.call("is_magic_room_active")):
 			return true
+	if has_ability(103):
+		return true
 	return false
 
 
@@ -340,7 +343,7 @@ func run_status_immunity(status_key: String) -> bool:
 		return false
 	if (status_key == "status:5" or status_key == "status:6") and (has_type("poison") or has_type("steel")):
 		return false
-	if (status_key == "powder" and has_type("grass")) or (status_key == "trapped" and has_type("ghost")) or (status_key == "hail" and has_type("ice")) or (status_key == "sandstorm" and (has_type("ground") or has_type("rock") or has_type("steel"))):
+	if (status_key == "powder" and has_type("grass")) or (status_key == "trapped" and has_type("ghost")) or (status_key == "weather:4" and has_type("ice")) or (status_key == "weather:3" and (has_type("ground") or has_type("rock") or has_type("steel"))):
 		return false
 	var b := _get_battle()
 	if b != null:
@@ -555,9 +558,9 @@ func effective_weather() -> int:
 	# sim/pokemon.ts:2195-2212 (item #1181 ignores sun/rain)
 	var b := _get_battle()
 	var fld: Object = b.get("field") if b != null else null
-	if fld == null or bool(fld.call("suppressing_weather")):
+	if fld == null:
 		return 0
-	var wid: int = int(fld.get("weather_id"))
+	var wid: int = int(fld.call("effective_weather"))
 	if (wid == 1 or wid == 2) and has_item(1181):
 		return 0
 	return wid
@@ -680,39 +683,52 @@ func clear_item() -> void:
 	item_state = {}
 
 
-func calculate_stat(stat_name: String, boost: int) -> int:
+func calculate_stat(stat_name: String, boost: int, modifier: float = 1.0) -> int:
+	# sim/pokemon.ts:560-594 (ModifyBoost arrives in Slice 7)
 	var actual_stat: String = stat_name
-	if side != null and side.get("battle") != null:
-		var fld: Object = (side.get("battle") as Object).get("field")
-		if fld != null and bool(fld.call("is_wonder_room_active")):
-			if actual_stat == "def":
-				actual_stat = "spd"
-			elif actual_stat == "spd":
-				actual_stat = "def"
-	var base_val: int = int(stored_stats.get(actual_stat, 1))
-	return StatsRef.apply_stage(base_val, boost)
+	var b := _get_battle()
+	var fld: Object = b.get("field") if b != null else null
+	if fld != null and bool(fld.call("has_pseudo_weather", "cond_472")):
+		if actual_stat == "def":
+			actual_stat = "spd"
+		elif actual_stat == "spd":
+			actual_stat = "def"
+	var val: int = StatsRef.apply_stage(int(stored_stats.get(actual_stat, 1)), boost)
+	return EventCoreRef.modify(val, modifier) if modifier != 1.0 else val
 
 
 func get_stat(stat_name: String, unboosted: bool = false, unmodified: bool = false) -> int:
-	var boost: int = 0 if unboosted else int(boosts.get(stat_name, 0))
-	var val: int = calculate_stat(stat_name, boost)
-	if not unmodified and side != null and side.get("battle") != null:
-		var battle: Object = side.get("battle")
-		var ev_core: Object = battle.get("event_core")
+	# sim/pokemon.ts:596-639
+	var b := _get_battle()
+	var val: int = int(stored_stats.get(stat_name, 1))
+	var boost_stat: String = stat_name
+	if unmodified and b != null:
+		var fld: Object = b.get("field")
+		if fld != null and bool(fld.call("has_pseudo_weather", "cond_472")):
+			if boost_stat == "def":
+				boost_stat = "spd"
+			elif boost_stat == "spd":
+				boost_stat = "def"
+	if not unboosted:
+		val = StatsRef.apply_stage(val, int(boosts.get(boost_stat, 0)))
+	if not unmodified and b != null:
+		var ev_core: Object = b.get("event_core")
 		var ev_map := {"atk": "ModifyAtk", "def": "ModifyDef", "spa": "ModifySpA", "spd": "ModifySpD", "spe": "ModifySpe"}
 		if ev_map.has(stat_name):
-			val = int(ev_core.run_event(battle, ev_map[stat_name], self, null, null, val))
+			val = int(ev_core.run_event(b, ev_map[stat_name], self, null, null, val))
+	if stat_name == "spe" and val > 10000:
+		val = 10000
 	return maxi(1, val)
 
 
 func get_action_speed() -> int:
+	# sim/pokemon.ts:641-649
 	var spe: int = get_stat("spe", false, false)
-	var tr_active: bool = false
-	if side != null and side.get("battle") != null:
-		var fld: Object = (side.get("battle") as Object).get("field")
-		if fld != null:
-			tr_active = bool(fld.call("is_trick_room_active"))
-	return StatsRef.calc_action_speed(spe, tr_active)
+	var b := _get_battle()
+	var fld: Object = b.get("field") if b != null else null
+	if fld != null and not (fld.call("get_pseudo_weather", "cond_433") as Dictionary).is_empty():
+		spe = 10000 - spe
+	return StatsRef.trunc_int(spe, 13)
 
 
 func update_speed() -> int:

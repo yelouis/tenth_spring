@@ -1,10 +1,10 @@
 extends Node
 
-# Parity Test Runner for Slices 1, 2, 3a, 3b, 3c, and 4 (Items 94, 99, 101–104):
-# - Validates slice1.json through slice4.json headers, schemas, and move coverage (always, incl. CI)
+# Parity Test Runner for Slices 1, 2, 3a, 3b, 3c, 4, and 5a (Items 94, 99, 101–105):
+# - Validates slice1.json through slice5a.json headers, schemas, and move coverage (always, incl. CI)
 # - Runs synthetic parity, unforced-draw, and sequence-mode checks (always, incl. CI)
 # - Executes all pokemon-showdown@0.11.11 parity scenarios against AssetDB
-#   cache when present (local Mac), printing `parity slice1..slice4 N/N`.
+#   cache when present (local Mac), printing `parity slice1..slice5a N/N`.
 
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const BattleStateRef := preload("res://battle/state/battle_state.gd")
@@ -16,6 +16,7 @@ const SLICE3A_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/sl
 const SLICE3B_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice3b.json"
 const SLICE3C_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice3c.json"
 const SLICE4_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice4.json"
+const SLICE5A_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice5a.json"
 const MOVE_META_PATH: String = "res://config/battle_move_meta_gen8.json"
 
 const SLICE3A_SINGLES_TARGETS: Array[String] = [
@@ -31,6 +32,11 @@ const SLICE4_MOVE_IDS: Array[int] = [
 	419, 439, 447, 459, 462, 467, 474, 484, 485, 486, 500, 506, 507, 512, 514, 515, 535, 553, 554, 558,
 	559, 560, 565, 566, 573, 594, 601, 610, 660, 669, 681, 690, 704, 706, 707, 711, 717, 720, 732, 741,
 	754, 755, 794, 795, 796, 800, 807, 808, 813, 820,
+]
+const SLICE5A_MOVE_IDS: Array[int] = [
+	59, 74, 87, 114, 150, 201, 229, 234, 235, 236, 240, 241, 248, 258, 290, 300, 311, 346, 353, 356,
+	432, 433, 472, 478, 497, 542, 569, 580, 581, 587, 604, 659, 666, 678, 694, 721, 756, 788, 797, 798,
+	802, 803, 804, 805,
 ]
 
 
@@ -51,7 +57,9 @@ func run_test() -> bool:
 		return false
 	if not run_fixture_path(SLICE3C_FIXTURE_PATH, 110, "slice3c"):
 		return false
-	return run_fixture_path(SLICE4_FIXTURE_PATH, 150, "slice4")
+	if not run_fixture_path(SLICE4_FIXTURE_PATH, 150, "slice4"):
+		return false
+	return run_fixture_path(SLICE5A_FIXTURE_PATH, 120, "slice5a")
 
 
 static func _slice3a_target_move_ids() -> Dictionary:
@@ -109,6 +117,13 @@ static func _slice4_target_move_ids() -> Dictionary:
 	return out
 
 
+static func _slice5a_target_move_ids() -> Dictionary:
+	var out: Dictionary = {}
+	for mid in SLICE5A_MOVE_IDS:
+		out[mid] = true
+	return out
+
+
 static func _collect_fixture_moves(scenarios: Array, target_moves: Dictionary, schema_ver: int = 3) -> Dictionary:
 	var seen: Dictionary = {}
 	var steps_key: String = "expected_decisions" if schema_ver >= 4 else "expected_turns"
@@ -148,7 +163,7 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 	var label: String = slice_label if slice_label != "" else ("slice%s" % str(doc.get("slice", "1")))
 	var seq_mode: bool = (schema_ver >= 4)
 
-	var check_coverage: bool = (label == "slice3a" or label == "slice3b" or label == "slice3c" or label == "slice4")
+	var check_coverage: bool = (label == "slice3a" or label == "slice3b" or label == "slice3c" or label == "slice4" or label == "slice5a")
 	var target_moves: Dictionary = {}
 	if label == "slice3a":
 		target_moves = _slice3a_target_move_ids()
@@ -158,6 +173,8 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 		target_moves = _slice3c_target_move_ids()
 	elif label == "slice4":
 		target_moves = _slice4_target_move_ids()
+	elif label == "slice5a":
+		target_moves = _slice5a_target_move_ids()
 	if check_coverage:
 		if target_moves.is_empty():
 			push_error("battle_parity_test: missing or empty move target set for %s coverage check" % label)
@@ -363,7 +380,9 @@ static func _diff_turn_snapshot(got: Dictionary, exp: Dictionary, schema_version
 				if str(gsd.get("name", "")) != str(esd.get("name", "")) \
 					or int(gsd.get("duration", -1)) != int(esd.get("duration", -1)) \
 					or int(gsd.get("hp", -1)) != int(esd.get("hp", -1)) \
-					or int(gsd.get("starting_turn", -1)) != int(esd.get("starting_turn", -1)):
+					or int(gsd.get("starting_turn", -1)) != int(esd.get("starting_turn", -1)) \
+					or int(gsd.get("ending_turn", -1)) != int(esd.get("ending_turn", -1)) \
+					or int(gsd.get("move_id", -1)) != int(esd.get("move_id", -1)):
 					return "side%d.slot_conditions[%d] got=%s exp=%s" % [s, si, str(gsd), str(esd)]
 		if schema_version >= 4:
 			if int(gs.get("pokemon_left", -1)) != int(es.get("pokemon_left", -1)):
@@ -425,6 +444,17 @@ static func _diff_turn_snapshot(got: Dictionary, exp: Dictionary, schema_version
 	for fk in ["weather_id", "weather_turns", "terrain_id", "terrain_turns", "pseudo_weather_count"]:
 		if int(gf.get(fk, 0)) != int(ef.get(fk, 0)):
 			return "field.%s got=%d exp=%d" % [fk, int(gf.get(fk, 0)), int(ef.get(fk, 0))]
+	if ef.has("pseudo_weather_list"):
+		var gpw: Array = gf.get("pseudo_weather_list", [])
+		var epw: Array = ef.get("pseudo_weather_list", [])
+		if gpw.size() != epw.size():
+			return "field.pseudo_weather_list got=%s exp=%s" % [str(gpw), str(epw)]
+		for pwi in range(gpw.size()):
+			var gp: Dictionary = gpw[pwi]
+			var ep: Dictionary = epw[pwi]
+			if str(gp.get("name", "")) != str(ep.get("name", "")) \
+				or int(gp.get("duration", -1)) != int(ep.get("duration", -1)):
+				return "field.pseudo_weather_list[%d] got=%s exp=%s" % [pwi, str(gp), str(ep)]
 	return ""
 
 

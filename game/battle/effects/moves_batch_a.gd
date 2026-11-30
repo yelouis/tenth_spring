@@ -438,7 +438,7 @@ static func _cond_semi_invuln(ctx: Dictionary, hit_ids: Array) -> Variant:
 
 static func _cond_semi_weather_imm(ctx: Dictionary) -> Variant:
 	var wkey: String = str(ctx["relay_var"])
-	return false if (wkey == "sandstorm" or wkey == "hail") else EventCoreRef.NO_CHANGE
+	return false if (wkey == "weather:3" or wkey == "weather:4") else EventCoreRef.NO_CHANGE
 
 static func _cond_semi_double(ctx: Dictionary, dbl_ids: Array) -> Variant:
 	var move: Dictionary = ctx["effect"] if ctx["effect"] is Dictionary else {}

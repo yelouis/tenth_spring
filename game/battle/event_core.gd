@@ -185,6 +185,8 @@ func _lookup_cb(effect: Dictionary, cb_name: String) -> Variant:
 	var cbs: Variant = effect.get("callbacks", null)
 	if cbs is Dictionary and (cbs as Dictionary).has(cb_name):
 		return (cbs as Dictionary)[cb_name]
+	if bool(effect.get("no_move_callbacks", false)):
+		return null
 	var reg := get_move_effect(effect)
 	if reg.get("callbacks", null) is Dictionary:
 		return (reg["callbacks"] as Dictionary).get(cb_name, null)
@@ -595,7 +597,7 @@ static func _is_state_live(h: Dictionary) -> bool:
 
 
 static func _is_battler(obj: Variant) -> bool:
-	return obj is Object and obj.has_method("get_action_speed")
+	return obj is Object and obj.has_method("is_grounded")
 
 
 static func _is_side(obj: Variant) -> bool:

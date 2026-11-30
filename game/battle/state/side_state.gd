@@ -317,6 +317,10 @@ func snapshot() -> Dictionary:
 				entry["hp"] = int(st["hp"])
 			if st.has("starting_turn"):
 				entry["starting_turn"] = int(st["starting_turn"])
+			if st.has("ending_turn"):
+				entry["ending_turn"] = int(st["ending_turn"])
+			if st.has("move_id"):
+				entry["move_id"] = int(st["move_id"])
 			sl_list.append(entry)
 	return {
 		"active": act.call("snapshot") if act != null else {},
