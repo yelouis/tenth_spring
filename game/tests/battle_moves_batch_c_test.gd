@@ -1,8 +1,9 @@
 extends Node
 
-# Unit tests for Slice 6a battler infrastructure (Item 109), verified on
+# Unit tests for Slice 6a & 6b battle mechanics (Items 109–110), verified on
 # pokemon-showdown@0.11.11 (sim/pokemon.ts:348-375, 1252-1386, 1514-1566,
-# 2114-2150; data/moves.ts:11841-11878, 16548-16585).
+# 2114-2150; sim/battle-actions.ts:1382; data/moves.ts:1038-1058, 2437-2450,
+# 11841-11878, 16548-16585).
 # Self-contained synthetic species/moves so CI runs without local cache.
 
 const BattleRandomRef := preload("res://battle/battle_random.gd")
@@ -41,12 +42,18 @@ func _synth_move(mid: int) -> Dictionary:
 			return {"id": 164, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 10, "priority": 0, "target": "self", "volatile": "cond_164", "flags": ["snatch"], "meta": {"crit_rate": 0}}
 		166:
 			return {"id": 166, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 1, "priority": 0, "target": "normal", "flags": ["bypasssub", "not_copied_by_166"], "meta": {"crit_rate": 0}}
+		835:
+			return {"id": 835, "effect_type": "Move", "type": "grass", "damage_class": "special", "power": 150, "accuracy": 95, "pp": 5, "priority": 0, "target": "normal", "flags": ["protect", "mirror", "called_by_118"], "meta": {"crit_rate": 0}}
+		839:
+			return {"id": 839, "effect_type": "Move", "type": "poison", "damage_class": "physical", "power": 60, "accuracy": 100, "pp": 10, "priority": 0, "target": "normal", "flags": ["protect", "mirror", "called_by_118"], "secondaries": [{"chance": 50, "status": 5}], "meta": {"crit_rate": 0}}
 		_:
 			return {"id": mid, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 30, "priority": 0, "target": "self", "flags": [], "meta": {"crit_rate": 0}}
 
 
-func _make_battle() -> RefCounted:
+func _make_battle(pol_over: Dictionary = {}) -> RefCounted:
 	var pol := {"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0}
+	for k in pol_over.keys():
+		pol[k] = pol_over[k]
 	return BattleStateRef.new(BattleRandomRef.create_policy(pol), AssetDBRef.DEFAULT_CACHE_DIR, Callable(self, "_synth_species"), Callable(self, "_synth_move"))
 
 
@@ -182,12 +189,80 @@ func _case_copy_volatile_from_relinks_linked() -> String:
 	return ""
 
 
+func _case_m835_half_hp_recoil_rounding() -> String:
+	# Showdown sim/battle-actions.ts:1382 & data/moves.ts:2446 verified on pokemon-showdown@0.11.11:
+	#   #835 recoils Math.round(maxhp / 2) on hit (1->1 faint, 2->1, 401->201) and does NOT recoil on miss.
+	_species_overrides = {
+		9901: {"hp": 100, "spa": 90, "spe": 100, "types": ["normal"]},
+		9902: {"hp": 255, "spd": 135, "spe": 50, "types": ["normal"]},
+	}
+	for row in [[1, 0, true], [2, 1, false], [401, 200, false]]:
+		var mhp: int = int(row[0])
+		var exp_hp: int = int(row[1])
+		var exp_faint: bool = bool(row[2])
+		var b := _make_battle()
+		b.setup_sides([{"dex": 9901, "level": 50, "moves": [835]}], [{"dex": 9902, "level": 50, "moves": [150]}])
+		var p0: Object = b.sides[0].active_battler()
+		p0.set("max_hp", mhp)
+		p0.set("hp", mhp)
+		b.make_choices("move 1", "move 1")
+		if int(p0.get("hp")) != exp_hp or bool(p0.get("fainted")) != exp_faint:
+			return "#835 max_hp=%d recoil mismatch: got hp=%d fainted=%s (exp hp=%d fainted=%s)" % [
+				mhp, int(p0.get("hp")), str(p0.get("fainted")), exp_hp, str(exp_faint)
+			]
+	# Miss must not apply recoil (no onMoveFail on #835)
+	var bm := _make_battle({"accuracy_mode": "never"})
+	bm.setup_sides([{"dex": 9901, "level": 50, "moves": [835]}], [{"dex": 9902, "level": 50, "moves": [150]}])
+	var pm0: Object = bm.sides[0].active_battler()
+	pm0.set("max_hp", 401)
+	pm0.set("hp", 401)
+	bm.make_choices("move 1", "move 1")
+	if int(pm0.get("hp")) != 401:
+		return "#835 recoiled on miss: got hp=%d (exp 401)" % int(pm0.get("hp"))
+	return ""
+
+
+func _case_m839_doubles_vs_poison_only() -> String:
+	# Showdown data/moves.ts:1047-1051 verified on pokemon-showdown@0.11.11:
+	#   L50 Normal Atk 110 vs Normal Def 110 (max_hp 175), roll=100, secondary=99:
+	#   #839 deals 28 vs status 0..4 (none/par/slp/frz/brn) and 54 (2x BP) vs status 5/6 (psn/tox).
+	#   End-of-turn HP incl. residual: [0:147, 1:147, 2:147, 3:147, 4:137, 5:100, 6:111].
+	_species_overrides = {
+		9901: {"hp": 100, "atk": 90, "def": 90, "spa": 90, "spd": 90, "spe": 100, "types": ["normal"]},
+		9902: {"hp": 100, "atk": 90, "def": 90, "spa": 90, "spd": 90, "spe": 50, "types": ["normal"]},
+	}
+	var expected := [
+		[0, 28, 147], [1, 28, 147], [2, 28, 147], [3, 28, 147],
+		[4, 28, 137], [5, 54, 100], [6, 54, 111],
+	]
+	var pol := {"secondary": 99, "sleep_turns": 3, "paralysis": "never", "thaw": "never"}
+	for row in expected:
+		var st: int = int(row[0])
+		var exp_dmg: int = int(row[1])
+		var exp_hp: int = int(row[2])
+		var b := _make_battle(pol)
+		b.setup_sides(
+			[{"dex": 9901, "level": 50, "moves": [839]}],
+			[{"dex": 9902, "level": 50, "moves": [150], "status": st}]
+		)
+		var p1: Object = b.sides[1].active_battler()
+		b.make_choices("move 1", "move 1")
+		var dmg_rec: Dictionary = p1.call("get_last_damaged_by", true)
+		var got_dmg: int = int(dmg_rec.get("damage", -1))
+		var got_hp: int = int(p1.get("hp"))
+		if got_dmg != exp_dmg or got_hp != exp_hp:
+			return "#839 status=%d mismatch: got dmg=%d hp=%d (exp dmg=%d hp=%d)" % [st, got_dmg, got_hp, exp_dmg, exp_hp]
+	return ""
+
+
 func run_test() -> bool:
 	var cases := [
 		["set_type_and_add_type", Callable(self, "_case_set_type_and_add_type")],
 		["base_moves_restored_after_switch", Callable(self, "_case_base_moves_restored_after_switch")],
 		["transform_into_stats_hp_and_5pp", Callable(self, "_case_transform_into_stats_hp_and_5pp")],
 		["copy_volatile_from_relinks_linked", Callable(self, "_case_copy_volatile_from_relinks_linked")],
+		["m835_half_hp_recoil_rounding", Callable(self, "_case_m835_half_hp_recoil_rounding")],
+		["m839_doubles_vs_poison_only", Callable(self, "_case_m839_doubles_vs_poison_only")],
 	]
 	var all_ok := true
 	for pair in cases:

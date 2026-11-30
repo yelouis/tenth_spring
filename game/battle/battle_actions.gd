@@ -20,12 +20,14 @@ const MOVES_BATCH_B_PATH: String = "res://battle/effects/moves_batch_b.gd"
 const MOVES_BATCH_B1_PATH: String = "res://battle/effects/moves_batch_b1.gd"
 const MOVES_BATCH_B2_PATH: String = "res://battle/effects/moves_batch_b2.gd"
 const MOVES_BATCH_C1_PATH: String = "res://battle/effects/moves_batch_c1.gd"
+const MOVES_BATCH_C2_PATH: String = "res://battle/effects/moves_batch_c2.gd"
 const MULTIACC_BOOST_TABLE: Array[float] = [1.0, 4.0 / 3.0, 5.0 / 3.0, 2.0, 7.0 / 3.0, 8.0 / 3.0, 3.0]
 static var _batch_a_exists: int = -1
 static var _batch_b_exists: int = -1
 static var _batch_b1_exists: int = -1
 static var _batch_b2_exists: int = -1
 static var _batch_c1_exists: int = -1
+static var _batch_c2_exists: int = -1
 
 
 static func register_move_handlers(event_core: Object) -> void:
@@ -72,6 +74,12 @@ static func register_move_handlers(event_core: Object) -> void:
 		var batch_c1: GDScript = load(MOVES_BATCH_C1_PATH) as GDScript
 		if batch_c1 != null:
 			batch_c1.call("register_all", event_core)
+	if _batch_c2_exists < 0:
+		_batch_c2_exists = 1 if ResourceLoader.exists(MOVES_BATCH_C2_PATH) else 0
+	if _batch_c2_exists == 1:
+		var batch_c2: GDScript = load(MOVES_BATCH_C2_PATH) as GDScript
+		if batch_c2 != null:
+			batch_c2.call("register_all", event_core)
 
 static func _move165_on_modify_move(ctx: Dictionary) -> Variant:
 	var mv: Variant = ctx.get("relay_var", ctx.get("effect", null))
@@ -810,14 +818,18 @@ static func move_hit(battle: Object, targets: Variant, pokemon: Object, move: Di
 
 
 static func apply_recoil_damage(battle: Object, damage_dealt: float, move: Dictionary, pokemon: Object) -> Variant:
-	# sim/battle-actions.ts:1379-1399 (incl. #720/#796 half-HP recoil)
+	# sim/battle-actions.ts:1379-1399 (incl. #720/#796/#835 half-HP recoil)
 	var ec: Object = battle.get("event_core")
+	var mid: int = int(move.get("id", 0))
 	var is_m165: bool = bool(move.get("struggle_recoil", false))
-	var is_half_recoil: bool = not is_m165 and (bool(move.get("half_hp_recoil", false)) or (ec != null and bool(ec.get_move_effect(move).get("half_hp_recoil", false))))
+	var is_m835_recoil: bool = not is_m165 and mid == 835
+	var is_half_recoil_cond: bool = not is_m165 and not is_m835_recoil and (bool(move.get("half_hp_recoil", false)) or (ec != null and bool(ec.get_move_effect(move).get("half_hp_recoil", false))))
 	var dmg: int = -1
 	if is_m165:
 		dmg = maxi(1, _round_half_up_div(int(pokemon.get("max_hp")), 4))
-	elif is_half_recoil:
+	elif is_m835_recoil:
+		dmg = maxi(1, _round_half_up_div(int(pokemon.get("max_hp")), 2))
+	elif is_half_recoil_cond:
 		dmg = _round_half_up_div(int(pokemon.get("max_hp")), 2)
 	else:
 		var r: Variant = move.get("recoil", null)
@@ -825,7 +837,7 @@ static func apply_recoil_damage(battle: Object, damage_dealt: float, move: Dicti
 		dmg = maxi(1, int(floor((damage_dealt * float(int((r as Array)[0]))) / float(int((r as Array)[1])) + 0.5)))
 	var hp_before: int = int(pokemon.get("hp"))
 	if is_m165: battle.call("direct_damage", dmg, pokemon, pokemon, {"id": "recoil_165", "effect_type": "Condition"})
-	elif is_half_recoil: battle.call("damage", dmg, pokemon, pokemon, {"id": "cond_%d" % int(move.get("id", 0)), "effect_type": "Condition"})
+	elif is_half_recoil_cond: battle.call("damage", dmg, pokemon, pokemon, {"id": "cond_%d" % mid, "effect_type": "Condition"})
 	else: battle.call("damage", dmg, pokemon, pokemon, {"id": "recoil", "effect_type": "Condition"})
 	_check_ee(battle, pokemon, hp_before, pokemon)
 	return dmg

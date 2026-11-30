@@ -5,7 +5,7 @@ extends RefCounted
 # translated from pokemon-showdown@0.11.11 data/moves.ts and data/mods/gen8/moves.ts.
 # Keys:
 #   Side: cond_113, cond_115, cond_219, cond_54, cond_366, cond_381,
-#         cond_191, cond_390, cond_446, cond_564
+#         cond_191, cond_390, cond_446, cond_564, cond_469, cond_501, cond_561, cond_578
 #   Slot: cond_273
 #   Volatiles: cond_182 (shared by #182/#197), cond_203, cond_588, cond_596, cond_661, cond_792
 
@@ -208,6 +208,50 @@ static func register_all(event_core: Object) -> void:
 		"priorities": {"onTryHit": 3},
 		"callbacks": {
 			"onTryHit": Callable(scr, "_cond792_on_try_hit"),
+		},
+	})
+
+	# #469 (data/moves.ts:20818-20840): spread-move side guard
+	event_core.register_effect("cond_469", {
+		"id": "cond_469",
+		"effect_type": "Condition",
+		"duration": 1,
+		"priorities": {"onTryHit": 4},
+		"callbacks": {
+			"onTryHit": Callable(scr, "_cond469_on_try_hit"),
+		},
+	})
+
+	# #501 (data/moves.ts:14500-14521): positive-priority side guard
+	event_core.register_effect("cond_501", {
+		"id": "cond_501",
+		"effect_type": "Condition",
+		"duration": 1,
+		"priorities": {"onTryHit": 4},
+		"callbacks": {
+			"onTryHit": Callable(scr, "_cond501_on_try_hit"),
+		},
+	})
+
+	# #561 (data/moves.ts:11005-11024): damaging-move side guard
+	event_core.register_effect("cond_561", {
+		"id": "cond_561",
+		"effect_type": "Condition",
+		"duration": 1,
+		"priorities": {"onTryHit": 3},
+		"callbacks": {
+			"onTryHit": Callable(scr, "_cond561_on_try_hit"),
+		},
+	})
+
+	# #578 (data/moves.ts:3157-3168): status-move side guard
+	event_core.register_effect("cond_578", {
+		"id": "cond_578",
+		"effect_type": "Condition",
+		"duration": 1,
+		"priorities": {"onTryHit": 3},
+		"callbacks": {
+			"onTryHit": Callable(scr, "_cond578_on_try_hit"),
 		},
 	})
 
@@ -505,3 +549,52 @@ static func _cond661_on_try_hit(ctx: Dictionary) -> Variant:
 
 static func _cond792_on_try_hit(ctx: Dictionary) -> Variant:
 	return _protect_try_hit(ctx, false, 792)
+
+
+static func _side_guard_try_hit(ctx: Dictionary, check_protect: bool, block_status: bool, reset_locked: bool) -> Variant:
+	var battle: Object = ctx["battle"]
+	var target: Object = ctx["target"]
+	var source: Variant = ctx["source"]
+	var move: Dictionary = ctx["effect"] if ctx["effect"] is Dictionary else {}
+	if check_protect and bool(battle.call("check_move_bypasses_protect", move, source, target, block_status)):
+		return EventCoreRef.NO_CHANGE
+	battle.call("mark_last_move", "protected", true)
+	if reset_locked and source is Object:
+		var s_vols: Dictionary = (source as Object).get("volatiles")
+		if s_vols.has("locked_move") and int((s_vols["locked_move"] as Dictionary).get("duration", 0)) == 2:
+			s_vols.erase("locked_move")
+	return EventCoreRef.NOT_FAIL
+
+
+static func _cond469_on_try_hit(ctx: Dictionary) -> Variant:
+	# data/moves.ts:20824-20839
+	var move: Dictionary = ctx["effect"] if ctx["effect"] is Dictionary else {}
+	var mt: String = str(move.get("target", ""))
+	if mt != "allAdjacent" and mt != "allAdjacentFoes":
+		return EventCoreRef.NO_CHANGE
+	return _side_guard_try_hit(ctx, true, true, true)
+
+
+static func _cond501_on_try_hit(ctx: Dictionary) -> Variant:
+	# data/moves.ts:14506-14520
+	var move: Dictionary = ctx["effect"] if ctx["effect"] is Dictionary else {}
+	if float(move.get("priority", 0)) <= 0.1:
+		return EventCoreRef.NO_CHANGE
+	return _side_guard_try_hit(ctx, true, true, true)
+
+
+static func _cond561_on_try_hit(ctx: Dictionary) -> Variant:
+	# data/moves.ts:11011-11023
+	var move: Dictionary = ctx["effect"] if ctx["effect"] is Dictionary else {}
+	if str(move.get("target", "")) == "self":
+		return EventCoreRef.NO_CHANGE
+	return _side_guard_try_hit(ctx, true, false, true)
+
+
+static func _cond578_on_try_hit(ctx: Dictionary) -> Variant:
+	# data/moves.ts:3163-3167
+	var move: Dictionary = ctx["effect"] if ctx["effect"] is Dictionary else {}
+	var mt: String = str(move.get("target", ""))
+	if mt == "self" or mt == "all" or str(move.get("damage_class", "")).to_lower() != "status":
+		return EventCoreRef.NO_CHANGE
+	return _side_guard_try_hit(ctx, false, true, false)

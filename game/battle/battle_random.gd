@@ -30,6 +30,7 @@ const DRAW_MOVE_222: String = "move_222"
 const DRAW_MOVE_161: String = "move_161"
 const DRAW_MOVE_274: String = "move_274"
 const DRAW_MOVE_367: String = "move_367"
+const DRAW_MOVE_827: String = "move_827"
 const DRAW_COND_213: String = "cond_213"
 const DRAW_CATEGORY_TIE: String = "category_tie"
 
@@ -61,6 +62,7 @@ const KNOWN_DRAWS: Array[String] = [
 	DRAW_MOVE_161,
 	DRAW_MOVE_274,
 	DRAW_MOVE_367,
+	DRAW_MOVE_827,
 	DRAW_COND_213,
 	DRAW_CATEGORY_TIE,
 ]

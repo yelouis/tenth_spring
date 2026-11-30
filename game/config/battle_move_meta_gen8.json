@@ -1,9 +1,9 @@
 {
   "oracle_package": "pokemon-showdown",
   "oracle_version": "0.11.11",
-  "generator_sha256": "fb274d7f6170cbcdc422c5d3784340a90d89a5acacfc5040c4987a11c92ed8a6",
+  "generator_sha256": "5cedd7c8a7b777427fb2f674d9f4d704b01068c059b0cc179e98a437e904b76f",
   "schema_version": 1,
-  "move_count": 754,
+  "move_count": 778,
   "flag_names": {
     "ability_46_always_applies": "Ability #46 always deducts an extra PP even when this move does not target the holder.",
     "called_by_118": "Eligible to be randomly selected by move #118.",
@@ -774,6 +774,30 @@
     "823": {"data_only":true,"target":"normal","flags":["contact","mirror","protect"],"secondaries":[{"chance":100,"boosts":{"def":-1}}]},
     "824": {"data_only":true,"target":"allAdjacentFoes","flags":["mirror","protect"]},
     "825": {"data_only":true,"target":"allAdjacentFoes","flags":["mirror","protect"]},
-    "826": {"data_only":false,"target":"normal","flags":["bypasssub","called_by_118","mirror","protect","sound"],"secondaries":[{"chance":100}]}
+    "826": {"data_only":false,"target":"normal","flags":["bypasssub","called_by_118","mirror","protect","sound"],"secondaries":[{"chance":100}]},
+    "827": {"data_only":false,"target":"normal","flags":["called_by_118","contact","mirror","protect"],"secondaries":[{"chance":50}]},
+    "828": {"data_only":true,"target":"normal","flags":["called_by_118","contact","mirror","protect"],"secondaries":[{"chance":100,"self":{"boosts":{"def":1}}}]},
+    "829": {"data_only":true,"target":"self","flags":["snatch"],"volatile":"cond_829"},
+    "830": {"data_only":false,"target":"normal","flags":["called_by_118","contact","mirror","protect"],"secondaries":[{}]},
+    "831": {"data_only":true,"target":"allAdjacentFoes","flags":["mirror","protect"],"secondaries":[{"chance":30,"boosts":{"atk":-1}}]},
+    "832": {"data_only":true,"target":"normal","flags":["called_by_118","mirror","protect"],"secondaries":[{"chance":100,"self":{"boosts":{"spa":1}}}]},
+    "833": {"data_only":true,"target":"randomNormal","flags":["mirror","protect"],"self":{"volatile":"locked_move"}},
+    "834": {"data_only":true,"target":"normal","flags":["called_by_118","contact","mirror","protect"],"recoil":[33,100]},
+    "835": {"data_only":true,"target":"normal","flags":["called_by_118","mirror","protect"]},
+    "836": {"data_only":true,"target":"normal","flags":["called_by_118","mirror","protect"],"secondaries":[{"chance":30,"volatile":"flinch"}]},
+    "837": {"data_only":true,"target":"self","flags":["called_by_118","dance","snatch"],"boosts":{"atk":1,"def":1,"spe":1}},
+    "838": {"data_only":true,"target":"normal","flags":["called_by_118","contact","mirror","protect","punch"],"self":{"boosts":{"def":-1,"spd":-1}}},
+    "839": {"data_only":false,"target":"normal","flags":["called_by_118","mirror","protect"],"secondaries":[{"chance":50,"status":5}]},
+    "840": {"data_only":true,"target":"normal","flags":["called_by_118","mirror","protect"],"crit_ratio":2,"secondaries":[{"chance":100,"self":{"boosts":{"spe":1}}}]},
+    "841": {"data_only":true,"target":"normal","flags":["called_by_118","mirror","protect"],"secondaries":[{"chance":100,"boosts":{"atk":-1}}]},
+    "842": {"data_only":true,"target":"self","flags":["called_by_118","snatch"],"boosts":{"def":2}},
+    "843": {"data_only":true,"target":"normal","flags":["called_by_118","mirror","protect"],"crit_ratio":2,"secondaries":[{"chance":50,"boosts":{"def":-1}},{"chance":30,"volatile":"flinch"}]},
+    "844": {"data_only":false,"target":"normal","flags":["called_by_118","mirror","protect"],"secondaries":[{"chance":30,"status":4}]},
+    "845": {"data_only":false,"target":"normal","flags":["called_by_118","contact","mirror","protect"],"secondaries":[{}]},
+    "846": {"data_only":false,"target":"allAdjacentFoes","flags":["called_by_118","mirror","protect"],"secondaries":[{"chance":30,"boosts":{"spe":-1}}]},
+    "847": {"data_only":false,"target":"allAdjacentFoes","flags":["called_by_118","mirror","protect"],"secondaries":[{"chance":20,"status":1}]},
+    "848": {"data_only":false,"target":"allAdjacentFoes","flags":["called_by_118","mirror","protect"],"secondaries":[{"chance":20,"status":4}]},
+    "849": {"data_only":false,"target":"allies","flags":["called_by_118","heal","snatch"]},
+    "850": {"data_only":false,"target":"self","flags":["called_by_118","snatch"]}
   }
 }
