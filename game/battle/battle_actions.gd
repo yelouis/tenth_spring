@@ -179,6 +179,8 @@ static func run_move(battle: Object, move_data: Dictionary, pokemon: Object, tar
 
 	var no_lock: bool = external_move and not (pokemon.get("volatiles") as Dictionary).has("locked_move")
 	var did_smth: Variant = use_move(battle, base_move, pokemon, {"target": target, "source_effect": source_effect})
+	if bool(battle.get("is_wild")) and bool(battle.get("ended")):
+		return
 	var cur_act: Dictionary = battle.get("active_move")
 	var did_ok: bool = not _is_undef(did_smth) and not EventCoreRef.is_empty_return(did_smth)
 	battle.set("last_successful_move_this_turn", int(cur_act.get("id", 0)) if (did_ok and not cur_act.is_empty()) else 0)
@@ -322,6 +324,8 @@ static func use_move_inner(battle: Object, move_or_id: Variant, pokemon: Object,
 			battle.call("mark_last_move", "failed", true)
 			return false
 		move_result = try_spread_move_hit(battle, targets, pokemon, move)
+	if bool(battle.get("is_wild")) and bool(battle.get("ended")):
+		return move_result
 
 	var sb: Variant = move.get("self_boost", null)
 	if sb is Dictionary and not (sb as Dictionary).is_empty() and move_result:
@@ -349,6 +353,16 @@ static func try_spread_move_hit(battle: Object, targets: Array, pokemon: Object,
 	if targets.size() > 1 and not bool(move.get("smart_target", false)): move["spread_hit"] = true
 	if not_active and not targets.is_empty(): battle.call("set_active_move", move, pokemon, targets[0])
 	var t0: Variant = targets[0] if not targets.is_empty() else null
+	if bool(battle.get("is_wild")) and int(move.get("id", 0)) == 100:
+		var p_side: Object = pokemon.get("side")
+		if p_side != null and int(p_side.get("id")) == 0:
+			if bool(battle.get("can_flee")):
+				battle.call("end_wild_battle", "player_fled", -1)
+				return true
+			battle.call("mark_last_move", "failed", true)
+			return false
+		battle.call("end_wild_battle", "wild_fled", -1)
+		return true
 	var hr: Variant = ec.single_event(battle, "Try", move, {}, pokemon, t0, move)
 	if not EventCoreRef.is_empty_return(hr): hr = ec.single_event(battle, "PrepareHit", move, {}, t0, pokemon, move)
 	if not EventCoreRef.is_empty_return(hr): hr = ec.run_event(battle, "PrepareHit", pokemon, t0, move)
@@ -641,7 +655,10 @@ static func spread_move_hit(battle: Object, targets: Array, pokemon: Object, mov
 		if not (targets[i] is Object): continue
 		battle.set("active_target", targets[i])
 		damage[i] = EventCoreRef.NO_CHANGE
-		var cd: Variant = DamageRef.get_damage(battle, pokemon, targets[i], move_data)["result"]
+		var dmg_res: Dictionary = DamageRef.get_damage(battle, pokemon, targets[i], move_data)
+		var cd: Variant = dmg_res["result"]
+		if bool(dmg_res.get("crit", false)) and _is_num(cd) and int(cd) > 0:
+			pokemon.set("crits_landed_this_battle", int(pokemon.get("crits_landed_this_battle")) + 1)
 		if _is_false(cd) or (cd is String and cd == EventCoreRef.NULL): damage[i] = false; targets[i] = false
 		else: damage[i] = cd
 
@@ -731,7 +748,12 @@ static func run_move_effects(battle: Object, damage: Array, targets: Array, sour
 			if pw_id != "":
 				did_s = combine_results(did_s, (battle.get("field") as Object).call("add_pseudo_weather", pw_id, source, move))
 			if bool(move_data.get("force_switch", false)):
-				did_s = combine_results(did_s, int(battle.call("can_switch", t.get("side"))) > 0)
+				if bool(battle.get("is_wild")):
+					var s_side: Object = source.get("side")
+					var wild_phaze_ok: bool = bool(battle.get("can_flee")) and ((s_side != null and int(s_side.get("id")) == 0) or int(source.get("level")) >= int(t.get("level")))
+					did_s = combine_results(did_s, wild_phaze_ok)
+				else:
+					did_s = combine_results(did_s, int(battle.call("can_switch", t.get("side"))) > 0)
 			var mt_eff: String = str(move.get("target", "normal"))
 			if mt_eff == "all" and not is_self:
 				if ec.has_callback(move_data, "onHitField"):
@@ -744,6 +766,12 @@ static func run_move_effects(battle: Object, damage: Array, targets: Array, sour
 					did_s = combine_results(did_s, ec.single_event(battle, "Hit", move_data, {}, t, source, move))
 				if not is_self and not is_secondary:
 					ec.run_event(battle, "Hit", t, source, move)
+			if not is_self and not is_secondary:
+				var mv_num: int = int(move.get("id", 0))
+				if mv_num == 6 and _is_num(damage[i]) and int(damage[i]) > 0:
+					battle.set("payday_coins", int(battle.get("payday_coins")) + 5 * int(source.get("level")))
+				elif mv_num == 603:
+					battle.set("happy_hour_used", true)
 		if str(move_data.get("selfdestruct", "")) == "ifHit" and not _is_false(damage[i]):
 			battle.call("faint", source, source, move)
 		if _has_self_switch(move_data):
@@ -770,8 +798,23 @@ static func _has_self_switch(d: Dictionary) -> bool:
 
 
 static func force_switch(battle: Object, damage: Array, targets: Array, source: Object, move: Dictionary) -> Array:
-	# sim/battle-actions.ts:1353-1369
+	# sim/battle-actions.ts:1353-1369 (+ wild-battle phazing per Plan §4.1.1)
 	var ec: Object = battle.get("event_core")
+	if bool(battle.get("is_wild")):
+		var s_side: Object = source.get("side")
+		var is_player_src: bool = s_side != null and int(s_side.get("id")) == 0
+		for i in range(targets.size()):
+			var t: Variant = targets[i]
+			if t is Object and int((t as Object).get("hp")) > 0 and int(source.get("hp")) > 0:
+				if bool(battle.get("can_flee")) and (is_player_src or int(source.get("level")) >= int((t as Object).get("level"))):
+					var hr: Variant = ec.run_event(battle, "DragOut", t, source, move)
+					if not EventCoreRef.is_empty_return(hr):
+						battle.call("end_wild_battle", "wild_fled", -1)
+						return damage
+				if str(move.get("damage_class", "")).to_lower() == "status":
+					battle.call("mark_last_move", "failed", true)
+					damage[i] = false
+		return damage
 	for i in range(targets.size()):
 		var t: Variant = targets[i]
 		if t is Object and int((t as Object).get("hp")) > 0 and int(source.get("hp")) > 0 and int(battle.call("can_switch", (t as Object).get("side"))) > 0:
@@ -859,7 +902,10 @@ static func apply_recoil_damage(battle: Object, damage_dealt: float, move: Dicti
 	var hp_before: int = int(pokemon.get("hp"))
 	if is_m165: battle.call("direct_damage", dmg, pokemon, pokemon, {"id": "recoil_165", "effect_type": "Condition"})
 	elif is_half_recoil_cond: battle.call("damage", dmg, pokemon, pokemon, {"id": "cond_%d" % mid, "effect_type": "Condition"})
-	else: battle.call("damage", dmg, pokemon, pokemon, {"id": "recoil", "effect_type": "Condition"})
+	else:
+		var dealt_r: Variant = battle.call("damage", dmg, pokemon, pokemon, {"id": "recoil", "effect_type": "Condition"})
+		if _is_num(dealt_r) and int(dealt_r) > 0 and int(pokemon.get("hp")) > 0:
+			pokemon.set("recoil_damage_taken", int(pokemon.get("recoil_damage_taken")) + int(dealt_r))
 	_check_ee(battle, pokemon, hp_before, pokemon)
 	return dmg
 

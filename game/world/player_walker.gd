@@ -35,6 +35,7 @@ var facing: String = "S"
 var sprite_index: int = 0
 var input_enabled: bool = true
 var live_input_enabled: bool = true
+var auto_run: bool = false
 
 var _state: int = State.IDLE
 var _move_kind: String = "walk" # "walk" | "run" | "ledge" | "slide"
@@ -264,8 +265,18 @@ func _read_live_dir() -> Vector2i:
 		return Vector2i(1, 0)
 	return Vector2i.ZERO
 
+func set_auto_run(enabled: bool) -> void:
+	auto_run = enabled
+
+func toggle_auto_run() -> bool:
+	auto_run = not auto_run
+	return auto_run
+
+func is_running_for_shift(shift_held: bool) -> bool:
+	return (not shift_held) if auto_run else shift_held
+
 func _is_live_running() -> bool:
-	return Input.is_key_pressed(KEY_SHIFT)
+	return is_running_for_shift(Input.is_key_pressed(KEY_SHIFT))
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not input_enabled or not live_input_enabled or not visible:

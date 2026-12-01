@@ -35,6 +35,7 @@ var max_hp: int = 1
 var hp: int = 1
 var base_stats: Dictionary = {"hp": 1, "atk": 1, "def": 1, "spa": 1, "spd": 1, "spe": 1}
 var orig_base_stats: Dictionary = {"hp": 1, "atk": 1, "def": 1, "spa": 1, "spd": 1, "spe": 1}
+var set_base_atk: int = 50
 var ivs: Array[int] = [31, 31, 31, 31, 31, 31]
 var evs: Array[int] = [0, 0, 0, 0, 0, 0]
 var nature: int = 0
@@ -103,6 +104,9 @@ var times_attacked: int = 0
 var attacked_by: Array[Dictionary] = []
 var crits_landed_this_battle: int = 0
 var damage_taken_without_fainting: int = 0
+var recoil_damage_taken: int = 0
+var used_move_counts: Dictionary = {}
+var initial_item_id: int = 0
 var _illusion_ref: WeakRef = null
 var illusion: Object:
 	get:
@@ -189,6 +193,7 @@ static func from_spec(
 		"spe": int(raw_bs.get("spe", 50)),
 	}
 	b.orig_base_stats = b.base_stats.duplicate()
+	b.set_base_atk = int(b.base_stats["atk"])
 	var raw_ivs: Array = spec.get("ivs", [31, 31, 31, 31, 31, 31])
 	var raw_evs: Array = spec.get("evs", [0, 0, 0, 0, 0, 0])
 	var iv_typed: Array[int] = [int(raw_ivs[0]), int(raw_ivs[1]), int(raw_ivs[2]), int(raw_ivs[3]), int(raw_ivs[4]), int(raw_ivs[5])]
@@ -241,6 +246,12 @@ static func from_spec(
 	if b.ability_id > 0:
 		b.ability_state = {"id": "ability:%d" % b.ability_id, "target_kind": "pokemon"}
 	b.item_id = int(spec.get("item_id", 0))
+	b.initial_item_id = b.item_id
+	b.recoil_damage_taken = int(spec.get("recoil_damage_taken", 0))
+	var spec_umc: Variant = spec.get("used_move_counts", null)
+	if spec_umc is Dictionary:
+		for mk in (spec_umc as Dictionary).keys():
+			b.used_move_counts[int(mk)] = int((spec_umc as Dictionary)[mk])
 	if b.item_id > 0:
 		b.item_state = {"id": "item:%d" % b.item_id, "target_kind": "pokemon"}
 	if b.base_species_dex > 0:
@@ -914,6 +925,8 @@ func move_used(move_or_id: Variant, target_loc: int = 0) -> void:
 		move_this_turn = int((move_or_id as Dictionary).get("id", 0))
 	else:
 		move_this_turn = int(move_or_id)
+	if move_this_turn > 0:
+		used_move_counts[move_this_turn] = int(used_move_counts.get(move_this_turn, 0)) + 1
 	last_move_target_loc = target_loc
 
 
@@ -1609,6 +1622,8 @@ func faint(source: Variant = null, effect: Variant = null) -> int:
 	if fainted or faint_queued: return 0
 	var d: int = hp
 	hp = 0
+	damage_taken_without_fainting = 0
+	recoil_damage_taken = 0
 	switch_flag = false
 	faint_queued = true
 	var b := _get_battle()

@@ -324,7 +324,12 @@ static func _m251_on_modify_move(ctx: Dictionary) -> Variant:
 
 static func _m251_base_power(_battle: Object, _source: Object, _target: Object, move: Dictionary) -> int:
 	var allies: Array = move.get("allies", [])
-	return 5 if allies.is_empty() else (5 + int(((allies.pop_front() as Object).get("base_stats") as Dictionary).get("atk", 50)) / 10)
+	if allies.is_empty():
+		return 5
+	var ally: Object = allies.pop_front() as Object
+	# R8: data/moves.ts:1155 move.allies.shift().set.species -> set_base_atk
+	var base_atk: int = int(ally.get("set_base_atk"))
+	return 5 + base_atk / 10
 
 static func _bp_escalating(_battle: Object, source: Object, _target: Object, move: Dictionary, ckey: String) -> int:
 	# #205 (:15363-15381), #301 (:9243-9261)

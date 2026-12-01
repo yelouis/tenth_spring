@@ -17,6 +17,7 @@ const DamageRef := preload("res://battle/damage.gd")
 const FieldStateRef := preload("res://battle/state/field_state.gd")
 const SideStateRef := preload("res://battle/state/side_state.gd")
 const BattlerStateRef := preload("res://battle/state/battler_state.gd")
+const BagActionsRef := preload("res://battle/bag_actions.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const PACK_MOVE_FIELDS: Array[String] = ["id", "power", "accuracy", "pp", "priority", "type", "damage_class"]
 static var _meta_checked: bool = false
@@ -54,6 +55,21 @@ var place_field_id: String = ""
 var in_distortion_field: bool = false
 # Per-side Mega Evolution gate (default true for parity; Item 120 wires Keystone setting)
 var mega_allowed: Array[bool] = [true, true]
+# Tenth Spring wild-battle & bag overlay state (is_wild defaults false; parity 100% unchanged)
+var is_wild: bool = false
+var can_flee: bool = true
+var end_reason: String = ""
+var escape_attempts: int = 0
+var ball_fetch_used: bool = false
+var medicine_cap: int = -1
+var medicine_used_count: int = 0
+var catch_context: Dictionary = {}
+var last_catch_result: Dictionary = {}
+var caught_pokemon: Object = null
+var caught_ball_id: int = 0
+var payday_coins: int = 0
+var happy_hour_used: bool = false
+var prize_money_doubled_item: bool = false
 
 var _species_lookup: Callable = Callable()
 var _has_custom_species_lookup: bool = false
@@ -180,6 +196,16 @@ func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 	queue.clear()
 	ended = false
 	winner = -1
+	end_reason = ""
+	escape_attempts = 0
+	ball_fetch_used = false
+	medicine_used_count = 0
+	last_catch_result = {}
+	caught_pokemon = null
+	caught_ball_id = 0
+	payday_coins = 0
+	happy_hour_used = false
+	prize_money_doubled_item = false
 	_effect_order = 0
 	faint_queue.clear()
 	current_effect = {}
@@ -645,6 +671,36 @@ func _validate_side_choice(side_idx: int, raw_choice: String) -> Dictionary:
 	var locked: Variant = pkmn.call("get_locked_move")
 	if cmd == "pass":
 		return {"ok": true, "actions": [{"choice": "pass", "pokemon": pkmn, "side_idx": side_idx}]}
+	if cmd == "run":
+		if locked != null:
+			return {"ok": false, "error": "active pokemon is locked"}
+		var rc: Dictionary = can_run(side_idx)
+		if not bool(rc.get("ok", false)):
+			return {"ok": false, "error": str(rc.get("error", "cannot run"))}
+		return {"ok": true, "actions": [{"choice": "run", "pokemon": pkmn, "side_idx": side_idx}]}
+	if cmd == "ball" or cmd == "bag":
+		if locked != null:
+			return {"ok": false, "error": "active pokemon is locked"}
+		if parts.size() < 2 or not parts[1].is_valid_int():
+			return {"ok": false, "error": "invalid bag item id"}
+		var item_id: int = int(parts[1])
+		if cmd == "ball" and not BagActionsRef.CatchRef.is_ball_item(item_id):
+			return {"ok": false, "error": "item %d is not a ball" % item_id}
+		var t_slot: int = int(pkmn.get("slot"))
+		if parts.size() >= 3:
+			if not parts[2].is_valid_int():
+				return {"ok": false, "error": "invalid target slot: %s" % parts[2]}
+			t_slot = int(parts[2]) - 1
+		var m_slot: int = -1
+		if parts.size() >= 4:
+			if not parts[3].is_valid_int():
+				return {"ok": false, "error": "invalid move slot: %s" % parts[3]}
+			m_slot = int(parts[3]) - 1
+		var bc: Dictionary = BagActionsRef.can_use_item(self, side_idx, item_id, t_slot, m_slot)
+		if not bool(bc.get("ok", false)):
+			return bc
+		var act_ch: String = "ball" if BagActionsRef.CatchRef.is_ball_item(item_id) else "bag"
+		return {"ok": true, "actions": [{"choice": act_ch, "pokemon": pkmn, "side_idx": side_idx, "item_id": item_id, "target_slot": t_slot, "move_slot": m_slot}]}
 	if cmd == "switch":
 		var sw := _validate_switch_target(s, parts, false)
 		if not bool(sw.get("ok", false)): return sw
@@ -995,6 +1051,14 @@ func run_action(action: Dictionary) -> bool:
 			var pcm_cb: Variant = event_core.get_callback(pcm_mv, "priorityChargeCallback")
 			if pcm_cb is Callable and (pcm_cb as Callable).is_valid():
 				(pcm_cb as Callable).call(self, act_pkmn, pcm_mv)
+		"run":
+			attempt_escape(int(action.get("side_idx", 0)))
+			if ended:
+				return true
+		"bag", "ball":
+			BagActionsRef.execute_item(self, int(action.get("side_idx", 0)), int(action.get("item_id", 0)), int(action.get("target_slot", 0)), int(action.get("move_slot", -1)))
+			if ended:
+				return true
 		"pass":
 			return false
 		"instaswitch", "switch":
@@ -1207,6 +1271,8 @@ func switch_in(pokemon: Object, pos: int, source_effect: Variant = null, is_drag
 		pokes[pos] = pokemon
 		pokes[new_old_pos] = old_active
 	pokemon.set("is_active", true)
+	if int(s.get("id")) == 0 and (int(pokemon.get("item_id")) == 200 or int(pokemon.get("item_id")) == 296):
+		prize_money_doubled_item = true
 	pokemon.set("newly_switched", true)
 	active_arr[pos] = pokemon
 	pokemon.set("active_turns", 0)
@@ -1331,11 +1397,116 @@ func check_faints() -> void:
 func _finish_battle(win_side: int) -> bool:
 	ended = true
 	winner = win_side
+	if end_reason == "":
+		end_reason = "ko"
 	request_state = ""
 	for s in sides:
 		s.set("active_request", {})
 		s.set("request_state", "")
 	return true
+
+
+func end_wild_battle(reason: String, win_side: int = -1) -> bool:
+	end_reason = reason
+	return _finish_battle(win_side)
+
+
+static func calc_escape_f(player_eff_spe: int, wild_eff_spe: int, attempts: int) -> int:
+	# Bulbapedia Gen V-VIII escape formula (Plan §4.1.3)
+	return (player_eff_spe * 32) / maxi(1, wild_eff_spe / 4) + 30 * maxi(1, attempts)
+
+
+func is_trapped_from_running(pkmn: Object) -> bool:
+	# Plan §4.1.3: ghost / item 205 / ability #50 bypass trapping; item 272 does NOT bypass run trapping.
+	if pkmn == null or (RulesRef.get_bool("B_GHOST_IMMUNE_TO_TRAP", true) and bool(pkmn.call("has_type", "ghost"))): return false
+	if bool(pkmn.call("has_item", 205)) or bool(pkmn.call("has_ability", 50)): return false
+	if not bool(pkmn.call("has_item", 272)) and bool(pkmn.get("trapped")): return true
+	var vols: Dictionary = pkmn.get("volatiles")
+	for tv in ["trapped", "partially_trapped", "cond_275", "cond_748", "cond_753"]:
+		if vols.has(tv): return true
+	if field != null and bool(field.call("has_pseudo_weather", "cond_587")): return true
+	var fs: Object = (pkmn.get("side") as Object).call("foe_side") if pkmn.get("side") != null else null
+	var foe: Object = fs.call("active_battler") if fs != null else null
+	if foe != null and not bool(foe.get("fainted")):
+		if (bool(foe.call("has_ability", 23)) and not bool(pkmn.call("has_ability", 23))) \
+			or (bool(foe.call("has_ability", 71)) and bool(pkmn.call("is_grounded"))) \
+			or (bool(foe.call("has_ability", 42)) and bool(pkmn.call("has_type", "steel"))): return true
+	return false
+
+
+func can_run(side_idx: int = 0) -> Dictionary:
+	if not is_wild or not can_flee:
+		return {"ok": false, "trapped": false, "guaranteed": false, "reason": "forbidden", "error": "cannot run from this battle"}
+	var pkmn: Object = sides[side_idx].call("active_battler") if (side_idx >= 0 and side_idx < sides.size()) else null
+	if pkmn == null or bool(pkmn.get("fainted")):
+		return {"ok": false, "trapped": false, "guaranteed": false, "reason": "no_active", "error": "no active pokemon"}
+	if RulesRef.get_bool("B_GHOST_IMMUNE_TO_TRAP", true) and bool(pkmn.call("has_type", "ghost")):
+		return {"ok": true, "trapped": false, "guaranteed": true, "reason": "ghost", "error": ""}
+	if bool(pkmn.call("has_item", 205)):
+		return {"ok": true, "trapped": false, "guaranteed": true, "reason": "item_205", "error": ""}
+	if bool(pkmn.call("has_ability", 50)):
+		return {"ok": true, "trapped": false, "guaranteed": true, "reason": "ability_50", "error": ""}
+	if is_trapped_from_running(pkmn):
+		return {"ok": false, "trapped": true, "guaranteed": false, "reason": "trapped", "error": "active pokemon is trapped"}
+	return {"ok": true, "trapped": false, "guaranteed": false, "reason": "formula", "error": ""}
+
+
+func attempt_escape(side_idx: int = 0) -> Dictionary:
+	var chk: Dictionary = can_run(side_idx)
+	if not bool(chk.get("ok", false)):
+		record_action({"side": side_idx, "kind": "run", "escaped": false, "reason": str(chk["reason"])})
+		return {"escaped": false, "blocked": true, "guaranteed": false, "reason": str(chk["reason"]), "f": 0, "attempts": escape_attempts, "roll": -1}
+	if bool(chk.get("guaranteed", false)):
+		record_action({"side": side_idx, "kind": "run", "escaped": true, "reason": str(chk["reason"])})
+		end_wild_battle("player_fled", -1)
+		return {"escaped": true, "blocked": false, "guaranteed": true, "reason": str(chk["reason"]), "f": 256, "attempts": escape_attempts, "roll": -1}
+	var pkmn: Object = sides[side_idx].call("active_battler")
+	var foe_s: Object = sides[side_idx].call("foe_side")
+	var foe: Object = foe_s.call("active_battler") if foe_s != null else null
+	var p_spe: int = int(pkmn.call("get_stat", "spe", false, false))
+	var w_spe: int = int(foe.call("get_stat", "spe", false, false)) if (foe != null and not bool(foe.get("fainted"))) else 0
+	if foe == null or bool(foe.get("fainted")) or p_spe >= w_spe:
+		record_action({"side": side_idx, "kind": "run", "escaped": true, "reason": "faster"})
+		end_wild_battle("player_fled", -1)
+		return {"escaped": true, "blocked": false, "guaranteed": true, "reason": "faster", "f": 256, "attempts": escape_attempts, "roll": -1}
+	escape_attempts += 1
+	var f_val: int = calc_escape_f(p_spe, w_spe, escape_attempts)
+	if f_val >= 256:
+		record_action({"side": side_idx, "kind": "run", "escaped": true, "reason": "formula_cap", "f": f_val})
+		end_wild_battle("player_fled", -1)
+		return {"escaped": true, "blocked": false, "guaranteed": true, "reason": "formula_cap", "f": f_val, "attempts": escape_attempts, "roll": -1}
+	var roll: int = int(rng.random_int(BattleRandomRef.DRAW_ESCAPE, 0, 255))
+	var ok: bool = roll < f_val
+	record_action({"side": side_idx, "kind": "run", "escaped": ok, "reason": "escaped" if ok else "failed", "f": f_val, "roll": roll})
+	if ok: end_wild_battle("player_fled", -1)
+	return {"escaped": ok, "blocked": false, "guaranteed": false, "reason": "escaped" if ok else "failed", "f": f_val, "attempts": escape_attempts, "roll": roll}
+
+
+func resolve_post_battle_items(side_idx: int = 0, apply_revert: bool = true) -> Array[int]:
+	# Plan §4.1.5: wild theft/consumption/fetch persists; trainer battles revert to initial_item_id.
+	var out: Array[int] = []
+	if side_idx < 0 or side_idx >= sides.size(): return out
+	var pokes: Array = (sides[side_idx].get("pokemon") as Array).duplicate()
+	pokes.sort_custom(func(a: Object, b: Object) -> bool: return int(a.get("orig_slot")) < int(b.get("orig_slot")))
+	for p in pokes:
+		var resolved_id: int = int((p as Object).get("item_id")) if is_wild else int((p as Object).get("initial_item_id"))
+		if not is_wild and apply_revert: (p as Object).set("item_id", resolved_id)
+		out.append(resolved_id)
+	return out
+
+
+func get_post_battle_hooks(side_idx: int = 0) -> Dictionary:
+	# Plan §4.1.6: post-battle payout and scavenging hook counters for Phase 7.
+	var pickup_slots: Array[int] = []; var honey_slots: Array[int] = []
+	if side_idx >= 0 and side_idx < sides.size():
+		var pokes: Array = (sides[side_idx].get("pokemon") as Array).duplicate()
+		pokes.sort_custom(func(a: Object, b: Object) -> bool: return int(a.get("orig_slot")) < int(b.get("orig_slot")))
+		for p in pokes:
+			if bool((p as Object).get("fainted")) or int((p as Object).get("item_id")) != 0: continue
+			var ab: int = int((p as Object).get("base_ability_id"))
+			if ab == 53: pickup_slots.append(int((p as Object).get("orig_slot")))
+			elif ab == 118: honey_slots.append(int((p as Object).get("orig_slot")))
+	return {"payday_coins": payday_coins, "happy_hour_used": happy_hour_used, "prize_money_doubled_item": prize_money_doubled_item, "prize_money_mult": (2 if happy_hour_used else 1) * (2 if prize_money_doubled_item else 1), "pickup_candidates": pickup_slots, "honey_gather_candidates": honey_slots}
 
 
 func check_win(faint_data: Dictionary = {}) -> bool:
