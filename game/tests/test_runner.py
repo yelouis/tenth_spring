@@ -140,6 +140,7 @@ def main():
 		"battle_moves_core_test",
 		"battle_overlays_ai_test",
 		"battle_parity_test",
+		"battle_persistence_test",
 		"battle_side_test",
 		"battle_switch_test",
 		"battle_volatiles_test",
@@ -697,7 +698,13 @@ def main():
 		os.path.join(game_dir, "world", "reveal_engine.gd"),
 		os.path.join(game_dir, "scenes", "demo_import_server.gd"),
 	]
-	forbidden = ["inventory_item", "base_state", "item_id", "qty", "neighbourhood_state", "collected_item", "opened_gate", "player_session"]
+	forbidden = [
+		"inventory_item", "base_state", "item_id", "qty",
+		"neighbourhood_state", "collected_item", "opened_gate", "player_session",
+		"pokemon_instance", "party_slot", "pokedex_entry", "battle_settings",
+		"grant_pokemon", "add_pokemon", "upsert_pokemon",
+		"save_pokemon_instance", "add_to_party_or_box",
+	]
 	for gi1_path in gi1_targets:
 		gi1_rel = os.path.relpath(gi1_path, game_dir)
 		if not os.path.exists(gi1_path):

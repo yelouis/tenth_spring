@@ -24,6 +24,9 @@ var side: Object:
 	set(v):
 		_side_ref = weakref(v) if v != null else null
 var slot: int = 0
+var uid: String = ""
+var from_saved: bool = false
+var fainted_in_battle: bool = false
 var species_dex: int = 0
 var base_species_dex: int = 0
 var effective_form: String = ""
@@ -170,6 +173,9 @@ static func from_spec(
 	b.side = side_ref
 	b.slot = slot_idx
 	b.orig_slot = slot_idx
+	b.uid = str(spec.get("uid", ""))
+	var is_saved: bool = bool(spec.get("from_saved", false))
+	b.from_saved = is_saved
 	b.species_dex = int(spec.get("dex", species_data.get("dex", 0)))
 	b.base_species_dex = b.species_dex
 	if spec.has("gender"):
@@ -211,8 +217,15 @@ static func from_spec(
 
 	var calc := StatsRef.calc_all_stats(b.base_stats, b.ivs, b.evs, b.level, b.nature, b.species_dex)
 	b.max_hp = int(calc["hp"])
-	var start_hp: int = int(spec.get("start_hp", 0)) if apply_initial_status else 0
-	b.hp = start_hp if (start_hp > 0 and start_hp < b.max_hp) else b.max_hp
+	if is_saved:
+		var saved_hp: int = int(spec.get("start_hp", b.max_hp))
+		b.hp = StatsRef.clamp_int(saved_hp, 0, b.max_hp)
+		if b.hp <= 0 or bool(spec.get("fainted", false)):
+			b.hp = 0
+			b.fainted = true
+	else:
+		var start_hp: int = int(spec.get("start_hp", 0)) if apply_initial_status else 0
+		b.hp = start_hp if (start_hp > 0 and start_hp < b.max_hp) else b.max_hp
 	b.stored_stats = {
 		"atk": int(calc["atk"]),
 		"def": int(calc["def"]),
@@ -228,7 +241,21 @@ static func from_spec(
 	b.base_types = b.types.duplicate()
 	b.weight_hg = int(species_data.get("weight_hg", 100))
 	b.base_weight_hg = b.weight_hg
-	if apply_initial_status:
+	if is_saved:
+		if not b.fainted:
+			var saved_st: int = StatsRef.clamp_int(int(spec.get("status", StatsRef.STATUS_NONE)), 0, 6)
+			if saved_st > 0:
+				b.status = saved_st
+				b.status_state = {"id": "status:%d" % saved_st, "target_kind": "pokemon"}
+				if saved_st == StatsRef.STATUS_SLP:
+					var slp_t: int = int(spec.get("sleep_turns", 0))
+					if slp_t <= 0:
+						slp_t = 2
+					b.status_state["start_time"] = slp_t
+					b.status_state["time"] = slp_t
+				elif saved_st == StatsRef.STATUS_TOX:
+					b.status_state["stage"] = 0
+	elif apply_initial_status:
 		b.status = int(spec.get("status", StatsRef.STATUS_NONE))
 		if b.status > 0:
 			b.status_state = {"id": "status:%d" % b.status, "target_kind": "pokemon"}
@@ -280,6 +307,8 @@ static func from_spec(
 		b.pp_ups.append(ups)
 		var max_pp: int = base_pp if (ups == 0 or bool(mdata.get("no_pp_boosts", false))) else ((base_pp * (5 + ups)) / 5)
 		var pp: int = int((m_entry as Dictionary)["pp"]) if (m_entry is Dictionary and (m_entry as Dictionary).has("pp")) else (int((spec_pp as Array)[m_idx]) if (spec_pp is Array and m_idx < (spec_pp as Array).size()) else max_pp)
+		if is_saved:
+			pp = StatsRef.clamp_int(pp, 0, max_pp)
 		b.base_moves.append({
 			"move_id": mid,
 			"pp": pp,
@@ -1747,7 +1776,7 @@ func clone_snapshot(new_side: Object) -> RefCounted:
 	var c: RefCounted = scr.new()
 	c.side = new_side
 	for k in [
-		"slot", "orig_slot", "species_dex", "base_species_dex", "effective_form", "base_effective_form",
+		"slot", "orig_slot", "uid", "from_saved", "fainted_in_battle", "species_dex", "base_species_dex", "effective_form", "base_effective_form",
 		"pokemon_id", "base_pokemon_id", "level", "max_hp", "hp", "set_base_atk", "nature", "speed",
 		"added_type", "status", "ability_id", "base_ability_id", "item_id", "last_item_id", "initial_item_id",
 		"used_item_this_turn", "ate_berry", "item_knocked_off", "weight_hg", "base_weight_hg", "gender",

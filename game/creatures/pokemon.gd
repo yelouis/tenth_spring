@@ -13,9 +13,9 @@ const SCALAR_INT_FIELDS: Array[String] = [
 	"dex", "level", "exp", "original_nature", "mint_nature", "ability_id", "ability_slot",
 	"gender", "personality_bit", "current_hp", "status", "sleep_turns", "stamina",
 	"friendship", "held_item_id", "recoil_damage_taken", "ball_item_id",
-	"caught_cell_x", "caught_cell_y", "caught_game_day",
+	"box_index", "box_slot", "caught_cell_x", "caught_cell_y", "caught_game_day",
 ]
-const SCALAR_STR_FIELDS: Array[String] = ["uid", "nickname", "used_move_counts_json", "caught_area_id", "caught_category"]
+const SCALAR_STR_FIELDS: Array[String] = ["uid", "nickname", "used_move_counts_json", "location", "caught_area_id", "caught_category"]
 
 var uid: String = ""
 var dex: int = 1
@@ -41,6 +41,9 @@ var held_item_id: int = 0
 var recoil_damage_taken: int = 0
 var used_move_counts_json: String = "{}"
 var ball_item_id: int = 4
+var location: String = "party" # "party" | "pc_box"
+var box_index: int = -1
+var box_slot: int = -1
 var caught_area_id: String = ""
 var caught_cell_x: int = 0
 var caught_cell_y: int = 0
@@ -171,15 +174,33 @@ func to_battle_spec(move_lookup: Callable = Callable(), cache_dir: String = Asse
 		var ms := {"move_id": mid, "pp": StatsRef.clamp_int(int((m as Dictionary).get("pp", pp_max)), 0, pp_max), "pp_max": pp_max}
 		if ups > 0: ms["pp_ups"] = ups
 		spec_moves.append(ms)
-	var max_hp := maxi(1, int(stats.get("hp", maxi(1, current_hp))))
 	return {
+		"from_saved": true,
 		"uid": uid, "dex": dex, "form": effective_form(), "level": level, "nature": effective_nature(),
 		"ivs": ivs.duplicate(), "evs": evs.duplicate(), "ability_id": ability_id, "ability_slot": ability_slot,
 		"gender": gender, "happiness": friendship, "item_id": held_item_id,
-		"start_hp": StatsRef.clamp_int(current_hp, 0, max_hp), "fainted": current_hp <= 0,
+		"start_hp": maxi(0, current_hp), "fainted": current_hp <= 0,
 		"status": status, "sleep_turns": sleep_turns, "stamina": stamina, "moves": spec_moves,
 		"recoil_damage_taken": recoil_damage_taken, "used_move_counts": get_used_move_counts(),
 	}
+
+static func _parse_moves_array(raw_moves: Variant) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	if not (raw_moves is Array):
+		return out
+	for m in (raw_moves as Array):
+		if m is Dictionary:
+			var md: Dictionary = m
+			var entry: Dictionary = {
+				"move_id": int(md.get("move_id", 0)),
+				"pp": maxi(0, int(md.get("pp", 0))),
+				"pp_max": maxi(1, int(md.get("pp_max", 10))),
+			}
+			var ups: int = StatsRef.clamp_int(int(md.get("pp_ups", 0)), 0, 3)
+			if ups > 0:
+				entry["pp_ups"] = ups
+			out.append(entry)
+	return out
 
 func to_dict() -> Dictionary:
 	var out := {"ivs": ivs.duplicate(), "evs": evs.duplicate(), "is_shiny": is_shiny, "moves": moves.duplicate(true)}
@@ -197,9 +218,114 @@ static func from_dict(d: Dictionary) -> PokemonInstance:
 	inst.is_shiny = bool(d.get("is_shiny", false))
 	var r_ivs: Array = d.get("ivs", [0, 0, 0, 0, 0, 0])
 	var r_evs: Array = d.get("evs", [0, 0, 0, 0, 0, 0])
-	inst.ivs = [int(r_ivs[0]), int(r_ivs[1]), int(r_ivs[2]), int(r_ivs[3]), int(r_ivs[4]), int(r_ivs[5])]
-	inst.evs = [int(r_evs[0]), int(r_evs[1]), int(r_evs[2]), int(r_evs[3]), int(r_evs[4]), int(r_evs[5])]
-	for m in d.get("moves", []):
-		if m is Dictionary:
-			inst.moves.append({"move_id": int((m as Dictionary).get("move_id", 0)), "pp": int((m as Dictionary).get("pp", 0)), "pp_max": int((m as Dictionary).get("pp_max", 10))})
+	inst.ivs = [
+		int(r_ivs[0]) if r_ivs.size() > 0 else 0, int(r_ivs[1]) if r_ivs.size() > 1 else 0,
+		int(r_ivs[2]) if r_ivs.size() > 2 else 0, int(r_ivs[3]) if r_ivs.size() > 3 else 0,
+		int(r_ivs[4]) if r_ivs.size() > 4 else 0, int(r_ivs[5]) if r_ivs.size() > 5 else 0,
+	]
+	inst.evs = [
+		int(r_evs[0]) if r_evs.size() > 0 else 0, int(r_evs[1]) if r_evs.size() > 1 else 0,
+		int(r_evs[2]) if r_evs.size() > 2 else 0, int(r_evs[3]) if r_evs.size() > 3 else 0,
+		int(r_evs[4]) if r_evs.size() > 4 else 0, int(r_evs[5]) if r_evs.size() > 5 else 0,
+	]
+	inst.moves = _parse_moves_array(d.get("moves", []))
+	return inst
+
+func to_db_row() -> Dictionary:
+	var loc: String = "pc_box" if location == "pc_box" else "party"
+	var clean_moves: Array[Dictionary] = _parse_moves_array(moves)
+	return {
+		"uid": uid,
+		"dex": StatsRef.clamp_int(dex, 1, 905),
+		"nickname": nickname,
+		"level": StatsRef.clamp_int(level, 1, 100),
+		"exp": maxi(0, exp),
+		"iv_hp": StatsRef.clamp_int(int(ivs[0]) if ivs.size() > 0 else 0, 0, 31),
+		"iv_atk": StatsRef.clamp_int(int(ivs[1]) if ivs.size() > 1 else 0, 0, 31),
+		"iv_def": StatsRef.clamp_int(int(ivs[2]) if ivs.size() > 2 else 0, 0, 31),
+		"iv_spa": StatsRef.clamp_int(int(ivs[3]) if ivs.size() > 3 else 0, 0, 31),
+		"iv_spd": StatsRef.clamp_int(int(ivs[4]) if ivs.size() > 4 else 0, 0, 31),
+		"iv_spe": StatsRef.clamp_int(int(ivs[5]) if ivs.size() > 5 else 0, 0, 31),
+		"ev_hp": StatsRef.clamp_int(int(evs[0]) if evs.size() > 0 else 0, 0, 252),
+		"ev_atk": StatsRef.clamp_int(int(evs[1]) if evs.size() > 1 else 0, 0, 252),
+		"ev_def": StatsRef.clamp_int(int(evs[2]) if evs.size() > 2 else 0, 0, 252),
+		"ev_spa": StatsRef.clamp_int(int(evs[3]) if evs.size() > 3 else 0, 0, 252),
+		"ev_spd": StatsRef.clamp_int(int(evs[4]) if evs.size() > 4 else 0, 0, 252),
+		"ev_spe": StatsRef.clamp_int(int(evs[5]) if evs.size() > 5 else 0, 0, 252),
+		"original_nature": StatsRef.clamp_int(original_nature, 0, 24),
+		"mint_nature": StatsRef.clamp_int(mint_nature, -1, 24),
+		"ability_id": maxi(0, ability_id),
+		"ability_slot": StatsRef.clamp_int(ability_slot, 0, 2),
+		"gender": StatsRef.clamp_int(gender, 0, 2),
+		"is_shiny": 1 if is_shiny else 0,
+		"personality_bit": personality_bit & 1,
+		"moves_json": JSON.stringify(clean_moves),
+		"current_hp": maxi(0, current_hp),
+		"status": StatsRef.clamp_int(status, 0, 6),
+		"sleep_turns": StatsRef.clamp_int(sleep_turns, 0, 4),
+		"stamina": StatsRef.clamp_int(stamina, 0, 100),
+		"friendship": StatsRef.clamp_int(friendship, 0, 255),
+		"held_item_id": maxi(0, held_item_id),
+		"recoil_damage_taken": maxi(0, recoil_damage_taken),
+		"used_move_counts_json": used_move_counts_json if not used_move_counts_json.is_empty() else "{}",
+		"ball_item_id": maxi(1, ball_item_id),
+		"location": loc,
+		"box_index": box_index if loc == "pc_box" else -1,
+		"box_slot": box_slot if loc == "pc_box" else -1,
+		"caught_area_id": caught_area_id,
+		"caught_cell_x": caught_cell_x,
+		"caught_cell_y": caught_cell_y,
+		"caught_category": caught_category,
+		"caught_game_day": maxi(0, caught_game_day),
+	}
+
+static func from_db_row(row: Dictionary) -> PokemonInstance:
+	var inst := PokemonInstance.new()
+	inst.uid = str(row.get("uid", ""))
+	inst.dex = StatsRef.clamp_int(int(row.get("dex", 1)), 1, 905)
+	inst.nickname = str(row.get("nickname", ""))
+	inst.level = StatsRef.clamp_int(int(row.get("level", 1)), 1, 100)
+	inst.exp = maxi(0, int(row.get("exp", 0)))
+	inst.ivs = [
+		StatsRef.clamp_int(int(row.get("iv_hp", 0)), 0, 31),
+		StatsRef.clamp_int(int(row.get("iv_atk", 0)), 0, 31),
+		StatsRef.clamp_int(int(row.get("iv_def", 0)), 0, 31),
+		StatsRef.clamp_int(int(row.get("iv_spa", 0)), 0, 31),
+		StatsRef.clamp_int(int(row.get("iv_spd", 0)), 0, 31),
+		StatsRef.clamp_int(int(row.get("iv_spe", 0)), 0, 31),
+	]
+	inst.evs = [
+		StatsRef.clamp_int(int(row.get("ev_hp", 0)), 0, 252),
+		StatsRef.clamp_int(int(row.get("ev_atk", 0)), 0, 252),
+		StatsRef.clamp_int(int(row.get("ev_def", 0)), 0, 252),
+		StatsRef.clamp_int(int(row.get("ev_spa", 0)), 0, 252),
+		StatsRef.clamp_int(int(row.get("ev_spd", 0)), 0, 252),
+		StatsRef.clamp_int(int(row.get("ev_spe", 0)), 0, 252),
+	]
+	inst.original_nature = StatsRef.clamp_int(int(row.get("original_nature", 0)), 0, 24)
+	inst.mint_nature = StatsRef.clamp_int(int(row.get("mint_nature", -1)), -1, 24)
+	inst.ability_id = maxi(0, int(row.get("ability_id", 0)))
+	inst.ability_slot = StatsRef.clamp_int(int(row.get("ability_slot", 0)), 0, 2)
+	inst.gender = StatsRef.clamp_int(int(row.get("gender", 0)), 0, 2)
+	inst.is_shiny = int(row.get("is_shiny", 0)) != 0
+	inst.personality_bit = int(row.get("personality_bit", 0)) & 1
+	var parsed_moves: Variant = JSON.parse_string(str(row.get("moves_json", "[]")))
+	inst.moves = _parse_moves_array(parsed_moves)
+	inst.current_hp = maxi(0, int(row.get("current_hp", 1)))
+	inst.status = StatsRef.clamp_int(int(row.get("status", 0)), 0, 6)
+	inst.sleep_turns = StatsRef.clamp_int(int(row.get("sleep_turns", 0)), 0, 4)
+	inst.stamina = StatsRef.clamp_int(int(row.get("stamina", 100)), 0, 100)
+	inst.friendship = StatsRef.clamp_int(int(row.get("friendship", 70)), 0, 255)
+	inst.held_item_id = maxi(0, int(row.get("held_item_id", 0)))
+	inst.recoil_damage_taken = maxi(0, int(row.get("recoil_damage_taken", 0)))
+	inst.used_move_counts_json = str(row.get("used_move_counts_json", "{}"))
+	inst.ball_item_id = maxi(1, int(row.get("ball_item_id", 4)))
+	inst.location = str(row.get("location", "party"))
+	inst.box_index = int(row.get("box_index", -1))
+	inst.box_slot = int(row.get("box_slot", -1))
+	inst.caught_area_id = str(row.get("caught_area_id", ""))
+	inst.caught_cell_x = int(row.get("caught_cell_x", 0))
+	inst.caught_cell_y = int(row.get("caught_cell_y", 0))
+	inst.caught_category = str(row.get("caught_category", ""))
+	inst.caught_game_day = maxi(0, int(row.get("caught_game_day", 0)))
 	return inst

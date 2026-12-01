@@ -57,7 +57,11 @@ func setup(side_id: int, battle_ref: Object, team_specs: Array, species_lookup: 
 		var sp_data: Dictionary = battle.call("lookup_species", dex, eff_form) if (battle != null and battle.has_method("lookup_species")) else species_lookup.call(dex)
 		var b := BattlerStateRef.from_spec(spec, sp_data, move_lookup, self, i, false)
 		pokemon.append(b)
-	pokemon_left = pokemon.size()
+	var alive_cnt: int = 0
+	for p in pokemon:
+		if not bool(p.get("fainted")):
+			alive_cnt += 1
+	pokemon_left = alive_cnt
 	if not pokemon.is_empty():
 		var lead: Object = pokemon[0]
 		lead.set("is_active", true)

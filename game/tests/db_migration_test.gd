@@ -41,8 +41,8 @@ func run_test() -> bool:
 	PlacesPack.set_active_pack_path(PlacesPack.FIXTURE_PACK_PATH)
 	DB.init_db()
 
-	if DB.get_schema_version() != 7:
-		push_error("FAIL: Expected initial schema_version 7 on fresh DB, got %d" % DB.get_schema_version())
+	if DB.get_schema_version() != 8:
+		push_error("FAIL: Expected initial schema_version 8 on fresh DB, got %d" % DB.get_schema_version())
 		_cleanup_test_files()
 		return false
 
@@ -126,8 +126,8 @@ func run_test() -> bool:
 	# -------------------------------------------------------------
 	DB._run_migrations(DB.MIGRATIONS)
 
-	if DB.get_schema_version() != 7:
-		push_error("FAIL: Expected schema_version 7 after migration, got %d" % DB.get_schema_version())
+	if DB.get_schema_version() != 8:
+		push_error("FAIL: Expected schema_version 8 after migration, got %d" % DB.get_schema_version())
 		_cleanup_test_files()
 		return false
 
@@ -234,8 +234,8 @@ func run_test() -> bool:
 	var v4_mc := DB.get_map_cell(4, 4)
 
 	DB._run_migrations(DB.MIGRATIONS)
-	if DB.get_schema_version() != 7:
-		push_error("FAIL: Expected schema_version 7 after v4 -> v5 -> v6 -> v7 migration, got %d" % DB.get_schema_version())
+	if DB.get_schema_version() != 8:
+		push_error("FAIL: Expected schema_version 8 after v4 -> v5 -> v6 -> v7 -> v8 migration, got %d" % DB.get_schema_version())
 		_cleanup_test_files()
 		return false
 	var v5_tbl := DB._rows("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'neighbourhood_state';")
@@ -285,8 +285,8 @@ func run_test() -> bool:
 	DB.execute_query("UPDATE world_clock SET game_epoch_minutes = 0, last_wall_sync = 0 WHERE id = 1;")
 	DB.execute_query("UPDATE meta SET value = '5' WHERE key = 'schema_version';")
 	DB._run_migrations(DB.MIGRATIONS)
-	if DB.get_schema_version() != 7:
-		push_error("FAIL: Expected schema_version 7 after v5 -> v6 -> v7 fresh migration, got %d" % DB.get_schema_version())
+	if DB.get_schema_version() != 8:
+		push_error("FAIL: Expected schema_version 8 after v5 -> v6 -> v7 -> v8 fresh migration, got %d" % DB.get_schema_version())
 		_cleanup_test_files()
 		return false
 	var wc_fresh := DB.get_world_clock()
@@ -396,8 +396,8 @@ func run_test() -> bool:
 	DB.execute_query("DROP TABLE IF EXISTS opened_gate;")
 	DB.execute_query("UPDATE meta SET value = '6' WHERE key = 'schema_version';")
 	DB._run_migrations(DB.MIGRATIONS)
-	if DB.get_schema_version() != 7:
-		push_error("FAIL: Expected schema_version 7 after v6 -> v7 migration, got %d" % DB.get_schema_version())
+	if DB.get_schema_version() != 8:
+		push_error("FAIL: Expected schema_version 8 after v6 -> v7 -> v8 migration, got %d" % DB.get_schema_version())
 		_cleanup_test_files()
 		return false
 	var og_cols := DB._rows("PRAGMA table_info(opened_gate);")
@@ -428,17 +428,17 @@ func run_test() -> bool:
 		_cleanup_test_files()
 		return false
 
-	# 3. Re-running migration v7 is a no-op (idempotent)
+	# 3. Re-running migration v8 is a no-op (idempotent)
 	DB._run_migrations(DB.MIGRATIONS)
-	if DB.get_schema_version() != 7 or DB.get_neighbourhood_states("city:fixture-city").size() != 1:
-		push_error("FAIL: Expected schema_version to remain 7 with rows intact on idempotent re-run")
+	if DB.get_schema_version() != 8 or DB.get_neighbourhood_states("city:fixture-city").size() != 1:
+		push_error("FAIL: Expected schema_version to remain 8 with rows intact on idempotent re-run")
 		_cleanup_test_files()
 		return false
 
-	# 4. Failing migration statement rolls back and leaves version at 7
+	# 4. Failing migration statement rolls back and leaves version at 8
 	var mig_fail = [
 		{
-			"version": 8,
+			"version": 9,
 			"statements": [
 				"ALTER TABLE map_cell ADD COLUMN valid_col INTEGER;",
 				"SYNTAX ERROR INVALID SQL STATEMENT;"
@@ -448,8 +448,8 @@ func run_test() -> bool:
 	DB._run_migrations(mig_fail)
 	DB.init_db()
 
-	if DB.get_schema_version() != 7:
-		push_error("FAIL: Expected schema_version to remain 7 after failed migration, got %d" % DB.get_schema_version())
+	if DB.get_schema_version() != 8:
+		push_error("FAIL: Expected schema_version to remain 8 after failed migration, got %d" % DB.get_schema_version())
 		_cleanup_test_files()
 		return false
 

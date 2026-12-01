@@ -5,13 +5,17 @@ extends Node
 # Uses WAL journal mode, synchronous FULL, bound parameters on all queries,
 # and one-time legacy JSON import without runtime fallback.
 
-const CURRENT_SCHEMA_VERSION: int = 7
+const CURRENT_SCHEMA_VERSION: int = 8
 const DEFAULT_DB_PATH: String = "user://tenth_spring.db"
 const DEFAULT_DB_TMP_PATH: String = "user://tenth_spring.db.tmp"
 const JSON_BAK_PATH: String = "user://tenth_spring.db.jsonbak"
+const PC_BOX_COUNT: int = 18
+const PC_BOX_SLOTS: int = 30
+const MAX_ITEM_STACK: int = 999
 
 const Grid := preload("res://world/grid.gd")
 const PlacesPack := preload("res://world/places_pack.gd")
+const PokemonInstanceRef := preload("res://creatures/pokemon.gd")
 
 var DB_PATH: String = DEFAULT_DB_PATH
 var DB_TMP_PATH: String = DEFAULT_DB_TMP_PATH
@@ -59,6 +63,17 @@ const MIGRATIONS: Array = [
 		"version": 7,
 		"statements": [
 			"CREATE TABLE IF NOT EXISTS opened_gate (interior_id TEXT NOT NULL, gate_id TEXT NOT NULL, opened_at INTEGER NOT NULL, PRIMARY KEY (interior_id, gate_id));"
+		]
+	},
+	{
+		"version": 8,
+		"statements": [
+			"CREATE TABLE IF NOT EXISTS pokemon_instance (uid TEXT PRIMARY KEY, dex INTEGER NOT NULL, nickname TEXT NOT NULL DEFAULT '', level INTEGER NOT NULL DEFAULT 1, exp INTEGER NOT NULL DEFAULT 0, iv_hp INTEGER NOT NULL DEFAULT 0, iv_atk INTEGER NOT NULL DEFAULT 0, iv_def INTEGER NOT NULL DEFAULT 0, iv_spa INTEGER NOT NULL DEFAULT 0, iv_spd INTEGER NOT NULL DEFAULT 0, iv_spe INTEGER NOT NULL DEFAULT 0, ev_hp INTEGER NOT NULL DEFAULT 0, ev_atk INTEGER NOT NULL DEFAULT 0, ev_def INTEGER NOT NULL DEFAULT 0, ev_spa INTEGER NOT NULL DEFAULT 0, ev_spd INTEGER NOT NULL DEFAULT 0, ev_spe INTEGER NOT NULL DEFAULT 0, original_nature INTEGER NOT NULL DEFAULT 0, mint_nature INTEGER NOT NULL DEFAULT -1, ability_id INTEGER NOT NULL DEFAULT 0, ability_slot INTEGER NOT NULL DEFAULT 0, gender INTEGER NOT NULL DEFAULT 0, is_shiny INTEGER NOT NULL DEFAULT 0, personality_bit INTEGER NOT NULL DEFAULT 0, moves_json TEXT NOT NULL DEFAULT '[]', current_hp INTEGER NOT NULL DEFAULT 1, status INTEGER NOT NULL DEFAULT 0, sleep_turns INTEGER NOT NULL DEFAULT 0, stamina INTEGER NOT NULL DEFAULT 100, friendship INTEGER NOT NULL DEFAULT 70, held_item_id INTEGER NOT NULL DEFAULT 0, recoil_damage_taken INTEGER NOT NULL DEFAULT 0, used_move_counts_json TEXT NOT NULL DEFAULT '{}', ball_item_id INTEGER NOT NULL DEFAULT 4, location TEXT NOT NULL DEFAULT 'party', box_index INTEGER NOT NULL DEFAULT -1, box_slot INTEGER NOT NULL DEFAULT -1, caught_area_id TEXT NOT NULL DEFAULT '', caught_cell_x INTEGER NOT NULL DEFAULT 0, caught_cell_y INTEGER NOT NULL DEFAULT 0, caught_category TEXT NOT NULL DEFAULT '', caught_game_day INTEGER NOT NULL DEFAULT 0);",
+			"CREATE TABLE IF NOT EXISTS party_slot (slot INTEGER PRIMARY KEY CHECK (slot >= 0 AND slot <= 5), pokemon_uid TEXT NOT NULL UNIQUE REFERENCES pokemon_instance(uid) ON DELETE CASCADE);",
+			"CREATE TABLE IF NOT EXISTS inventory_item (pocket INTEGER NOT NULL, item_id INTEGER NOT NULL, qty INTEGER NOT NULL DEFAULT 0 CHECK (qty >= 0), PRIMARY KEY (pocket, item_id));",
+			"CREATE TABLE IF NOT EXISTS pokedex_entry (dex INTEGER PRIMARY KEY CHECK (dex >= 1 AND dex <= 905), seen INTEGER NOT NULL DEFAULT 0, caught INTEGER NOT NULL DEFAULT 0, defeated_legendary INTEGER NOT NULL DEFAULT 0, first_caught_cell_x INTEGER, first_caught_cell_y INTEGER, first_caught_category TEXT NOT NULL DEFAULT '', first_caught_game_day INTEGER NOT NULL DEFAULT 0);",
+			"CREATE TABLE IF NOT EXISTS battle_settings (id INTEGER PRIMARY KEY CHECK (id = 1), difficulty TEXT NOT NULL DEFAULT 'standard', auto_run INTEGER NOT NULL DEFAULT 0, has_keystone INTEGER NOT NULL DEFAULT 0, field_effects_enabled INTEGER NOT NULL DEFAULT 1, starter_chosen INTEGER NOT NULL DEFAULT 0, starter_dex INTEGER NOT NULL DEFAULT 0, last_repel_item_id INTEGER NOT NULL DEFAULT 0, repel_steps_remaining INTEGER NOT NULL DEFAULT 0);",
+			"INSERT OR IGNORE INTO battle_settings (id) VALUES (1);"
 		]
 	}
 ]
@@ -809,6 +824,421 @@ func get_player_sprite_index() -> int:
 func set_player_sprite_index(sprite_index: int) -> bool:
 	last_error = ""
 	return _q("UPDATE player_profile SET sprite_index = ? WHERE id = 1;", [clampi(sprite_index, 0, 1)])
+
+# --- Migration 8: Pokemon instances, party, PC box, bag inventory, Pokedex & battle settings ---
+
+static func _to_flag_int(v: Variant, fallback: int = 0) -> int:
+	if v is bool:
+		return 1 if bool(v) else 0
+	if v is int or v is float:
+		return 1 if int(v) != 0 else 0
+	return fallback
+
+func _coerce_pokemon_row(pokemon: Variant) -> Dictionary:
+	if pokemon == null:
+		return {}
+	if pokemon is Object and (pokemon as Object).has_method("to_db_row"):
+		return (pokemon as Object).call("to_db_row") as Dictionary
+	if pokemon is Dictionary:
+		var d: Dictionary = pokemon
+		if d.has("ivs") or d.has("moves"):
+			return PokemonInstanceRef.from_dict(d).to_db_row()
+		return PokemonInstanceRef.from_db_row(d).to_db_row()
+	return {}
+
+func save_pokemon_instance(pokemon: Variant) -> bool:
+	last_error = ""
+	if _db == null:
+		last_error = "storage: database not open"
+		return false
+	var row: Dictionary = _coerce_pokemon_row(pokemon)
+	var uid_str: String = str(row.get("uid", "")).strip_edges()
+	var dex_val: int = int(row.get("dex", 0))
+	if uid_str.is_empty() or dex_val < 1 or dex_val > 905:
+		last_error = "invalid pokemon instance uid or dex"
+		return false
+	return _q("INSERT INTO pokemon_instance (uid, dex, nickname, level, exp, iv_hp, iv_atk, iv_def, iv_spa, iv_spd, iv_spe, ev_hp, ev_atk, ev_def, ev_spa, ev_spd, ev_spe, original_nature, mint_nature, ability_id, ability_slot, gender, is_shiny, personality_bit, moves_json, current_hp, status, sleep_turns, stamina, friendship, held_item_id, recoil_damage_taken, used_move_counts_json, ball_item_id, location, box_index, box_slot, caught_area_id, caught_cell_x, caught_cell_y, caught_category, caught_game_day) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(uid) DO UPDATE SET dex = excluded.dex, nickname = excluded.nickname, level = excluded.level, exp = excluded.exp, iv_hp = excluded.iv_hp, iv_atk = excluded.iv_atk, iv_def = excluded.iv_def, iv_spa = excluded.iv_spa, iv_spd = excluded.iv_spd, iv_spe = excluded.iv_spe, ev_hp = excluded.ev_hp, ev_atk = excluded.ev_atk, ev_def = excluded.ev_def, ev_spa = excluded.ev_spa, ev_spd = excluded.ev_spd, ev_spe = excluded.ev_spe, original_nature = excluded.original_nature, mint_nature = excluded.mint_nature, ability_id = excluded.ability_id, ability_slot = excluded.ability_slot, gender = excluded.gender, is_shiny = excluded.is_shiny, personality_bit = excluded.personality_bit, moves_json = excluded.moves_json, current_hp = excluded.current_hp, status = excluded.status, sleep_turns = excluded.sleep_turns, stamina = excluded.stamina, friendship = excluded.friendship, held_item_id = excluded.held_item_id, recoil_damage_taken = excluded.recoil_damage_taken, used_move_counts_json = excluded.used_move_counts_json, ball_item_id = excluded.ball_item_id, location = excluded.location, box_index = excluded.box_index, box_slot = excluded.box_slot, caught_area_id = excluded.caught_area_id, caught_cell_x = excluded.caught_cell_x, caught_cell_y = excluded.caught_cell_y, caught_category = excluded.caught_category, caught_game_day = excluded.caught_game_day;", [
+		uid_str,
+		dex_val,
+		str(row.get("nickname", "")),
+		int(row.get("level", 1)),
+		int(row.get("exp", 0)),
+		int(row.get("iv_hp", 0)),
+		int(row.get("iv_atk", 0)),
+		int(row.get("iv_def", 0)),
+		int(row.get("iv_spa", 0)),
+		int(row.get("iv_spd", 0)),
+		int(row.get("iv_spe", 0)),
+		int(row.get("ev_hp", 0)),
+		int(row.get("ev_atk", 0)),
+		int(row.get("ev_def", 0)),
+		int(row.get("ev_spa", 0)),
+		int(row.get("ev_spd", 0)),
+		int(row.get("ev_spe", 0)),
+		int(row.get("original_nature", 0)),
+		int(row.get("mint_nature", -1)),
+		int(row.get("ability_id", 0)),
+		int(row.get("ability_slot", 0)),
+		int(row.get("gender", 0)),
+		int(row.get("is_shiny", 0)),
+		int(row.get("personality_bit", 0)),
+		str(row.get("moves_json", "[]")),
+		int(row.get("current_hp", 1)),
+		int(row.get("status", 0)),
+		int(row.get("sleep_turns", 0)),
+		int(row.get("stamina", 100)),
+		int(row.get("friendship", 70)),
+		int(row.get("held_item_id", 0)),
+		int(row.get("recoil_damage_taken", 0)),
+		str(row.get("used_move_counts_json", "{}")),
+		int(row.get("ball_item_id", 4)),
+		str(row.get("location", "party")),
+		int(row.get("box_index", -1)),
+		int(row.get("box_slot", -1)),
+		str(row.get("caught_area_id", "")),
+		int(row.get("caught_cell_x", 0)),
+		int(row.get("caught_cell_y", 0)),
+		str(row.get("caught_category", "")),
+		int(row.get("caught_game_day", 0)),
+	])
+
+func get_pokemon_row(uid: String) -> Dictionary:
+	if _db == null or uid.is_empty():
+		return {}
+	var rows: Array = _rows("SELECT uid, dex, nickname, level, exp, iv_hp, iv_atk, iv_def, iv_spa, iv_spd, iv_spe, ev_hp, ev_atk, ev_def, ev_spa, ev_spd, ev_spe, original_nature, mint_nature, ability_id, ability_slot, gender, is_shiny, personality_bit, moves_json, current_hp, status, sleep_turns, stamina, friendship, held_item_id, recoil_damage_taken, used_move_counts_json, ball_item_id, location, box_index, box_slot, caught_area_id, caught_cell_x, caught_cell_y, caught_category, caught_game_day FROM pokemon_instance WHERE uid = ?;", [uid])
+	return rows[0] if not rows.is_empty() else {}
+
+func load_pokemon_instance(uid: String) -> RefCounted:
+	var row: Dictionary = get_pokemon_row(uid)
+	if row.is_empty():
+		return null
+	return PokemonInstanceRef.from_db_row(row)
+
+func delete_pokemon_instance(uid: String) -> bool:
+	last_error = ""
+	if _db == null or uid.is_empty():
+		return false
+	return _q("DELETE FROM pokemon_instance WHERE uid = ?;", [uid])
+
+func get_party_uids() -> Array[String]:
+	var out: Array[String] = []
+	if _db == null:
+		return out
+	var rows: Array = _rows("SELECT pokemon_uid FROM party_slot ORDER BY slot ASC;")
+	for r in rows:
+		if r is Dictionary:
+			out.append(str((r as Dictionary).get("pokemon_uid", "")))
+	return out
+
+func get_party() -> Array:
+	var out: Array = []
+	if _db == null:
+		return out
+	var rows: Array = _rows("SELECT p.uid, p.dex, p.nickname, p.level, p.exp, p.iv_hp, p.iv_atk, p.iv_def, p.iv_spa, p.iv_spd, p.iv_spe, p.ev_hp, p.ev_atk, p.ev_def, p.ev_spa, p.ev_spd, p.ev_spe, p.original_nature, p.mint_nature, p.ability_id, p.ability_slot, p.gender, p.is_shiny, p.personality_bit, p.moves_json, p.current_hp, p.status, p.sleep_turns, p.stamina, p.friendship, p.held_item_id, p.recoil_damage_taken, p.used_move_counts_json, p.ball_item_id, p.location, p.box_index, p.box_slot, p.caught_area_id, p.caught_cell_x, p.caught_cell_y, p.caught_category, p.caught_game_day FROM party_slot s JOIN pokemon_instance p ON p.uid = s.pokemon_uid ORDER BY s.slot ASC;")
+	for r in rows:
+		if r is Dictionary:
+			out.append(PokemonInstanceRef.from_db_row(r as Dictionary))
+	return out
+
+func clear_party_slot(slot: int) -> bool:
+	last_error = ""
+	if _db == null or slot < 0 or slot > 5:
+		return false
+	return _q("DELETE FROM party_slot WHERE slot = ?;", [slot])
+
+func set_party_slot(slot: int, pokemon_uid: String) -> bool:
+	last_error = ""
+	if _db == null or slot < 0 or slot > 5:
+		return false
+	var uid_str: String = pokemon_uid.strip_edges()
+	if uid_str.is_empty():
+		return clear_party_slot(slot)
+	if get_pokemon_row(uid_str).is_empty():
+		last_error = "pokemon_uid not found in pokemon_instance"
+		return false
+	var own_tx: bool = not _in_transaction
+	if own_tx and not begin_transaction():
+		return false
+	var ok: bool = _q("DELETE FROM party_slot WHERE pokemon_uid = ? AND slot != ?;", [uid_str, slot])
+	if ok:
+		ok = _q("INSERT INTO party_slot (slot, pokemon_uid) VALUES (?, ?) ON CONFLICT(slot) DO UPDATE SET pokemon_uid = excluded.pokemon_uid;", [slot, uid_str])
+	if ok:
+		ok = _q("UPDATE pokemon_instance SET location = 'party', box_index = -1, box_slot = -1 WHERE uid = ?;", [uid_str])
+	if own_tx:
+		if ok:
+			commit_transaction()
+		else:
+			rollback_transaction()
+	return ok
+
+func set_party_slots(uids: Array) -> bool:
+	last_error = ""
+	if _db == null or uids.size() > 6:
+		return false
+	var seen: Dictionary = {}
+	var clean: Array[String] = []
+	for u_v in uids:
+		var u: String = str(u_v).strip_edges()
+		if u.is_empty() or seen.has(u) or get_pokemon_row(u).is_empty():
+			last_error = "invalid or duplicate pokemon_uid in party list"
+			return false
+		seen[u] = true
+		clean.append(u)
+	var own_tx: bool = not _in_transaction
+	if own_tx and not begin_transaction():
+		return false
+	var ok: bool = _q("DELETE FROM party_slot;")
+	for i in range(clean.size()):
+		if not ok:
+			break
+		ok = _q("INSERT INTO party_slot (slot, pokemon_uid) VALUES (?, ?);", [i, clean[i]])
+		if ok:
+			ok = _q("UPDATE pokemon_instance SET location = 'party', box_index = -1, box_slot = -1 WHERE uid = ?;", [clean[i]])
+	if own_tx:
+		if ok:
+			commit_transaction()
+		else:
+			rollback_transaction()
+	return ok
+
+func find_first_free_pc_slot() -> Dictionary:
+	if _db == null:
+		return {"ok": false, "box_index": -1, "box_slot": -1}
+	var rows: Array = _rows("SELECT box_index, box_slot FROM pokemon_instance WHERE location = 'pc_box' AND box_index >= 0 AND box_slot >= 0;")
+	var used: Dictionary = {}
+	for r in rows:
+		if r is Dictionary:
+			var key: String = str(int((r as Dictionary).get("box_index", -1))) + ":" + str(int((r as Dictionary).get("box_slot", -1)))
+			used[key] = true
+	for bi in range(PC_BOX_COUNT):
+		for bs in range(PC_BOX_SLOTS):
+			var k: String = str(bi) + ":" + str(bs)
+			if not used.has(k):
+				return {"ok": true, "box_index": bi, "box_slot": bs}
+	return {"ok": false, "box_index": -1, "box_slot": -1}
+
+func set_pc_box_slot(box_index: int, box_slot: int, pokemon_uid: String) -> bool:
+	last_error = ""
+	var uid_str: String = pokemon_uid.strip_edges()
+	if _db == null or uid_str.is_empty() or box_index < 0 or box_index >= PC_BOX_COUNT or box_slot < 0 or box_slot >= PC_BOX_SLOTS:
+		return false
+	if get_pokemon_row(uid_str).is_empty():
+		last_error = "pokemon_uid not found in pokemon_instance"
+		return false
+	var occ: Array = _rows("SELECT uid FROM pokemon_instance WHERE location = 'pc_box' AND box_index = ? AND box_slot = ? AND uid != ?;", [box_index, box_slot, uid_str])
+	if not occ.is_empty():
+		last_error = "PC box slot already occupied"
+		return false
+	var own_tx: bool = not _in_transaction
+	if own_tx and not begin_transaction():
+		return false
+	var ok: bool = _q("DELETE FROM party_slot WHERE pokemon_uid = ?;", [uid_str])
+	if ok:
+		ok = _q("UPDATE pokemon_instance SET location = 'pc_box', box_index = ?, box_slot = ? WHERE uid = ?;", [box_index, box_slot, uid_str])
+	if own_tx:
+		if ok:
+			commit_transaction()
+		else:
+			rollback_transaction()
+	return ok
+
+func get_pc_box(box_index: int) -> Array:
+	var out: Array = []
+	if _db == null or box_index < 0 or box_index >= PC_BOX_COUNT:
+		return out
+	var rows: Array = _rows("SELECT uid, dex, nickname, level, exp, iv_hp, iv_atk, iv_def, iv_spa, iv_spd, iv_spe, ev_hp, ev_atk, ev_def, ev_spa, ev_spd, ev_spe, original_nature, mint_nature, ability_id, ability_slot, gender, is_shiny, personality_bit, moves_json, current_hp, status, sleep_turns, stamina, friendship, held_item_id, recoil_damage_taken, used_move_counts_json, ball_item_id, location, box_index, box_slot, caught_area_id, caught_cell_x, caught_cell_y, caught_category, caught_game_day FROM pokemon_instance WHERE location = 'pc_box' AND box_index = ? ORDER BY box_slot ASC;", [box_index])
+	for r in rows:
+		if r is Dictionary:
+			out.append(PokemonInstanceRef.from_db_row(r as Dictionary))
+	return out
+
+func add_to_party_or_box(pokemon: Variant) -> Dictionary:
+	last_error = ""
+	if _db == null:
+		return {"ok": false, "error": "database_not_open"}
+	var row: Dictionary = _coerce_pokemon_row(pokemon)
+	var uid_str: String = str(row.get("uid", "")).strip_edges()
+	if uid_str.is_empty():
+		return {"ok": false, "error": "empty_uid"}
+	var own_tx: bool = not _in_transaction
+	if own_tx and not begin_transaction():
+		return {"ok": false, "error": last_error}
+	if not save_pokemon_instance(pokemon):
+		if own_tx:
+			rollback_transaction()
+		return {"ok": false, "error": last_error, "uid": uid_str}
+	var taken_rows: Array = _rows("SELECT slot FROM party_slot ORDER BY slot ASC;")
+	var taken: Dictionary = {}
+	for r in taken_rows:
+		if r is Dictionary:
+			taken[int((r as Dictionary).get("slot", -1))] = true
+	var free_party_slot: int = -1
+	for s_idx in range(6):
+		if not taken.has(s_idx):
+			free_party_slot = s_idx
+			break
+	if free_party_slot >= 0:
+		var ok_p: bool = set_party_slot(free_party_slot, uid_str)
+		if own_tx:
+			if ok_p:
+				commit_transaction()
+			else:
+				rollback_transaction()
+		if not ok_p:
+			return {"ok": false, "error": last_error, "uid": uid_str}
+		if pokemon is Object:
+			(pokemon as Object).set("location", "party")
+			(pokemon as Object).set("box_index", -1)
+			(pokemon as Object).set("box_slot", -1)
+		return {"ok": true, "location": "party", "slot": free_party_slot, "box_index": -1, "box_slot": -1, "uid": uid_str}
+	var free_pc: Dictionary = find_first_free_pc_slot()
+	if not bool(free_pc.get("ok", false)):
+		if own_tx:
+			rollback_transaction()
+		return {"ok": false, "error": "party_and_boxes_full", "uid": uid_str}
+	var bi: int = int(free_pc["box_index"])
+	var bs: int = int(free_pc["box_slot"])
+	var ok_b: bool = set_pc_box_slot(bi, bs, uid_str)
+	if own_tx:
+		if ok_b:
+			commit_transaction()
+		else:
+			rollback_transaction()
+	if not ok_b:
+		return {"ok": false, "error": last_error, "uid": uid_str}
+	if pokemon is Object:
+		(pokemon as Object).set("location", "pc_box")
+		(pokemon as Object).set("box_index", bi)
+		(pokemon as Object).set("box_slot", bs)
+	return {"ok": true, "location": "pc_box", "slot": -1, "box_index": bi, "box_slot": bs, "uid": uid_str}
+
+func get_inventory_qty(item_id: int, pocket: int = -1) -> int:
+	if _db == null or item_id <= 0:
+		return 0
+	var rows: Array = _rows("SELECT qty FROM inventory_item WHERE pocket = ? AND item_id = ?;", [pocket, item_id]) if pocket >= 0 else _rows("SELECT COALESCE(SUM(qty), 0) AS qty FROM inventory_item WHERE item_id = ?;", [item_id])
+	return int((rows[0] as Dictionary).get("qty", 0)) if not rows.is_empty() else 0
+
+func get_inventory_pocket(pocket: int) -> Array:
+	if _db == null or pocket < 0:
+		return []
+	return _rows("SELECT pocket, item_id, qty FROM inventory_item WHERE pocket = ? ORDER BY item_id ASC;", [pocket])
+
+func get_all_inventory() -> Array:
+	if _db == null:
+		return []
+	return _rows("SELECT pocket, item_id, qty FROM inventory_item ORDER BY pocket ASC, item_id ASC;")
+
+func set_inventory_item(pocket: int, item_id: int, qty: int) -> bool:
+	last_error = ""
+	if _db == null or pocket < 0 or item_id <= 0:
+		return false
+	if qty <= 0:
+		return _q("DELETE FROM inventory_item WHERE pocket = ? AND item_id = ?;", [pocket, item_id])
+	var clamped: int = mini(MAX_ITEM_STACK, qty)
+	return _q("INSERT INTO inventory_item (pocket, item_id, qty) VALUES (?, ?, ?) ON CONFLICT(pocket, item_id) DO UPDATE SET qty = excluded.qty;", [pocket, item_id, clamped])
+
+func add_inventory_item(pocket: int, item_id: int, delta: int = 1) -> int:
+	last_error = ""
+	if _db == null or pocket < 0 or item_id <= 0:
+		return -1
+	var cur: int = get_inventory_qty(item_id, pocket)
+	var next_qty: int = clampi(cur + delta, 0, MAX_ITEM_STACK)
+	if not set_inventory_item(pocket, item_id, next_qty):
+		return -1
+	return next_qty
+
+func consume_inventory_item(item_id: int, amount: int = 1, pocket: int = -1) -> bool:
+	last_error = ""
+	if _db == null or item_id <= 0 or amount <= 0:
+		return false
+	var rows: Array = _rows("SELECT pocket, qty FROM inventory_item WHERE pocket = ? AND item_id = ?;", [pocket, item_id]) if pocket >= 0 else _rows("SELECT pocket, qty FROM inventory_item WHERE item_id = ? ORDER BY pocket ASC LIMIT 1;", [item_id])
+	if rows.is_empty():
+		return false
+	var found_pocket: int = int((rows[0] as Dictionary).get("pocket", -1))
+	var cur_qty: int = int((rows[0] as Dictionary).get("qty", 0))
+	if cur_qty < amount:
+		return false
+	var rem: int = cur_qty - amount
+	if rem <= 0:
+		return _q("DELETE FROM inventory_item WHERE pocket = ? AND item_id = ?;", [found_pocket, item_id])
+	return _q("UPDATE inventory_item SET qty = ? WHERE pocket = ? AND item_id = ?;", [rem, found_pocket, item_id])
+
+func get_pokedex_entry(dex: int) -> Dictionary:
+	if _db == null or dex < 1 or dex > 905:
+		return {}
+	var rows: Array = _rows("SELECT dex, seen, caught, defeated_legendary, first_caught_cell_x, first_caught_cell_y, first_caught_category, first_caught_game_day FROM pokedex_entry WHERE dex = ?;", [dex])
+	return rows[0] if not rows.is_empty() else {}
+
+func get_all_pokedex_entries() -> Array:
+	if _db == null:
+		return []
+	return _rows("SELECT dex, seen, caught, defeated_legendary, first_caught_cell_x, first_caught_cell_y, first_caught_category, first_caught_game_day FROM pokedex_entry ORDER BY dex ASC;")
+
+func get_pokedex_seen_count() -> int:
+	if _db == null:
+		return 0
+	var rows: Array = _rows("SELECT COUNT(*) AS c FROM pokedex_entry WHERE seen = 1;")
+	return int((rows[0] as Dictionary).get("c", 0)) if not rows.is_empty() else 0
+
+func get_pokedex_caught_count() -> int:
+	if _db == null:
+		return 0
+	var rows: Array = _rows("SELECT COUNT(*) AS c FROM pokedex_entry WHERE caught = 1;")
+	return int((rows[0] as Dictionary).get("c", 0)) if not rows.is_empty() else 0
+
+func mark_pokedex_seen(dex: int) -> bool:
+	last_error = ""
+	if _db == null or dex < 1 or dex > 905:
+		return false
+	return _q("INSERT INTO pokedex_entry (dex, seen) VALUES (?, 1) ON CONFLICT(dex) DO UPDATE SET seen = 1;", [dex])
+
+func mark_pokedex_caught(dex: int, cell_x: int = 0, cell_y: int = 0, category: String = "", game_day: int = 0) -> bool:
+	last_error = ""
+	if _db == null or dex < 1 or dex > 905:
+		return false
+	return _q("INSERT INTO pokedex_entry (dex, seen, caught, first_caught_cell_x, first_caught_cell_y, first_caught_category, first_caught_game_day) VALUES (?, 1, 1, ?, ?, ?, ?) ON CONFLICT(dex) DO UPDATE SET seen = 1, caught = 1, first_caught_cell_x = CASE WHEN pokedex_entry.caught = 1 THEN pokedex_entry.first_caught_cell_x ELSE excluded.first_caught_cell_x END, first_caught_cell_y = CASE WHEN pokedex_entry.caught = 1 THEN pokedex_entry.first_caught_cell_y ELSE excluded.first_caught_cell_y END, first_caught_category = CASE WHEN pokedex_entry.caught = 1 THEN pokedex_entry.first_caught_category ELSE excluded.first_caught_category END, first_caught_game_day = CASE WHEN pokedex_entry.caught = 1 THEN pokedex_entry.first_caught_game_day ELSE excluded.first_caught_game_day END;", [
+		dex, cell_x, cell_y, category, maxi(0, game_day),
+	])
+
+func mark_pokedex_defeated_legendary(dex: int) -> bool:
+	last_error = ""
+	if _db == null or dex < 1 or dex > 905:
+		return false
+	return _q("INSERT INTO pokedex_entry (dex, seen, defeated_legendary) VALUES (?, 1, 1) ON CONFLICT(dex) DO UPDATE SET seen = 1, defeated_legendary = 1;", [dex])
+
+func get_battle_settings() -> Dictionary:
+	if _db == null:
+		return {}
+	var rows: Array = _rows("SELECT id, difficulty, auto_run, has_keystone, field_effects_enabled, starter_chosen, starter_dex, last_repel_item_id, repel_steps_remaining FROM battle_settings WHERE id = 1;")
+	return rows[0] if not rows.is_empty() else {}
+
+func save_battle_settings(settings: Dictionary) -> bool:
+	last_error = ""
+	if _db == null:
+		return false
+	var cur: Dictionary = get_battle_settings()
+	var diff_str: String = str(settings.get("difficulty", cur.get("difficulty", "standard"))).strip_edges().to_lower()
+	if diff_str != "standard" and diff_str != "challenging" and diff_str != "hardcore":
+		diff_str = "standard"
+	var auto_run_val: int = _to_flag_int(settings["auto_run"], 0) if settings.has("auto_run") else int(cur.get("auto_run", 0))
+	var keystone_val: int = _to_flag_int(settings["has_keystone"], 0) if settings.has("has_keystone") else int(cur.get("has_keystone", 0))
+	var fe_val: int = _to_flag_int(settings["field_effects_enabled"], 1) if settings.has("field_effects_enabled") else int(cur.get("field_effects_enabled", 1))
+	var sc_val: int = _to_flag_int(settings["starter_chosen"], 0) if settings.has("starter_chosen") else int(cur.get("starter_chosen", 0))
+	var sd_val: int = clampi(int(settings["starter_dex"]) if settings.has("starter_dex") else int(cur.get("starter_dex", 0)), 0, 905)
+	var repel_id: int = maxi(0, int(settings["last_repel_item_id"]) if settings.has("last_repel_item_id") else int(cur.get("last_repel_item_id", 0)))
+	var repel_steps: int = maxi(0, int(settings["repel_steps_remaining"]) if settings.has("repel_steps_remaining") else int(cur.get("repel_steps_remaining", 0)))
+	return _q("INSERT INTO battle_settings (id, difficulty, auto_run, has_keystone, field_effects_enabled, starter_chosen, starter_dex, last_repel_item_id, repel_steps_remaining) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET difficulty = excluded.difficulty, auto_run = excluded.auto_run, has_keystone = excluded.has_keystone, field_effects_enabled = excluded.field_effects_enabled, starter_chosen = excluded.starter_chosen, starter_dex = excluded.starter_dex, last_repel_item_id = excluded.last_repel_item_id, repel_steps_remaining = excluded.repel_steps_remaining;", [
+		diff_str, auto_run_val, keystone_val, fe_val, sc_val, sd_val, repel_id, repel_steps,
+	])
+
+func set_auto_run_enabled(enabled: bool) -> bool:
+	return save_battle_settings({"auto_run": 1 if enabled else 0})
+
+func set_battle_setting_repel(last_repel_item_id: int, repel_steps_remaining: int) -> bool:
+	return save_battle_settings({
+		"last_repel_item_id": maxi(0, last_repel_item_id),
+		"repel_steps_remaining": maxi(0, repel_steps_remaining),
+	})
 
 func close() -> void:
 	if _db != null:

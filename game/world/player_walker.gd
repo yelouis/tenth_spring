@@ -272,6 +272,18 @@ func toggle_auto_run() -> bool:
 	auto_run = not auto_run
 	return auto_run
 
+func load_auto_run_from_db(db: Object = null) -> bool:
+	if db != null and db.has_method("get_battle_settings"):
+		var s: Dictionary = db.call("get_battle_settings") as Dictionary
+		if not s.is_empty():
+			auto_run = int(s.get("auto_run", 0)) != 0
+	return auto_run
+
+func save_auto_run_to_db(db: Object = null) -> bool:
+	if db != null and db.has_method("save_battle_settings"):
+		return bool(db.call("save_battle_settings", {"auto_run": 1 if auto_run else 0}))
+	return false
+
 func is_running_for_shift(shift_held: bool) -> bool:
 	return (not shift_held) if auto_run else shift_held
 

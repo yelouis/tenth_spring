@@ -20,6 +20,8 @@ const BattlerStateRef := preload("res://battle/state/battler_state.gd")
 const BagActionsRef := preload("res://battle/bag_actions.gd")
 const FieldEffectsRef := preload("res://battle/field_effects.gd")
 const WearinessRef := preload("res://battle/weariness.gd")
+const BattleAIRef := preload("res://battle/ai.gd")
+const GrowthRef := preload("res://creatures/growth.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const PACK_MOVE_FIELDS: Array[String] = ["id", "power", "accuracy", "pp", "priority", "type", "damage_class"]
 static var _meta_checked: bool = false
@@ -67,6 +69,7 @@ var escape_attempts: int = 0
 var ball_fetch_used: bool = false
 var medicine_cap: int = -1
 var medicine_used_count: int = 0
+var consumed_bag_items: Array[int] = []
 var catch_context: Dictionary = {}
 var last_catch_result: Dictionary = {}
 var caught_pokemon: Object = null
@@ -207,6 +210,7 @@ func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 	escape_attempts = 0
 	ball_fetch_used = false
 	medicine_used_count = 0
+	consumed_bag_items.clear()
 	last_catch_result = {}
 	caught_pokemon = null
 	caught_ball_id = 0
@@ -263,6 +267,8 @@ func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 			if sp_idx < 0 or sp_idx >= specs.size():
 				continue
 			var spec: Dictionary = specs[sp_idx]
+			if bool(spec.get("from_saved", false)):
+				continue
 			var spec_pp: Variant = spec.get("moves_pp", null)
 			var spec_mvs: Variant = spec.get("moves", null)
 			if spec_pp is Array and spec_mvs is Array:
@@ -1038,8 +1044,11 @@ func run_action(action: Dictionary) -> bool:
 			# sim/battle.ts:2667-2700
 			for s in sides:
 				var pokes: Array = s.get("pokemon")
-				if int(s.get("pokemon_left")) > 0:
-					s.set("pokemon_left", pokes.size())
+				var alive_cnt: int = 0
+				for p in pokes:
+					if p != null and not bool(p.get("fainted")):
+						alive_cnt += 1
+				s.set("pokemon_left", alive_cnt)
 			for s in sides:
 				for pkmn in (s.get("pokemon") as Array):
 					# R8: sim/battle.ts:2676 pokemon.species.id -> pokemon_id
@@ -1057,7 +1066,7 @@ func run_action(action: Dictionary) -> bool:
 						pokes[i].set("fainted", true)
 						pokes[i].set("hp", 0)
 					else:
-						if weariness_enabled and not can_battler_enter(pokes[i]):
+						if bool(pokes[i].get("fainted")) or (weariness_enabled and not can_battler_enter(pokes[i])):
 							var swap_k: int = -1
 							for k in range(i + 1, pokes.size()):
 								if can_battler_enter(pokes[k]):
@@ -1069,7 +1078,7 @@ func run_action(action: Dictionary) -> bool:
 								pokes[swap_k] = tmp_p
 								pokes[i].set("slot", i)
 								pokes[swap_k].set("slot", swap_k)
-						if not weariness_enabled or can_battler_enter(pokes[i]):
+						if not bool(pokes[i].get("fainted")) and (not weariness_enabled or can_battler_enter(pokes[i])):
 							switch_in(pokes[i], i, null, false)
 			mid_turn = true
 		"move":
@@ -1110,7 +1119,11 @@ func run_action(action: Dictionary) -> bool:
 			if ended:
 				return true
 		"bag", "ball":
-			BagActionsRef.execute_item(self, int(action.get("side_idx", 0)), int(action.get("item_id", 0)), int(action.get("target_slot", 0)), int(action.get("move_slot", -1)))
+			var bag_side: int = int(action.get("side_idx", 0))
+			var bag_item_id: int = int(action.get("item_id", 0))
+			var bag_res: Dictionary = BagActionsRef.execute_item(self, bag_side, bag_item_id, int(action.get("target_slot", 0)), int(action.get("move_slot", -1)))
+			if bag_side == 0 and bool(bag_res.get("ok", false)) and bool(bag_res.get("consumed", false)):
+				consumed_bag_items.append(int(bag_res.get("item_id", bag_item_id)))
 			if ended:
 				return true
 		"pass":
@@ -1343,6 +1356,8 @@ func switch_in(pokemon: Object, pos: int, source_effect: Variant = null, is_drag
 	pokemon.set("ability_state", {"id": "ability:%d" % ab_id, "target_kind": "pokemon", "effect_order": next_effect_order()} if ab_id > 0 else {})
 	var it_id: int = int(pokemon.get("item_id"))
 	pokemon.set("item_state", {"id": "item:%d" % it_id, "target_kind": "pokemon", "effect_order": next_effect_order()} if it_id > 0 else {})
+	if bool(pokemon.get("from_saved")):
+		pokemon.call("update_speed")
 	event_core.run_event(self, "BeforeSwitchIn", pokemon)
 	var ill: Variant = pokemon.get("illusion")
 	var shown_dex: int = int((ill as Object).get("species_dex")) if ill is Object else int(pokemon.get("species_dex"))
@@ -1436,6 +1451,7 @@ func faint_messages(last_first: bool = false, force_check: bool = false, do_chec
 				pkmn.call("regress_base_form")
 			pkmn.call("clear_volatile", false)
 			pkmn.set("fainted", true)
+			pkmn.set("fainted_in_battle", true)
 			pkmn.set("illusion", null)
 			pkmn.set("is_active", false)
 			pkmn.set("is_started", false)
@@ -1672,3 +1688,216 @@ func clone_readonly_snapshot(scripted_rng: RefCounted = null) -> RefCounted:
 	clone.field.terrain_state = _clone_state_val(field.get("terrain_state"), ref_map) as Dictionary
 	clone.field.pseudo_weather = _clone_state_val(field.get("pseudo_weather"), ref_map) as Dictionary
 	return clone
+
+
+static func _to_bool_setting(v: Variant, default_val: bool) -> bool:
+	if v is bool:
+		return bool(v)
+	if v is int or v is float:
+		return int(v) != 0
+	return default_val
+
+
+func get_consumed_bag_item_counts() -> Dictionary:
+	var counts: Dictionary = {}
+	for iid in consumed_bag_items:
+		counts[iid] = int(counts.get(iid, 0)) + 1
+	return counts
+
+
+func setup_wild_from_party(party_instances: Array, wild_instance: Object, settings: Dictionary = {}, opts: Dictionary = {}) -> Dictionary:
+	# Headless wild battle bootstrap from saved PokemonInstance party & battle_settings (Item 120, §3.7).
+	if party_instances.is_empty() or wild_instance == null:
+		return {"ok": false, "error": "empty_party_or_wild"}
+	var db: Variant = opts.get("db", null)
+	var eff_settings: Dictionary = settings
+	if eff_settings.is_empty() and db is Object and (db as Object).has_method("get_battle_settings"):
+		eff_settings = (db as Object).call("get_battle_settings") as Dictionary
+	is_wild = true
+	can_flee = bool(opts.get("can_flee", true))
+	var has_keystone: bool = _to_bool_setting(eff_settings.get("has_keystone", false), false)
+	mega_allowed = [has_keystone, false]
+	field_effects_enabled = bool(opts["field_effects_enabled"]) if opts.has("field_effects_enabled") else _to_bool_setting(eff_settings.get("field_effects_enabled", true), true)
+	place_field_id = str(opts.get("place_field_id", opts.get("zone", "")))
+	in_distortion_field = bool(opts.get("in_distortion_field", false))
+	apply_difficulty(str(eff_settings.get("difficulty", "standard")))
+	weariness_enabled = bool(opts.get("weariness_enabled", true))
+	var c_ctx: Dictionary = (opts.get("catch_context", {}) as Dictionary).duplicate(true) if opts.get("catch_context", null) is Dictionary else {}
+	for ck in ["is_night", "is_haunted_interior", "is_water_encounter", "is_fishing", "dex_caught", "species_already_caught"]:
+		if opts.has(ck) and not c_ctx.has(ck):
+			c_ctx[ck] = opts[ck]
+	if db is Object and (db as Object).has_method("get_pokedex_caught_count"):
+		if not c_ctx.has("dex_caught"):
+			c_ctx["dex_caught"] = int((db as Object).call("get_pokedex_caught_count"))
+		if not c_ctx.has("species_already_caught") and (db as Object).has_method("get_pokedex_entry"):
+			var pe: Dictionary = (db as Object).call("get_pokedex_entry", int(wild_instance.get("dex"))) as Dictionary
+			c_ctx["species_already_caught"] = int(pe.get("caught", 0)) == 1
+	catch_context = c_ctx
+	var ml: Callable = _move_lookup if _has_custom_move_lookup else Callable()
+	var party_specs: Array = []
+	for p_v in party_instances:
+		if p_v is Object:
+			party_specs.append((p_v as Object).call("to_battle_spec", ml, _cache_dir))
+	if party_specs.is_empty():
+		return {"ok": false, "error": "empty_party_specs"}
+	var wild_spec: Dictionary = wild_instance.call("to_battle_spec", ml, _cache_dir) as Dictionary
+	setup_sides(party_specs, [wild_spec])
+	return {
+		"ok": true,
+		"wild_tier": BattleAIRef.get_tier_for_encounter(difficulty_id, "wild"),
+		"has_keystone": has_keystone,
+		"difficulty_id": difficulty_id,
+		"field_effects_enabled": field_effects_enabled,
+	}
+
+
+static func _sync_battler_moves_to_instance(battler: Object, inst: Object) -> void:
+	var b_moves: Array = battler.get("base_moves")
+	var i_moves: Array = inst.get("moves")
+	for k in range(mini(b_moves.size(), i_moves.size())):
+		if b_moves[k] is Dictionary and i_moves[k] is Dictionary:
+			var bm: Dictionary = b_moves[k]
+			var im: Dictionary = i_moves[k]
+			var max_pp: int = maxi(1, int(bm.get("max_pp", im.get("pp_max", 10))))
+			im["pp"] = StatsRef.clamp_int(int(bm.get("pp", max_pp)), 0, max_pp)
+			im["pp_max"] = max_pp
+
+
+func apply_outcome_to_party_and_db(db: Object, party_instances: Array, wild_instance: Object, ctx: Dictionary = {}) -> Dictionary:
+	# Write post-battle party state, EXP/EVs, caught Pokemon, bag deductions, and Pokedex back to SQLite (Item 120).
+	if sides.size() < 2:
+		return {"ok": false, "error": "sides_not_initialized"}
+	var resolved_items: Array[int] = resolve_post_battle_items(0, false)
+	var participated_uids: Array = []
+	for b_v in (sides[0].get("pokemon") as Array):
+		if not (b_v is Object):
+			continue
+		var b: Object = b_v
+		var oslot: int = int(b.get("orig_slot"))
+		if oslot < 0 or oslot >= party_instances.size():
+			continue
+		var inst: Object = party_instances[oslot]
+		if inst == null:
+			continue
+		var is_fainted: bool = bool(b.get("fainted")) or int(b.get("hp")) <= 0
+		inst.set("current_hp", 0 if is_fainted else StatsRef.clamp_int(int(b.get("hp")), 0, int(b.get("max_hp"))))
+		var b_st: int = int(b.get("status"))
+		if is_fainted or b_st == StatsRef.STATUS_FNT or b_st <= 0:
+			inst.set("status", StatsRef.STATUS_NONE)
+			inst.set("sleep_turns", 0)
+		else:
+			inst.set("status", StatsRef.clamp_int(b_st, 0, 6))
+			var s_st: Dictionary = b.get("status_state")
+			inst.set("sleep_turns", StatsRef.clamp_int(int(s_st.get("time", 0)), 0, 4) if int(inst.get("status")) == StatsRef.STATUS_SLP else 0)
+		_sync_battler_moves_to_instance(b, inst)
+		if oslot < resolved_items.size():
+			inst.set("held_item_id", int(resolved_items[oslot]))
+		var part: bool = bool(b.get("participated_in_battle"))
+		if part:
+			participated_uids.append(str(inst.get("uid")))
+		if weariness_enabled:
+			inst.set("stamina", WearinessRef.apply_battle_cost(int(inst.get("stamina")), part, bool(b.get("fainted_in_battle")), difficulty_id))
+		inst.set("recoil_damage_taken", 0 if is_fainted else maxi(0, int(b.get("recoil_damage_taken"))))
+		var umc: Variant = b.get("used_move_counts")
+		if umc is Dictionary:
+			var str_counts: Dictionary = {}
+			for mk in (umc as Dictionary).keys():
+				var cnt: int = int((umc as Dictionary)[mk])
+				if int(mk) > 0 and cnt > 0:
+					str_counts[str(int(mk))] = cnt
+			inst.set("used_move_counts_json", JSON.stringify(str_counts))
+	var wild_pokes: Array = sides[1].get("pokemon")
+	var wild_b: Object = wild_pokes[0] if (not wild_pokes.is_empty() and wild_pokes[0] is Object) else null
+	var wild_defeated: bool = (end_reason == "ko" and winner == 0) or (wild_b != null and bool(wild_b.get("fainted")))
+	var award_exp: bool = wild_defeated or (end_reason == "caught" and bool(ctx.get("award_exp_on_catch", false)))
+	var exp_results: Array[Dictionary] = []
+	if award_exp and wild_instance != null:
+		var wild_sp: Dictionary = ctx.get("wild_species_data", {})
+		if wild_sp.is_empty():
+			wild_sp = lookup_species(int(wild_instance.get("dex")), str(wild_instance.call("effective_form")))
+		var per_sp: Dictionary = (ctx.get("party_species_by_dex", {}) as Dictionary).duplicate(false) if ctx.get("party_species_by_dex", null) is Dictionary else {}
+		if _has_custom_species_lookup:
+			for inst_v in party_instances:
+				if inst_v is Object:
+					var pdex: int = int((inst_v as Object).get("dex"))
+					if not per_sp.has(pdex):
+						per_sp[pdex] = lookup_species(pdex, str((inst_v as Object).call("effective_form")))
+		var g_opts: Dictionary = {
+			"cache_dir": _cache_dir,
+			"party_species_by_dex": per_sp,
+			"move_lookup": _move_lookup if _has_custom_move_lookup else Callable(),
+		}
+		if ctx.has("learnset"):
+			g_opts["learnset"] = ctx["learnset"]
+		exp_results = GrowthRef.award_defeat_rewards(party_instances, participated_uids, wild_sp, int(wild_instance.get("level")), g_opts)
+	var is_caught: bool = (end_reason == "caught" and caught_pokemon != null and wild_instance != null)
+	if is_caught:
+		var cb: Object = caught_pokemon
+		var post_catch: Dictionary = last_catch_result.get("post_catch", {}) if last_catch_result.get("post_catch", null) is Dictionary else {}
+		var bid: int = caught_ball_id if caught_ball_id > 0 else int(post_catch.get("ball_item_id", 4))
+		wild_instance.set("ball_item_id", maxi(1, bid))
+		if bool(post_catch.get("heal_full", false)):
+			wild_instance.set("current_hp", maxi(1, int(cb.get("max_hp"))))
+			wild_instance.set("status", StatsRef.STATUS_NONE)
+			wild_instance.set("sleep_turns", 0)
+		else:
+			wild_instance.set("current_hp", StatsRef.clamp_int(int(cb.get("hp")), 1, maxi(1, int(cb.get("max_hp")))))
+			var wst: int = StatsRef.clamp_int(int(cb.get("status")), 0, 6)
+			wild_instance.set("status", wst)
+			var ws_st: Dictionary = cb.get("status_state")
+			wild_instance.set("sleep_turns", StatsRef.clamp_int(int(ws_st.get("time", 0)), 0, 4) if wst == StatsRef.STATUS_SLP else 0)
+		var set_fr: int = int(post_catch.get("set_friendship", -1))
+		if set_fr >= 0:
+			wild_instance.set("friendship", StatsRef.clamp_int(set_fr, 0, 255))
+		_sync_battler_moves_to_instance(cb, wild_instance)
+		wild_instance.set("held_item_id", maxi(0, int(cb.get("item_id"))))
+		if ctx.has("caught_area_id"): wild_instance.set("caught_area_id", str(ctx["caught_area_id"]))
+		if ctx.has("caught_cell_x"): wild_instance.set("caught_cell_x", int(ctx["caught_cell_x"]))
+		if ctx.has("caught_cell_y"): wild_instance.set("caught_cell_y", int(ctx["caught_cell_y"]))
+		if ctx.has("caught_category"): wild_instance.set("caught_category", str(ctx["caught_category"]))
+		if ctx.has("caught_game_day"): wild_instance.set("caught_game_day", maxi(0, int(ctx["caught_game_day"])))
+	var caught_placement: Dictionary = {}
+	var bag_shortfalls: Array[int] = []
+	if db != null and bool(db.call("is_open")):
+		var own_tx: bool = not bool(db.get("_in_transaction"))
+		if own_tx and not bool(db.call("begin_transaction")):
+			return {"ok": false, "error": str(db.get("last_error"))}
+		var ok: bool = true
+		for inst_v in party_instances:
+			if inst_v is Object:
+				if not bool(db.call("save_pokemon_instance", inst_v)):
+					ok = false
+					break
+		if ok and bool(ctx.get("consume_bag_items", true)):
+			for iid in consumed_bag_items:
+				if not bool(db.call("consume_inventory_item", iid, 1)):
+					bag_shortfalls.append(iid)
+		if ok and is_caught:
+			caught_placement = db.call("add_to_party_or_box", wild_instance) as Dictionary
+			if not bool(caught_placement.get("ok", false)):
+				ok = false
+			elif not bool(db.call("mark_pokedex_caught", int(wild_instance.get("dex")), int(wild_instance.get("caught_cell_x")), int(wild_instance.get("caught_cell_y")), str(wild_instance.get("caught_category")), int(wild_instance.get("caught_game_day")))):
+				ok = false
+		elif ok and wild_instance != null:
+			if not bool(db.call("mark_pokedex_seen", int(wild_instance.get("dex")))):
+				ok = false
+			if ok and wild_defeated and bool(ctx.get("is_legendary", false)):
+				if not bool(db.call("mark_pokedex_defeated_legendary", int(wild_instance.get("dex")))):
+					ok = false
+		if own_tx:
+			if ok:
+				db.call("commit_transaction")
+			else:
+				db.call("rollback_transaction")
+		if not ok:
+			return {"ok": false, "error": str(db.get("last_error")), "caught_placement": caught_placement}
+	return {
+		"ok": true,
+		"end_reason": end_reason,
+		"winner": winner,
+		"exp_results": exp_results,
+		"consumed_items": consumed_bag_items.duplicate(),
+		"bag_shortfalls": bag_shortfalls,
+		"caught_placement": caught_placement,
+		"post_battle_hooks": get_post_battle_hooks(0),
+	}
