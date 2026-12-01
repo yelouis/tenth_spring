@@ -1,0 +1,110 @@
+{
+  "schema_version": 1,
+  "scale": 4096,
+  "default_mod_4096": 4096,
+  "zones": {
+    "cemetery": {
+      "type_mods_4096": {
+        "ghost": 4915,
+        "dark": 4506,
+        "fairy": 3686
+      },
+      "side_rules_119b": [
+        "non_ghost_heal_0_75x"
+      ]
+    },
+    "ruins": {
+      "type_mods_4096": {
+        "ghost": 4915,
+        "rock": 4915
+      },
+      "side_rules_119b": [
+        "recoil_plus_25pct"
+      ]
+    },
+    "hospital": {
+      "type_mods_4096": {
+        "ghost": 4915,
+        "psychic": 4915
+      },
+      "side_rules_119b": [
+        "status_dot_plus_25pct",
+        "status_cure_plus_10pct_hp"
+      ]
+    },
+    "institutional": {
+      "type_mods_4096": {
+        "psychic": 4915,
+        "steel": 4506
+      },
+      "side_rules_119b": [
+        "screens_plus_2_turns"
+      ]
+    },
+    "retail": {
+      "type_mods_4096": {
+        "electric": 4915,
+        "normal": 4506
+      },
+      "side_rules_119b": [
+        "multihit_2_5_min_3"
+      ]
+    },
+    "downtown": {
+      "type_mods_4096": {
+        "steel": 4915,
+        "electric": 4506,
+        "ground": 3686
+      },
+      "side_rules_119b": []
+    },
+    "parkland": {
+      "type_mods_4096": {
+        "grass": 4915,
+        "bug": 4915
+      },
+      "side_rules_119b": [
+        "drain_60pct"
+      ]
+    },
+    "wilds": {
+      "type_mods_4096": {
+        "ground": 4915,
+        "flying": 4506
+      },
+      "side_rules_119b": []
+    },
+    "waterfront": {
+      "type_mods_4096": {
+        "water": 4915,
+        "electric": 4506,
+        "fire": 3686
+      },
+      "side_rules_119b": [
+        "burn_dot_1_32"
+      ]
+    },
+    "industrial": {
+      "type_mods_4096": {
+        "poison": 4915,
+        "steel": 4915,
+        "fire": 4506
+      },
+      "side_rules_119b": [
+        "secondary_status_plus_10pct"
+      ]
+    },
+    "residential": {
+      "type_mods_4096": {},
+      "side_rules_119b": []
+    }
+  },
+  "overlay_distortion": {
+    "type_mods_4096": {
+      "ghost": 4506
+    },
+    "side_rules_119b": [
+      "high_crit_plus_1_stage"
+    ]
+  }
+}

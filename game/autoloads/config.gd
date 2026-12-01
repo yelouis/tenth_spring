@@ -37,6 +37,12 @@ var level_bands_by_miles: Array = [
 	{"maxMiles": 2000.0, "minLevel": 55, "maxLevel": 75},
 	{"maxMiles": 999999.0, "minLevel": 65, "maxLevel": 85}
 ]
+var stamina_max: int = 100
+var stamina_battle_cost: int = 4
+var stamina_faint_cost: int = 10
+var stamina_weary_below: int = 40
+var stamina_waypost_bed_restore: int = 50
+var stamina_item_restore: int = 25
 
 func _ready() -> void:
 	load_tuning_config("res://config/tuning.json")
@@ -82,3 +88,9 @@ func load_tuning_config(path: String) -> void:
 			familiarity_tiers = json["familiarityTiers"]
 		if json.has("levelBandsByMiles") and json["levelBandsByMiles"] is Array:
 			level_bands_by_miles = json["levelBandsByMiles"]
+		stamina_max = int(json.get("staminaMax", stamina_max))
+		stamina_battle_cost = int(json.get("staminaBattleCost", stamina_battle_cost))
+		stamina_faint_cost = int(json.get("staminaFaintCost", stamina_faint_cost))
+		stamina_weary_below = int(json.get("staminaWearyBelow", stamina_weary_below))
+		stamina_waypost_bed_restore = int(json.get("staminaWaypostBedRestore", stamina_waypost_bed_restore))
+		stamina_item_restore = int(json.get("staminaItemRestore", stamina_item_restore))

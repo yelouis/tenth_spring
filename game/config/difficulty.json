@@ -1,0 +1,42 @@
+{
+  "schema_version": 1,
+  "default": "standard",
+  "difficulties": {
+    "standard": {
+      "id": "standard",
+      "medicine_cap": -1,
+      "battle_style": "shift",
+      "ai_tiers": {
+        "wild": "WILD",
+        "boss_legendary": "BOSS_LEGENDARY",
+        "trainer": "TACTICAL"
+      },
+      "stamina_battle_cost": 4,
+      "stamina_faint_cost": 10
+    },
+    "challenging": {
+      "id": "challenging",
+      "medicine_cap": 3,
+      "battle_style": "set",
+      "ai_tiers": {
+        "wild": "WILD",
+        "boss_legendary": "TACTICAL",
+        "trainer": "TACTICAL"
+      },
+      "stamina_battle_cost": 4,
+      "stamina_faint_cost": 10
+    },
+    "hardcore": {
+      "id": "hardcore",
+      "medicine_cap": 0,
+      "battle_style": "set",
+      "ai_tiers": {
+        "wild": "BOSS_LEGENDARY",
+        "boss_legendary": "TACTICAL",
+        "trainer": "TACTICAL"
+      },
+      "stamina_battle_cost": 6,
+      "stamina_faint_cost": 14
+    }
+  }
+}

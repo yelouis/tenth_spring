@@ -107,6 +107,8 @@ var damage_taken_without_fainting: int = 0
 var recoil_damage_taken: int = 0
 var used_move_counts: Dictionary = {}
 var initial_item_id: int = 0
+var stamina: int = 100
+var participated_in_battle: bool = false
 var _illusion_ref: WeakRef = null
 var illusion: Object:
 	get:
@@ -247,6 +249,7 @@ static func from_spec(
 		b.ability_state = {"id": "ability:%d" % b.ability_id, "target_kind": "pokemon"}
 	b.item_id = int(spec.get("item_id", 0))
 	b.initial_item_id = b.item_id
+	b.stamina = StatsRef.clamp_int(int(spec.get("stamina", 100)), 0, 100)
 	b.recoil_damage_taken = int(spec.get("recoil_damage_taken", 0))
 	var spec_umc: Variant = spec.get("used_move_counts", null)
 	if spec_umc is Dictionary:
@@ -1736,3 +1739,50 @@ func snapshot() -> Dictionary:
 		},
 		"fainted": fainted,
 	}
+
+
+func clone_snapshot(new_side: Object) -> RefCounted:
+	# Deep scalar/collection clone for read-only AI scoring; WeakRefs are remapped by BattleState.clone_readonly_snapshot.
+	var scr: GDScript = load("res://battle/state/battler_state.gd") as GDScript
+	var c: RefCounted = scr.new()
+	c.side = new_side
+	for k in [
+		"slot", "orig_slot", "species_dex", "base_species_dex", "effective_form", "base_effective_form",
+		"pokemon_id", "base_pokemon_id", "level", "max_hp", "hp", "set_base_atk", "nature", "speed",
+		"added_type", "status", "ability_id", "base_ability_id", "item_id", "last_item_id", "initial_item_id",
+		"used_item_this_turn", "ate_berry", "item_knocked_off", "weight_hg", "base_weight_hg", "gender",
+		"happiness", "hp_type", "base_hp_type", "hp_power", "base_hp_power", "is_active", "is_started",
+		"fainted", "faint_queued", "switch_flag", "force_switch_flag", "skip_before_switch_out_event_flag",
+		"newly_switched", "previously_switched_in", "active_turns", "move_this_turn", "move_this_turn_result",
+		"move_last_turn_result", "last_move_target_loc", "last_damage", "hurt_this_turn", "active_move_actions",
+		"being_called_back", "trapped", "maybe_trapped", "maybe_disabled", "transformed",
+		"stats_raised_this_turn", "stats_lowered_this_turn", "times_attacked", "crits_landed_this_battle",
+		"damage_taken_without_fainting", "recoil_damage_taken", "stamina", "participated_in_battle",
+		"forme_regression", "can_mega_evo_pid", "_init_ability_id",
+	]:
+		c.set(k, get(k))
+	c.base_stats = base_stats.duplicate()
+	c.orig_base_stats = orig_base_stats.duplicate()
+	c.ivs = ivs.duplicate()
+	c.evs = evs.duplicate()
+	c.stored_stats = stored_stats.duplicate()
+	c.base_stored_stats = base_stored_stats.duplicate()
+	c.boosts = boosts.duplicate()
+	c.types = types.duplicate()
+	c.base_types = base_types.duplicate()
+	c.pp_ups = pp_ups.duplicate()
+	c.base_moves.clear()
+	for bm in base_moves:
+		c.base_moves.append((bm as Dictionary).duplicate(true))
+	if not transformed:
+		c.moves = c.base_moves.duplicate(false)
+	else:
+		c.moves.clear()
+		for mv in moves:
+			c.moves.append((mv as Dictionary).duplicate(true))
+	c.last_move = last_move.duplicate(true)
+	c.last_move_used = last_move_used.duplicate(true)
+	c.used_move_counts = used_move_counts.duplicate()
+	c._init_species_data = _init_species_data.duplicate(true)
+	c.move_hit_data = {}
+	return c

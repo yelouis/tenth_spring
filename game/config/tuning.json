@@ -39,5 +39,11 @@
     {"maxMiles": 1000.0, "minLevel": 42, "maxLevel": 62},
     {"maxMiles": 2000.0, "minLevel": 55, "maxLevel": 75},
     {"maxMiles": 999999.0, "minLevel": 65, "maxLevel": 85}
-  ]
+  ],
+  "staminaMax": 100,
+  "staminaBattleCost": 4,
+  "staminaFaintCost": 10,
+  "staminaWearyBelow": 40,
+  "staminaWaypostBedRestore": 50,
+  "staminaItemRestore": 25
 }

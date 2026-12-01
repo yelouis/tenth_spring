@@ -138,6 +138,7 @@ def main():
 		"battle_moves_batch_a_test",
 		"battle_moves_batch_c_test",
 		"battle_moves_core_test",
+		"battle_overlays_ai_test",
 		"battle_parity_test",
 		"battle_side_test",
 		"battle_switch_test",

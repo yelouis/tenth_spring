@@ -400,7 +400,7 @@ static func _m228_on_modify_move(ctx: Dictionary) -> Variant:
 	return EventCoreRef.NO_CHANGE
 
 static func _cond228_on_foe_before_switch_out(ctx: Dictionary) -> Variant:
-	# #228 (data/moves.ts:14402-14428; Mega/Ultra/Tera :14408-14424 omitted)
+	# #228 (data/moves.ts:14402-14428; Mega :14409-14424 enabled per F132; Ultra/Tera omitted per Decision 36)
 	var battle: Object = ctx["battle"]
 	var pokemon: Object = ctx["target"]
 	var st: Dictionary = ctx["state"]
@@ -412,6 +412,14 @@ static func _cond228_on_foe_before_switch_out(ctx: Dictionary) -> Variant:
 		return EventCoreRef.NO_CHANGE
 	if not bool(battle.get("queue").call("cancel_move", source)):
 		return EventCoreRef.NO_CHANGE
+	if int(source.get("can_mega_evo_pid")) > 0:
+		var q_list: Array = battle.get("queue").get("list")
+		for ai in range(q_list.size()):
+			var act: Dictionary = q_list[ai]
+			if act.get("pokemon", null) == source and str(act.get("choice", "")) == "megaEvo":
+				BattleActionsRef.run_mega_evo(battle, source)
+				q_list.remove_at(ai)
+				break
 	pokemon.call("remove_volatile", "cond_194")
 	BattleActionsRef.run_move(battle, battle.call("lookup_move", 228), source, pokemon, {"source_effect": st.get("source_effect", null)})
 	return EventCoreRef.NO_CHANGE

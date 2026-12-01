@@ -18,6 +18,8 @@ const FieldStateRef := preload("res://battle/state/field_state.gd")
 const SideStateRef := preload("res://battle/state/side_state.gd")
 const BattlerStateRef := preload("res://battle/state/battler_state.gd")
 const BagActionsRef := preload("res://battle/bag_actions.gd")
+const FieldEffectsRef := preload("res://battle/field_effects.gd")
+const WearinessRef := preload("res://battle/weariness.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const PACK_MOVE_FIELDS: Array[String] = ["id", "power", "accuracy", "pp", "priority", "type", "damage_class"]
 static var _meta_checked: bool = false
@@ -53,6 +55,8 @@ var winner: int = -1
 var field_effects_enabled: bool = false
 var place_field_id: String = ""
 var in_distortion_field: bool = false
+var difficulty_id: String = "standard"
+var weariness_enabled: bool = false
 # Per-side Mega Evolution gate (default true for parity; Item 120 wires Keystone setting)
 var mega_allowed: Array[bool] = [true, true]
 # Tenth Spring wild-battle & bag overlay state (is_wild defaults false; parity 100% unchanged)
@@ -80,14 +84,17 @@ var _turn_action_records: Array[Dictionary] = []
 var _last_move_record: Dictionary = {}
 
 
-func _init(random_source: RefCounted = null, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, custom_species_lookup: Callable = Callable(), custom_move_lookup: Callable = Callable()) -> void:
+func _init(random_source: RefCounted = null, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, custom_species_lookup: Callable = Callable(), custom_move_lookup: Callable = Callable(), shared_event_core: RefCounted = null) -> void:
 	_cache_dir = cache_dir
 	rng = random_source if random_source != null else BattleRandomRef.create_seeded(1)
-	event_core = EventCoreRef.new()
-	ConditionsRef.register_all(event_core)
-	SideConditionsRef.register_all(event_core)
-	FieldConditionsRef.register_all(event_core)
-	BattleActionsRef.register_move_handlers(event_core)
+	if shared_event_core != null:
+		event_core = shared_event_core
+	else:
+		event_core = EventCoreRef.new()
+		ConditionsRef.register_all(event_core)
+		SideConditionsRef.register_all(event_core)
+		FieldConditionsRef.register_all(event_core)
+		BattleActionsRef.register_move_handlers(event_core)
 	queue = ActionQueueRef.new()
 	field = FieldStateRef.new()
 	field.battle = self
@@ -250,9 +257,12 @@ func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 	for s_idx in range(2):
 		var specs: Array = all_specs[s_idx]
 		var mons: Array = sides[s_idx].get("pokemon")
-		for i in range(mini(specs.size(), mons.size())):
-			var spec: Dictionary = specs[i]
+		for i in range(mons.size()):
 			var pkmn: Object = mons[i]
+			var sp_idx: int = int(pkmn.get("orig_slot"))
+			if sp_idx < 0 or sp_idx >= specs.size():
+				continue
+			var spec: Dictionary = specs[sp_idx]
 			var spec_pp: Variant = spec.get("moves_pp", null)
 			var spec_mvs: Variant = spec.get("moves", null)
 			if spec_pp is Array and spec_mvs is Array:
@@ -439,9 +449,28 @@ func is_ability_active_on_field(target_ability_id: int) -> bool:
 	return false
 
 
-func get_place_field_mod_4096(_move_type: String) -> int:
-	# Place field modifiers arrive in Slice 13; neutral 4096 in Slice 1.
-	return 4096
+func get_place_field_mod_4096(move_type: String) -> int:
+	# Place Field Effect overlay (Plan §5.2; OFF during Showdown parity runs).
+	if not field_effects_enabled:
+		return FieldEffectsRef.NEUTRAL_MOD_4096
+	return FieldEffectsRef.get_type_mod_4096(place_field_id, in_distortion_field, move_type)
+
+
+func apply_difficulty(diff_id: String) -> Dictionary:
+	var cfg: Dictionary = WearinessRef.get_difficulty(diff_id)
+	if cfg.is_empty():
+		return {}
+	difficulty_id = str(cfg.get("id", "standard"))
+	medicine_cap = int(cfg.get("medicine_cap", -1))
+	return cfg
+
+
+func can_battler_enter(pkmn: Object) -> bool:
+	if pkmn == null or bool(pkmn.get("fainted")):
+		return false
+	if weariness_enabled and not WearinessRef.can_send_out(int(pkmn.get("stamina"))):
+		return false
+	return true
 
 
 func get_random_target(pokemon: Object, move: Dictionary) -> Object:
@@ -469,8 +498,16 @@ func get_all_active(include_fainted: bool = false) -> Array:
 
 
 func can_switch(side: Object) -> int:
-	# sim/battle.ts:1563-1565
-	return int(side.call("can_switch")) if side != null else 0
+	# sim/battle.ts:1563-1565 (filters exhausted bench when weariness_enabled)
+	if side == null:
+		return 0
+	if not weariness_enabled:
+		return int(side.call("can_switch"))
+	var cnt: int = 0
+	for p in (side.call("possible_switches") as Array):
+		if can_battler_enter(p):
+			cnt += 1
+	return cnt
 
 
 func get_random_switchable(side: Object) -> Object:
@@ -478,6 +515,8 @@ func get_random_switchable(side: Object) -> Object:
 	if side == null:
 		return null
 	var candidates: Array = side.call("possible_switches")
+	if weariness_enabled:
+		candidates = candidates.filter(func(p): return can_battler_enter(p))
 	if candidates.is_empty():
 		return null
 	var indices: Array = []
@@ -622,7 +661,7 @@ func _validate_switch_target(s: Object, parts: PackedStringArray, allow_auto: bo
 		target_slot = int(parts[1]) - 1
 	elif allow_auto:
 		for i in range((s.get("active") as Array).size(), pokes.size()):
-			if not bool(pokes[i].get("fainted")):
+			if can_battler_enter(pokes[i]):
 				target_slot = i
 				break
 	else:
@@ -634,6 +673,8 @@ func _validate_switch_target(s: Object, parts: PackedStringArray, allow_auto: bo
 	var target_p: Object = pokes[target_slot]
 	if bool(target_p.get("fainted")):
 		return {"ok": false, "error": "cannot switch to fainted pokemon"}
+	if weariness_enabled and not WearinessRef.can_send_out(int(target_p.get("stamina"))):
+		return {"ok": false, "error": "cannot switch to exhausted pokemon"}
 	return {"ok": true, "target": target_p}
 
 
@@ -1016,7 +1057,20 @@ func run_action(action: Dictionary) -> bool:
 						pokes[i].set("fainted", true)
 						pokes[i].set("hp", 0)
 					else:
-						switch_in(pokes[i], i, null, false)
+						if weariness_enabled and not can_battler_enter(pokes[i]):
+							var swap_k: int = -1
+							for k in range(i + 1, pokes.size()):
+								if can_battler_enter(pokes[k]):
+									swap_k = k
+									break
+							if swap_k >= 0:
+								var tmp_p: Object = pokes[i]
+								pokes[i] = pokes[swap_k]
+								pokes[swap_k] = tmp_p
+								pokes[i].set("slot", i)
+								pokes[swap_k].set("slot", swap_k)
+						if not weariness_enabled or can_battler_enter(pokes[i]):
+							switch_in(pokes[i], i, null, false)
 			mid_turn = true
 		"move":
 			if not (act_pkmn is Object) or not bool((act_pkmn as Object).get("is_active")):
@@ -1224,6 +1278,8 @@ func switch_in(pokemon: Object, pos: int, source_effect: Variant = null, is_drag
 	# sim/battle-actions.ts:62-161 (Gen 8; ability #149 waits for Slice 7/9)
 	if pokemon == null or bool(pokemon.get("is_active")):
 		return false
+	if weariness_enabled and not WearinessRef.can_send_out(int(pokemon.get("stamina"))):
+		return false
 	var s: Object = pokemon.get("side")
 	var active_arr: Array = s.get("active")
 	if pos < 0 or pos >= active_arr.size():
@@ -1271,10 +1327,14 @@ func switch_in(pokemon: Object, pos: int, source_effect: Variant = null, is_drag
 		pokes[pos] = pokemon
 		pokes[new_old_pos] = old_active
 	pokemon.set("is_active", true)
+	pokemon.set("participated_in_battle", true)
 	if int(s.get("id")) == 0 and (int(pokemon.get("item_id")) == 200 or int(pokemon.get("item_id")) == 296):
 		prize_money_doubled_item = true
 	pokemon.set("newly_switched", true)
 	active_arr[pos] = pokemon
+	if weariness_enabled and WearinessRef.is_weary(int(pokemon.get("stamina"))):
+		pokemon.call("boost_by", {"spe": -1})
+		pokemon.call("update_speed")
 	pokemon.set("active_turns", 0)
 	pokemon.set("active_move_actions", 0)
 	for ms in (pokemon.get("moves") as Array):
@@ -1520,3 +1580,95 @@ func check_win(faint_data: Dictionary = {}) -> bool:
 		if int(s.call("foe_pokemon_left")) <= 0:
 			return _finish_battle(int(s.get("id")))
 	return false
+
+
+static func _clone_state_val(v: Variant, ref_map: Dictionary) -> Variant:
+	if v is WeakRef:
+		var obj: Variant = (v as WeakRef).get_ref()
+		return weakref(ref_map[obj]) if (obj is Object and ref_map.has(obj)) else v
+	if v is Object and ref_map.has(v):
+		return ref_map[v]
+	if v is Dictionary:
+		var out: Dictionary = {}
+		for k in (v as Dictionary).keys():
+			out[k] = _clone_state_val((v as Dictionary)[k], ref_map)
+		return out
+	if v is Array:
+		var out_a: Array = []
+		for it in (v as Array):
+			out_a.append(_clone_state_val(it, ref_map))
+		return out_a
+	return v
+
+
+func clone_readonly_snapshot(scripted_rng: RefCounted = null) -> RefCounted:
+	# Isolated read-only battle snapshot for BattleAI damage evaluation (Plan §5.1).
+	var snap_rng: RefCounted = scripted_rng if scripted_rng != null else BattleRandomRef.create_policy({
+		"damage_roll": 92, "crit_mode": "never", "accuracy_mode": "always", "speed_tie": 0, "all_chances": "never",
+	})
+	var custom_sp: Callable = _species_lookup if _has_custom_species_lookup else Callable()
+	var custom_mv: Callable = _move_lookup if _has_custom_move_lookup else Callable()
+	var clone: RefCounted = get_script().new(snap_rng, _cache_dir, custom_sp, custom_mv, event_core)
+	for k in [
+		"gen", "turn", "request_state", "mid_turn", "active_per_half", "ended", "winner", "_effect_order",
+		"last_successful_move_this_turn", "field_effects_enabled", "place_field_id", "in_distortion_field",
+		"difficulty_id", "weariness_enabled", "is_wild", "can_flee", "end_reason", "escape_attempts",
+		"ball_fetch_used", "medicine_cap", "medicine_used_count",
+	]:
+		clone.set(k, get(k))
+	clone.speed_order = speed_order.duplicate()
+	clone.mega_allowed = mega_allowed.duplicate()
+	clone.last_move = last_move.duplicate(true)
+	var ref_map: Dictionary = {self: clone, field: clone.field}
+	var cloned_sides: Array = []
+	for orig_s in sides:
+		var cs := SideStateRef.new()
+		cs.id = int(orig_s.get("id"))
+		cs.battle = clone
+		ref_map[orig_s] = cs
+		for fk in ["fainted_last_turn", "fainted_this_turn", "total_fainted", "pokemon_left", "mega_used", "request_state", "forced_switches_left", "forced_passes_left"]:
+			cs.set(fk, orig_s.get(fk))
+		cs.active_request = (orig_s.get("active_request") as Dictionary).duplicate(true)
+		var cpokes: Array = []
+		for orig_b in (orig_s.get("pokemon") as Array):
+			var cb: RefCounted = orig_b.call("clone_snapshot", cs)
+			ref_map[orig_b] = cb
+			cpokes.append(cb)
+		cs.pokemon = cpokes
+		cloned_sides.append(cs)
+	clone.sides = cloned_sides
+	for si in range(sides.size()):
+		var orig_s: Object = sides[si]
+		var cs: Object = cloned_sides[si]
+		var act_arr: Array = []
+		for ab in (orig_s.get("active") as Array):
+			act_arr.append(ref_map.get(ab, null) if ab is Object else null)
+		cs.active = act_arr
+		cs.side_conditions = _clone_state_val(orig_s.get("side_conditions"), ref_map) as Dictionary
+		var cslots: Array[Dictionary] = []
+		for sl in (orig_s.get("slot_conditions") as Array):
+			cslots.append(_clone_state_val(sl, ref_map) as Dictionary)
+		cs.slot_conditions = cslots
+		var orig_pokes: Array = orig_s.get("pokemon")
+		var c_pokes: Array = cs.pokemon
+		for bi in range(orig_pokes.size()):
+			var ob: Object = orig_pokes[bi]
+			var cb: Object = c_pokes[bi]
+			cb.status_state = _clone_state_val(ob.get("status_state"), ref_map) as Dictionary
+			cb.volatiles = _clone_state_val(ob.get("volatiles"), ref_map) as Dictionary
+			cb.ability_state = _clone_state_val(ob.get("ability_state"), ref_map) as Dictionary
+			cb.item_state = _clone_state_val(ob.get("item_state"), ref_map) as Dictionary
+			cb.species_state = _clone_state_val(ob.get("species_state"), ref_map) as Dictionary
+			var cab: Array[Dictionary] = []
+			for ab_e in (ob.get("attacked_by") as Array):
+				cab.append(_clone_state_val(ab_e, ref_map) as Dictionary)
+			cb.attacked_by = cab
+			var o_ill: Variant = ob.get("illusion")
+			if o_ill is Object and ref_map.has(o_ill):
+				cb.illusion = ref_map[o_ill]
+	clone.field.weather_id = int(field.get("weather_id"))
+	clone.field.weather_state = _clone_state_val(field.get("weather_state"), ref_map) as Dictionary
+	clone.field.terrain_id = int(field.get("terrain_id"))
+	clone.field.terrain_state = _clone_state_val(field.get("terrain_state"), ref_map) as Dictionary
+	clone.field.pseudo_weather = _clone_state_val(field.get("pseudo_weather"), ref_map) as Dictionary
+	return clone
