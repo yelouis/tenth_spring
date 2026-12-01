@@ -190,6 +190,15 @@ static func register_all(event_core: Object) -> void:
 		"id": "species:773", "effect_type": "Species", "priorities": {"onType": 1},
 		"callbacks": {"onType": Callable(scr, "_species_item_type_on_type").bind(225, "memory_type")},
 	})
+	# species:888 & species:889 (data/conditions.ts:882-941): crowned BattleStart form & move #442 swap
+	event_core.register_effect("species:888", {
+		"id": "species:888", "effect_type": "Species",
+		"callbacks": {"onBattleStart": Callable(scr, "_species_crowned_on_battle_start").bind(1161, 10188, 781)},
+	})
+	event_core.register_effect("species:889", {
+		"id": "species:889", "effect_type": "Species",
+		"callbacks": {"onBattleStart": Callable(scr, "_species_crowned_on_battle_start").bind(1162, 10189, 782)},
+	})
 
 
 static func _brn_on_residual(ctx: Dictionary) -> Variant:
@@ -630,3 +639,32 @@ static func _species_item_type_on_type(ctx: Dictionary, req_ab_id: int, meta_key
 		if it_type != "":
 			t = it_type
 	return [t]
+
+
+static func _species_crowned_on_battle_start(ctx: Dictionary, req_item_id: int, form_pid: int, swap_move_id: int) -> Variant:
+	# R8: data/conditions.ts:882-941 (species:888 item 1161 -> 10188/#781; species:889 item 1162 -> 10189/#782)
+	var battle: Object = ctx["battle"]
+	var pkmn: Object = ctx["target"]
+	if pkmn == null or int(pkmn.get("item_id")) != req_item_id:
+		return EventCoreRef.NO_CHANGE
+	if not bool(pkmn.call("forme_change", form_pid, null, true)):
+		return EventCoreRef.NO_CHANGE
+	var base_moves: Array = pkmn.get("base_moves")
+	var pp_ups: Array = pkmn.get("pp_ups")
+	for i in range(base_moves.size()):
+		if int((base_moves[i] as Dictionary).get("move_id", 0)) == 442:
+			var mv: Dictionary = battle.call("lookup_move", swap_move_id)
+			var ups: int = int(pp_ups[i]) if i < pp_ups.size() else 0
+			var pp: int = int(battle.call("calculate_pp", mv, ups))
+			base_moves[i] = {
+				"move_id": swap_move_id,
+				"pp": pp,
+				"max_pp": pp,
+				"disabled": false,
+				"disabled_hidden": false,
+				"disabled_source": "",
+				"used": false,
+			}
+			pkmn.set("moves", base_moves.duplicate(false))
+			break
+	return EventCoreRef.NO_CHANGE

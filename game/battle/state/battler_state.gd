@@ -56,10 +56,12 @@ var ability_state: Dictionary = {}
 var item_id: int = 0
 var last_item_id: int = 0
 var used_item_this_turn: bool = false
+var item_knocked_off: bool = false
 var item_state: Dictionary = {}
 var species_state: Dictionary = {}
 var moves: Array[Dictionary] = []
 var base_moves: Array[Dictionary] = []
+var pp_ups: Array[int] = []
 var weight_hg: int = 100
 var base_weight_hg: int = 100
 var gender: int = 1
@@ -249,12 +251,18 @@ static func from_spec(
 			b.boosts[st_keys[i]] = StatsRef.clamp_int(int(st_arr[i]), -6, 6)
 
 	b.base_moves.clear()
+	b.pp_ups.clear()
 	var spec_pp: Variant = spec.get("moves_pp", null)
+	var spec_ups: Variant = spec.get("pp_ups", null)
 	var m_idx: int = 0
 	for m_entry in spec.get("moves", []):
 		var mid: int = int(m_entry) if (m_entry is int or m_entry is float) else int((m_entry as Dictionary).get("move_id", 0))
 		var mdata: Dictionary = move_lookup.call(mid) if move_lookup.is_valid() else {}
-		var max_pp: int = int(mdata.get("pp", 10))
+		var base_pp: int = int(mdata.get("pp", 10))
+		var ups: int = int((m_entry as Dictionary)["pp_ups"]) if (m_entry is Dictionary and (m_entry as Dictionary).has("pp_ups")) else (int((spec_ups as Array)[m_idx]) if (spec_ups is Array and m_idx < (spec_ups as Array).size()) else 0)
+		ups = maxi(0, ups)
+		b.pp_ups.append(ups)
+		var max_pp: int = base_pp if (ups == 0 or bool(mdata.get("no_pp_boosts", false))) else ((base_pp * (5 + ups)) / 5)
 		var pp: int = int((m_entry as Dictionary)["pp"]) if (m_entry is Dictionary and (m_entry as Dictionary).has("pp")) else (int((spec_pp as Array)[m_idx]) if (spec_pp is Array and m_idx < (spec_pp as Array).size()) else max_pp)
 		b.base_moves.append({
 			"move_id": mid,
@@ -308,6 +316,19 @@ func get_field_position_value() -> int:
 func is_ally(other: Object) -> bool:
 	# sim/pokemon.ts:737-739
 	return other != null and side != null and other.get("side") == side
+
+
+func is_adjacent(other: Object) -> bool:
+	# sim/pokemon.ts:741-746
+	if other == null or fainted or bool(other.get("fainted")):
+		return false
+	var b := _get_battle()
+	if b == null or int(b.get("active_per_half")) <= 2:
+		return self != other
+	if other.get("side") == side:
+		return abs(slot - int(other.get("slot"))) == 1
+	var act_len: int = (side.get("active") as Array).size() if side != null else 1
+	return abs(slot + int(other.get("slot")) + 1 - act_len) <= 1
 
 
 func try_trap(is_hidden: bool = false) -> bool:
@@ -552,12 +573,14 @@ func use_item(source: Variant = null, source_effect: Variant = null) -> bool:
 
 
 func take_item(source: Variant = null) -> Variant:
-	# sim/pokemon.ts:1856-1871 (Gen<=4 itemKnockedOff & pendingStaleness omitted)
+	# sim/pokemon.ts:1856-1871 (pendingStaleness omitted)
 	if source == null:
 		source = self
+	var b := _get_battle()
+	if b != null and int(b.get("gen")) <= 4 and (item_knocked_off or (source is Object and bool((source as Object).get("item_knocked_off")))):
+		return false
 	if item_id <= 0:
 		return null
-	var b := _get_battle()
 	var ec: Object = b.get("event_core") if b != null else null
 	var item_eff: Dictionary = get_item()
 	if ec != null:
@@ -813,16 +836,9 @@ func remove_linked_volatiles(linked_status: String, linked_pokemon: Array) -> vo
 			lp_obj.call("remove_volatile", linked_status)
 
 
-func deduct_pp(move_id: int, amount: int = 1, slot_hint: int = -1) -> int:
-	# sim/pokemon.ts:894
-	var slot_dict: Dictionary = {}
-	if slot_hint >= 0 and slot_hint < moves.size() and int(moves[slot_hint].get("move_id", 0)) == move_id:
-		slot_dict = moves[slot_hint]
-	else:
-		for m in moves:
-			if int(m.get("move_id", 0)) == move_id:
-				slot_dict = m
-				break
+func deduct_pp(move_id: int, amount: int = 1, _slot_hint: int = -1) -> int:
+	# sim/pokemon.ts:894-908: always resolves via getMoveData (linear scan from slot 0).
+	var slot_dict: Dictionary = get_move_data(move_id)
 	if slot_dict.is_empty():
 		return 0
 	slot_dict["used"] = true
@@ -955,6 +971,10 @@ func _is_cond_507_lifted() -> bool:
 	return false
 
 
+func is_cond_507_lifted() -> bool:
+	return _is_cond_507_lifted()
+
+
 func is_semi_invulnerable() -> bool:
 	# sim/pokemon.ts:2167-2170
 	for vid in SEMI_INVULNERABLE_VOLATILES:
@@ -1080,7 +1100,7 @@ func update_speed() -> int:
 
 
 func is_grounded(negate_immunity: bool = false) -> Variant:
-	# sim/pokemon.ts:2153-2165: reads future field/volatile/item states as absent; ability #26 returns null.
+	# sim/pokemon.ts:2153-2165 (items 255 & 584; ability #26 returns null)
 	var b := _get_battle()
 	var fld: Object = b.get("field") if b != null else null
 	if fld != null and bool(fld.call("has_pseudo_weather", "cond_356")):

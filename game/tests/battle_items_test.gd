@@ -1,8 +1,9 @@
 extends Node
 
-# Unit tests for Slice 10a held-item machinery & item meta (Item 114), verified on
-# pokemon-showdown@0.11.11 (sim/pokemon.ts:885-892,1816-1912; sim/battle.ts:1131-1136,1674;
-# data/conditions.ts:324-363,852-880; data/items.ts:1864-1884). CI-safe synthetic data.
+# Unit tests for Slice 10a–10b held-item machinery, item meta, item moves & crowned start
+# (Items 114–115), verified on pokemon-showdown@0.11.11 (sim/pokemon.ts:885-892,1816-1912;
+# sim/battle.ts:1131-1136,1674,2371-2376,2675-2677; data/conditions.ts:324-363,852-939;
+# data/items.ts:1864-1884; data/moves.ts:5734,9962,19859). CI-safe synthetic data.
 
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const BattleStateRef := preload("res://battle/state/battle_state.gd")
@@ -20,11 +21,12 @@ var _species_overrides: Dictionary = {}
 func _synth_species(dex: int) -> Dictionary:
 	var cfg: Dictionary = _species_overrides.get(dex, {})
 	var out := {
-		"dex": dex,
+		"dex": int(cfg.get("dex", dex)),
 		"base_stats": {"hp": int(cfg.get("hp", 100)), "atk": int(cfg.get("atk", 100)), "def": int(cfg.get("def", 100)), "spa": int(cfg.get("spa", 100)), "spd": int(cfg.get("spd", 100)), "spe": int(cfg.get("spe", 100))},
 		"types": cfg.get("types", ["psychic"]), "weight_hg": int(cfg.get("weight_hg", 500)),
 	}
-	if cfg.has("nfe"): out["nfe"] = bool(cfg["nfe"])
+	for k in ["nfe", "pokemon_id", "species_dex", "abilities", "form_identifier"]:
+		if cfg.has(k): out[k] = cfg[k]
 	return out
 
 
@@ -32,11 +34,17 @@ func _synth_move(mid: int) -> Dictionary:
 	match mid:
 		33: return {"id": 33, "effect_type": "Move", "type": "normal", "damage_class": "physical", "power": 40, "accuracy": 100, "pp": 35, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
 		55: return {"id": 55, "effect_type": "Move", "type": "water", "damage_class": "special", "power": 40, "accuracy": 100, "pp": 25, "priority": 0, "target": "normal", "flags": ["protect", "mirror"], "meta": {"crit_rate": 0}}
+		271: return {"id": 271, "effect_type": "Move", "type": "psychic", "damage_class": "status", "power": 0, "accuracy": 100, "pp": 10, "priority": 0, "target": "normal", "flags": ["protect", "mirror"], "meta": {"crit_rate": 0}}
+		282: return {"id": 282, "effect_type": "Move", "type": "dark", "damage_class": "physical", "power": 65, "accuracy": 100, "pp": 20, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
+		374: return {"id": 374, "effect_type": "Move", "type": "dark", "damage_class": "physical", "power": 0, "accuracy": 100, "pp": 10, "priority": 0, "target": "normal", "flags": ["protect", "mirror"], "meta": {"crit_rate": 0}}
+		442: return {"id": 442, "effect_type": "Move", "type": "steel", "damage_class": "physical", "power": 80, "accuracy": 100, "pp": 15, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
+		781: return {"id": 781, "effect_type": "Move", "type": "steel", "damage_class": "physical", "power": 100, "accuracy": 100, "pp": 5, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
+		782: return {"id": 782, "effect_type": "Move", "type": "steel", "damage_class": "physical", "power": 100, "accuracy": 100, "pp": 5, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
 		_: return {"id": mid, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 40, "priority": 0, "target": "self", "flags": [], "meta": {"crit_rate": 0}}
 
 
 func _make_battle(rng: RefCounted = null) -> RefCounted:
-	var r: RefCounted = rng if rng != null else BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0})
+	var r: RefCounted = rng if rng != null else BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "secondary": 0})
 	return BattleStateRef.new(r, AssetDBRef.DEFAULT_CACHE_DIR, Callable(self, "_synth_species"), Callable(self, "_synth_move"))
 
 
@@ -245,6 +253,135 @@ func _case_item_581_on_patched_nfe_species() -> String:
 	return ""
 
 
+func _case_move_271_event_order() -> String:
+	# Showdown data/moves.ts:19859-19890: onTryImmunity (#60), then target.takeItem -> source.takeItem
+	# -> singleEvent(TakeItem, myItem, target) -> singleEvent(TakeItem, yourItem, source)
+	# -> target.setItem(myItem) -> source.setItem(yourItem); blocked singleEvent rolls both back.
+	_species_overrides = {9901: {"types": ["psychic"], "spe": 110}, 9902: {"types": ["normal"], "spe": 90}}
+	var b := _make_battle()
+	b.setup_sides([{"dex": 9901, "level": 50, "ability_id": 35, "moves": [271]}], [{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}])
+	var p0: Object = b.sides[0].active_battler()
+	var p1: Object = b.sides[1].active_battler()
+	var log: Array[String] = []
+	var block_9911_on_p1 := [false]
+	var sidx := func(ctx: Dictionary) -> int: return int((ctx["target"] as Object).get("side").get("id"))
+	b.event_core.register_effect("item:9911", {"id": "item:9911", "effect_type": "Item", "item_id": 9911, "callbacks": {
+		"onTakeItem": func(ctx: Dictionary):
+			var si: int = sidx.call(ctx); log.append("Take:9911@%d" % si)
+			return false if (block_9911_on_p1[0] and si == 1) else true,
+		"onEnd": func(ctx: Dictionary): log.append("End:9911@%d" % sidx.call(ctx)),
+		"onStart": func(ctx: Dictionary): log.append("Start:9911@%d" % sidx.call(ctx)),
+	}})
+	b.event_core.register_effect("item:9912", {"id": "item:9912", "effect_type": "Item", "item_id": 9912, "callbacks": {
+		"onTakeItem": func(ctx: Dictionary): log.append("Take:9912@%d" % sidx.call(ctx)); return true,
+		"onEnd": func(ctx: Dictionary): log.append("End:9912@%d" % sidx.call(ctx)),
+		"onStart": func(ctx: Dictionary): log.append("Start:9912@%d" % sidx.call(ctx)),
+	}})
+	b.event_core.register_effect("ability:9993", {"id": "ability:9993", "effect_type": "Ability", "callbacks": {"onAfterTakeItem": func(ctx: Dictionary): log.append("AfterTake@%d" % sidx.call(ctx))}})
+	p0.set("ability_id", 9993); p1.set("ability_id", 9993)
+	p0.set("item_id", 9911); p0.set("item_state", {"id": "item:9911", "target_kind": "pokemon"})
+	p1.set("item_id", 9912); p1.set("item_state", {"id": "item:9912", "target_kind": "pokemon"})
+	b.make_choices("move 1", "move 1")
+	var exp_order: Array[String] = ["Take:9912@1", "End:9912@1", "AfterTake@1", "Take:9911@0", "End:9911@0", "AfterTake@0", "Take:9911@1", "Take:9912@0", "Start:9911@1", "Start:9912@0"]
+	if log != exp_order or int(p0.get("item_id")) != 9912 or int(p1.get("item_id")) != 9911:
+		return "swap order/items mismatch: items=%d/%d log=%s" % [int(p0.get("item_id")), int(p1.get("item_id")), str(log)]
+	# Rollback when target cannot receive myItem (singleEvent TakeItem returns false)
+	log.clear(); block_9911_on_p1[0] = true
+	p0.set("item_id", 9911); p0.set("item_state", {"id": "item:9911", "target_kind": "pokemon"})
+	p1.set("item_id", 9912); p1.set("item_state", {"id": "item:9912", "target_kind": "pokemon"})
+	var snap_rb: Dictionary = b.make_choices("move 1", "move 1")
+	if int(p0.get("item_id")) != 9911 or int(p1.get("item_id")) != 9912 or not bool((snap_rb["action_order"][0] as Dictionary).get("failed", false)):
+		return "rollback mismatch: items=%d/%d act=%s" % [int(p0.get("item_id")), int(p1.get("item_id")), str(snap_rb["action_order"])]
+	# Ability #60 blocks #271 at onTryImmunity before any TakeItem runs
+	log.clear(); block_9911_on_p1[0] = false; p1.set("ability_id", 60); p1.set("ability_state", {"id": "ability:60", "target_kind": "pokemon"})
+	var snap_imm: Dictionary = b.make_choices("move 1", "move 1")
+	if not log.is_empty() or not bool((snap_imm["action_order"][0] as Dictionary).get("immune", false)):
+		return "ability #60 immunity mismatch: log=%s act=%s" % [str(log), str(snap_imm["action_order"])]
+	return ""
+
+
+func _case_move_282_boost_removable_only() -> String:
+	# Showdown data/moves.ts:9962 verified on pokemon-showdown@0.11.11: base-100 L50 Psychic #282 vs Normal (HP 175):
+	#   no item / unremovable (275 on #493, 695 on #94, 1161 on #888) -> hp=145 (dmg 30, 1.0x);
+	#   removable (219, 695 on #9902, or 219 under #60) -> hp=131 (dmg 44, 1.5x).
+	_species_overrides = {
+		9901: {"types": ["psychic"], "spe": 110}, 9902: {"types": ["normal"], "spe": 90},
+		493: {"types": ["normal"], "spe": 90}, 94: {"types": ["normal"], "spe": 90},
+		888: {"types": ["normal"], "spe": 90}, 10188: {"dex": 888, "pokemon_id": 10188, "types": ["normal"], "spe": 90, "abilities": [35]},
+	}
+	for row in [
+		[9902, 35, 0, 145, 0], [9902, 35, 219, 131, 0], [9902, 60, 219, 131, 219],
+		[493, 35, 275, 145, 275], [94, 35, 695, 145, 695], [9902, 35, 695, 131, 0], [888, 35, 1161, 145, 1161],
+	]:
+		var b := _make_battle()
+		b.setup_sides([{"dex": 9901, "level": 50, "ability_id": 35, "moves": [282]}], [{"dex": int(row[0]), "level": 50, "ability_id": int(row[1]), "item_id": int(row[2]), "moves": [150]}])
+		var act1: Dictionary = b.make_choices("move 1", "move 1")["sides"][1]["active"]
+		if int(act1["hp"]) != int(row[3]) or int(act1["item_id"]) != int(row[4]):
+			return "move #282 case %s got hp=%d item=%d" % [str(row), int(act1["hp"]), int(act1["item_id"])]
+	return ""
+
+
+func _case_move_374_power_from_meta() -> String:
+	# Showdown data/moves.ts:5734 verified on pokemon-showdown@0.11.11: base-100 L50 Psychic #374 vs Normal (HP 175):
+	#   211 (10 BP)->169; 250 (30 BP+brn)->150; 222 (70 BP+psn)->122; 255 (130 BP)->116; 193/1161/192+#103->fail (175).
+	_species_overrides = {9901: {"types": ["psychic"], "spe": 110}, 9902: {"types": ["normal"], "spe": 90}}
+	for row in [
+		[211, 35, 169, 0, 0, 211, false], [250, 35, 150, 4, 0, 250, false], [222, 35, 122, 5, 0, 222, false],
+		[255, 35, 116, 0, 0, 255, false], [193, 35, 175, 0, 193, 0, true], [1161, 35, 175, 0, 1161, 0, true],
+		[192, 103, 175, 0, 192, 0, true],
+	]:
+		var b := _make_battle()
+		b.setup_sides([{"dex": 9901, "level": 50, "ability_id": int(row[1]), "item_id": int(row[0]), "moves": [374]}], [{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}])
+		var snap: Dictionary = b.make_choices("move 1", "move 1")
+		var p0: Object = b.sides[0].active_battler()
+		var act1: Dictionary = snap["sides"][1]["active"]
+		var failed: bool = false
+		for a_v in (snap["action_order"] as Array):
+			if a_v is Dictionary and int((a_v as Dictionary).get("side", -1)) == 0 and str((a_v as Dictionary).get("kind", "")) == "move":
+				failed = bool((a_v as Dictionary).get("failed", false)); break
+		if int(act1["hp"]) != int(row[2]) or int(act1["status"]) != int(row[3]) or int(p0.get("item_id")) != int(row[4]) or int(p0.get("last_item_id")) != int(row[5]) or failed != bool(row[6]):
+			return "move #374 case %s got hp=%d st=%d item=%d last=%d fail=%s" % [str(row), int(act1["hp"]), int(act1["status"]), int(p0.get("item_id")), int(p0.get("last_item_id")), str(failed)]
+	return ""
+
+
+func _case_crowned_move_swap_pp() -> String:
+	# Showdown data/conditions.ts:882-939 & sim/battle.ts:2371-2376 verified on pokemon-showdown@0.11.11:
+	#   #888+1161 -> 10188 (#442->#781), #889+1162 -> 10189 (#442->#782); PP = 5*(5+pp_ups)/5 = 5/6/7/8.
+	_species_overrides = {
+		888: {"types": ["fairy"], "abilities": [234]}, 889: {"types": ["fighting"], "abilities": [235]},
+		10188: {"dex": 888, "species_dex": 888, "pokemon_id": 10188, "form_identifier": "crowned", "types": ["fairy", "steel"], "abilities": [234], "atk": 170, "spe": 148},
+		10189: {"dex": 889, "species_dex": 889, "pokemon_id": 10189, "form_identifier": "crowned", "types": ["fighting", "steel"], "abilities": [235], "def": 145, "spe": 128},
+		9902: {"types": ["normal"]},
+	}
+	for ups in [0, 1, 2, 3]:
+		var b := _make_battle()
+		b.setup_sides(
+			[{"dex": 888, "level": 50, "ability_id": 234, "item_id": 1161, "moves": [442, 33], "pp_ups": [ups, 0]}],
+			[{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}, {"dex": 889, "level": 50, "ability_id": 235, "item_id": 1162, "moves": [442, 33], "pp_ups": [ups, 0]}]
+		)
+		var p0: Object = b.sides[0].active_battler()
+		var p1b: Object = b.sides[1].pokemon[1]
+		var exp_pp: int = 5 + ups
+		var m0: Dictionary = (p0.get("moves") as Array)[0]
+		var m1: Dictionary = (p1b.get("moves") as Array)[0]
+		if int(p0.get("pokemon_id")) != 10188 or int(p0.get("base_pokemon_id")) != 10188 or int(m0["move_id"]) != 781 or int(m0["pp"]) != exp_pp or int(m0["max_pp"]) != exp_pp:
+			return "crowned #888 ups=%d mismatch: pid=%d/%d mv=%s" % [ups, int(p0.get("pokemon_id")), int(p0.get("base_pokemon_id")), str(m0)]
+		if int(p1b.get("pokemon_id")) != 10189 or int(p1b.get("base_pokemon_id")) != 10189 or int(m1["move_id"]) != 782 or int(m1["pp"]) != exp_pp or int(m1["max_pp"]) != exp_pp:
+			return "crowned bench #889 ups=%d mismatch: pid=%d/%d mv=%s" % [ups, int(p1b.get("pokemon_id")), int(p1b.get("base_pokemon_id")), str(m1)]
+	# Without item 1161/1162, #888/#889 stay uncrowned and keep #442 (with its own PP Ups: 15*(5+3)/5 = 24)
+	var bu := _make_battle()
+	bu.setup_sides([{"dex": 888, "level": 50, "ability_id": 234, "item_id": 0, "moves": [442], "pp_ups": [3]}], [{"dex": 889, "level": 50, "ability_id": 235, "item_id": 1162, "moves": [33]}])
+	var u0: Object = bu.sides[0].active_battler()
+	var u1: Object = bu.sides[1].active_battler()
+	var um0: Dictionary = (u0.get("moves") as Array)[0]
+	var um1: Dictionary = (u1.get("moves") as Array)[0]
+	if int(u0.get("pokemon_id")) != 888 or int(um0["move_id"]) != 442 or int(um0["max_pp"]) != 24:
+		return "uncrowned #888 mismatch: pid=%d mv=%s" % [int(u0.get("pokemon_id")), str(um0)]
+	if int(u1.get("pokemon_id")) != 10189 or int(um1["move_id"]) != 33:
+		return "crowned #889 without #442 mismatch: pid=%d mv=%s" % [int(u1.get("pokemon_id")), str(um1)]
+	return ""
+
+
 func run_test() -> bool:
 	var all_ok := true
 	for pair in [
@@ -255,6 +392,10 @@ func run_test() -> bool:
 		["ignoring_item_flags_and_rooms", Callable(self, "_case_ignoring_item_flags_and_rooms")],
 		["sp493_plate_type_with_and_without_ab121", Callable(self, "_case_sp493_plate_type_with_and_without_ab121")],
 		["item_581_on_patched_nfe_species", Callable(self, "_case_item_581_on_patched_nfe_species")],
+		["move_271_event_order", Callable(self, "_case_move_271_event_order")],
+		["move_282_boost_removable_only", Callable(self, "_case_move_282_boost_removable_only")],
+		["move_374_power_from_meta", Callable(self, "_case_move_374_power_from_meta")],
+		["crowned_move_swap_pp", Callable(self, "_case_crowned_move_swap_pp")],
 	]:
 		var err: String = str((pair[1] as Callable).call())
 		if err != "":

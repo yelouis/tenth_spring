@@ -22,11 +22,13 @@ const MOVES_BATCH_B2_PATH: String = "res://battle/effects/moves_batch_b2.gd"
 const MOVES_BATCH_C1_PATH: String = "res://battle/effects/moves_batch_c1.gd"
 const MOVES_BATCH_C2_PATH: String = "res://battle/effects/moves_batch_c2.gd"
 const MOVES_BATCH_D_PATH: String = "res://battle/effects/moves_batch_d.gd"
+const MOVES_BATCH_E_PATH: String = "res://battle/effects/moves_batch_e.gd"
 const ABILITIES_BATCH_A_PATH: String = "res://battle/abilities/abilities_batch_a.gd"
 const ABILITIES_BATCH_B_PATH: String = "res://battle/abilities/abilities_batch_b.gd"
 const ABILITIES_BATCH_C_PATH: String = "res://battle/abilities/abilities_batch_c.gd"
 const ABILITIES_BATCH_D_PATH: String = "res://battle/abilities/abilities_batch_d.gd"
 const ITEMS_BATCH_A_PATH: String = "res://battle/items/items_batch_a.gd"
+const ITEMS_BATCH_B_PATH: String = "res://battle/items/items_batch_b.gd"
 const MULTIACC_BOOST_TABLE: Array[float] = [1.0, 4.0 / 3.0, 5.0 / 3.0, 2.0, 7.0 / 3.0, 8.0 / 3.0, 3.0]
 static var _batch_exists: Dictionary = {}
 
@@ -54,7 +56,7 @@ static func register_move_handlers(event_core: Object) -> void:
 				"onHit": Callable(scr, "_stall_move_on_hit"),
 			},
 		})
-	for p in [MOVES_BATCH_A_PATH, MOVES_BATCH_B_PATH, MOVES_BATCH_B1_PATH, MOVES_BATCH_B2_PATH, MOVES_BATCH_C1_PATH, MOVES_BATCH_C2_PATH, MOVES_BATCH_D_PATH, ABILITIES_BATCH_A_PATH, ABILITIES_BATCH_B_PATH, ABILITIES_BATCH_C_PATH, ABILITIES_BATCH_D_PATH, ITEMS_BATCH_A_PATH]:
+	for p in [MOVES_BATCH_A_PATH, MOVES_BATCH_B_PATH, MOVES_BATCH_B1_PATH, MOVES_BATCH_B2_PATH, MOVES_BATCH_C1_PATH, MOVES_BATCH_C2_PATH, MOVES_BATCH_D_PATH, MOVES_BATCH_E_PATH, ABILITIES_BATCH_A_PATH, ABILITIES_BATCH_B_PATH, ABILITIES_BATCH_C_PATH, ABILITIES_BATCH_D_PATH, ITEMS_BATCH_A_PATH, ITEMS_BATCH_B_PATH]:
 		_register_optional_batch(event_core, p)
 
 static func _move165_on_modify_move(ctx: Dictionary) -> Variant:
@@ -426,8 +428,10 @@ static func hit_step_try_immunity(battle: Object, targets: Array, pokemon: Objec
 	return out
 
 static func hit_step_accuracy(battle: Object, targets: Array, pokemon: Object, move: Dictionary) -> Array:
-	# sim/battle-actions.ts:690-754 (item #1121 miss boost waits for Slice 10)
+	# sim/battle-actions.ts:690-754 (incl. item 1179 miss boost at :745-747)
 	var out: Array = []
+	var ohko_val: Variant = move.get("ohko", null)
+	var is_ohko: bool = (ohko_val is bool and bool(ohko_val)) or (ohko_val is String and str(ohko_val) != "")
 	for t in targets:
 		var reason: Array = []
 		if DamageRef.hit_step_accuracy(battle, pokemon, t, move, reason):
@@ -435,10 +439,13 @@ static func hit_step_accuracy(battle: Object, targets: Array, pokemon: Object, m
 		else:
 			if not reason.is_empty() and reason[0] == "immune":
 				battle.call("mark_last_move", "immune", true)
-			elif bool(move.get("smart_target", false)):
-				move["smart_target"] = false
 			else:
-				battle.call("mark_last_move", "hit", false)
+				if bool(move.get("smart_target", false)):
+					move["smart_target"] = false
+				else:
+					battle.call("mark_last_move", "hit", false)
+				if not is_ohko and bool(pokemon.call("has_item", 1179)) and bool(pokemon.call("use_item")):
+					battle.call("boost", {"spe": 2}, pokemon)
 			out.append(false)
 	return out
 

@@ -202,6 +202,21 @@ func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 		for i in range(mini(specs.size(), mons.size())):
 			var spec: Dictionary = specs[i]
 			var pkmn: Object = mons[i]
+			var spec_pp: Variant = spec.get("moves_pp", null)
+			var spec_mvs: Variant = spec.get("moves", null)
+			if spec_pp is Array and spec_mvs is Array:
+				var bm_arr: Array = pkmn.get("base_moves")
+				var mv_arr: Array = pkmn.get("moves")
+				var is_tr: bool = bool(pkmn.get("transformed"))
+				for mk in range(mini(mini((spec_pp as Array).size(), (spec_mvs as Array).size()), bm_arr.size())):
+					var me: Variant = (spec_mvs as Array)[mk]
+					var orig_mid: int = int(me) if (me is int or me is float) else int((me as Dictionary).get("move_id", 0))
+					var bms: Dictionary = bm_arr[mk]
+					if int(bms.get("move_id", 0)) != orig_mid:
+						var clamped_pp: int = mini(int((spec_pp as Array)[mk]), int(bms.get("max_pp", 5)))
+						bms["pp"] = clamped_pp
+						if not is_tr and mk < mv_arr.size():
+							(mv_arr[mk] as Dictionary)["pp"] = clamped_pp
 			var init_st: int = int(spec.get("status", StatsRef.STATUS_NONE))
 			if init_st > 0:
 				pkmn.call("set_status", init_st)
@@ -267,6 +282,17 @@ func next_effect_order() -> int:
 func get_overflowed_turn_count() -> int:
 	# sim/battle.ts:3315-3317
 	return StatsRef.trunc_int(turn - 1, 8) if gen >= 8 else (turn - 1)
+
+
+func calculate_pp(move: Dictionary, pp_ups: int = 0) -> int:
+	# sim/battle.ts:2371-2376
+	var base_pp: int = int(move.get("pp", 5))
+	if bool(move.get("no_pp_boosts", false)):
+		return base_pp
+	var pp: int = (base_pp * (5 + pp_ups)) / 5
+	if gen <= 2 and base_pp == 40:
+		pp -= pp_ups
+	return pp
 
 
 func get_at_slot(slot_key: String) -> Object:
@@ -837,12 +863,20 @@ func run_action(action: Dictionary) -> bool:
 
 	match ch:
 		"start":
-			# sim/battle.ts:2667-2700 (species BattleStart waits for Slice 10)
+			# sim/battle.ts:2667-2700
+			for s in sides:
+				var pokes: Array = s.get("pokemon")
+				if int(s.get("pokemon_left")) > 0:
+					s.set("pokemon_left", pokes.size())
+			for s in sides:
+				for pkmn in (s.get("pokemon") as Array):
+					# R8: sim/battle.ts:2676 pokemon.species.id -> pokemon_id
+					var sp_eff: Dictionary = event_core.get_effect("species:%d" % int((pkmn as Object).get("pokemon_id")))
+					if not sp_eff.is_empty():
+						event_core.single_event(self, "BattleStart", sp_eff, (pkmn as Object).get("species_state"), pkmn)
 			for s in sides:
 				var pokes: Array = s.get("pokemon")
 				var act_arr: Array = s.get("active")
-				if int(s.get("pokemon_left")) > 0:
-					s.set("pokemon_left", pokes.size())
 				for i in range(act_arr.size()):
 					if i >= pokes.size():
 						continue

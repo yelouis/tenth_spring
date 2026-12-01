@@ -1,17 +1,20 @@
 # Translated from Pokémon Showdown (MIT); see CREDITS.md.
 extends RefCounted
 
-# Gen 8 Batch D item abilities (Item 114 / Slice 10a: 5 abilities)
-# translated from pokemon-showdown@0.11.11 data/abilities.ts:
-#   #103 (:2268), #119 (:1535), #121 (:2762), #127 (:5250), #225 (:3889).
+# Gen 8 Batch D item abilities translated from pokemon-showdown@0.11.11 data/abilities.ts:
+#   Item 114 / Slice 10a (5): #103 (:2268), #119 (:1535), #121 (:2762), #127 (:5250), #225 (:3889).
+#   Item 115 / Slice 10b (6): #53 (:3252), #60 (:4614), #84 (:5227 + ability_84),
+#     #124 (:3229), #170 (:2467), #180 (:4829, doubles-only onAllyAfterUseItem omitted).
 # Item suppression for #103 lives in BattlerState.ignoring_item();
 # type changes for #121/#225 live on species:493/species:773 conditions.
 
 const EventCoreRef := preload("res://battle/event_core.gd")
+const BattleActionsRef := preload("res://battle/battle_actions.gd")
 
 
 static func register_all(event_core: Object) -> void:
 	var scr: GDScript = load("res://battle/abilities/abilities_batch_d.gd") as GDScript
+	# --- Slice 10a (5) ---
 	# #103 (data/abilities.ts:2268-2280): onSwitchInPriority 1; ends held item on start
 	_reg_ab(event_core, 103, {"onStart": Callable(scr, "_ab103_on_start")}, {"onSwitchIn": 1})
 	# #119 (data/abilities.ts:1535-1547): message-only foe item reveal on switch-in
@@ -26,11 +29,36 @@ static func register_all(event_core: Object) -> void:
 	}, {"onSwitchIn": 1})
 	_reg_ab(event_core, 225, {})
 
+	# --- Slice 10b (6) ---
+	# #53 (data/abilities.ts:3252-3271): residual_order 28, residual_sub_order 2
+	_reg_ab(event_core, 53, {"onResidual": Callable(scr, "_ab53_on_residual")}, {}, 28, 2)
+	# #60 (data/abilities.ts:4614-4627): breakable flag lives in battle_ability_meta_gen8.json
+	_reg_ab(event_core, 60, {"onTakeItem": Callable(scr, "_ab60_on_take_item")})
+	# #84 (data/abilities.ts:5227-5249) + ability_84 volatile
+	_reg_ab(event_core, 84, {
+		"onAfterUseItem": Callable(scr, "_ab84_on_after_use_item"),
+		"onTakeItem": Callable(scr, "_ab84_on_take_item"),
+		"onEnd": Callable(scr, "_ab84_on_end"),
+	})
+	event_core.register_effect("ability_84", {
+		"id": "ability_84", "effect_type": "Condition",
+		"callbacks": {"onModifySpe": Callable(scr, "_cond_ab84_on_mod_spe")},
+	})
+	# #124 (data/abilities.ts:3229-3251) & #170 (:2467-2490)
+	_reg_ab(event_core, 124, {"onAfterMoveSecondary": Callable(scr, "_ab124_on_after_move_sec")})
+	_reg_ab(event_core, 170, {"onAfterMoveSecondarySelf": Callable(scr, "_ab170_on_after_move_sec_self")})
+	# #180 (data/abilities.ts:4829-4848): doubles-only onAllyAfterUseItem omitted in singles
+	_reg_ab(event_core, 180, {})
 
-static func _reg_ab(ec: Object, aid: int, cbs: Dictionary, priorities: Dictionary = {}) -> void:
+
+static func _reg_ab(ec: Object, aid: int, cbs: Dictionary, priorities: Dictionary = {}, res_ord: int = -1, res_sub: int = -1) -> void:
 	var d: Dictionary = {"id": "ability:%d" % aid, "effect_type": "Ability", "callbacks": cbs}
 	if not priorities.is_empty():
 		d["priorities"] = priorities
+	if res_ord >= 0:
+		d["residual_order"] = res_ord
+	if res_sub >= 0:
+		d["residual_sub_order"] = res_sub
 	ec.register_effect("ability:%d" % aid, d)
 
 
@@ -66,3 +94,127 @@ static func _ab127_on_end(ctx: Dictionary) -> Variant:
 static func _ab127_on_foe_try_eat_item(ctx: Dictionary) -> Variant:
 	# data/abilities.ts:5260-5262
 	return not bool((ctx["state"] as Dictionary).get("active", false))
+
+
+static func _ab53_on_residual(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:3255-3265 (samples even when targets.size() == 1)
+	var pkmn: Object = ctx["target"]
+	if int(pkmn.get("item_id")) > 0:
+		return EventCoreRef.NO_CHANGE
+	var battle: Object = ctx["battle"]
+	var targets: Array = []
+	for t_v in (battle.call("get_all_active") as Array):
+		if not (t_v is Object):
+			continue
+		var t: Object = t_v
+		var adj: bool = bool(pkmn.call("is_adjacent", t)) if pkmn.has_method("is_adjacent") \
+			else (not bool(pkmn.get("fainted")) and not bool(t.get("fainted")) and pkmn != t)
+		if int(t.get("last_item_id")) > 0 and bool(t.get("used_item_this_turn")) and adj:
+			targets.append(t)
+	if targets.is_empty():
+		return EventCoreRef.NO_CHANGE
+	var idxs: Array = []
+	for i in range(targets.size()):
+		idxs.append(i)
+	var chosen_idx: int = int(battle.get("rng").sample("ability_53", idxs))
+	if chosen_idx < 0 or chosen_idx >= targets.size():
+		chosen_idx = 0
+	var chosen: Object = targets[chosen_idx]
+	var lid: int = int(chosen.get("last_item_id"))
+	chosen.set("last_item_id", 0)
+	pkmn.call("set_item", lid)
+	return EventCoreRef.NO_CHANGE
+
+
+static func _ab60_on_take_item(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:4615-4622 (item 265 & move #282 special cases)
+	var pkmn: Object = ctx["target"]
+	var src: Variant = ctx["source"]
+	var amv: Dictionary = (ctx["battle"] as Object).get("active_move")
+	if int(pkmn.get("hp")) <= 0 or int(pkmn.get("item_id")) == 265:
+		return EventCoreRef.NO_CHANGE
+	if (src is Object and src != pkmn) or int(amv.get("id", 0)) == 282:
+		return false
+	return EventCoreRef.NO_CHANGE
+
+
+static func _ab84_on_after_use_item(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:5228-5231
+	if ctx["target"] != ctx["effect_holder"]:
+		return EventCoreRef.NO_CHANGE
+	(ctx["target"] as Object).call("add_volatile", "ability_84")
+	return EventCoreRef.NO_CHANGE
+
+
+static func _ab84_on_take_item(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:5232-5234
+	(ctx["target"] as Object).call("add_volatile", "ability_84")
+	return EventCoreRef.NO_CHANGE
+
+
+static func _ab84_on_end(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:5235-5237
+	(ctx["target"] as Object).call("remove_volatile", "ability_84")
+	return EventCoreRef.NO_CHANGE
+
+
+static func _cond_ab84_on_mod_spe(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:5239-5243
+	var pkmn: Object = ctx["target"]
+	if int(pkmn.get("item_id")) <= 0 and not bool(pkmn.call("ignoring_ability")):
+		ctx["event_core"].chain_modify(ctx["battle"], 2)
+	return EventCoreRef.NO_CHANGE
+
+
+static func _ab124_on_after_move_sec(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:3230-3246
+	var tgt: Variant = ctx["target"]
+	var src: Variant = ctx["source"]
+	var mv: Variant = ctx["effect"]
+	if not (src is Object) or not (tgt is Object) or src == tgt or not (mv is Dictionary) \
+		or not BattleActionsRef._has_flag(mv as Dictionary, "contact"):
+		return EventCoreRef.NO_CHANGE
+	var t_obj: Object = tgt
+	var s_obj: Object = src
+	var s_sf: Variant = s_obj.get("switch_flag")
+	if int(t_obj.get("item_id")) > 0 or bool(t_obj.call("has_switch_flag")) \
+		or bool(t_obj.get("force_switch_flag")) or (s_sf is bool and bool(s_sf)):
+		return EventCoreRef.NO_CHANGE
+	var your_item: Variant = s_obj.call("take_item", t_obj)
+	if not (your_item is Dictionary):
+		return EventCoreRef.NO_CHANGE
+	var tid: int = int((your_item as Dictionary).get("item_id", 0))
+	if not bool(t_obj.call("set_item", tid)):
+		s_obj.set("item_id", tid)
+	return EventCoreRef.NO_CHANGE
+
+
+static func _ab170_on_after_move_sec_self(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:2468-2485
+	var src: Variant = ctx["target"]
+	var mv: Variant = ctx["effect"]
+	if not (src is Object) or not (mv is Dictionary):
+		return EventCoreRef.NO_CHANGE
+	var s_obj: Object = src
+	var md: Dictionary = mv
+	var s_sf: Variant = s_obj.get("switch_flag")
+	var raw_ht: Variant = md.get("hit_targets", null)
+	if (s_sf is bool and bool(s_sf)) or not (raw_ht is Array) or int(s_obj.get("item_id")) > 0 \
+		or (s_obj.get("volatiles") as Dictionary).has("gem") or int(md.get("id", 0)) == 374 \
+		or str(md.get("damage_class", "")).to_lower() == "status":
+		return EventCoreRef.NO_CHANGE
+	var hit_targets: Array = (raw_ht as Array).duplicate()
+	ctx["event_core"].speed_sort(ctx["battle"], hit_targets, func(a, b): return int(b.get("speed")) - int(a.get("speed")))
+	for pkmn_v in hit_targets:
+		if not (pkmn_v is Object) or pkmn_v == s_obj:
+			continue
+		var pkmn: Object = pkmn_v
+		var your_item: Variant = pkmn.call("take_item", s_obj)
+		if not (your_item is Dictionary):
+			continue
+		var tid: int = int((your_item as Dictionary).get("item_id", 0))
+		if not bool(s_obj.call("set_item", tid)):
+			pkmn.set("item_id", tid)
+			continue
+		return EventCoreRef.NO_CHANGE
+	return EventCoreRef.NO_CHANGE
