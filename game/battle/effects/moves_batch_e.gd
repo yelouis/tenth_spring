@@ -7,11 +7,15 @@ extends RefCounted
 #     #516 (:1237), #809 (:13598), #810 (:2914).
 #   Item 116 / Slice 11a (6): #363 (:12568), #365 (:13442), #450 (:1911), #562 (:1197),
 #     #747 (:18246), #752 (:19029).
+#   Item 117 / Slice 11b (1 -> 778/778 moves): #118 (:11787).
 
 const EventCoreRef := preload("res://battle/event_core.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
+const BattleRandomRef := preload("res://battle/battle_random.gd")
+const BattleActionsRef := preload("res://battle/battle_actions.gd")
 
 const ITEM196_VOLS: Array[String] = ["cond_213", "cond_269", "cond_227", "cond_259", "cond_50", "cond_377"]
+static var _move_118_pool_cache: Array[int] = []
 
 
 static func register_all(event_core: Object) -> void:
@@ -59,6 +63,9 @@ static func register_all(event_core: Object) -> void:
 		"onHit": Callable(scr, "_m747_on_hit"),
 	})
 	_reg_move(event_core, 752, {"onHitField": Callable(scr, "_m752_on_hit_field")})
+
+	# --- Slice 11b (1 move -> 778/778 moves) ---
+	_reg_move(event_core, 118, {"onHit": Callable(scr, "_m118_on_hit")})
 
 
 static func _reg_move(ec: Object, mid: int, cbs: Dictionary) -> void:
@@ -387,4 +394,35 @@ static func _m752_on_hit_field(ctx: Dictionary) -> Variant:
 		return EventCoreRef.NOT_FAIL
 	for pkmn in targets:
 		(pkmn as Object).call("eat_item", true)
+	return EventCoreRef.NO_CHANGE
+
+
+# --- Slice 11b handler (#118 -> 778/778 moves) ---
+
+# #118 (data/moves.ts:11787-11810): Gen 8 sorted 553-move pool (called_by_118 & !unavailable_in_gen8)
+static func get_move_118_pool() -> Array[int]:
+	if _move_118_pool_cache.is_empty():
+		var moves_map: Variant = (AssetDBRef.move_meta_doc() as Dictionary).get("moves", {})
+		if moves_map is Dictionary:
+			var ids: Array[int] = []
+			for k in (moves_map as Dictionary).keys():
+				var mv: Variant = (moves_map as Dictionary)[k]
+				if mv is Dictionary and not bool((mv as Dictionary).get("unavailable_in_gen8", false)):
+					var fl: Variant = (mv as Dictionary).get("flags", [])
+					if fl is Array and (fl as Array).has("called_by_118"):
+						ids.append(int(k))
+			ids.sort()
+			_move_118_pool_cache = ids
+	return _move_118_pool_cache.duplicate()
+
+
+static func _m118_on_hit(ctx: Dictionary) -> Variant:
+	var pool: Array[int] = get_move_118_pool()
+	if pool.is_empty():
+		return false
+	var battle: Object = ctx["battle"]
+	var chosen_id: int = int(battle.get("rng").sample(BattleRandomRef.DRAW_MOVE_118, pool))
+	if chosen_id <= 0:
+		return false
+	BattleActionsRef.use_move(battle, battle.call("lookup_move", chosen_id), ctx["target"])
 	return EventCoreRef.NO_CHANGE

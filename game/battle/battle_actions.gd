@@ -8,6 +8,7 @@ const StatsRef := preload("res://creatures/stats.gd")
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const EventCoreRef := preload("res://battle/event_core.gd")
 const DamageRef := preload("res://battle/damage.gd")
+const AssetDBRef := preload("res://rom/asset_db.gd")
 
 # Gen 5+ 2-5 multi-hit table: 35/35/15/15 weights (sim/battle-actions.ts:870).
 const MULTIHIT_2_5_TABLE: Array[int] = [2, 2, 2, 2, 2, 2, 2, 3, 3, 3, 3, 3, 3, 3, 4, 4, 4, 5, 5, 5]
@@ -861,3 +862,76 @@ static func apply_recoil_damage(battle: Object, damage_dealt: float, move: Dicti
 	else: battle.call("damage", dmg, pokemon, pokemon, {"id": "recoil", "effect_type": "Condition"})
 	_check_ee(battle, pokemon, hp_before, pokemon)
 	return dmg
+
+
+static func _mega_384_pid(battle: Object) -> int:
+	var sp384: Dictionary = battle.call("lookup_species", 384, "") if (battle != null and battle.has_method("lookup_species")) else AssetDBRef.species(384)
+	var mfs: Variant = sp384.get("mega_forms", null)
+	if mfs is Array:
+		for mf_v in (mfs as Array):
+			if mf_v is Dictionary and int((mf_v as Dictionary).get("pokemon_id", 0)) > 0:
+				return int((mf_v as Dictionary)["pokemon_id"])
+	return 10079
+
+
+static func compute_mega_evo_target(battle: Object, pokemon: Object) -> int:
+	# sim/battle-actions.ts:1869-1887 (Gen 8 + cartridge #384 rule; Z-Moves omitted)
+	if pokemon == null:
+		return 0
+	var b_dex: int = int(pokemon.get("base_species_dex"))
+	var b_pid: int = int(pokemon.get("base_pokemon_id"))
+	# R8: sim/battle-actions.ts:1870,1876 pokemon.baseSpecies.num/id (384, not 10079) -> base_species_dex / base_pokemon_id
+	if b_dex == 384:
+		var m384_pid: int = _mega_384_pid(battle)
+		if b_pid != m384_pid:
+			for bm in (pokemon.get("base_moves") as Array):
+				if bm is Dictionary and int((bm as Dictionary).get("move_id", 0)) == 620:
+					return m384_pid
+	var iid: int = int(pokemon.get("item_id"))
+	if iid <= 0:
+		return 0
+	var mega_v: Variant = AssetDBRef.item_meta(iid).get("mega", null)
+	if not (mega_v is Dictionary):
+		return 0
+	var mega_d: Dictionary = mega_v
+	var target_pid: int = int(mega_d.get("pokemon_id", 0))
+	# R8: sim/battle-actions.ts:1886-1887 item.megaStone[species.baseSpecies] && !== species.name -> base_species_dex / base_pokemon_id
+	if target_pid > 0 and int(mega_d.get("species_dex", 0)) == b_dex and target_pid != b_pid:
+		return target_pid
+	return 0
+
+
+static func can_mega_evo(battle: Object, pokemon: Object) -> int:
+	# sim/battle-actions.ts:1869-1887 + per-side mega_allowed gate & one-Mega-per-side rule
+	if battle == null or pokemon == null:
+		return 0
+	var s: Variant = pokemon.get("side")
+	if not (s is Object):
+		return 0
+	var s_obj: Object = s
+	if bool(s_obj.get("mega_used")):
+		return 0
+	var side_idx: int = int(s_obj.get("id"))
+	if battle.has_method("is_mega_allowed") and not bool(battle.call("is_mega_allowed", side_idx)):
+		return 0
+	return int(pokemon.get("can_mega_evo_pid"))
+
+
+static func run_mega_evo(battle: Object, pokemon: Object) -> bool:
+	# sim/battle-actions.ts:1898-1916 (Gen 8 speed re-sort runs in BattleState.run_action)
+	var mega_pid: int = can_mega_evo(battle, pokemon)
+	if mega_pid <= 0:
+		return false
+	var item_src: Dictionary = pokemon.call("get_item")
+	if item_src.is_empty():
+		item_src = {"id": "", "effect_type": "Item", "exists": false}
+	if not bool(pokemon.call("forme_change", mega_pid, item_src, true)):
+		return false
+	var s: Object = pokemon.get("side")
+	if s != null:
+		s.set("mega_used", true)
+		for ally in (s.get("pokemon") as Array):
+			if ally is Object:
+				(ally as Object).set("can_mega_evo_pid", 0)
+	battle.get("event_core").run_event(battle, "AfterMega", pokemon)
+	return true

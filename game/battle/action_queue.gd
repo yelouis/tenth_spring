@@ -8,6 +8,8 @@ extends RefCounted
 const EventCoreRef := preload("res://battle/event_core.gd")
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 
+const ORDER_MEGA_EVO: int = 104
+
 const ORDERS: Dictionary = {
 	"team": 1,
 	"start": 2,
@@ -21,7 +23,7 @@ const ORDERS: Dictionary = {
 	# Showdown standard battle orders (sim/battle-queue.ts:174-195)
 	"runSwitch": 101,
 	"switch": 103,
-	"megaEvo": 104,
+	"megaEvo": ORDER_MEGA_EVO,
 	"priorityChargeMove": 107,
 	"shift": 200,
 	"move": 200,
@@ -93,8 +95,15 @@ func resolve_actions(battle: Object, action: Dictionary, mid_turn: bool = false)
 					var bt_acts := resolve_actions(battle, {"choice": "beforeTurnMove", "pokemon": pkmn, "move": mv_d, "target_loc": int(out.get("target_loc", 0))})
 					for i in range(bt_acts.size() - 1, -1, -1):
 						actions.push_front(bt_acts[i])
-				if bool(ec.call("has_callback", mv_d, "priorityChargeCallback")):
-					var pc_acts := resolve_actions(battle, {"choice": "priorityChargeMove", "pokemon": pkmn, "move": mv_d})
+			# sim/battle-queue.ts:212-217: insert megaEvo (order 104) before move unless lifted by #507
+			if bool(out.get("mega", false)) and pkmn is Object and not bool(pkmn.call("is_cond_507_lifted")):
+				var me_acts := resolve_actions(battle, {"choice": "megaEvo", "pokemon": pkmn})
+				for i in range(me_acts.size() - 1, -1, -1):
+					actions.push_front(me_acts[i])
+			if ec != null and pkmn is Object and mv_v is Dictionary:
+				var mv_d2: Dictionary = mv_v
+				if bool(ec.call("has_callback", mv_d2, "priorityChargeCallback")):
+					var pc_acts := resolve_actions(battle, {"choice": "priorityChargeMove", "pokemon": pkmn, "move": mv_d2})
 					for i in range(pc_acts.size() - 1, -1, -1):
 						actions.push_front(pc_acts[i])
 			if not out.has("fractional_priority"):

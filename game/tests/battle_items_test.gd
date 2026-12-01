@@ -1,13 +1,16 @@
 extends Node
 
-# Unit tests for Slice 10a–11a held-item machinery, item meta, item moves, crowned start,
-# eat_item & berries (Items 114–116), verified on pokemon-showdown@0.11.11 (sim/pokemon.ts:885-892,
-# 1773-1912; sim/battle.ts:1131-1136,1674,2371-2376,2675-2677; data/conditions.ts:324-363,852-939;
-# data/items.ts:1864-1884,2041-2066; data/moves.ts:5734,9962,19859). CI-safe synthetic data.
+# Unit tests for Slice 10a–11b held-item machinery, item meta, item moves, crowned start,
+# eat_item & berries, Mega Evolution gates, and move #118 pool (Items 114–117), verified on
+# pokemon-showdown@0.11.11 (sim/pokemon.ts:885-892,1773-1912; sim/battle.ts:1131-1136,1674,
+# 2371-2376,2675-2677,2710-2712; sim/battle-actions.ts:1869-1916; data/conditions.ts:324-363,
+# 852-939; data/items.ts:1864-1884,2041-2066; data/moves.ts:5734,9962,11843-11852,19859).
+# CI-safe synthetic data.
 
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const BattleStateRef := preload("res://battle/state/battle_state.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
+const MovesBatchERef := preload("res://battle/effects/moves_batch_e.gd")
 
 const ITEM_META_PATH: String = "res://config/battle_item_meta_gen8.json"
 const MOVE_META_PATH: String = "res://config/battle_move_meta_gen8.json"
@@ -25,7 +28,7 @@ func _synth_species(dex: int) -> Dictionary:
 		"base_stats": {"hp": int(cfg.get("hp", 100)), "atk": int(cfg.get("atk", 100)), "def": int(cfg.get("def", 100)), "spa": int(cfg.get("spa", 100)), "spd": int(cfg.get("spd", 100)), "spe": int(cfg.get("spe", 100))},
 		"types": cfg.get("types", ["psychic"]), "weight_hg": int(cfg.get("weight_hg", 500)),
 	}
-	for k in ["nfe", "pokemon_id", "species_dex", "abilities", "form_identifier"]:
+	for k in ["nfe", "pokemon_id", "species_dex", "abilities", "ability_id", "form_identifier", "mega_forms"]:
 		if cfg.has(k): out[k] = cfg[k]
 	return out
 
@@ -34,10 +37,12 @@ func _synth_move(mid: int) -> Dictionary:
 	match mid:
 		33: return {"id": 33, "effect_type": "Move", "type": "normal", "damage_class": "physical", "power": 40, "accuracy": 100, "pp": 35, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
 		55: return {"id": 55, "effect_type": "Move", "type": "water", "damage_class": "special", "power": 40, "accuracy": 100, "pp": 25, "priority": 0, "target": "normal", "flags": ["protect", "mirror"], "meta": {"crit_rate": 0}}
+		118: return {"id": 118, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 10, "priority": 0, "target": "self", "flags": [], "meta": {"crit_rate": 0}}
 		271: return {"id": 271, "effect_type": "Move", "type": "psychic", "damage_class": "status", "power": 0, "accuracy": 100, "pp": 10, "priority": 0, "target": "normal", "flags": ["protect", "mirror"], "meta": {"crit_rate": 0}}
 		282: return {"id": 282, "effect_type": "Move", "type": "dark", "damage_class": "physical", "power": 65, "accuracy": 100, "pp": 20, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
 		374: return {"id": 374, "effect_type": "Move", "type": "dark", "damage_class": "physical", "power": 0, "accuracy": 100, "pp": 10, "priority": 0, "target": "normal", "flags": ["protect", "mirror"], "meta": {"crit_rate": 0}}
 		442: return {"id": 442, "effect_type": "Move", "type": "steel", "damage_class": "physical", "power": 80, "accuracy": 100, "pp": 15, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
+		620: return {"id": 620, "effect_type": "Move", "type": "flying", "damage_class": "physical", "power": 120, "accuracy": 100, "pp": 5, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
 		781: return {"id": 781, "effect_type": "Move", "type": "steel", "damage_class": "physical", "power": 100, "accuracy": 100, "pp": 5, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
 		782: return {"id": 782, "effect_type": "Move", "type": "steel", "damage_class": "physical", "power": 100, "accuracy": 100, "pp": 5, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
 		_: return {"id": mid, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 40, "priority": 0, "target": "self", "flags": [], "meta": {"crit_rate": 0}}
@@ -461,6 +466,161 @@ func _case_item_136_gen8_third_vs_gen7_half() -> String:
 	return ""
 
 
+func _mega_synth_overrides() -> Dictionary:
+	return {
+		3: {"hp": 80, "atk": 82, "def": 83, "spa": 100, "spd": 100, "spe": 80, "types": ["grass", "poison"]},
+		6: {"hp": 78, "atk": 84, "def": 78, "spa": 109, "spd": 85, "spe": 100, "types": ["fire", "flying"]},
+		9: {"hp": 79, "atk": 83, "def": 100, "spa": 85, "spd": 105, "spe": 78, "types": ["water"]},
+		384: {"hp": 105, "atk": 150, "def": 90, "spa": 150, "spd": 90, "spe": 95, "types": ["dragon", "flying"], "mega_forms": [{"pokemon_id": 10079}]},
+		10033: {"dex": 3, "species_dex": 3, "pokemon_id": 10033, "form_identifier": "mega", "hp": 80, "atk": 100, "def": 123, "spa": 122, "spd": 120, "spe": 80, "types": ["grass", "poison"], "ability_id": 47},
+		10034: {"dex": 6, "species_dex": 6, "pokemon_id": 10034, "form_identifier": "mega-x", "hp": 78, "atk": 130, "def": 111, "spa": 130, "spd": 85, "spe": 100, "types": ["fire", "dragon"], "ability_id": 181},
+		10036: {"dex": 9, "species_dex": 9, "pokemon_id": 10036, "form_identifier": "mega", "hp": 79, "atk": 103, "def": 120, "spa": 135, "spd": 115, "spe": 78, "types": ["water"], "ability_id": 178},
+		10079: {"dex": 384, "species_dex": 384, "pokemon_id": 10079, "form_identifier": "mega", "hp": 105, "atk": 180, "def": 100, "spa": 180, "spd": 100, "spe": 115, "types": ["dragon", "flying"], "ability_id": 191},
+		9902: {"hp": 100, "atk": 100, "def": 100, "spa": 100, "spd": 100, "spe": 100, "types": ["psychic"]},
+	}
+
+
+func _case_second_mega_same_side_refused() -> String:
+	# Showdown sim/battle-actions.ts:1898-1916 & sim/side.ts:528 verified on pokemon-showdown@0.11.11:
+	#   First Mega on side 0 succeeds & clears can_mega_evo for entire side; ally refuses 2nd Mega; side 1 independent.
+	_species_overrides = _mega_synth_overrides()
+	var b := _make_battle()
+	b.setup_sides(
+		[{"dex": 3, "level": 50, "ability_id": 35, "item_id": 698, "moves": [55]}, {"dex": 6, "level": 50, "ability_id": 35, "item_id": 699, "moves": [55]}],
+		[{"dex": 9902, "level": 50, "ability_id": 35, "item_id": 698, "moves": [150]}, {"dex": 9, "level": 50, "ability_id": 35, "item_id": 700, "moves": [55]}]
+	)
+	var r0: Dictionary = b.request_snapshot()
+	if not r0.has("can_mega_evo") or r0["can_mega_evo"] != [true, false]:
+		return "initial can_mega_evo mismatch: %s" % str(r0)
+	if bool(b.make_choices("move 1", "move 1 mega").get("ok", true)):
+		return "non-owner holding item 698 should refuse mega"
+	var s1: Dictionary = b.make_choices("move 1 mega", "move 1")
+	if not bool(s1.get("ok", false)) or int(s1["sides"][0]["active"].get("pokemon_id", 0)) != 10033:
+		return "side 0 first mega failed: %s" % str(s1)
+	if (s1["request"] as Dictionary).get("can_mega_evo", []) != [false, false]:
+		return "post-mega can_mega_evo should be [false, false], got %s" % str(s1["request"])
+	var s2: Dictionary = b.make_choices("switch 2", "switch 2")
+	if (s2["request"] as Dictionary).get("can_mega_evo", []) != [false, true]:
+		return "after switch can_mega_evo should be [false, true], got %s" % str(s2["request"])
+	if bool(b.make_choices("move 1 mega", "move 1").get("ok", true)):
+		return "second mega on side 0 should be refused"
+	var s3: Dictionary = b.make_choices("move 1", "move 1 mega")
+	if not bool(s3.get("ok", false)) or int(s3["sides"][0]["active"].get("pokemon_id", 0)) != 6 or int(s3["sides"][1]["active"].get("pokemon_id", 0)) != 10036:
+		return "side 1 independent mega failed: s0=%d s1=%d" % [int(s3["sides"][0]["active"].get("pokemon_id", 0)), int(s3["sides"][1]["active"].get("pokemon_id", 0))]
+	return ""
+
+
+func _case_mega_allowed_gate() -> String:
+	# Per-side mega_allowed gate blocks can_mega_evo & "move N mega" when false; independent per side.
+	_species_overrides = _mega_synth_overrides()
+	var b := _make_battle()
+	if not b.has_method("is_mega_allowed"):
+		return "BattleState missing is_mega_allowed / mega_allowed gate"
+	b.set("mega_allowed", [false, true] as Array[bool])
+	b.setup_sides(
+		[{"dex": 3, "level": 50, "ability_id": 35, "item_id": 698, "moves": [55]}],
+		[{"dex": 9, "level": 50, "ability_id": 35, "item_id": 700, "moves": [55]}]
+	)
+	if b.request_snapshot().get("can_mega_evo", []) != [false, true]:
+		return "mega_allowed [false, true] request mismatch: %s" % str(b.request_snapshot())
+	if bool(b.make_choices("move 1 mega", "move 1").get("ok", true)):
+		return "side 0 with mega_allowed=false should refuse mega"
+	var s1: Dictionary = b.make_choices("move 1", "move 1 mega")
+	if not bool(s1.get("ok", false)) or int(s1["sides"][0]["active"].get("pokemon_id", 0)) != 3 or int(s1["sides"][1]["active"].get("pokemon_id", 0)) != 10036:
+		return "side 1 mega with [false, true] failed"
+	b.set("mega_allowed", [true, true] as Array[bool])
+	b.make_request("move")
+	if b.request_snapshot().get("can_mega_evo", []) != [true, false]:
+		return "re-enabling side 0 mega_allowed mismatch: %s" % str(b.request_snapshot())
+	var s2: Dictionary = b.make_choices("move 1 mega", "move 1")
+	if not bool(s2.get("ok", false)) or int(s2["sides"][0]["active"].get("pokemon_id", 0)) != 10033:
+		return "side 0 mega after enabling gate failed"
+	var b2 := _make_battle()
+	b2.set("mega_allowed", [false, false] as Array[bool])
+	b2.setup_sides(
+		[{"dex": 3, "level": 50, "ability_id": 35, "item_id": 698, "moves": [55]}],
+		[{"dex": 9, "level": 50, "ability_id": 35, "item_id": 700, "moves": [55]}]
+	)
+	if b2.request_snapshot().get("can_mega_evo", []) != [false, false] or bool(b2.make_choices("move 1", "move 1 mega").get("ok", true)):
+		return "mega_allowed [false, false] failed to block both sides"
+	return ""
+
+
+func _case_move_118_pool_553_sorted_no_unavail() -> String:
+	# Showdown data/moves.ts:11843-11852 verified on pokemon-showdown@0.11.11:
+	#   Exact 553-move Gen 8 pool (called_by_118 && !unavailable_in_gen8), ascending sorted [1..826].
+	var mbe_scr: GDScript = MovesBatchERef
+	if not _has_static(mbe_scr, "get_move_118_pool"):
+		return "MovesBatchE missing get_move_118_pool"
+	var pool: Array = mbe_scr.call("get_move_118_pool")
+	if pool.size() != 553:
+		return "move #118 pool size got=%d exp=553" % pool.size()
+	for i in range(1, pool.size()):
+		if int(pool[i]) <= int(pool[i - 1]):
+			return "move #118 pool not strictly ascending at idx %d (%d <= %d)" % [i, int(pool[i]), int(pool[i - 1])]
+	if pool.slice(0, 5) != [1, 5, 6, 7, 8] or pool.slice(pool.size() - 5, pool.size()) != [812, 813, 814, 815, 826]:
+		return "move #118 pool boundary mismatch: first=%s last=%s" % [str(pool.slice(0, 5)), str(pool.slice(pool.size() - 5, pool.size()))]
+	for excl in [2, 13, 26, 118, 149, 165, 222]:
+		if pool.has(excl):
+			return "move #118 pool must exclude #%d" % excl
+	var mdoc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MOVE_META_PATH))
+	var moves_map: Dictionary = mdoc.get("moves", {})
+	for mid_v in pool:
+		var md: Dictionary = moves_map.get(str(int(mid_v)), {})
+		if bool(md.get("unavailable_in_gen8", false)) or not (md.get("flags", []) as Array).has("called_by_118"):
+			return "move #118 pool invalid entry #%d" % int(mid_v)
+	if not BattleRandomRef.is_known_draw("move_118"):
+		return "BattleRandom missing known draw move_118"
+	_species_overrides = {9901: {"types": ["psychic"], "spe": 110}, 9902: {"types": ["normal"], "spe": 90}}
+	var rng := BattleRandomRef.create_sequence([
+		{"d": "move_118", "v": 33}, {"d": "crit", "num": 1, "den": 24, "v": false}, {"d": "damage_roll", "v": 100},
+	])
+	var b := _make_battle(rng)
+	b.setup_sides([{"dex": 9901, "level": 50, "ability_id": 35, "moves": [118]}], [{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}])
+	var snap: Dictionary = b.make_choices("move 1", "move 1")
+	var acts: Array = snap.get("action_order", [])
+	if acts.size() < 2 or int((acts[0] as Dictionary).get("move_id", 0)) != 118 or int((acts[1] as Dictionary).get("move_id", 0)) != 33:
+		return "move #118 execution order mismatch: %s" % str(acts)
+	if int(snap["sides"][1]["active"]["hp"]) >= int(snap["sides"][1]["active"]["max_hp"]) or not rng.unforced_draws.is_empty() or not (rng.call("leftover_draws") as Array).is_empty():
+		return "move #118 damage/draws mismatch: hp=%d unforced=%s left=%s" % [int(snap["sides"][1]["active"]["hp"]), str(rng.unforced_draws), str(rng.call("leftover_draws"))]
+	return ""
+
+
+func _case_sp384_m620_mega_no_stone() -> String:
+	# Showdown sim/battle-actions.ts:1870-1878 (+tag:past) verified on pokemon-showdown@0.11.11:
+	#   #384 knowing #620 with no stone (or held item 211) Megas to 10079 (Spe 115->135 > foe 120, ab #191, weather 5);
+	#   without #620, can_mega_evo is false & "move 1 mega" refused.
+	_species_overrides = _mega_synth_overrides()
+	var b := _make_battle()
+	b.setup_sides(
+		[{"dex": 384, "level": 50, "ability_id": 35, "item_id": 0, "moves": [620, 33]}],
+		[{"dex": 9902, "level": 50, "ability_id": 35, "moves": [33]}]
+	)
+	if b.request_snapshot().get("can_mega_evo", []) != [true, false]:
+		return "#384 with #620 should allow mega: %s" % str(b.request_snapshot())
+	if int((b.sides[0].active_battler().get("stored_stats") as Dictionary).get("spe", 0)) != 115:
+		return "#384 base Spe mismatch"
+	var snap: Dictionary = b.make_choices("move 2 mega", "move 1")
+	var a0: Dictionary = snap["sides"][0]["active"]
+	var acts: Array = snap["action_order"]
+	if not bool(snap.get("ok", false)) or int(a0.get("pokemon_id", 0)) != 10079 or int(a0.get("ability_id", 0)) != 191 or int((a0.get("stats", {}) as Dictionary).get("spe", 0)) != 135 or int((snap["field"] as Dictionary).get("weather_id", 0)) != 5:
+		return "#384 Mega form/stats/weather mismatch: active=%s field=%s" % [str(a0), str(snap["field"])]
+	if acts.size() < 3 or str((acts[0] as Dictionary).get("kind", "")) != "mega" or int((acts[1] as Dictionary).get("side", -1)) != 0 or int((acts[2] as Dictionary).get("side", -1)) != 1:
+		return "#384 Mega Gen 8 Speed re-sort failed: acts=%s" % str(acts)
+	# Holding a non-stone item (211) still Megas & keeps item
+	var b_item := _make_battle()
+	b_item.setup_sides([{"dex": 384, "level": 50, "ability_id": 35, "item_id": 211, "moves": [620, 33]}], [{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}])
+	var si: Dictionary = b_item.make_choices("move 2 mega", "move 1")
+	if not bool(si.get("ok", false)) or int(si["sides"][0]["active"].get("pokemon_id", 0)) != 10079 or int(si["sides"][0]["active"].get("item_id", 0)) != 211:
+		return "#384 with item 211 mega mismatch"
+	# Without #620, cannot Mega
+	var b_no := _make_battle()
+	b_no.setup_sides([{"dex": 384, "level": 50, "ability_id": 35, "item_id": 0, "moves": [33]}], [{"dex": 9902, "level": 50, "ability_id": 35, "moves": [33]}])
+	if b_no.request_snapshot().get("can_mega_evo", []) != [false, false] or bool(b_no.make_choices("move 1 mega", "move 1").get("ok", true)):
+		return "#384 without #620 must refuse mega"
+	return ""
+
+
 func run_test() -> bool:
 	var all_ok := true
 	for pair in [
@@ -477,6 +637,10 @@ func run_test() -> bool:
 		["crowned_move_swap_pp", Callable(self, "_case_crowned_move_swap_pp")],
 		["eat_item_event_order", Callable(self, "_case_eat_item_event_order")],
 		["item_136_gen8_third_vs_gen7_half", Callable(self, "_case_item_136_gen8_third_vs_gen7_half")],
+		["second_mega_same_side_refused", Callable(self, "_case_second_mega_same_side_refused")],
+		["mega_allowed_gate", Callable(self, "_case_mega_allowed_gate")],
+		["move_118_pool_553_sorted_no_unavail", Callable(self, "_case_move_118_pool_553_sorted_no_unavail")],
+		["sp384_m620_mega_no_stone", Callable(self, "_case_sp384_m620_mega_no_stone")],
 	]:
 		var err: String = str((pair[1] as Callable).call())
 		if err != "":

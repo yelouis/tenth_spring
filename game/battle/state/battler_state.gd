@@ -110,6 +110,7 @@ var illusion: Object:
 	set(v):
 		_illusion_ref = weakref(v) if v != null else null
 var forme_regression: bool = false
+var can_mega_evo_pid: int = 0
 var _init_species_data: Dictionary = {}
 var _init_ability_id: int = 0
 
@@ -1406,6 +1407,12 @@ func forme_change(form_id: Variant, source: Variant = null, is_permanent: bool =
 		base_types = types.duplicate()
 		base_weight_hg = weight_hg
 		update_max_hp()
+		# sim/pokemon.ts:1456-1474: permanent item-source change (Mega Evo) records action, sets move_this_turn_result & forme_regression
+		if source is Dictionary and EventCoreRef.effect_type_of(source as Dictionary) == "Item":
+			move_this_turn_result = true
+			forme_regression = true
+			if b != null and side != null:
+				b.call("record_action", {"side": int(side.get("id")), "kind": "mega", "pokemon_id": pokemon_id})
 	var src_id: String = str((source as Dictionary).get("id", "")) if source is Dictionary else ""
 	if is_permanent and src_id != "ability:209" and src_id != "ability:248":
 		var new_ab: int = 0
@@ -1416,6 +1423,8 @@ func forme_change(form_id: Variant, source: Variant = null, is_permanent: bool =
 		if new_ab <= 0 and ab_list is Array and not (ab_list as Array).is_empty():
 			var sl_idx: int = 1 if sl_str == "1" else 0
 			new_ab = int((ab_list as Array)[sl_idx]) if sl_idx < (ab_list as Array).size() else int((ab_list as Array)[0])
+		if new_ab <= 0:
+			new_ab = int(raw_sp.get("ability_id", 0))
 		if new_ab > 0:
 			if illusion != null and source != null:
 				ability_id = 0

@@ -52,6 +52,8 @@ var winner: int = -1
 var field_effects_enabled: bool = false
 var place_field_id: String = ""
 var in_distortion_field: bool = false
+# Per-side Mega Evolution gate (default true for parity; Item 120 wires Keystone setting)
+var mega_allowed: Array[bool] = [true, true]
 
 var _species_lookup: Callable = Callable()
 var _has_custom_species_lookup: bool = false
@@ -115,12 +117,31 @@ func lookup_battle_form(pid: int) -> Dictionary:
 		if custom is Dictionary and not (custom as Dictionary).is_empty():
 			return custom
 	var bf := AssetDBRef.battle_form(pid, _cache_dir)
-	if bf.is_empty():
-		return {}
-	var out: Dictionary = bf.duplicate(true)
-	out["dex"] = int(out.get("species_dex", pid))
-	out["effective_form"] = str(out.get("form_identifier", ""))
-	return out
+	if not bf.is_empty():
+		var out: Dictionary = bf.duplicate(true)
+		out["dex"] = int(out.get("species_dex", pid))
+		out["effective_form"] = str(out.get("form_identifier", ""))
+		return out
+	# Mega forms (48 pack entries in AssetDB.species(dex).mega_forms; Item 117)
+	if pid >= 10033:
+		var sp_mega := AssetDBRef.species(pid, "", _cache_dir)
+		if not sp_mega.is_empty():
+			for mf_v in (sp_mega.get("mega_forms", []) as Array):
+				if mf_v is Dictionary and int((mf_v as Dictionary).get("pokemon_id", 0)) == pid:
+					var mf: Dictionary = mf_v
+					var ab_id: int = int(mf.get("ability_id", 0))
+					var s_dex: int = int(mf.get("species_dex", sp_mega.get("dex", pid)))
+					var f_str: String = str(mf.get("form", "mega"))
+					return {
+						"dex": s_dex, "species_dex": s_dex, "pokemon_id": pid,
+						"effective_form": f_str, "form_identifier": f_str,
+						"base_stats": (mf.get("base_stats", {}) as Dictionary).duplicate(true),
+						"types": (mf.get("types", []) as Array).duplicate(true),
+						"abilities": [ab_id] if ab_id > 0 else [], "ability_id": ab_id,
+						"weight_hg": int(mf.get("weight_hg", sp_mega.get("weight_hg", 100))),
+						"height_dm": int(mf.get("height_dm", sp_mega.get("height_dm", 10))),
+					}
+	return {}
 
 
 static func _fetch_move_meta(move_id: int) -> Dictionary:
@@ -172,6 +193,10 @@ func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 	sides = [s0, s1]
 	s0.setup(0, self, side0_specs, _species_lookup, _move_lookup)
 	s1.setup(1, self, side1_specs, _species_lookup, _move_lookup)
+	# sim/pokemon.ts:490: compute each battler's Mega Evolution target before battle start
+	for s in sides:
+		for pkmn in (s.get("pokemon") as Array):
+			(pkmn as Object).set("can_mega_evo_pid", BattleActionsRef.compute_mega_evo_target(self, pkmn))
 	# Mirror Showdown start() (sim/battle.ts:1963-1965, :2667-2700): leads begin inactive,
 	# then "start" switches each lead in and runs queued runSwitch actions in Speed order.
 	for s in sides:
@@ -249,7 +274,7 @@ func record_action(rec: Dictionary) -> void:
 	var k: String = str(rec.get("kind", ""))
 	if k == "move":
 		_last_move_record = rec
-	elif k in ["cant", "switch", "drag"]:
+	elif k in ["cant", "switch", "drag", "mega"]:
 		_last_move_record = {}
 
 
@@ -478,6 +503,27 @@ func get_action_speed(action: Dictionary) -> void:
 		action["speed"] = int((pkmn as Object).call("get_action_speed"))
 
 
+func is_mega_allowed(side_idx: int) -> bool:
+	return side_idx >= 0 and side_idx < mega_allowed.size() and bool(mega_allowed[side_idx])
+
+
+func can_mega_evo(pokemon: Object) -> int:
+	return BattleActionsRef.can_mega_evo(self, pokemon)
+
+
+func _active_can_mega_evo(s: Object) -> bool:
+	# sim/pokemon.ts:728-784 & sim/side.ts:619-622
+	if s == null or ended:
+		return false
+	var pkmn: Object = s.call("active_battler")
+	if pkmn == null or bool(pkmn.get("fainted")) or pkmn.call("get_locked_move") != null:
+		return false
+	var moves_arr: Array = pkmn.get("moves")
+	if not moves_arr.any(func(m): return int((m as Dictionary).get("pp", 0)) > 0 and not bool((m as Dictionary).get("disabled", false))):
+		return false
+	return can_mega_evo(pkmn) > 0
+
+
 func make_request(req_type: String = "") -> void:
 	# sim/battle.ts:1374-1462
 	var rtype: String = req_type if req_type != "" else request_state
@@ -513,7 +559,7 @@ func make_request(req_type: String = "") -> void:
 				for p in s.get("active"):
 					if p != null and p.call("get_locked_move") != null:
 						p.set("trapped", true)
-				s.set("active_request", {"active": true})
+				s.set("active_request", {"active": true, "can_mega_evo": _active_can_mega_evo(s)})
 				s.set("request_state", "move")
 
 
@@ -527,12 +573,17 @@ func clear_request() -> void:
 
 
 func request_snapshot() -> Dictionary:
+	var can_mega: Array[bool] = [false, false]
+	for i in range(mini(2, sides.size())):
+		if not ended and str(sides[i].get("request_state")) == "move":
+			can_mega[i] = _active_can_mega_evo(sides[i])
 	return {
 		"state": request_state,
 		"force_switch": [
 			sides[0].call("force_switch_flags") if sides.size() > 0 else [],
 			sides[1].call("force_switch_flags") if sides.size() > 1 else [],
 		],
+		"can_mega_evo": can_mega,
 	}
 
 
@@ -601,14 +652,31 @@ func _validate_side_choice(side_idx: int, raw_choice: String) -> Dictionary:
 			return {"ok": false, "error": "active pokemon is trapped"}
 		return {"ok": true, "actions": [{"choice": "switch", "pokemon": pkmn, "target": sw["target"], "side_idx": side_idx}]}
 	if cmd == "move":
+		# sim/side.ts:555,768,1208-1220: parse optional trailing "mega" modifier
+		var want_mega: bool = false
+		var m_parts: Array[String] = []
+		for pi in range(1, parts.size()):
+			m_parts.append(parts[pi])
+		while not m_parts.is_empty():
+			if m_parts[m_parts.size() - 1].to_lower() == "mega":
+				if want_mega:
+					return {"ok": false, "error": "conflicting mega argument"}
+				want_mega = true
+				m_parts.pop_back()
+			else:
+				break
+		if m_parts.size() > 1:
+			return {"ok": false, "error": "unrecognized move arguments: %s" % raw_choice}
 		var moves_arr: Array = pkmn.get("moves")
 		if locked != null:
+			if want_mega:
+				return {"ok": false, "error": "cannot mega evolve while locked"}
 			# sim/side.ts:575-584, 675-689: locked request exposes single move slot 1
 			var req_slot: int = 0
-			if parts.size() >= 2:
-				if not parts[1].is_valid_int():
-					return {"ok": false, "error": "invalid move slot: %s" % parts[1]}
-				req_slot = int(parts[1]) - 1
+			if not m_parts.is_empty():
+				if not m_parts[0].is_valid_int():
+					return {"ok": false, "error": "invalid move slot: %s" % m_parts[0]}
+				req_slot = int(m_parts[0]) - 1
 			if req_slot != 0:
 				return {"ok": false, "error": "move slot %d out of range" % (req_slot + 1)}
 			if locked is String and str(locked) == "recharge":
@@ -621,18 +689,25 @@ func _validate_side_choice(side_idx: int, raw_choice: String) -> Dictionary:
 					break
 			return {"ok": true, "actions": [{"choice": "move", "pokemon": pkmn, "side_idx": side_idx, "move_slot": lslot, "move": lookup_move(lmid)}]}
 		if not moves_arr.any(func(m): return int((m as Dictionary).get("pp", 0)) > 0 and not bool((m as Dictionary).get("disabled", false))):
+			if want_mega:
+				return {"ok": false, "error": "cannot mega evolve without usable moves"}
 			return {"ok": true, "actions": [{"choice": "move", "pokemon": pkmn, "side_idx": side_idx, "move_slot": -1, "move": lookup_move(165)}]}
 		var slot_idx: int = 0
-		if parts.size() >= 2:
-			if not parts[1].is_valid_int():
-				return {"ok": false, "error": "invalid move slot: %s" % parts[1]}
-			slot_idx = int(parts[1]) - 1
+		if not m_parts.is_empty():
+			if not m_parts[0].is_valid_int():
+				return {"ok": false, "error": "invalid move slot: %s" % m_parts[0]}
+			slot_idx = int(m_parts[0]) - 1
 		if slot_idx < 0 or slot_idx >= moves_arr.size():
 			return {"ok": false, "error": "move slot %d out of range" % (slot_idx + 1)}
 		var mslot: Dictionary = moves_arr[slot_idx]
 		if int(mslot.get("pp", 0)) <= 0 or bool(mslot.get("disabled", false)):
 			return {"ok": false, "error": "move slot %d is disabled or out of PP" % (slot_idx + 1)}
-		return {"ok": true, "actions": [{"choice": "move", "pokemon": pkmn, "side_idx": side_idx, "move_slot": slot_idx, "move": lookup_move(int(mslot["move_id"]))}]}
+		if want_mega and can_mega_evo(pkmn) <= 0:
+			return {"ok": false, "error": "active pokemon cannot mega evolve"}
+		var mv_act: Dictionary = {"choice": "move", "pokemon": pkmn, "side_idx": side_idx, "move_slot": slot_idx, "move": lookup_move(int(mslot["move_id"]))}
+		if want_mega:
+			mv_act["mega"] = true
+		return {"ok": true, "actions": [mv_act]}
 	return {"ok": false, "error": "unrecognized choice: %s" % raw_choice}
 
 
@@ -897,6 +972,10 @@ func run_action(action: Dictionary) -> bool:
 				"source_effect": action.get("source_effect", null),
 				"original_target": action.get("original_target", null),
 			})
+		"megaEvo":
+			# sim/battle.ts:2710-2712
+			if act_pkmn is Object:
+				BattleActionsRef.run_mega_evo(self, act_pkmn)
 		"beforeTurnMove":
 			# sim/battle.ts:2727-2735
 			if not (act_pkmn is Object) or not bool((act_pkmn as Object).get("is_active")) or bool((act_pkmn as Object).get("fainted")):
