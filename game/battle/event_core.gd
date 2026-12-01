@@ -522,6 +522,12 @@ func _collect_pokemon(handlers: Array[Dictionary], pkmn: Object, cb_name: String
 		_collect_entry(handlers, "ability:%d" % int(pkmn.get("ability_id")), pkmn.get("ability_state"), cb_name, get_key, pkmn, pkmn, "ability", Callable(pkmn, "clear_ability"))
 	if int(pkmn.get("item_id")) > 0:
 		_collect_entry(handlers, "item:%d" % int(pkmn.get("item_id")), pkmn.get("item_state"), cb_name, get_key, pkmn, pkmn, "item", Callable(pkmn, "clear_item"))
+	# sim/battle.ts:1131-1137 pokemon.baseSpecies -> base_species_dex
+	var base_dex: int = int(pkmn.get("base_species_dex"))
+	if base_dex > 0:
+		var sp_key: String = "species:%d" % base_dex
+		if _effects.has(sp_key):
+			_collect_entry(handlers, sp_key, pkmn.get("species_state"), cb_name, "", pkmn, pkmn, "species", Callable())
 	var p_side: Variant = pkmn.get("side")
 	if _is_side(p_side):
 		var sidx: int = int(pkmn.get("slot"))
@@ -598,6 +604,8 @@ static func _is_state_live(h: Dictionary) -> bool:
 		return int(o.get("ability_id")) > 0 and is_same(o.get("ability_state"), st)
 	if k == "item":
 		return int(o.get("item_id")) > 0 and is_same(o.get("item_state"), st)
+	if k == "species":
+		return int(o.get("base_species_dex")) > 0 and is_same(o.get("species_state"), st)
 	if k == "slot":
 		var idx: int = int(h.get("slot_idx", 0))
 		var sl: Array = o.get("slot_conditions")
@@ -646,7 +654,7 @@ static func _effect_type(eff: Dictionary) -> String:
 	if eff.get("id") is int or eff.has("damage_class"):
 		return "Move"
 	var eid: String = str(eff.get("id", ""))
-	for pair in [["ability:", "Ability"], ["item:", "Item"], ["status:", "Status"], ["weather:", "Weather"], ["terrain:", "Terrain"], ["move:", "Move"]]:
+	for pair in [["ability:", "Ability"], ["item:", "Item"], ["species:", "Species"], ["status:", "Status"], ["weather:", "Weather"], ["terrain:", "Terrain"], ["move:", "Move"]]:
 		if eid.begins_with(pair[0]):
 			return pair[1]
 	return "Condition"

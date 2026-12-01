@@ -178,6 +178,7 @@ static func _set_move_ignore_ability(ctx: Dictionary) -> Variant:
 	return EventCoreRef.NO_CHANGE
 
 static func _status_guard_matches(tgt: Object, aid: int) -> bool:
+	# data/abilities.ts:4257,4264 target.species.id (774 meteor) -> pokemon_id
 	return (int(tgt.call("effective_weather")) == WEATHER_SUN) if aid == 102 else (int(tgt.get("pokemon_id")) == 774 and not bool(tgt.get("transformed")))
 
 static func _status_block_if(ctx: Dictionary, aid: int) -> Variant:
@@ -346,19 +347,19 @@ static func _trigger_weather_change(ctx: Dictionary, aid: int) -> Variant:
 
 static func _ab59_on_weather_change(ctx: Dictionary) -> Variant:
 	var pkmn: Object = ctx["target"]
-	if int(pkmn.get("base_species_dex")) != 351 or bool(pkmn.get("transformed")): return EventCoreRef.NO_CHANGE
+	if int(pkmn.get("base_species_dex")) != 351 or bool(pkmn.get("transformed")): return EventCoreRef.NO_CHANGE # data/abilities.ts:1466 baseSpecies.baseSpecies -> base_species_dex
 	var ew: int = int(pkmn.call("effective_weather"))
 	var tgt_pid: int = 10013 if ew == WEATHER_SUN else (10014 if ew == WEATHER_RAIN else (10015 if ew == WEATHER_HAIL else 351))
-	if bool(pkmn.get("is_active")) and int(pkmn.get("pokemon_id")) != tgt_pid:
+	if bool(pkmn.get("is_active")) and int(pkmn.get("pokemon_id")) != tgt_pid: # data/abilities.ts:1471,1475,1479,1482 species.id -> pokemon_id
 		pkmn.call("forme_change", tgt_pid, ctx["event_core"].get_effect("ability:59"), false)
 	return EventCoreRef.NO_CHANGE
 
 static func _ab122_on_weather_change(ctx: Dictionary) -> Variant:
 	var pkmn: Object = ctx["target"]
-	if not bool(pkmn.get("is_active")) or int(pkmn.get("base_species_dex")) != 421 or bool(pkmn.get("transformed")) or int(pkmn.get("hp")) <= 0:
+	if not bool(pkmn.get("is_active")) or int(pkmn.get("base_species_dex")) != 421 or bool(pkmn.get("transformed")) or int(pkmn.get("hp")) <= 0: # data/abilities.ts:1378 baseSpecies.baseSpecies -> base_species_dex
 		return EventCoreRef.NO_CHANGE
 	var eff: Dictionary = ctx["event_core"].get_effect("ability:122")
-	var in_alt: bool = str(pkmn.get("effective_form")) != ""
+	var in_alt: bool = str(pkmn.get("effective_form")) != "" # data/abilities.ts:1381,1385 species.id -> effective_form (alt shares pid 421)
 	if int(pkmn.call("effective_weather")) == WEATHER_SUN:
 		if not in_alt: pkmn.call("forme_change", "bf:421", eff, false)
 	elif in_alt:
@@ -367,7 +368,7 @@ static func _ab122_on_weather_change(ctx: Dictionary) -> Variant:
 
 static func _ab122_on_ally_mod(ctx: Dictionary) -> Variant:
 	var h: Variant = ctx["effect_holder"]
-	if h is Object and int((h as Object).get("base_species_dex")) == 421 and int((ctx["target"] as Object).call("effective_weather")) == WEATHER_SUN:
+	if h is Object and int((h as Object).get("base_species_dex")) == 421 and int((ctx["target"] as Object).call("effective_weather")) == WEATHER_SUN: # data/abilities.ts:1392,1399 baseSpecies.baseSpecies -> base_species_dex
 		ctx["event_core"].chain_modify(ctx["battle"], 1.5)
 	return EventCoreRef.NO_CHANGE
 
@@ -402,8 +403,8 @@ static func _ab149_on_faint(ctx: Dictionary) -> Variant:
 
 static func _ab161_on_residual(ctx: Dictionary) -> Variant:
 	var pkmn: Object = ctx["target"]
-	if int(pkmn.get("base_species_dex")) != 555 or bool(pkmn.get("transformed")): return EventCoreRef.NO_CHANGE
-	var in_alt: bool = int(pkmn.get("pokemon_id")) in AB161_ALT_PIDS
+	if int(pkmn.get("base_species_dex")) != 555 or bool(pkmn.get("transformed")): return EventCoreRef.NO_CHANGE # data/abilities.ts:5580 baseSpecies.baseSpecies -> base_species_dex
+	var in_alt: bool = int(pkmn.get("pokemon_id")) in AB161_ALT_PIDS # data/abilities.ts:5583,5585 species.forme -> pokemon_id
 	var hp2: int = int(pkmn.get("hp")) * 2
 	var mhp: int = int(pkmn.get("max_hp"))
 	if hp2 <= mhp and not in_alt:
@@ -419,38 +420,38 @@ static func _ab161_on_end(ctx: Dictionary) -> Variant:
 	if not vols.has("ability_161") or int(pkmn.get("hp")) <= 0: return EventCoreRef.NO_CHANGE
 	pkmn.set("transformed", false)
 	vols.erase("ability_161")
-	if int(pkmn.get("species_dex")) == 555 and int(pkmn.get("pokemon_id")) in AB161_ALT_PIDS:
+	if int(pkmn.get("species_dex")) == 555 and int(pkmn.get("pokemon_id")) in AB161_ALT_PIDS: # data/abilities.ts:5594 species.baseSpecies + battleOnly -> species_dex + pokemon_id
 		pkmn.call("forme_change", int(pkmn.get("base_pokemon_id")), ctx["event_core"].get_effect("ability:161"), false)
 	return EventCoreRef.NO_CHANGE
 
 static func _ab161_vol_on_start(ctx: Dictionary) -> Variant:
 	var pkmn: Object = ctx["target"]
-	var tgt_pid: int = 10178 if int(pkmn.get("base_pokemon_id")) == 10177 else 10017
-	if int(pkmn.get("pokemon_id")) != tgt_pid: pkmn.call("forme_change", tgt_pid)
+	var tgt_pid: int = 10178 if int(pkmn.get("base_pokemon_id")) == 10177 else 10017 # data/abilities.ts:5600 species.name (non-transformed #555)
+	if int(pkmn.get("pokemon_id")) != tgt_pid: pkmn.call("forme_change", tgt_pid) # data/abilities.ts:5601,5603 species.id -> pokemon_id
 	return EventCoreRef.NO_CHANGE
 
 static func _ab161_vol_on_end(ctx: Dictionary) -> Variant:
 	var pkmn: Object = ctx["target"]
-	if int(pkmn.get("pokemon_id")) in AB161_ALT_PIDS: pkmn.call("forme_change", int(pkmn.get("base_pokemon_id")))
+	if int(pkmn.get("pokemon_id")) in AB161_ALT_PIDS: pkmn.call("forme_change", int(pkmn.get("base_pokemon_id"))) # data/abilities.ts:5607 species.forme -> pokemon_id
 	return EventCoreRef.NO_CHANGE
 
 static func _ab176_on_mod_move(ctx: Dictionary) -> Variant:
 	var atk: Object = ctx["target"]
-	if int(atk.get("species_dex")) != 681 or bool(atk.get("transformed")) or not (ctx["relay_var"] is Dictionary):
+	if int(atk.get("species_dex")) != 681 or bool(atk.get("transformed")) or not (ctx["relay_var"] is Dictionary): # data/abilities.ts:4518 species.baseSpecies -> species_dex
 		return EventCoreRef.NO_CHANGE
 	var mv: Dictionary = ctx["relay_var"]
 	var mid: int = int(mv.get("id", 0))
 	if str(mv.get("damage_class", "")).to_lower() == "status" and mid != 588: return EventCoreRef.NO_CHANGE
 	var tgt_pid: int = 681 if mid == 588 else 10026
-	if int(atk.get("pokemon_id")) != tgt_pid: atk.call("forme_change", tgt_pid)
+	if int(atk.get("pokemon_id")) != tgt_pid: atk.call("forme_change", tgt_pid) # data/abilities.ts:4521 species.name -> pokemon_id
 	return EventCoreRef.NO_CHANGE
 
 static func _ab197_sync(ctx: Dictionary, req_hp: bool) -> Variant:
 	var pkmn: Object = ctx["target"]
 	var hp: int = int(pkmn.get("hp"))
-	if int(pkmn.get("base_species_dex")) != 774 or bool(pkmn.get("transformed")) or (req_hp and hp <= 0):
+	if int(pkmn.get("base_species_dex")) != 774 or bool(pkmn.get("transformed")) or (req_hp and hp <= 0): # data/abilities.ts:4232,4245 baseSpecies.baseSpecies -> base_species_dex
 		return EventCoreRef.NO_CHANGE
-	var pid: int = int(pkmn.get("pokemon_id"))
+	var pid: int = int(pkmn.get("pokemon_id")) # data/abilities.ts:4234,4238,4247,4251 species.forme -> pokemon_id
 	if hp * 2 > int(pkmn.get("max_hp")):
 		if pid != 774: pkmn.call("forme_change", 774)
 	elif pid == 774:
@@ -460,9 +461,9 @@ static func _ab197_sync(ctx: Dictionary, req_hp: bool) -> Variant:
 static func _ab208_sync(ctx: Dictionary, req_hp: bool) -> Variant:
 	var pkmn: Object = ctx["target"]
 	var hp: int = int(pkmn.get("hp"))
-	if int(pkmn.get("base_species_dex")) != 746 or int(pkmn.get("level")) < 20 or bool(pkmn.get("transformed")) or (req_hp and hp <= 0):
+	if int(pkmn.get("base_species_dex")) != 746 or int(pkmn.get("level")) < 20 or bool(pkmn.get("transformed")) or (req_hp and hp <= 0): # data/abilities.ts:4037,4051 baseSpecies.baseSpecies -> base_species_dex
 		return EventCoreRef.NO_CHANGE
-	var pid: int = int(pkmn.get("pokemon_id"))
+	var pid: int = int(pkmn.get("pokemon_id")) # data/abilities.ts:4039,4043,4055,4059 species.id -> pokemon_id
 	if hp * 4 > int(pkmn.get("max_hp")):
 		if pid == 746: pkmn.call("forme_change", 10127)
 	elif pid == 10127:
@@ -471,7 +472,7 @@ static func _ab208_sync(ctx: Dictionary, req_hp: bool) -> Variant:
 
 static func _ab209_248_on_damage(ctx: Dictionary, req_pid: int, phys_only: bool) -> Variant:
 	if ctx["effect"] is Dictionary and EventCoreRef.effect_type_of(ctx["effect"] as Dictionary) == "Move" \
-		and (not phys_only or _move_cat(ctx) == "physical") and int((ctx["target"] as Object).get("pokemon_id")) == req_pid:
+		and (not phys_only or _move_cat(ctx) == "physical") and int((ctx["target"] as Object).get("pokemon_id")) == req_pid: # data/abilities.ts:963,1970 target.species.id -> pokemon_id
 		(ctx["state"] as Dictionary)["broken"] = true
 		return 0
 	return EventCoreRef.NO_CHANGE
@@ -481,7 +482,7 @@ static func _ab209_248_block(ctx: Dictionary, req_pid: int, phys_only: bool, ski
 	if not (tgt is Object) or not (ctx["effect"] is Dictionary): return EventCoreRef.NO_CHANGE
 	var mv: Dictionary = ctx["effect"]
 	var cat: String = _move_cat(ctx)
-	if (phys_only and cat != "physical") or (skip_status and cat == "status") or int((tgt as Object).get("pokemon_id")) != req_pid:
+	if (phys_only and cat != "physical") or (skip_status and cat == "status") or int((tgt as Object).get("pokemon_id")) != req_pid: # data/abilities.ts:971,982,1978,1985 target.species.id -> pokemon_id
 		return EventCoreRef.NO_CHANGE
 	var hit_sub: bool = ((tgt as Object).get("volatiles") as Dictionary).has("cond_164") \
 		and not BattleActionsRef._has_flag(mv, "bypasssub") \
@@ -491,7 +492,7 @@ static func _ab209_248_block(ctx: Dictionary, req_pid: int, phys_only: bool, ski
 static func _ab209_on_update(ctx: Dictionary) -> Variant:
 	# Gen 8 override (gen8 :276): permanent change + regression + 1/8 max HP damage
 	var pkmn: Object = ctx["target"]
-	if int(pkmn.get("pokemon_id")) == 778 and bool((ctx["state"] as Dictionary).get("broken", false)):
+	if int(pkmn.get("pokemon_id")) == 778 and bool((ctx["state"] as Dictionary).get("broken", false)): # data/mods/gen8/abilities.ts:279 pokemon.species.id -> pokemon_id
 		pkmn.call("forme_change", 10143, ctx["event_core"].get_effect("ability:209"), true)
 		pkmn.set("forme_regression", true)
 		(ctx["battle"] as Object).call("damage", float(int(pkmn.get("max_hp"))) / 8.0, pkmn, pkmn, {"id": "species:10143", "effect_type": "Species"})
@@ -507,7 +508,7 @@ static func _ab210_on_src_after_faint(ctx: Dictionary) -> Variant:
 	var so: Object = src
 	var s_side: Variant = so.get("side")
 	if (int(so.get("pokemon_id")) == 10116 or str(so.get("effective_form")) == "bond") \
-		and int(so.get("hp")) > 0 and not bool(so.get("transformed")) and s_side is Object and int((s_side as Object).call("foe_pokemon_left")) > 0:
+		and int(so.get("hp")) > 0 and not bool(so.get("transformed")) and s_side is Object and int((s_side as Object).call("foe_pokemon_left")) > 0: # data/mods/gen8/abilities.ts:111 source.species.id -> pokemon_id
 		so.call("forme_change", 10117, ctx["event_core"].get_effect("ability:210"), true)
 		so.set("forme_regression", true)
 		st["bond_done"] = true
@@ -516,7 +517,7 @@ static func _ab210_on_src_after_faint(ctx: Dictionary) -> Variant:
 static func _ab210_on_mod_move(ctx: Dictionary) -> Variant:
 	if ctx["relay_var"] is Dictionary and int((ctx["relay_var"] as Dictionary).get("id", 0)) == 594:
 		var atk: Object = ctx["target"]
-		if int(atk.get("pokemon_id")) == 10117 and not bool(atk.get("transformed")):
+		if int(atk.get("pokemon_id")) == 10117 and not bool(atk.get("transformed")): # data/abilities.ts:364 attacker.species.name -> pokemon_id
 			(ctx["relay_var"] as Dictionary)["multihit"] = 3
 	return EventCoreRef.NO_CHANGE
 
@@ -524,7 +525,7 @@ static func _ab211_on_residual(ctx: Dictionary) -> Variant:
 	var pkmn: Object = ctx["target"]
 	var hp: int = int(pkmn.get("hp"))
 	if int(pkmn.get("base_species_dex")) != 718 or bool(pkmn.get("transformed")) or hp <= 0 \
-		or int(pkmn.get("pokemon_id")) == 10120 or hp * 2 > int(pkmn.get("max_hp")):
+		or int(pkmn.get("pokemon_id")) == 10120 or hp * 2 > int(pkmn.get("max_hp")): # data/abilities.ts:3378-3379 baseSpecies.baseSpecies -> base_species_dex; species.id -> pokemon_id
 		return EventCoreRef.NO_CHANGE
 	pkmn.call("forme_change", 10120, ctx["event_core"].get_effect("ability:211"), true)
 	pkmn.set("forme_regression", true)
@@ -535,7 +536,7 @@ static func _ab241_on_dmg_hit(ctx: Dictionary) -> Variant:
 	var src: Variant = ctx["source"]
 	if not (src is Object) or int((src as Object).get("hp")) <= 0 or not bool((src as Object).get("is_active")) or bool(tgt.call("is_semi_invulnerable")):
 		return EventCoreRef.NO_CHANGE
-	var tpid: int = int(tgt.get("pokemon_id"))
+	var tpid: int = int(tgt.get("pokemon_id")) # data/abilities.ts:1738,1740 target.species.id -> pokemon_id
 	if tpid == 10182 or tpid == 10183:
 		var battle: Object = ctx["battle"]
 		battle.call("damage", float(int((src as Object).get("max_hp"))) / 4.0, src, tgt)
@@ -548,13 +549,13 @@ static func _ab241_on_src_try_primary_hit(ctx: Dictionary) -> Variant:
 	var src: Variant = ctx["source"]
 	if src is Object and ctx["effect"] is Dictionary and int((ctx["effect"] as Dictionary).get("id", 0)) == 57:
 		var so: Object = src
-		if bool(so.call("has_ability", 241)) and int(so.get("pokemon_id")) == 845:
+		if bool(so.call("has_ability", 241)) and int(so.get("pokemon_id")) == 845: # data/abilities.ts:1750 source.species.name -> pokemon_id
 			so.call("forme_change", 10183 if int(so.get("hp")) * 2 <= int(so.get("max_hp")) else 10182, ctx["effect"])
 	return EventCoreRef.NO_CHANGE
 
 static func _ab248_on_update(ctx: Dictionary) -> Variant:
 	var pkmn: Object = ctx["target"]
-	if int(pkmn.get("pokemon_id")) == 875 and bool((ctx["state"] as Dictionary).get("broken", false)):
+	if int(pkmn.get("pokemon_id")) == 875 and bool((ctx["state"] as Dictionary).get("broken", false)): # data/abilities.ts:1994 pokemon.species.id -> pokemon_id
 		pkmn.call("forme_change", 10185, ctx["event_core"].get_effect("ability:248"), true)
 	return EventCoreRef.NO_CHANGE
 
@@ -567,15 +568,15 @@ static func _ab248_restore(ctx: Dictionary, check_weather_src: bool) -> Variant:
 			if bool(eff.get("suppress_weather", false)) or (eid_num > 0 and bool(AssetDBRef.ability_meta(eid_num).get("suppresses_weather", false))):
 				return EventCoreRef.NO_CHANGE
 		if int(pkmn.get("hp")) <= 0: return EventCoreRef.NO_CHANGE
-	if bool(((ctx["battle"] as Object).get("field") as Object).call("is_weather", WEATHER_HAIL)) and int(pkmn.get("pokemon_id")) == 10185:
+	if bool(((ctx["battle"] as Object).get("field") as Object).call("is_weather", WEATHER_HAIL)) and int(pkmn.get("pokemon_id")) == 10185: # data/abilities.ts:1962,2002 pokemon.species.id -> pokemon_id
 		(ctx["state"] as Dictionary)["broken"] = false
 		pkmn.call("forme_change", 875, ctx["event_core"].get_effect("ability:248"), true)
 	return EventCoreRef.NO_CHANGE
 
 static func _ab258_on_residual(ctx: Dictionary) -> Variant:
 	var pkmn: Object = ctx["target"]
-	if int(pkmn.get("species_dex")) == 877:
-		pkmn.call("forme_change", 10187 if int(pkmn.get("pokemon_id")) == 877 else 877)
+	if int(pkmn.get("species_dex")) == 877: # data/abilities.ts:1889 species.baseSpecies -> species_dex
+		pkmn.call("forme_change", 10187 if int(pkmn.get("pokemon_id")) == 877 else 877) # data/abilities.ts:1890 species.name -> pokemon_id
 	return EventCoreRef.NO_CHANGE
 
 

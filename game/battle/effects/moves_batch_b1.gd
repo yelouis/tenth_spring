@@ -254,6 +254,7 @@ static func _on_try_gate(ctx: Dictionary, kind: String) -> Variant:
 				_record_cant(battle, src, "cond_356")
 				return EventCoreRef.NULL
 		"m783":
+			# data/moves.ts:793 source.species.baseSpecies (#877) -> species_dex
 			if int(src.get("species_dex")) != M783_DEX:
 				battle.call("mark_last_move", "failed", true)
 				return EventCoreRef.NULL
@@ -670,7 +671,8 @@ static func _cond_ground_imm(ctx: Dictionary) -> Variant:
 
 static func _cond477_on_start(ctx: Dictionary) -> Variant:
 	var tgt: Object = ctx["target"]
-	if int(tgt.get("species_dex")) in COND477_IMMUNE_DEXES or int(tgt.get("pokemon_id")) == COND477_IMMUNE_PID:
+	# data/moves.ts:19130-19131 target.baseSpecies.baseSpecies -> base_species_dex; target.baseSpecies.name -> base_pokemon_id
+	if int(tgt.get("base_species_dex")) in COND477_IMMUNE_DEXES or int(tgt.get("base_pokemon_id")) == COND477_IMMUNE_PID:
 		(ctx["battle"] as Object).call("mark_last_move", "immune", true)
 		return EventCoreRef.NULL
 	var vols: Dictionary = tgt.get("volatiles")
@@ -684,7 +686,8 @@ static func _cond477_on_accuracy(ctx: Dictionary) -> Variant:
 
 static func _cond477_on_update(ctx: Dictionary) -> Variant:
 	var pkmn: Object = ctx["target"]
-	if int(pkmn.get("pokemon_id")) == COND477_IMMUNE_PID:
+	# data/moves.ts:19146 pokemon.baseSpecies.name -> base_pokemon_id
+	if int(pkmn.get("base_pokemon_id")) == COND477_IMMUNE_PID:
 		(pkmn.get("volatiles") as Dictionary).erase("cond_477")
 	return EventCoreRef.NO_CHANGE
 
@@ -815,6 +818,7 @@ static func _cond749_on_effectiveness(ctx: Dictionary) -> Variant:
 
 static func _m783_on_modify_type(ctx: Dictionary) -> Variant:
 	var move: Dictionary = ctx["relay_var"] if ctx["relay_var"] is Dictionary else ctx["effect"]
+	# data/moves.ts:802 pokemon.species.name (10187) -> pokemon_id
 	move["type"] = "dark" if int((ctx["target"] as Object).get("pokemon_id")) == M783_ALT_PID else "electric"
 	return EventCoreRef.NO_CHANGE
 

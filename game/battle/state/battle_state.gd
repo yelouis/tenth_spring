@@ -287,7 +287,7 @@ func get_at_slot(slot_key: String) -> Object:
 
 
 func check_move_makes_contact(move: Dictionary, attacker: Object, _defender: Object, _announce_pads: bool = false) -> bool:
-	# sim/battle.ts:1289-1298 (item #897 reads as absent until Slice 10)
+	# sim/battle.ts:1289-1298 (item 897 suppresses contact)
 	var has_contact: bool = BattleActionsRef._has_flag(move, "contact")
 	if has_contact and attacker != null and bool(attacker.call("has_item", 897)):
 		return false

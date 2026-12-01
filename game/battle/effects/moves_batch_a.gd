@@ -266,7 +266,7 @@ static func _bp_calc(battle: Object, source: Object, target: Object, move: Dicti
 			return [200, 80, 60, 50][pp] if (pp >= 0 and pp <= 3) else 40
 		"no_item": # #512 (:122)
 			return (bp * 2) if int(source.get("item_id")) <= 0 else bp
-		"m594": # #594 (:20605; species #658 form pokemon_id 10117 + ability #210)
+		"m594": # #594 (data/moves.ts:20605 pokemon.species.name -> pokemon_id == 10117)
 			return (bp + 5) if (int(source.get("pokemon_id")) == 10117 and bool(source.call("has_ability", 210)) and not bool(source.get("transformed"))) else bp
 		"prev_fail": # #707 (:18048)
 			var mltr: Variant = source.get("move_last_turn_result")
@@ -420,7 +420,8 @@ static func _on_try_move_charge(ctx: Dictionary, mid: int, mode: String, boost_m
 	var move: Dictionary = ctx["effect"]
 	if bool(attacker.call("remove_volatile", "cond_%d" % mid)):
 		return EventCoreRef.NO_CHANGE
-	if mode == "form_845" and bool(attacker.call("has_ability", 241)) and int(attacker.get("species_dex")) == 845 and not bool(attacker.get("transformed")) and attacker.has_method("forme_change"):
+	# data/moves.ts:3764 attacker.species.name (#845 base form) -> pokemon_id == 845
+	if mode == "form_845" and bool(attacker.call("has_ability", 241)) and int(attacker.get("pokemon_id")) == 845 and not bool(attacker.get("transformed")) and attacker.has_method("forme_change"):
 		attacker.call("forme_change", 10183 if int(attacker.get("hp")) * 2 <= int(attacker.get("max_hp")) else 10182, move)
 	battle.call("mark_last_move", "prepared", true)
 	if mode == "sun" and _effective_weather(battle, attacker) in [FieldStateRef.WEATHER_SUN, WEATHER_HARSH_SUN]:

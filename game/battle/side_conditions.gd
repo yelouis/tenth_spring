@@ -269,7 +269,7 @@ static func _is_pkmn_grounded(pkmn: Object) -> bool:
 
 
 static func _screen_duration(_battle: Object, _target: Variant, source: Variant, _source_effect: Variant) -> int:
-	# Item #246 extends screens to 8 turns (reads as absent until Slice 10).
+	# Item 246 extends screens to 8 turns (data/moves.ts:10331, :14850).
 	if source is Object and (source as Object).has_method("has_item") and bool((source as Object).call("has_item", 246)):
 		return 8
 	return 5
@@ -415,7 +415,7 @@ static func _cond191_on_side_restart(ctx: Dictionary) -> Variant:
 
 
 static func _cond191_on_switch_in(ctx: Dictionary) -> Variant:
-	# data/moves.ts:17515-17519 (item #1178 reads as absent until Slice 10)
+	# data/moves.ts:17515-17519 (item 1178 blocks hazard)
 	var battle: Object = ctx["battle"]
 	var pkmn: Object = ctx["target"]
 	var st: Dictionary = ctx["state"]

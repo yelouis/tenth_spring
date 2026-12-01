@@ -1,0 +1,263 @@
+extends Node
+
+# Unit tests for Slice 10a held-item machinery & item meta (Item 114), verified on
+# pokemon-showdown@0.11.11 (sim/pokemon.ts:885-892,1816-1912; sim/battle.ts:1131-1136,1674;
+# data/conditions.ts:324-363,852-880; data/items.ts:1864-1884). CI-safe synthetic data.
+
+const BattleRandomRef := preload("res://battle/battle_random.gd")
+const BattleStateRef := preload("res://battle/state/battle_state.gd")
+const AssetDBRef := preload("res://rom/asset_db.gd")
+
+const ITEM_META_PATH: String = "res://config/battle_item_meta_gen8.json"
+const MOVE_META_PATH: String = "res://config/battle_move_meta_gen8.json"
+const EXPECTED_FLAGS: Array[String] = ["berry", "choice", "gem", "ignore_klutz"]
+const OVERLAY_ONLY_IDS: Array[int] = [193, 195, 200, 201, 205, 206, 208, 296, 297, 616]
+const PATCHED_NFE_SPECIES: Array[int] = [83, 122, 211, 217, 222, 234, 264, 550, 808]
+
+var _species_overrides: Dictionary = {}
+
+
+func _synth_species(dex: int) -> Dictionary:
+	var cfg: Dictionary = _species_overrides.get(dex, {})
+	var out := {
+		"dex": dex,
+		"base_stats": {"hp": int(cfg.get("hp", 100)), "atk": int(cfg.get("atk", 100)), "def": int(cfg.get("def", 100)), "spa": int(cfg.get("spa", 100)), "spd": int(cfg.get("spd", 100)), "spe": int(cfg.get("spe", 100))},
+		"types": cfg.get("types", ["psychic"]), "weight_hg": int(cfg.get("weight_hg", 500)),
+	}
+	if cfg.has("nfe"): out["nfe"] = bool(cfg["nfe"])
+	return out
+
+
+func _synth_move(mid: int) -> Dictionary:
+	match mid:
+		33: return {"id": 33, "effect_type": "Move", "type": "normal", "damage_class": "physical", "power": 40, "accuracy": 100, "pp": 35, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
+		55: return {"id": 55, "effect_type": "Move", "type": "water", "damage_class": "special", "power": 40, "accuracy": 100, "pp": 25, "priority": 0, "target": "normal", "flags": ["protect", "mirror"], "meta": {"crit_rate": 0}}
+		_: return {"id": mid, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 40, "priority": 0, "target": "self", "flags": [], "meta": {"crit_rate": 0}}
+
+
+func _make_battle(rng: RefCounted = null) -> RefCounted:
+	var r: RefCounted = rng if rng != null else BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0})
+	return BattleStateRef.new(r, AssetDBRef.DEFAULT_CACHE_DIR, Callable(self, "_synth_species"), Callable(self, "_synth_move"))
+
+
+func _has_static(scr: GDScript, mname: String) -> bool:
+	return scr.get_script_method_list().any(func(m): return str(m.get("name", "")) == mname)
+
+
+func _case_item_meta_schema() -> String:
+	if not FileAccess.file_exists(ITEM_META_PATH): return "missing %s" % ITEM_META_PATH
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(ITEM_META_PATH))
+	if not (doc is Dictionary): return "invalid JSON in %s" % ITEM_META_PATH
+	var d: Dictionary = doc
+	if str(d.get("oracle_package", "")) != "pokemon-showdown" or str(d.get("oracle_version", "")) != "0.11.11" or str(d.get("generator_sha256", "")).length() != 64 or int(d.get("schema_version", 0)) != 1 or int(d.get("item_count", 0)) != 271:
+		return "invalid header metadata"
+	var fn_map: Variant = d.get("flag_names", null)
+	var items_map: Variant = d.get("items", null)
+	if not (fn_map is Dictionary) or (fn_map as Dictionary).size() != EXPECTED_FLAGS.size() or not (items_map is Dictionary) or (items_map as Dictionary).size() != 271:
+		return "flag_names or items size mismatch"
+	for fl in EXPECTED_FLAGS:
+		if not (fn_map as Dictionary).has(fl): return "flag_names missing %s" % fl
+	for omit_id in [889, 890, 891, 892]:
+		if (items_map as Dictionary).has(str(omit_id)): return "non-held item #%d present" % omit_id
+	var c := {"overlay": 0, "berry": 0, "gem": 0, "choice": 0, "ignore_klutz": 0, "mega": 0, "plate": 0, "memory": 0, "drive": 0}
+	for k in (items_map as Dictionary).keys():
+		var e: Dictionary = (items_map as Dictionary)[k]
+		if bool(e.get("overlay_only", false)):
+			c["overlay"] += 1
+			if str(e.get("source", "")) != "bulbapedia" or not OVERLAY_ONLY_IDS.has(int(k)): return "bad overlay_only #%s" % str(k)
+		for fl in (e.get("flags", []) as Array):
+			if not EXPECTED_FLAGS.has(str(fl)): return "item #%s unknown flag %s" % [str(k), str(fl)]
+			c[str(fl)] += 1
+		if e.has("mega"): c["mega"] += 1
+		if e.has("plate_type"): c["plate"] += 1
+		if e.has("memory_type"): c["memory"] += 1
+		if e.has("drive_type"): c["drive"] += 1
+	if c != {"overlay": 10, "berry": 47, "gem": 18, "choice": 3, "ignore_klutz": 7, "mega": 47, "plate": 17, "memory": 17, "drive": 4}:
+		return "item meta counts mismatch: %s" % str(c)
+	if ((items_map as Dictionary)["193"] as Dictionary).has("fling"): return "item 193 must have no fling"
+	for row in [[195, 10], [296, 10], [297, 10], [200, 30], [201, 30], [205, 30], [206, 30], [208, 30], [616, 30]]:
+		if int((((items_map as Dictionary)[str(row[0])] as Dictionary).get("fling", {}) as Dictionary).get("power", 0)) != int(row[1]):
+			return "overlay item %d fling power != %d" % [int(row[0]), int(row[1])]
+	var adb_scr: GDScript = AssetDBRef
+	if not _has_static(adb_scr, "item_meta") or not _has_static(adb_scr, "item_has_flag"): return "AssetDB missing item_meta/item_has_flag"
+	if str((adb_scr.call("item_meta", 275) as Dictionary).get("plate_type", "")) != "fire" or not bool(adb_scr.call("item_has_flag", 197, "choice")) or not bool(adb_scr.call("item_has_flag", 192, "ignore_klutz")) or bool(adb_scr.call("item_has_flag", 211, "choice")):
+		return "AssetDB item_meta/item_has_flag mismatch"
+	var mdoc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(MOVE_META_PATH))
+	var pool118: int = 0
+	for mv in (mdoc.get("moves", {}) as Dictionary).values():
+		if mv is Dictionary and (mv as Dictionary).get("flags", []).has("called_by_118") and not bool((mv as Dictionary).get("unavailable_in_gen8", false)): pool118 += 1
+	return "" if pool118 == 553 else ("move #118 Gen 8 pool got=%d exp=553" % pool118)
+
+
+func _case_take_item_event_order() -> String:
+	# Showdown sim/pokemon.ts:1856-1871: TakeItem -> clear -> End -> AfterTakeItem; false blocks End & AfterTakeItem.
+	_species_overrides = {9901: {"types": ["psychic"]}, 9902: {"types": ["psychic"]}}
+	var b := _make_battle()
+	b.setup_sides([{"dex": 9901, "level": 50, "ability_id": 35, "moves": [150]}], [{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}])
+	var p0: Object = b.sides[0].active_battler()
+	var p1: Object = b.sides[1].active_battler()
+	if not p0.has_method("take_item"): return "BattlerState missing take_item"
+	var log: Array[String] = []
+	var block := [true]
+	b.event_core.register_effect("item:9901", {"id": "item:9901", "effect_type": "Item", "item_id": 9901, "callbacks": {
+		"onTakeItem": func(_ctx: Dictionary):
+			log.append("TakeItem")
+			return false if block[0] else true,
+		"onEnd": func(_ctx: Dictionary): log.append("End"),
+	}})
+	b.event_core.register_effect("ability:9991", {"id": "ability:9991", "effect_type": "Ability", "callbacks": {"onAfterTakeItem": func(_ctx: Dictionary): log.append("AfterTakeItem")}})
+	p0.set("ability_id", 9991); p0.set("item_id", 9901); p0.set("item_state", {"id": "item:9901", "target_kind": "pokemon"})
+	var blk: Variant = p0.call("take_item", p1)
+	if not (blk is bool and not bool(blk)) or int(p0.get("item_id")) != 9901 or log != ["TakeItem"]:
+		return "blocked take_item mismatch: ret=%s item=%d log=%s" % [str(blk), int(p0.get("item_id")), str(log)]
+	log.clear(); block[0] = false
+	var taken: Variant = p0.call("take_item", p1)
+	if not (taken is Dictionary) or int((taken as Dictionary).get("item_id", 0)) != 9901 or int(p0.get("item_id")) != 0 or log != ["TakeItem", "End", "AfterTakeItem"]:
+		return "allowed take_item mismatch: ret=%s item=%d log=%s" % [str(taken), int(p0.get("item_id")), str(log)]
+	return ""
+
+
+func _case_set_item_ends_old_before_new() -> String:
+	# Showdown sim/pokemon.ts:1873-1894: update item_id & fresh item_state, End old item, Start new item; clear_item -> set_item(0).
+	_species_overrides = {9901: {"types": ["psychic"]}, 9902: {"types": ["psychic"]}}
+	var b := _make_battle()
+	b.setup_sides([{"dex": 9901, "level": 50, "ability_id": 35, "moves": [150]}], [{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}])
+	var p0: Object = b.sides[0].active_battler()
+	if not p0.has_method("set_item"): return "BattlerState missing set_item"
+	var log: Array[String] = []
+	b.event_core.register_effect("item:9902", {"id": "item:9902", "effect_type": "Item", "item_id": 9902, "callbacks": {"onStart": func(_ctx: Dictionary): log.append("Start:9902"), "onEnd": func(ctx: Dictionary): log.append("End:9902@%d" % int((ctx["target"] as Object).get("item_id")))}})
+	b.event_core.register_effect("item:9903", {"id": "item:9903", "effect_type": "Item", "item_id": 9903, "callbacks": {"onStart": func(_ctx: Dictionary): log.append("Start:9903"), "onEnd": func(_ctx: Dictionary): log.append("End:9903")}})
+	if not bool(p0.call("set_item", 9902)): return "set_item(9902) failed"
+	var ord1: int = int((p0.get("item_state") as Dictionary).get("effect_order", -1))
+	if not bool(p0.call("set_item", 9903)): return "set_item(9903) failed"
+	var ord2: int = int((p0.get("item_state") as Dictionary).get("effect_order", -1))
+	if log != ["Start:9902", "End:9902@9903", "Start:9903"] or int(p0.get("item_id")) != 9903 or ord2 <= ord1:
+		return "set_item mismatch: log=%s item=%d ord=%d->%d" % [str(log), int(p0.get("item_id")), ord1, ord2]
+	p0.call("clear_item")
+	return "" if (int(p0.get("item_id")) == 0 and log == ["Start:9902", "End:9902@9903", "Start:9903", "End:9903"]) else ("clear_item mismatch: log=%s" % str(log))
+
+
+func _case_use_item_fields_and_order() -> String:
+	# Showdown sim/pokemon.ts:1816-1855 & sim/battle.ts:1674: UseItem -> Use -> last_item_id/used_item_this_turn -> AfterUseItem; reset next turn.
+	_species_overrides = {9901: {"types": ["psychic"]}, 9902: {"types": ["psychic"]}}
+	var b := _make_battle()
+	b.setup_sides([{"dex": 9901, "level": 50, "ability_id": 35, "moves": [150]}], [{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}])
+	var p0: Object = b.sides[0].active_battler()
+	if not p0.has_method("use_item"): return "BattlerState missing use_item"
+	var log: Array[String] = []
+	var block := [true]
+	b.event_core.register_effect("item:9904", {"id": "item:9904", "effect_type": "Item", "item_id": 9904, "callbacks": {"onUse": func(ctx: Dictionary): log.append("Use@%d" % int((ctx["target"] as Object).get("item_id")))}})
+	b.event_core.register_effect("ability:9992", {"id": "ability:9992", "effect_type": "Ability", "callbacks": {
+		"onUseItem": func(_ctx: Dictionary):
+			log.append("UseItem")
+			return false if block[0] else true,
+		"onAfterUseItem": func(ctx: Dictionary):
+			var t: Object = ctx["target"]
+			log.append("AfterUseItem@%d/%d/%s" % [int(t.get("item_id")), int(t.get("last_item_id")), str(bool(t.get("used_item_this_turn")))]),
+	}})
+	p0.set("ability_id", 9992); p0.set("item_id", 9904); p0.set("item_state", {"id": "item:9904", "target_kind": "pokemon"})
+	if bool(p0.call("use_item")) or int(p0.get("item_id")) != 9904 or bool(p0.get("used_item_this_turn")) or log != ["UseItem"]:
+		return "blocked use_item mismatch: log=%s" % str(log)
+	log.clear(); block[0] = false
+	if not bool(p0.call("use_item")): return "use_item returned false"
+	if log != ["UseItem", "Use@9904", "AfterUseItem@0/9904/true"] or int(p0.get("item_id")) != 0 or int(p0.get("last_item_id")) != 9904 or not bool(p0.get("used_item_this_turn")):
+		return "allowed use_item mismatch: log=%s last=%d" % [str(log), int(p0.get("last_item_id"))]
+	b.make_choices("move 1", "move 1")
+	return "" if not bool(p0.get("used_item_this_turn")) else "used_item_this_turn not reset after turn"
+
+
+func _case_ignoring_item_flags_and_rooms() -> String:
+	# Showdown sim/pokemon.ts:885-892: inactive, cond_373, cond_478, ability #103 (except ignore_klutz unless move #374 arg is true).
+	_species_overrides = {9901: {"types": ["psychic"]}, 9902: {"types": ["psychic"]}}
+	var b := _make_battle()
+	b.setup_sides([{"dex": 9901, "level": 50, "ability_id": 35, "item_id": 211, "moves": [150]}, {"dex": 9901, "level": 50, "ability_id": 35, "item_id": 211, "moves": [150]}], [{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}])
+	var p0: Object = b.sides[0].active_battler()
+	if not bool(b.sides[0].pokemon[1].call("ignoring_item")): return "benched pokemon should ignore item"
+	for row in [
+		[211, 35, false, false, false, false], [211, 103, false, false, false, true],
+		[211, 35, true, false, false, true], [211, 35, false, true, false, true],
+		[192, 103, false, false, false, false], [192, 103, false, false, true, true],
+		[192, 103, true, false, false, true], [192, 103, false, true, false, true],
+	]:
+		p0.set("item_id", int(row[0])); p0.set("ability_id", int(row[1]))
+		var vols: Dictionary = p0.get("volatiles")
+		if bool(row[2]): vols["cond_373"] = {"id": "cond_373"}
+		else: vols.erase("cond_373")
+		var pw: Dictionary = b.field.pseudo_weather
+		if bool(row[3]): pw["cond_478"] = {"id": "cond_478", "duration": 5}
+		else: pw.erase("cond_478")
+		var got: bool = bool(p0.call("ignoring_item", true)) if bool(row[4]) else bool(p0.call("ignoring_item"))
+		if got != bool(row[5]): return "ignoring_item case %s got=%s exp=%s" % [str(row), str(got), str(row[5])]
+	return ""
+
+
+func _case_sp493_plate_type_with_and_without_ab121() -> String:
+	# Showdown data/conditions.ts:852-880 verified on pokemon-showdown@0.11.11.
+	_species_overrides = {493: {"hp": 120, "atk": 120, "def": 120, "spa": 120, "spd": 120, "spe": 120, "types": ["normal"]}, 773: {"hp": 95, "atk": 95, "def": 95, "spa": 95, "spd": 95, "spe": 95, "types": ["normal"]}, 9902: {"types": ["normal"]}}
+	for row in [
+		[493, 121, 275, false, ["fire"]], [493, 121, 277, false, ["electric"]], [493, 121, 0, false, ["normal"]],
+		[493, 35, 275, false, ["normal"]], [493, 121, 275, true, ["normal"]], [773, 225, 910, false, ["fire"]], [773, 35, 910, false, ["normal"]],
+	]:
+		var b := _make_battle()
+		b.setup_sides([{"dex": int(row[0]), "level": 50, "ability_id": int(row[1]), "item_id": int(row[2]), "moves": [150]}], [{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}])
+		var p0: Object = b.sides[0].active_battler()
+		if bool(row[3]): p0.set("transformed", true)
+		if p0.call("get_types") != row[4]: return "species #%d ab=%d item=%d tf=%s got=%s exp=%s" % [int(row[0]), int(row[1]), int(row[2]), str(row[3]), str(p0.call("get_types")), str(row[4])]
+	return ""
+
+
+func _case_item_581_on_patched_nfe_species() -> String:
+	# Showdown data/items.ts:1864-1884 + pack evolves_from_dex verified on pokemon-showdown@0.11.11:
+	#   Synthetic base-100 L50 Psychic (HP 175) hit by #33 & #55 w/ 581: nfe=true -> 162/149; nfe=false -> 156/137.
+	var adb_scr: GDScript = AssetDBRef
+	if not _has_static(adb_scr, "is_nfe"): return "AssetDB missing is_nfe"
+	var tmp_dir := "user://test/item_nfe_pack"
+	var data_dir := tmp_dir.path_join("data")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(data_dir))
+	var sp_f := FileAccess.open(data_dir.path_join("species.json"), FileAccess.WRITE)
+	sp_f.store_string(JSON.stringify({"species": {"217": {"dex": 217, "evolves_from_dex": 216}, "901": {"dex": 901, "evolves_from_dex": 217}, "143": {"dex": 143, "evolves_from_dex": 446}}}))
+	sp_f.close()
+	AssetDBRef.clear_memory_cache()
+	var nfe_217: bool = bool(adb_scr.call("is_nfe", 217, tmp_dir))
+	var nfe_143: bool = bool(adb_scr.call("is_nfe", 143, tmp_dir))
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(data_dir.path_join("species.json")))
+	AssetDBRef.clear_memory_cache()
+	if not nfe_217 or nfe_143: return "synthetic AssetDB.is_nfe mismatch: 217=%s 143=%s" % [str(nfe_217), str(nfe_143)]
+
+	_species_overrides = {9901: {"types": ["psychic"], "spe": 110}, 217: {"types": ["psychic"], "spe": 90, "nfe": true}, 143: {"types": ["psychic"], "spe": 90, "nfe": false}}
+	for row in [[217, 162, 149], [143, 156, 137]]:
+		var b := _make_battle()
+		b.setup_sides([{"dex": 9901, "level": 50, "ability_id": 35, "moves": [33, 55]}], [{"dex": int(row[0]), "level": 50, "ability_id": 35, "item_id": 581, "moves": [150]}])
+		var hp1: int = int(b.make_choices("move 1", "move 1")["sides"][1]["active"]["hp"])
+		var hp2: int = int(b.make_choices("move 2", "move 1")["sides"][1]["active"]["hp"])
+		if hp1 != int(row[1]) or hp2 != int(row[2]): return "item 581 dex=%d got hp=%d/%d exp=%d/%d" % [int(row[0]), hp1, hp2, int(row[1]), int(row[2])]
+
+	if AssetDBRef.is_data_ready():
+		for pdex in PATCHED_NFE_SPECIES:
+			if not bool(adb_scr.call("is_nfe", pdex)): return "local AssetDB.is_nfe(%d) false" % pdex
+		if bool(adb_scr.call("is_nfe", 143)): return "local AssetDB.is_nfe(143) true"
+		for r in [[217, 149, 133], [143, 209, 191]]:
+			var br := BattleStateRef.new(BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0}))
+			br.setup_sides([{"dex": 151, "level": 50, "ability_id": 35, "moves": [33, 55]}], [{"dex": int(r[0]), "level": 50, "ability_id": 35, "item_id": 581, "moves": [150]}])
+			var rhp1: int = int(br.make_choices("move 1", "move 1")["sides"][1]["active"]["hp"])
+			var rhp2: int = int(br.make_choices("move 2", "move 1")["sides"][1]["active"]["hp"])
+			if rhp1 != int(r[1]) or rhp2 != int(r[2]): return "real item 581 dex=%d got=%d/%d exp=%d/%d" % [int(r[0]), rhp1, rhp2, int(r[1]), int(r[2])]
+	return ""
+
+
+func run_test() -> bool:
+	var all_ok := true
+	for pair in [
+		["item_meta_schema", Callable(self, "_case_item_meta_schema")],
+		["take_item_event_order", Callable(self, "_case_take_item_event_order")],
+		["set_item_ends_old_before_new", Callable(self, "_case_set_item_ends_old_before_new")],
+		["use_item_fields_and_order", Callable(self, "_case_use_item_fields_and_order")],
+		["ignoring_item_flags_and_rooms", Callable(self, "_case_ignoring_item_flags_and_rooms")],
+		["sp493_plate_type_with_and_without_ab121", Callable(self, "_case_sp493_plate_type_with_and_without_ab121")],
+		["item_581_on_patched_nfe_species", Callable(self, "_case_item_581_on_patched_nfe_species")],
+	]:
+		var err: String = str((pair[1] as Callable).call())
+		if err != "":
+			push_error("battle_items_test [%s]: %s" % [pair[0], err])
+			all_ok = false
+	return all_ok

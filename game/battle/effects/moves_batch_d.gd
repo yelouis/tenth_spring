@@ -1,11 +1,12 @@
 # Translated from Pokémon Showdown (MIT); see CREDITS.md.
 extends RefCounted
 
-# Gen 8 Batch D ability- & form-changing moves (Item 111 / Slice 7: 7 moves; Item 113 / Slice 9: #547)
-# translated from pokemon-showdown@0.11.11 data/moves.ts:
-#   #272 (:15318), #285 (:16585), #380 (:6427 + cond_380),
-#   #388 (:21044), #493 (:16477), #494 (:4860), #547 (:14929), #687 (:2874, gen8 :86).
-# Dynamax and Gen 9 item branches omitted per Gen 8 rules.
+# Gen 8 Batch D ability-, form-, & item-typed moves:
+#   Item 111 / Slice 7 (7): #272 (:15318), #285 (:16585), #380 (:6427 + cond_380),
+#     #388 (:21044), #493 (:16477), #494 (:4860), #687 (:2874, gen8 :86).
+#   Item 113 / Slice 9 (1): #547 (:14929).
+#   Item 114 / Slice 10a (3): #449 (:9821), #546 (:19060), #718 (:12492).
+# Translated from pokemon-showdown@0.11.11 data/moves.ts; Dynamax & Gen 9 branches omitted.
 
 const StatsRef := preload("res://creatures/stats.gd")
 const EventCoreRef := preload("res://battle/event_core.gd")
@@ -30,11 +31,14 @@ static func register_all(event_core: Object) -> void:
 		"onTryHit": Callable(scr, "_try_hit_suppressible"),
 		"onHit": Callable(scr, "_m388_on_hit"),
 	})
+	_reg_move(event_core, 449, {"onModifyType": Callable(scr, "_item_meta_on_modify_type").bind("plate_type", false)})
 	_reg_move(event_core, 493, {"onTryHit": Callable(scr, "_m493_on_try_hit"), "onHit": Callable(scr, "_m493_on_hit")})
 	_reg_move(event_core, 494, {"onTryHit": Callable(scr, "_m494_on_try_hit"), "onHit": Callable(scr, "_m494_on_hit")})
+	_reg_move(event_core, 546, {"onModifyType": Callable(scr, "_item_meta_on_modify_type").bind("drive_type", true)})
 	_reg_move(event_core, 547, {"onAfterMoveSecondarySelf": Callable(scr, "_m547_on_after_move_sec_self")})
 	var m687_cb := Callable(scr, "_m687_on_hit")
 	_reg_move(event_core, 687, {"onHit": m687_cb, "onAfterSubDamage": m687_cb})
+	_reg_move(event_core, 718, {"onModifyType": Callable(scr, "_item_meta_on_modify_type").bind("memory_type", true)})
 
 
 static func _reg_move(ec: Object, mid: int, cbs: Dictionary) -> void:
@@ -125,7 +129,26 @@ static func _m494_on_hit(ctx: Dictionary) -> Variant:
 	var src: Object = ctx["source"]
 	return _check_set_ab((ctx["target"] as Object).call("set_ability", int(src.get("ability_id")), src))
 
+# #449 (data/moves.ts:9830-9836), #546 (:19070-19073), #718 (:12502-12505)
+static func _item_meta_on_modify_type(ctx: Dictionary, meta_key: String, fallback_normal: bool) -> Variant:
+	var pkmn: Object = ctx["target"]
+	var mv: Variant = ctx["relay_var"]
+	if not (mv is Dictionary) or bool(pkmn.call("ignoring_item")):
+		return EventCoreRef.NO_CHANGE
+	var iid: int = int(pkmn.get("item_id"))
+	var item_type: String = ""
+	if iid > 0:
+		var scr: GDScript = AssetDBRef
+		var meta: Dictionary = scr.call("item_meta", iid) as Dictionary
+		item_type = str(meta.get(meta_key, "")).to_lower()
+	if item_type != "":
+		(mv as Dictionary)["type"] = item_type
+	elif fallback_normal:
+		(mv as Dictionary)["type"] = "normal"
+	return EventCoreRef.NO_CHANGE
+
 # #547 (data/moves.ts:14929-14951)
+# R8: pokemon.baseSpecies.baseSpecies === species:648 -> base_species_dex (:14943); pokemon.species.id === form:10018 -> pokemon_id (:14944)
 static func _m547_on_after_move_sec_self(ctx: Dictionary) -> Variant:
 	var pkmn: Object = ctx["target"]
 	if int(pkmn.get("base_species_dex")) == 648 and not bool(pkmn.get("transformed")):

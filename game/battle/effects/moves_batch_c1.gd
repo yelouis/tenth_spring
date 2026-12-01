@@ -191,6 +191,7 @@ static func _m513_on_hit(ctx: Dictionary) -> Variant:
 	# #513 (data/moves.ts:14887-14904; Gen 9 tera check :14889 omitted)
 	var tgt: Object = ctx["target"]
 	var src: Object = ctx["source"]
+	# data/moves.ts:14888 source.species.num (493/773) -> species_dex
 	if int(src.get("species_dex")) in M513_BLOCKED_DEXES:
 		return false
 	var new_base: Array[String] = []

@@ -10,6 +10,7 @@ extends RefCounted
 const StatsRef := preload("res://creatures/stats.gd")
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const EventCoreRef := preload("res://battle/event_core.gd")
+const AssetDBRef := preload("res://rom/asset_db.gd")
 
 
 static func register_all(event_core: Object) -> void:
@@ -170,6 +171,24 @@ static func register_all(event_core: Object) -> void:
 	event_core.register_effect("must_recharge", {
 		"id": "must_recharge", "effect_type": "Condition", "duration": 2, "priorities": {"onBeforeMove": 11},
 		"callbacks": {"onBeforeMove": Callable(scr, "_must_recharge_on_before_move"), "onLockMove": Callable(scr, "_must_recharge_on_lock_move")},
+	})
+	# choice_lock (data/conditions.ts:324-363)
+	event_core.register_effect("choice_lock", {
+		"id": "choice_lock", "effect_type": "Condition", "no_copy": true,
+		"callbacks": {
+			"onStart": Callable(scr, "_choice_lock_on_start"),
+			"onBeforeMove": Callable(scr, "_choice_lock_on_before_move"),
+			"onDisableMove": Callable(scr, "_choice_lock_on_disable_move"),
+		},
+	})
+	# species:493 & species:773 (data/conditions.ts:852-880): plate/memory type override while holding ability #121/#225
+	event_core.register_effect("species:493", {
+		"id": "species:493", "effect_type": "Species", "priorities": {"onType": 1},
+		"callbacks": {"onType": Callable(scr, "_species_item_type_on_type").bind(121, "plate_type")},
+	})
+	event_core.register_effect("species:773", {
+		"id": "species:773", "effect_type": "Species", "priorities": {"onType": 1},
+		"callbacks": {"onType": Callable(scr, "_species_item_type_on_type").bind(225, "memory_type")},
 	})
 
 
@@ -376,14 +395,17 @@ static func _trapped_on_trap_pokemon(ctx: Dictionary) -> Variant:
 	return EventCoreRef.NO_CHANGE
 
 
-static func _partially_trapped_duration(battle: Object, _target: Variant, _source: Variant, _source_effect: Variant) -> int:
-	# data/conditions.ts:225-228: Showdown random(5, 7) -> 5 or 6 (item #286 waits for Slice 10).
+static func _partially_trapped_duration(battle: Object, _target: Variant, source: Variant, _source_effect: Variant) -> int:
+	# data/conditions.ts:225-228: item 263 -> 8 (7 turns); else Showdown random(5, 7) -> 5 or 6.
+	if source is Object and bool((source as Object).call("has_item", 263)):
+		return 8
 	return int(battle.get("rng").random_int(BattleRandomRef.DRAW_PARTIAL_TRAP_TURNS, 5, 6))
 
 
 static func _partially_trapped_on_start(ctx: Dictionary) -> Variant:
-	# data/conditions.ts:229-232 (item #544 divisor 6 waits for Slice 10).
-	(ctx["state"] as Dictionary)["bound_divisor"] = 8
+	# data/conditions.ts:229-232: item 587 -> 1/6 max HP damage, else 1/8.
+	var src: Variant = ctx["source"]
+	(ctx["state"] as Dictionary)["bound_divisor"] = 6 if (src is Object and bool((src as Object).call("has_item", 587))) else 8
 	return EventCoreRef.NO_CHANGE
 
 
@@ -547,3 +569,64 @@ static func _must_recharge_on_before_move(ctx: Dictionary) -> Variant:
 static func _must_recharge_on_lock_move(_ctx: Dictionary) -> Variant:
 	# data/conditions.ts:377
 	return "recharge"
+
+
+static func _choice_lock_on_start(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:327-331
+	var amv: Dictionary = (ctx["battle"] as Object).get("active_move")
+	var mid: int = int(amv.get("id", 0))
+	var se: Variant = amv.get("source_effect", "")
+	var is_snatch: bool = (se is int and int(se) == 289) or str(se) in ["289", "move:289", "cond_289"]
+	if mid <= 0 or bool(amv.get("has_bounced", false)) or is_snatch:
+		return false
+	(ctx["state"] as Dictionary)["move"] = mid
+	return EventCoreRef.NO_CHANGE
+
+
+static func _choice_lock_on_before_move(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:332-348 (Dynamax omitted per Decision 36)
+	var pkmn: Object = ctx["target"]
+	if not AssetDBRef.item_has_flag(int(pkmn.get("item_id")), "choice"):
+		pkmn.call("remove_volatile", "choice_lock")
+		return EventCoreRef.NO_CHANGE
+	var mv: Dictionary = ctx["effect"] if ctx["effect"] is Dictionary else {}
+	var mid: int = int(mv.get("id", 0))
+	if not bool(pkmn.call("ignoring_item")) and mid != int((ctx["state"] as Dictionary).get("move", 0)) and mid != 165:
+		(ctx["battle"] as Object).call("record_action", {
+			"side": int((pkmn.get("side") as Object).get("id")),
+			"kind": "move", "move_id": mid, "hit": true, "crit": false, "immune": false, "failed": true,
+		})
+		return false
+	return EventCoreRef.NO_CHANGE
+
+
+static func _choice_lock_on_disable_move(ctx: Dictionary) -> Variant:
+	# data/conditions.ts:349-362
+	var pkmn: Object = ctx["target"]
+	var st: Dictionary = ctx["state"]
+	var locked_mid: int = int(st.get("move", 0))
+	if not AssetDBRef.item_has_flag(int(pkmn.get("item_id")), "choice") or not bool(pkmn.call("has_move", locked_mid)):
+		pkmn.call("remove_volatile", "choice_lock")
+		return EventCoreRef.NO_CHANGE
+	if bool(pkmn.call("ignoring_item")):
+		return EventCoreRef.NO_CHANGE
+	for ms in (pkmn.get("moves") as Array):
+		var m_id: int = int((ms as Dictionary).get("move_id", 0))
+		if m_id != locked_mid:
+			pkmn.call("disable_move", m_id, false, st.get("source_effect", null))
+	return EventCoreRef.NO_CHANGE
+
+
+static func _species_item_type_on_type(ctx: Dictionary, req_ab_id: int, meta_key: String) -> Variant:
+	# data/conditions.ts:855-865 (#493), :870-880 (#773)
+	var pkmn: Object = ctx["target"]
+	var b_gen: int = int((ctx["battle"] as Object).get("gen"))
+	var ab_id: int = int(pkmn.get("ability_id"))
+	if bool(pkmn.get("transformed")) or (ab_id != req_ab_id and b_gen >= 8):
+		return ctx["relay_var"]
+	var t: String = "normal"
+	if ab_id == req_ab_id:
+		var it_type: String = str(AssetDBRef.item_meta(int(pkmn.get("item_id"))).get(meta_key, "")).to_lower()
+		if it_type != "":
+			t = it_type
+	return [t]

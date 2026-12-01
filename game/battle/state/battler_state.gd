@@ -57,6 +57,7 @@ var item_id: int = 0
 var last_item_id: int = 0
 var used_item_this_turn: bool = false
 var item_state: Dictionary = {}
+var species_state: Dictionary = {}
 var moves: Array[Dictionary] = []
 var base_moves: Array[Dictionary] = []
 var weight_hg: int = 100
@@ -238,6 +239,8 @@ static func from_spec(
 	b.item_id = int(spec.get("item_id", 0))
 	if b.item_id > 0:
 		b.item_state = {"id": "item:%d" % b.item_id, "target_kind": "pokemon"}
+	if b.base_species_dex > 0:
+		b.species_state = {"id": "species:%d" % b.base_species_dex, "target_kind": "pokemon"}
 
 	if apply_initial_status and spec.has("stages") and spec["stages"] is Array:
 		var st_arr: Array = spec["stages"]
@@ -364,6 +367,7 @@ func set_type(new_type: Variant, enforce: bool = false) -> bool:
 	if not enforce:
 		var b := _get_battle()
 		var b_gen: int = int(b.get("gen")) if b != null else 8
+		# sim/pokemon.ts:2119 this.species.num (493/773) -> species_dex
 		if (b_gen >= 5 and (species_dex == 493 or species_dex == 773)) or (b_gen == 4 and has_ability(121)):
 			return false
 	if new_types.is_empty():
@@ -418,9 +422,44 @@ func has_ability(id: int) -> bool:
 	return not ignoring_ability()
 
 
-func has_item(id: int) -> bool:
+func _item_effect(id: int) -> Dictionary:
+	if id <= 0:
+		return {}
+	var b := _get_battle()
+	var eff: Dictionary = {}
+	if b != null:
+		var ec: Object = b.get("event_core")
+		if ec != null:
+			var reg: Variant = ec.call("get_effect", "item:%d" % id)
+			if reg is Dictionary and not (reg as Dictionary).is_empty():
+				eff = (reg as Dictionary).duplicate(false)
+	var meta: Dictionary = AssetDBRef.item_meta(id)
+	for k in meta.keys():
+		if not eff.has(k):
+			eff[k] = meta[k]
+	eff["id"] = "item:%d" % id
+	eff["item_id"] = id
+	eff["effect_type"] = "Item"
+	eff["exists"] = true
+	return eff
+
+
+func get_item() -> Dictionary:
+	# sim/pokemon.ts:1896-1898
+	return _item_effect(item_id)
+
+
+func has_item(id_or_array: Variant) -> bool:
 	# sim/pokemon.ts:1900-1907
-	if item_id != id:
+	if id_or_array is Array:
+		var found: bool = false
+		for v in (id_or_array as Array):
+			if int(v) == item_id:
+				found = true
+				break
+		if not found:
+			return false
+	elif int(id_or_array) != item_id:
 		return false
 	return not ignoring_item()
 
@@ -448,8 +487,8 @@ func ignoring_ability() -> bool:
 	return false
 
 
-func ignoring_item() -> bool:
-	# sim/pokemon.ts:885-892
+func ignoring_item(is_fling: bool = false) -> bool:
+	# sim/pokemon.ts:885-892 (Primal orbs omitted per Decision 36)
 	var b := _get_battle()
 	if (b == null or int(b.get("gen")) >= 5) and not is_active:
 		return true
@@ -459,9 +498,97 @@ func ignoring_item() -> bool:
 		var fld: Object = b.get("field")
 		if fld != null and bool(fld.call("is_magic_room_active")):
 			return true
-	if has_ability(103):
-		return true
-	return false
+	if is_fling:
+		return (b == null or int(b.get("gen")) >= 5) and has_ability(103)
+	return not AssetDBRef.item_has_flag(item_id, "ignore_klutz") and has_ability(103)
+
+
+func is_nfe() -> bool:
+	# data/items.ts:1872,1878 pokemon.baseSpecies.nfe -> base_species_dex (412 pack species incl. 9 patched)
+	if base_species_dex <= 0:
+		return false
+	var b := _get_battle()
+	if b != null:
+		if bool(b.get("_has_custom_species_lookup")):
+			var sp: Dictionary = b.call("lookup_species", base_species_dex)
+			if sp.has("nfe"):
+				return bool(sp["nfe"])
+		return AssetDBRef.is_nfe(base_species_dex, str(b.get("_cache_dir")))
+	return AssetDBRef.is_nfe(base_species_dex)
+
+
+func use_item(source: Variant = null, source_effect: Variant = null) -> bool:
+	# sim/pokemon.ts:1816-1854
+	if (hp <= 0 and not AssetDBRef.item_has_flag(item_id, "gem")) or not is_active:
+		return false
+	if item_id <= 0:
+		return false
+	var b := _get_battle()
+	var ec: Object = b.get("event_core") if b != null else null
+	if source_effect == null and b != null and not (b.get("current_effect") as Dictionary).is_empty():
+		source_effect = b.get("current_effect")
+	if source == null and b != null and not (b.get("event") as Dictionary).is_empty():
+		source = (b.get("event") as Dictionary).get("target", null)
+	var item_eff: Dictionary = get_item()
+	if source_effect is Dictionary and EventCoreRef.effect_type_of(source_effect as Dictionary) == "Item":
+		if str((source_effect as Dictionary).get("id", "")) != str(item_eff.get("id", "")) and source == self:
+			return false
+	if ec != null:
+		var ui: Variant = ec.run_event(b, "UseItem", self, null, null, item_eff)
+		if EventCoreRef.is_empty_return(ui):
+			return false
+	var raw_boosts: Variant = item_eff.get("boosts", null)
+	if raw_boosts is Dictionary and not (raw_boosts as Dictionary).is_empty() and b != null:
+		b.call("boost", raw_boosts, self, source, item_eff)
+	if ec != null:
+		ec.single_event(b, "Use", item_eff, item_state, self, source, source_effect)
+	last_item_id = item_id
+	item_id = 0
+	item_state = {}
+	used_item_this_turn = true
+	if ec != null:
+		ec.run_event(b, "AfterUseItem", self, null, null, item_eff)
+	return true
+
+
+func take_item(source: Variant = null) -> Variant:
+	# sim/pokemon.ts:1856-1871 (Gen<=4 itemKnockedOff & pendingStaleness omitted)
+	if source == null:
+		source = self
+	if item_id <= 0:
+		return null
+	var b := _get_battle()
+	var ec: Object = b.get("event_core") if b != null else null
+	var item_eff: Dictionary = get_item()
+	if ec != null:
+		var tk: Variant = ec.run_event(b, "TakeItem", self, source, null, item_eff)
+		if EventCoreRef.is_empty_return(tk):
+			return false
+	var old_state: Dictionary = item_state
+	item_id = 0
+	item_state = {}
+	if ec != null:
+		ec.single_event(b, "End", item_eff, old_state, self)
+		ec.run_event(b, "AfterTakeItem", self, null, null, item_eff)
+	return item_eff
+
+
+func set_item(new_item_id: int, source: Variant = null, effect: Variant = null) -> bool:
+	# sim/pokemon.ts:1873-1894 (pendingStaleness omitted)
+	if hp <= 0 or not is_active:
+		return false
+	var b := _get_battle()
+	var ec: Object = b.get("event_core") if b != null else null
+	var old_item: Dictionary = get_item()
+	var old_state: Dictionary = item_state
+	item_id = new_item_id
+	item_state = {"id": "item:%d" % item_id, "target_kind": "pokemon", "effect_order": int(b.call("next_effect_order")) if b != null else 0} if item_id > 0 else {}
+	if ec != null:
+		if not old_item.is_empty():
+			ec.single_event(b, "End", old_item, old_state, self)
+		if item_id > 0:
+			ec.single_event(b, "Start", get_item(), item_state, self, source, effect)
+	return true
 
 
 func _get_battle() -> Object:
@@ -871,9 +998,9 @@ func clear_ability() -> Variant:
 	return set_ability(0)
 
 
-func clear_item() -> void:
-	item_id = 0
-	item_state = {}
+func clear_item() -> bool:
+	# sim/pokemon.ts:1909-1911
+	return set_item(0)
 
 
 func calculate_stat(stat_name: String, boost: int, modifier: float = 1.0, stat_user: Object = null) -> int:

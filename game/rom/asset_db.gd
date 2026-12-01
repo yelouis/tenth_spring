@@ -10,6 +10,7 @@ const MIN_DATA_IMPORTER_VERSION := 5
 const DEFAULT_BATTLE_OVERRIDES_PATH := "res://config/battle_data_overrides.json"
 const BATTLE_MOVE_META_PATH := "res://config/battle_move_meta_gen8.json"
 const BATTLE_ABILITY_META_PATH := "res://config/battle_ability_meta_gen8.json"
+const BATTLE_ITEM_META_PATH := "res://config/battle_item_meta_gen8.json"
 const REQUIRED_DATA_FILES_V2 := [
 	"data/species.json",
 	"data/learnsets.json",
@@ -44,6 +45,8 @@ static var _credits_cache: Dictionary = {}
 static var _type_chart_cache: Dictionary = {}
 static var _move_meta_cache: Dictionary = {}
 static var _ability_meta_cache: Dictionary = {}
+static var _item_meta_cache: Dictionary = {}
+static var _nfe_set_by_dir: Dictionary = {}
 static var _json_cache_by_dir: Dictionary = {}
 static var _texture_lru_map: Dictionary = {}
 static var _texture_lru_order: Array[String] = []
@@ -215,6 +218,8 @@ static func clear_memory_cache() -> void:
 	_json_cache_by_dir.clear()
 	_move_meta_cache = {}
 	_ability_meta_cache = {}
+	_item_meta_cache = {}
+	_nfe_set_by_dir.clear()
 	_texture_lru_map.clear()
 	_texture_lru_order.clear()
 	_tile_atlas_cache.clear()
@@ -601,6 +606,67 @@ static func item(id: int, cache_dir: String = DEFAULT_CACHE_DIR) -> Dictionary:
 	var doc := _load_cached_json(cache_dir, "data/items.json")
 	var entry: Variant = doc.get(str(id), {})
 	return (entry as Dictionary).duplicate(true) if entry is Dictionary else {}
+
+static func _load_item_meta_doc(meta_path: String = BATTLE_ITEM_META_PATH) -> Dictionary:
+	var p := meta_path.strip_edges()
+	if p == "":
+		p = BATTLE_ITEM_META_PATH
+	if p == BATTLE_ITEM_META_PATH and not _item_meta_cache.is_empty():
+		return _item_meta_cache
+	if not FileAccess.file_exists(p):
+		return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
+	if not (parsed is Dictionary):
+		return {}
+	if p == BATTLE_ITEM_META_PATH:
+		_item_meta_cache = parsed
+	return parsed
+
+static func item_meta_doc(meta_path: String = BATTLE_ITEM_META_PATH) -> Dictionary:
+	return _load_item_meta_doc(meta_path).duplicate(true)
+
+static func item_meta(item_id: int, meta_path: String = BATTLE_ITEM_META_PATH) -> Dictionary:
+	var doc := _load_item_meta_doc(meta_path)
+	var items_map: Variant = doc.get("items", {})
+	if not (items_map is Dictionary):
+		return {}
+	var entry: Variant = (items_map as Dictionary).get(str(item_id), {})
+	return (entry as Dictionary).duplicate(true) if entry is Dictionary else {}
+
+static func item_has_flag(item_id: int, flag: String, meta_path: String = BATTLE_ITEM_META_PATH) -> bool:
+	if item_id <= 0 or flag == "":
+		return false
+	var doc := _load_item_meta_doc(meta_path)
+	var items_map: Variant = doc.get("items", {})
+	if not (items_map is Dictionary):
+		return false
+	var entry: Variant = (items_map as Dictionary).get(str(item_id), null)
+	if not (entry is Dictionary):
+		return false
+	var flags_v: Variant = (entry as Dictionary).get("flags", null)
+	return flags_v is Array and (flags_v as Array).has(flag)
+
+static func is_nfe(species_dex: int, cache_dir: String = DEFAULT_CACHE_DIR) -> bool:
+	if species_dex < 1 or species_dex > 905:
+		return false
+	var cdir := _norm_dir(cache_dir)
+	if not _nfe_set_by_dir.has(cdir):
+		var doc := _load_cached_json(cdir, "data/species.json")
+		var sp_map: Variant = doc.get("species", {})
+		if not (sp_map is Dictionary) or (sp_map as Dictionary).is_empty():
+			return false
+		var nfe_set := {}
+		for k in (sp_map as Dictionary).keys():
+			var dex_k := int(k)
+			if dex_k < 1 or dex_k > 905:
+				continue
+			var sp_v: Variant = (sp_map as Dictionary)[k]
+			if sp_v is Dictionary:
+				var ev_from := int((sp_v as Dictionary).get("evolves_from_dex", 0))
+				if ev_from > 0:
+					nfe_set[ev_from] = true
+		_nfe_set_by_dir[cdir] = nfe_set
+	return bool((_nfe_set_by_dir[cdir] as Dictionary).get(species_dex, false))
 
 static func _load_or_cache_texture(png_path: String) -> Texture2D:
 	if _texture_lru_map.has(png_path):

@@ -195,6 +195,7 @@ static func _m464_on_try(ctx: Dictionary) -> Variant:
 	# #464 (data/moves.ts:3366-3373)
 	var src: Object = ctx["target"]
 	var move: Dictionary = ctx["effect"] if ctx["effect"] is Dictionary else {}
+	# data/moves.ts:3367 source.species.baseSpecies (#491) -> species_dex
 	if int(src.get("species_dex")) == M464_SPECIES_DEX or bool(move.get("has_bounced", false)):
 		return EventCoreRef.NO_CHANGE
 	(ctx["battle"] as Object).call("mark_last_move", "failed", true)
@@ -329,6 +330,7 @@ static func _noop_on_try_hit(_ctx: Dictionary) -> Variant:
 static func _m621_on_try(ctx: Dictionary) -> Variant:
 	# #621 (data/moves.ts:9173-9186)
 	var src: Object = ctx["target"]
+	# data/moves.ts:9174 source.species.name (10086) -> pokemon_id
 	if int(src.get("pokemon_id")) == M621_FORM_PID:
 		return EventCoreRef.NO_CHANGE
 	(ctx["battle"] as Object).call("mark_last_move", "failed", true)
