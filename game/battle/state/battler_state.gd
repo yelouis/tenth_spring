@@ -56,6 +56,7 @@ var ability_state: Dictionary = {}
 var item_id: int = 0
 var last_item_id: int = 0
 var used_item_this_turn: bool = false
+var ate_berry: bool = false
 var item_knocked_off: bool = false
 var item_state: Dictionary = {}
 var species_state: Dictionary = {}
@@ -536,6 +537,57 @@ func is_nfe() -> bool:
 				return bool(sp["nfe"])
 		return AssetDBRef.is_nfe(base_species_dex, str(b.get("_cache_dir")))
 	return AssetDBRef.is_nfe(base_species_dex)
+
+
+func get_nature_minus_stat() -> String:
+	# sim/pokemon.ts:1970-1972 (getNature().minus): neutral when inc == dec -> ""
+	var nid: int = StatsRef.clamp_int(nature, 0, 24)
+	var inc_idx: int = nid / 5
+	var dec_idx: int = nid % 5
+	if inc_idx == dec_idx:
+		return ""
+	return StatsRef.NATURE_STAT_ORDER[dec_idx]
+
+
+func dislikes_flavor_stat(stat_key: String) -> bool:
+	var minus_stat: String = get_nature_minus_stat()
+	return minus_stat != "" and minus_stat == stat_key.to_lower()
+
+
+func eat_item(force: bool = false, source: Variant = null, source_effect: Variant = null) -> bool:
+	# sim/pokemon.ts:1773-1814 (staleness clause omitted)
+	if item_id <= 0:
+		return false
+	if (hp <= 0 and item_id != 188 and item_id != 189) or not is_active:
+		return false
+	var b := _get_battle()
+	var ec: Object = b.get("event_core") if b != null else null
+	if source_effect == null and b != null and not (b.get("current_effect") as Dictionary).is_empty():
+		source_effect = b.get("current_effect")
+	if source == null and b != null and not (b.get("event") as Dictionary).is_empty():
+		source = (b.get("event") as Dictionary).get("target", null)
+	var item_eff: Dictionary = get_item()
+	if source_effect is Dictionary and EventCoreRef.effect_type_of(source_effect as Dictionary) == "Item":
+		if str((source_effect as Dictionary).get("id", "")) != str(item_eff.get("id", "")) and source == self:
+			return false
+	if ec != null:
+		var ui: Variant = ec.run_event(b, "UseItem", self, null, null, item_eff)
+		if EventCoreRef.is_empty_return(ui):
+			return false
+		if not force:
+			var tei: Variant = ec.run_event(b, "TryEatItem", self, null, null, item_eff)
+			if EventCoreRef.is_empty_return(tei):
+				return false
+		ec.single_event(b, "Eat", item_eff, item_state, self, source, source_effect)
+		ec.run_event(b, "EatItem", self, source, source_effect, item_eff)
+	last_item_id = item_id
+	item_id = 0
+	item_state = {}
+	used_item_this_turn = true
+	ate_berry = true
+	if ec != null:
+		ec.run_event(b, "AfterUseItem", self, null, null, item_eff)
+	return true
 
 
 func use_item(source: Variant = null, source_effect: Variant = null) -> bool:

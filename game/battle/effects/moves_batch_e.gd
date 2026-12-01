@@ -1,11 +1,12 @@
 # Translated from Pokémon Showdown (MIT); see CREDITS.md.
 extends RefCounted
 
-# Gen 8 Batch E item moves (Item 115 / Slice 10b: 11 moves + cond_374)
-# translated from pokemon-showdown@0.11.11 data/moves.ts:
-#   #168 (:19296), #271 (:19859), #278 (:14816), #282 (:9962), #343 (:3099),
-#   #374 (:5734 + cond_374), #415 (:18638), #510 (:9527), #516 (:1237),
-#   #809 (:13598), #810 (:2914).
+# Gen 8 Batch E item moves translated from pokemon-showdown@0.11.11 data/moves.ts:
+#   Item 115 / Slice 10b (11 + cond_374): #168 (:19296), #271 (:19859), #278 (:14816),
+#     #282 (:9962), #343 (:3099), #374 (:5734 + cond_374), #415 (:18638), #510 (:9527),
+#     #516 (:1237), #809 (:13598), #810 (:2914).
+#   Item 116 / Slice 11a (6): #363 (:12568), #365 (:13442), #450 (:1911), #562 (:1197),
+#     #747 (:18246), #752 (:19029).
 
 const EventCoreRef := preload("res://battle/event_core.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
@@ -40,6 +41,25 @@ static func register_all(event_core: Object) -> void:
 	})
 	_reg_move(event_core, 810, {"onHit": Callable(scr, "_m810_on_hit")})
 
+	# --- Slice 11a (6 moves -> 777/778 moves) ---
+	_reg_move(event_core, 363, {
+		"onModifyType": Callable(scr, "_m363_on_modify_type"),
+		"onPrepareHit": Callable(scr, "_m363_on_prepare_hit"),
+	})
+	var steal_eat := Callable(scr, "_steal_eat_on_hit")
+	_reg_move(event_core, 365, {"onHit": steal_eat})
+	_reg_move(event_core, 450, {"onHit": steal_eat})
+	_reg_move(event_core, 562, {
+		"onDisableMove": Callable(scr, "_m562_on_disable_move"),
+		"onTry": Callable(scr, "_m562_on_try"),
+	})
+	_reg_move(event_core, 747, {
+		"onDisableMove": Callable(scr, "_m747_on_disable_move"),
+		"onTry": Callable(scr, "_m747_on_try"),
+		"onHit": Callable(scr, "_m747_on_hit"),
+	})
+	_reg_move(event_core, 752, {"onHitField": Callable(scr, "_m752_on_hit_field")})
+
 
 static func _reg_move(ec: Object, mid: int, cbs: Dictionary) -> void:
 	ec.register_effect("move:%d" % mid, {"id": mid, "effect_type": "Move", "callbacks": cbs})
@@ -53,7 +73,7 @@ static func _noop(_ctx: Dictionary) -> Variant:
 static func _steal_on_after_hit(ctx: Dictionary) -> Variant:
 	var tgt: Object = ctx["target"]
 	var src: Object = ctx["source"]
-	if int(src.get("item_id")) > 0 or (src.get("volatiles") as Dictionary).has("gem"):
+	if int(src.get("item_id")) > 0 or (src.get("volatiles") as Dictionary).has("cond_gem"):
 		return EventCoreRef.NO_CHANGE
 	var your_item: Variant = tgt.call("take_item", src)
 	if not (your_item is Dictionary):
@@ -257,4 +277,114 @@ static func _m810_on_hit(ctx: Dictionary) -> Variant:
 	var taken: Variant = (ctx["target"] as Object).call("take_item", ctx["source"])
 	if not (taken is Dictionary):
 		(ctx["battle"] as Object).call("mark_last_move", "failed", true)
+	return EventCoreRef.NO_CHANGE
+
+
+# --- Slice 11a handlers (#363, #365, #450, #562, #747, #752) ---
+
+# #363 (data/moves.ts:12578-12594)
+static func _m363_on_modify_type(ctx: Dictionary) -> Variant:
+	var pkmn: Object = ctx["target"]
+	var mv: Variant = ctx["relay_var"]
+	if not (mv is Dictionary) or bool(pkmn.call("ignoring_item")):
+		return EventCoreRef.NO_CHANGE
+	var item: Dictionary = pkmn.call("get_item")
+	var ng: Variant = item.get("natural_gift", null)
+	if ng is Dictionary and str((ng as Dictionary).get("type", "")) != "":
+		(mv as Dictionary)["type"] = str((ng as Dictionary)["type"]).to_lower()
+	return EventCoreRef.NO_CHANGE
+
+
+static func _m363_on_prepare_hit(ctx: Dictionary) -> Variant:
+	var pkmn: Object = ctx["source"]
+	if bool(pkmn.call("ignoring_item")):
+		return false
+	var item: Dictionary = pkmn.call("get_item")
+	var ng: Variant = item.get("natural_gift", null)
+	if not (ng is Dictionary):
+		return false
+	var iid: int = int(item.get("item_id", 0))
+	(ctx["effect"] as Dictionary)["power"] = int((ng as Dictionary).get("power", 0))
+	pkmn.call("set_item", 0)
+	pkmn.set("last_item_id", iid)
+	pkmn.set("used_item_this_turn", true)
+	ctx["event_core"].run_event(ctx["battle"], "AfterUseItem", pkmn, null, null, item)
+	return EventCoreRef.NO_CHANGE
+
+
+# #365 (data/moves.ts:13451-13461) & #450 (:1920-1930)
+static func _steal_eat_on_hit(ctx: Dictionary) -> Variant:
+	var tgt: Object = ctx["target"]
+	var src: Object = ctx["source"]
+	var item: Dictionary = tgt.call("get_item")
+	var iid: int = int(item.get("item_id", 0))
+	if int(src.get("hp")) > 0 and iid > 0 and AssetDBRef.item_has_flag(iid, "berry"):
+		var taken: Variant = tgt.call("take_item", src)
+		if taken is Dictionary:
+			var ec: Object = ctx["event_core"]
+			var battle: Object = ctx["battle"]
+			var mv: Variant = ctx["effect"]
+			if not EventCoreRef.is_empty_return(ec.single_event(battle, "Eat", item, tgt.get("item_state"), src, src, mv)):
+				ec.run_event(battle, "EatItem", src, src, mv, item)
+			if ec.has_callback(item, "onEat") and "ate_berry" in src:
+				src.set("ate_berry", true)
+	return EventCoreRef.NO_CHANGE
+
+
+# #562 (data/moves.ts:1206-1211)
+static func _m562_on_disable_move(ctx: Dictionary) -> Variant:
+	var pkmn: Object = ctx["target"]
+	if not ("ate_berry" in pkmn and bool(pkmn.get("ate_berry"))):
+		pkmn.call("disable_move", 562)
+	return EventCoreRef.NO_CHANGE
+
+
+static func _m562_on_try(ctx: Dictionary) -> Variant:
+	var src: Object = ctx["target"]
+	return "ate_berry" in src and bool(src.get("ate_berry"))
+
+
+# #747 (data/moves.ts:18255-18264)
+static func _m747_on_disable_move(ctx: Dictionary) -> Variant:
+	var pkmn: Object = ctx["target"]
+	if not AssetDBRef.item_has_flag(int(pkmn.get("item_id")), "berry"):
+		pkmn.call("disable_move", 747)
+	return EventCoreRef.NO_CHANGE
+
+
+static func _m747_on_try(ctx: Dictionary) -> Variant:
+	return AssetDBRef.item_has_flag(int((ctx["target"] as Object).get("item_id")), "berry")
+
+
+static func _m747_on_hit(ctx: Dictionary) -> Variant:
+	var pkmn: Object = ctx["target"]
+	if EventCoreRef.is_empty_return((ctx["battle"] as Object).call("boost", {"def": 2})):
+		return EventCoreRef.NULL
+	pkmn.call("eat_item", true)
+	return EventCoreRef.NO_CHANGE
+
+
+# #752 (data/moves.ts:19038-19056)
+static func _m752_on_hit_field(ctx: Dictionary) -> Variant:
+	var battle: Object = ctx["battle"]
+	var ec: Object = ctx["event_core"]
+	var src: Object = ctx["source"]
+	var mv: Variant = ctx["effect"]
+	var targets: Array = []
+	for p_v in (battle.call("get_all_active") as Array):
+		if not (p_v is Object):
+			continue
+		var pkmn: Object = p_v
+		var inv: Variant = ec.run_event(battle, "Invulnerability", pkmn, src, mv)
+		if inv is bool and not bool(inv):
+			battle.call("mark_last_move", "hit", false)
+			continue
+		if not EventCoreRef.is_empty_return(ec.run_event(battle, "TryHit", pkmn, src, mv)) \
+			and AssetDBRef.item_has_flag(int(pkmn.get("item_id")), "berry"):
+			targets.append(pkmn)
+	if targets.is_empty():
+		battle.call("mark_last_move", "failed", true)
+		return EventCoreRef.NOT_FAIL
+	for pkmn in targets:
+		(pkmn as Object).call("eat_item", true)
 	return EventCoreRef.NO_CHANGE

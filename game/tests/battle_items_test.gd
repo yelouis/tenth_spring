@@ -1,9 +1,9 @@
 extends Node
 
-# Unit tests for Slice 10a–10b held-item machinery, item meta, item moves & crowned start
-# (Items 114–115), verified on pokemon-showdown@0.11.11 (sim/pokemon.ts:885-892,1816-1912;
-# sim/battle.ts:1131-1136,1674,2371-2376,2675-2677; data/conditions.ts:324-363,852-939;
-# data/items.ts:1864-1884; data/moves.ts:5734,9962,19859). CI-safe synthetic data.
+# Unit tests for Slice 10a–11a held-item machinery, item meta, item moves, crowned start,
+# eat_item & berries (Items 114–116), verified on pokemon-showdown@0.11.11 (sim/pokemon.ts:885-892,
+# 1773-1912; sim/battle.ts:1131-1136,1674,2371-2376,2675-2677; data/conditions.ts:324-363,852-939;
+# data/items.ts:1864-1884,2041-2066; data/moves.ts:5734,9962,19859). CI-safe synthetic data.
 
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const BattleStateRef := preload("res://battle/state/battle_state.gd")
@@ -44,7 +44,7 @@ func _synth_move(mid: int) -> Dictionary:
 
 
 func _make_battle(rng: RefCounted = null) -> RefCounted:
-	var r: RefCounted = rng if rng != null else BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "secondary": 0})
+	var r: RefCounted = rng if rng != null else BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "secondary": 0, "confusion_turns": 3, "confusion_self_hit": "never"})
 	return BattleStateRef.new(r, AssetDBRef.DEFAULT_CACHE_DIR, Callable(self, "_synth_species"), Callable(self, "_synth_move"))
 
 
@@ -382,6 +382,85 @@ func _case_crowned_move_swap_pp() -> String:
 	return ""
 
 
+func _case_eat_item_event_order() -> String:
+	# Showdown sim/pokemon.ts:1773-1814: UseItem -> (if !force: TryEatItem) -> Eat -> EatItem ->
+	# clear item & set last_item_id/used_item_this_turn/ate_berry -> AfterUseItem; 0 HP allowed for 188/189.
+	_species_overrides = {9901: {"types": ["psychic"]}, 9902: {"types": ["psychic"]}}
+	var b := _make_battle()
+	b.setup_sides(
+		[{"dex": 9901, "level": 50, "ability_id": 35, "moves": [150]}, {"dex": 9901, "level": 50, "ability_id": 35, "moves": [150]}],
+		[{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}]
+	)
+	var p0: Object = b.sides[0].active_battler()
+	if not p0.has_method("eat_item"): return "BattlerState missing eat_item"
+	var log: Array[String] = []
+	var blk_use := [true]
+	var blk_try := [true]
+	b.event_core.register_effect("item:9905", {"id": "item:9905", "effect_type": "Item", "item_id": 9905, "callbacks": {
+		"onEat": func(ctx: Dictionary): log.append("Eat@%d" % int((ctx["target"] as Object).get("item_id"))),
+	}})
+	b.event_core.register_effect("ability:9994", {"id": "ability:9994", "effect_type": "Ability", "callbacks": {
+		"onUseItem": func(_ctx: Dictionary):
+			log.append("UseItem")
+			return false if blk_use[0] else true,
+		"onTryEatItem": func(_ctx: Dictionary):
+			log.append("TryEatItem")
+			return false if blk_try[0] else true,
+		"onEatItem": func(ctx: Dictionary): log.append("EatItem@%d" % int((ctx["target"] as Object).get("item_id"))),
+		"onAfterUseItem": func(ctx: Dictionary):
+			var t: Object = ctx["target"]
+			log.append("AfterUseItem@%d/%d/%s/%s" % [int(t.get("item_id")), int(t.get("last_item_id")), str(bool(t.get("used_item_this_turn"))), str(bool(t.get("ate_berry")))]),
+	}})
+	p0.set("ability_id", 9994); p0.set("item_id", 9905); p0.set("item_state", {"id": "item:9905", "target_kind": "pokemon"})
+	if bool(p0.call("eat_item")) or int(p0.get("item_id")) != 9905 or bool(p0.get("ate_berry")) or log != ["UseItem"]:
+		return "blocked UseItem mismatch: log=%s" % str(log)
+	log.clear(); blk_use[0] = false
+	if bool(p0.call("eat_item")) or int(p0.get("item_id")) != 9905 or bool(p0.get("ate_berry")) or log != ["UseItem", "TryEatItem"]:
+		return "blocked TryEatItem mismatch: log=%s" % str(log)
+	# Normal (non-forced) eat: full 5-event sequence with item cleared between EatItem and AfterUseItem
+	log.clear(); blk_try[0] = false
+	if not bool(p0.call("eat_item")): return "eat_item returned false"
+	var exp_seq: Array[String] = ["UseItem", "TryEatItem", "Eat@9905", "EatItem@9905", "AfterUseItem@0/9905/true/true"]
+	if log != exp_seq or int(p0.get("item_id")) != 0 or int(p0.get("last_item_id")) != 9905 or not bool(p0.get("used_item_this_turn")) or not bool(p0.get("ate_berry")):
+		return "eat_item order/fields mismatch: log=%s last=%d ate=%s" % [str(log), int(p0.get("last_item_id")), str(p0.get("ate_berry"))]
+	# Forced eat skips TryEatItem even when blocked; ate_berry persists across switch, used_item_this_turn resets
+	log.clear(); blk_try[0] = true; p0.set("item_id", 9905); p0.set("item_state", {"id": "item:9905", "target_kind": "pokemon"})
+	if not bool(p0.call("eat_item", true)) or log != ["UseItem", "Eat@9905", "EatItem@9905", "AfterUseItem@0/9905/true/true"]:
+		return "forced eat_item mismatch: log=%s" % str(log)
+	b.make_choices("switch 2", "move 1")
+	if bool(p0.get("used_item_this_turn")) or not bool(p0.get("ate_berry")):
+		return "post-switch flags mismatch: used=%s ate=%s" % [str(p0.get("used_item_this_turn")), str(p0.get("ate_berry"))]
+	# 0 HP guard: normal item blocked, 188 allowed
+	var p0b: Object = b.sides[0].active_battler()
+	p0b.set("hp", 0); p0b.set("item_id", 9905); p0b.set("item_state", {"id": "item:9905", "target_kind": "pokemon"})
+	if bool(p0b.call("eat_item", true)): return "0 HP normal item should not eat"
+	p0b.set("item_id", 188); p0b.set("item_state", {"id": "item:188", "target_kind": "pokemon"})
+	return "" if bool(p0b.call("eat_item", true)) else "0 HP item 188 should eat"
+
+
+func _case_item_136_gen8_third_vs_gen7_half() -> String:
+	# Showdown data/items.ts:2041-2066 verified on pokemon-showdown@0.11.11 (gen8customgame vs gen7customgame):
+	#   Base-100 L50 (max HP 175) holding item 136:
+	#   start 43 -> Gen 8 heals floor(175/3)=58 -> HP 101 (Gen 7 1/2 would give 130); nature 15 (-atk) confuses;
+	#   start 44 -> not eaten; with ability #82: start 87 -> eaten (HP 145), start 88 -> not eaten.
+	_species_overrides = {9901: {"types": ["psychic"]}, 9902: {"types": ["psychic"]}}
+	for row in [
+		[44, 0, 35, 44, 136, false], [43, 0, 35, 101, 0, false], [43, 15, 35, 101, 0, true],
+		[87, 0, 82, 145, 0, false], [88, 0, 82, 88, 136, false],
+	]:
+		var b := _make_battle()
+		b.setup_sides(
+			[{"dex": 9901, "level": 50, "nature": int(row[1]), "ability_id": int(row[2]), "item_id": 136, "start_hp": int(row[0]), "moves": [150]}],
+			[{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}]
+		)
+		var snap: Dictionary = b.make_choices("move 1", "move 1")
+		var act0: Dictionary = snap["sides"][0]["active"]
+		var has_conf: bool = (b.sides[0].active_battler().get("volatiles") as Dictionary).has("confusion")
+		if int(act0["hp"]) != int(row[3]) or int(act0["item_id"]) != int(row[4]) or has_conf != bool(row[5]):
+			return "item 136 case %s got hp=%d item=%d conf=%s" % [str(row), int(act0["hp"]), int(act0["item_id"]), str(has_conf)]
+	return ""
+
+
 func run_test() -> bool:
 	var all_ok := true
 	for pair in [
@@ -396,6 +475,8 @@ func run_test() -> bool:
 		["move_282_boost_removable_only", Callable(self, "_case_move_282_boost_removable_only")],
 		["move_374_power_from_meta", Callable(self, "_case_move_374_power_from_meta")],
 		["crowned_move_swap_pp", Callable(self, "_case_crowned_move_swap_pp")],
+		["eat_item_event_order", Callable(self, "_case_eat_item_event_order")],
+		["item_136_gen8_third_vs_gen7_half", Callable(self, "_case_item_136_gen8_third_vs_gen7_half")],
 	]:
 		var err: String = str((pair[1] as Callable).call())
 		if err != "":

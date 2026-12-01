@@ -5,11 +5,14 @@ extends RefCounted
 #   Item 114 / Slice 10a (5): #103 (:2268), #119 (:1535), #121 (:2762), #127 (:5250), #225 (:3889).
 #   Item 115 / Slice 10b (6): #53 (:3252), #60 (:4614), #84 (:5227 + ability_84),
 #     #124 (:3229), #170 (:2467), #180 (:4829, doubles-only onAllyAfterUseItem omitted).
+#   Item 116 / Slice 11a (4): #82 (:1608), #139 (:1790), #167 (:482), #247 (:3832).
 # Item suppression for #103 lives in BattlerState.ignoring_item();
 # type changes for #121/#225 live on species:493/species:773 conditions.
 
 const EventCoreRef := preload("res://battle/event_core.gd")
 const BattleActionsRef := preload("res://battle/battle_actions.gd")
+const FieldStateRef := preload("res://battle/state/field_state.gd")
+const AssetDBRef := preload("res://rom/asset_db.gd")
 
 
 static func register_all(event_core: Object) -> void:
@@ -49,6 +52,19 @@ static func register_all(event_core: Object) -> void:
 	_reg_ab(event_core, 170, {"onAfterMoveSecondarySelf": Callable(scr, "_ab170_on_after_move_sec_self")})
 	# #180 (data/abilities.ts:4829-4848): doubles-only onAllyAfterUseItem omitted in singles
 	_reg_ab(event_core, 180, {})
+
+	# --- Slice 11a (4 -> 254/254 abilities) ---
+	var ab82_cb := Callable(scr, "_ab82_set_pinch")
+	_reg_ab(event_core, 82, {"onStart": ab82_cb, "onDamage": ab82_cb}) # :1608
+	_reg_ab(event_core, 139, {"onResidual": Callable(scr, "_ab139_on_residual")}, {}, 28, 2) # :1790
+	_reg_ab(event_core, 167, {"onEatItem": Callable(scr, "_ab167_on_eat_item")}) # :482
+	_reg_ab(event_core, 247, { # :3832
+		"onTryHeal": Callable(scr, "_ab247_on_try_heal"),
+		"onChangeBoost": Callable(scr, "_ab247_on_change_boost"),
+		"onSourceModifyDamage": Callable(scr, "_ab247_on_src_mod_dmg"),
+		"onTryEatItem": Callable(scr, "_noop"),
+		"onEatItem": Callable(scr, "_ab247_on_eat_item"),
+	}, {"onSourceModifyDamage": -1, "onTryEatItem": -1})
 
 
 static func _reg_ab(ec: Object, aid: int, cbs: Dictionary, priorities: Dictionary = {}, res_ord: int = -1, res_sub: int = -1) -> void:
@@ -200,7 +216,7 @@ static func _ab170_on_after_move_sec_self(ctx: Dictionary) -> Variant:
 	var s_sf: Variant = s_obj.get("switch_flag")
 	var raw_ht: Variant = md.get("hit_targets", null)
 	if (s_sf is bool and bool(s_sf)) or not (raw_ht is Array) or int(s_obj.get("item_id")) > 0 \
-		or (s_obj.get("volatiles") as Dictionary).has("gem") or int(md.get("id", 0)) == 374 \
+		or (s_obj.get("volatiles") as Dictionary).has("cond_gem") or int(md.get("id", 0)) == 374 \
 		or str(md.get("damage_class", "")).to_lower() == "status":
 		return EventCoreRef.NO_CHANGE
 	var hit_targets: Array = (raw_ht as Array).duplicate()
@@ -217,4 +233,77 @@ static func _ab170_on_after_move_sec_self(ctx: Dictionary) -> Variant:
 			pkmn.set("item_id", tid)
 			continue
 		return EventCoreRef.NO_CHANGE
+	return EventCoreRef.NO_CHANGE
+
+
+# --- Slice 11a handlers (#82, #139, #167, #247) ---
+
+static func _effect_item_id(eff: Variant) -> int:
+	if not (eff is Dictionary):
+		return 0
+	var d: Dictionary = eff
+	if d.has("item_id"):
+		return int(d["item_id"])
+	var sid: String = str(d.get("id", ""))
+	return int(sid.substr(5)) if sid.begins_with("item:") else 0
+
+
+static func _ab82_set_pinch(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:1609-1614
+	(ctx["state"] as Dictionary)["pinch_82"] = true
+	return EventCoreRef.NO_CHANGE
+
+
+static func _ab139_on_residual(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:1793-1801 (outer weather/roll check runs even without consumed berry)
+	var battle: Object = ctx["battle"]
+	var fld: Object = battle.get("field")
+	var is_sun: bool = fld != null and bool(fld.call("is_weather", FieldStateRef.WEATHER_SUN))
+	if is_sun or bool(battle.get("rng").random_chance("ability_139", 1, 2)):
+		var pkmn: Object = ctx["target"]
+		var lid: int = int(pkmn.get("last_item_id"))
+		if int(pkmn.get("hp")) > 0 and int(pkmn.get("item_id")) <= 0 and lid > 0 and AssetDBRef.item_has_flag(lid, "berry"):
+			pkmn.call("set_item", lid)
+			pkmn.set("last_item_id", 0)
+	return EventCoreRef.NO_CHANGE
+
+
+static func _ab167_on_eat_item(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:483-485
+	var pkmn: Object = ctx["target"]
+	(ctx["battle"] as Object).call("heal", float(int(pkmn.get("max_hp"))) / 3.0)
+	return EventCoreRef.NO_CHANGE
+
+
+static func _ab247_on_try_heal(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:3833-3839
+	var iid: int = _effect_item_id(ctx["effect"])
+	if iid > 0 and AssetDBRef.item_has_flag(iid, "berry"):
+		ctx["event_core"].chain_modify(ctx["battle"], 2)
+	return EventCoreRef.NO_CHANGE
+
+
+static func _ab247_on_change_boost(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:3840-3847
+	var iid: int = _effect_item_id(ctx["effect"])
+	if iid > 0 and AssetDBRef.item_has_flag(iid, "berry") and ctx["relay_var"] is Dictionary:
+		var bd: Dictionary = ctx["relay_var"]
+		for k in bd.keys():
+			bd[k] = int(bd[k]) * 2
+	return EventCoreRef.NO_CHANGE
+
+
+static func _ab247_on_src_mod_dmg(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:3849-3854
+	var st: Dictionary = ctx["state"]
+	if bool(st.get("weaken_247", false)):
+		st["weaken_247"] = false
+		ctx["event_core"].chain_modify(ctx["battle"], 0.5)
+	return EventCoreRef.NO_CHANGE
+
+
+static func _ab247_on_eat_item(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:3859-3865 (18 type-resist berries: 161-177, 723)
+	var iid: int = _effect_item_id(ctx["relay_var"])
+	(ctx["state"] as Dictionary)["weaken_247"] = (iid >= 161 and iid <= 177) or iid == 723
 	return EventCoreRef.NO_CHANGE

@@ -43,8 +43,10 @@ const DRAW_ABILITY_56: String = "ability_56"
 const DRAW_ABILITY_61: String = "ability_61"
 const DRAW_ABILITY_108: String = "ability_108"
 const DRAW_ABILITY_130: String = "ability_130"
+const DRAW_ABILITY_139: String = "ability_139"
 const DRAW_ABILITY_141: String = "ability_141"
 const DRAW_ABILITY_143: String = "ability_143"
+const DRAW_ITEM_184: String = "item_184"
 const DRAW_ITEM_194: String = "item_194"
 const DRAW_ITEM_207: String = "item_207"
 
@@ -89,8 +91,10 @@ const KNOWN_DRAWS: Array[String] = [
 	DRAW_ABILITY_61,
 	DRAW_ABILITY_108,
 	DRAW_ABILITY_130,
+	DRAW_ABILITY_139,
 	DRAW_ABILITY_141,
 	DRAW_ABILITY_143,
+	DRAW_ITEM_184,
 	DRAW_ITEM_194,
 	DRAW_ITEM_207,
 ]

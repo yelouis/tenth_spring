@@ -29,6 +29,7 @@ const ABILITIES_BATCH_C_PATH: String = "res://battle/abilities/abilities_batch_c
 const ABILITIES_BATCH_D_PATH: String = "res://battle/abilities/abilities_batch_d.gd"
 const ITEMS_BATCH_A_PATH: String = "res://battle/items/items_batch_a.gd"
 const ITEMS_BATCH_B_PATH: String = "res://battle/items/items_batch_b.gd"
+const ITEMS_BATCH_C_PATH: String = "res://battle/items/items_batch_c.gd"
 const MULTIACC_BOOST_TABLE: Array[float] = [1.0, 4.0 / 3.0, 5.0 / 3.0, 2.0, 7.0 / 3.0, 8.0 / 3.0, 3.0]
 static var _batch_exists: Dictionary = {}
 
@@ -56,7 +57,7 @@ static func register_move_handlers(event_core: Object) -> void:
 				"onHit": Callable(scr, "_stall_move_on_hit"),
 			},
 		})
-	for p in [MOVES_BATCH_A_PATH, MOVES_BATCH_B_PATH, MOVES_BATCH_B1_PATH, MOVES_BATCH_B2_PATH, MOVES_BATCH_C1_PATH, MOVES_BATCH_C2_PATH, MOVES_BATCH_D_PATH, MOVES_BATCH_E_PATH, ABILITIES_BATCH_A_PATH, ABILITIES_BATCH_B_PATH, ABILITIES_BATCH_C_PATH, ABILITIES_BATCH_D_PATH, ITEMS_BATCH_A_PATH, ITEMS_BATCH_B_PATH]:
+	for p in [MOVES_BATCH_A_PATH, MOVES_BATCH_B_PATH, MOVES_BATCH_B1_PATH, MOVES_BATCH_B2_PATH, MOVES_BATCH_C1_PATH, MOVES_BATCH_C2_PATH, MOVES_BATCH_D_PATH, MOVES_BATCH_E_PATH, ABILITIES_BATCH_A_PATH, ABILITIES_BATCH_B_PATH, ABILITIES_BATCH_C_PATH, ABILITIES_BATCH_D_PATH, ITEMS_BATCH_A_PATH, ITEMS_BATCH_B_PATH, ITEMS_BATCH_C_PATH]:
 		_register_optional_batch(event_core, p)
 
 static func _move165_on_modify_move(ctx: Dictionary) -> Variant:
