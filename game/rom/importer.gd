@@ -608,3 +608,79 @@ static func import_bw_pokemon_icons(
 			written += 1
 	fh.close()
 	return {"ok": true, "written": written, "cache_dir": cache_dir}
+
+
+static func import_bw_pokemon_sprites(
+	rom_path: String,
+	dex_ids: Array,
+	cache_dir: String = DEFAULT_CACHE_DIR,
+	allow_test_user_dir: bool = false
+) -> Dictionary:
+	var hdr := NdsFsRef.read_header(rom_path, true, allow_test_user_dir)
+	if not bool(hdr.get("ok", false)):
+		return hdr
+	var abs_path := str(hdr["path"])
+	var fh := FileAccess.open(abs_path, FileAccess.READ)
+	if fh == null:
+		return {"ok": false, "error": "Cannot open BW ROM file."}
+	var fat := NdsFsRef.read_fat(fh, int(hdr["fat_offset"]), int(hdr["fat_size"]))
+	var sprite_fid := NdsFsRef.resolve_archive_id(
+		fh, hdr, fat, NdsFsRef.SPRITE_NARC_PATH, NdsFsRef.SPRITE_NARC_FALLBACK_ID
+	)
+	if sprite_fid < 0:
+		fh.close()
+		return {"ok": false, "error": "Could not locate /a/0/0/4 sprite NARC in ROM."}
+	var sp_span := fat[sprite_fid]
+	var sp_narc := NarcArchiveRef.parse(fh, sp_span.x, sp_span.y)
+	if sp_narc == null or sp_narc.file_count() < 649 * 20 + 20:
+		fh.close()
+		return {"ok": false, "error": "Invalid or truncated /a/0/0/4 NARC."}
+	var shared_ncer_lz := NitroLzRef.decompress(sp_narc.read_subfile(fh, 4))
+	if not bool(shared_ncer_lz.get("ok", false)):
+		fh.close()
+		return {"ok": false, "error": "Failed to decompress shared NCER."}
+	var shared_ncer := Gen5CellsRef.parse_ncer(shared_ncer_lz["data"])
+	if not bool(shared_ncer.get("ok", false)) or (shared_ncer["banks"] as Array).is_empty():
+		fh.close()
+		return {"ok": false, "error": "Invalid shared NCER in /a/0/0/4."}
+	var shared_oams: Array = shared_ncer["banks"][0]
+
+	var abs_cache := ProjectSettings.globalize_path(cache_dir.trim_suffix("/"))
+	for sub in ["front", "back", "front_shiny", "back_shiny"]:
+		var sdir := abs_cache.path_join("sprites").path_join(sub)
+		if not DirAccess.dir_exists_absolute(sdir):
+			DirAccess.make_dir_recursive_absolute(sdir)
+
+	var written := 0
+	var seen := {}
+	for dv in dex_ids:
+		var dex := int(dv)
+		if dex < 1 or dex > 649 or seen.has(dex):
+			continue
+		seen[dex] = true
+		var base := dex * 20
+		var front_lz := NitroLzRef.decompress(sp_narc.read_subfile(fh, base + 0))
+		var back_lz := NitroLzRef.decompress(sp_narc.read_subfile(fh, base + 9))
+		var pal_norm_lz := NitroLzRef.decompress(sp_narc.read_subfile(fh, base + 18))
+		var pal_shiny_lz := NitroLzRef.decompress(sp_narc.read_subfile(fh, base + 19))
+		if not (bool(front_lz.get("ok", false)) and bool(back_lz.get("ok", false)) and bool(pal_norm_lz.get("ok", false)) and bool(pal_shiny_lz.get("ok", false))):
+			continue
+		var front_ncgr := NitroGfxRef.parse_ncgr(front_lz["data"])
+		var back_ncgr := NitroGfxRef.parse_ncgr(back_lz["data"])
+		var pal_norm := NitroGfxRef.parse_nclr(pal_norm_lz["data"])
+		var pal_shiny := NitroGfxRef.parse_nclr(pal_shiny_lz["data"])
+		if not bool(front_ncgr.get("ok", false)) or not bool(back_ncgr.get("ok", false)) or pal_norm.size() < 16 or pal_shiny.size() < 16:
+			continue
+		var front_tiles: PackedByteArray = front_ncgr["tile_bytes"]
+		var back_tiles: PackedByteArray = back_ncgr["tile_bytes"]
+		var img_f := Gen5CellsRef.assemble_sprite_image(front_tiles, pal_norm, shared_oams, 96, 96)
+		var img_b := Gen5CellsRef.assemble_sprite_image(back_tiles, pal_norm, shared_oams, 96, 96)
+		var img_fs := Gen5CellsRef.assemble_sprite_image(front_tiles, pal_shiny, shared_oams, 96, 96)
+		var img_bs := Gen5CellsRef.assemble_sprite_image(back_tiles, pal_shiny, shared_oams, 96, 96)
+		img_f.save_png(abs_cache.path_join("sprites/front/%d.png" % dex))
+		img_b.save_png(abs_cache.path_join("sprites/back/%d.png" % dex))
+		img_fs.save_png(abs_cache.path_join("sprites/front_shiny/%d.png" % dex))
+		img_bs.save_png(abs_cache.path_join("sprites/back_shiny/%d.png" % dex))
+		written += 1
+	fh.close()
+	return {"ok": true, "written": written, "cache_dir": cache_dir}
