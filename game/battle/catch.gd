@@ -69,8 +69,9 @@ static func ball_modifiers(ball_id: int, params: Dictionary) -> Dictionary:
 			var wt: Variant = params.get("wild_types", [])
 			if wt is Array and _has_any_type(wt as Array, ["water", "bug"]): mult = 14336
 		7:
-			# S4 Decision 92: water/fishing context flags default false (4096) in 118a.
-			if bool(params.get("is_water_encounter", false)) or bool(params.get("is_fishing", false)): mult = 14336
+			# Decision 92 (Slice 12b): 3.5x at waterfront zone, or on water/fishing encounters.
+			if str(params.get("encounter_zone", "")).strip_edges().to_lower() == "waterfront" or bool(params.get("is_water_encounter", false)) or bool(params.get("is_fishing", false)):
+				mult = 14336
 		8:
 			if w_lv < 30: mult = ((41 - w_lv) * 4096) / 10
 		9:
@@ -82,7 +83,7 @@ static func ball_modifiers(ball_id: int, params: Dictionary) -> Dictionary:
 		15:
 			if turn == 1: mult = RulesRef.get_int("B_QUICK_BALL_MULT_4096", 20480)
 		449:
-			# S4 Decision 92: fishing context flag defaults false (4096) in 118a.
+			# Decision 92 (Slice 12b): 4.0x only on fishing encounters (waterfront stays 4096).
 			if bool(params.get("is_fishing", false)): mult = 16384
 		450:
 			mult = 32768 if p_lv >= 4 * w_lv else (16384 if p_lv >= 2 * w_lv else (8192 if p_lv > w_lv else 4096))
@@ -142,9 +143,12 @@ static func build_params_from_battle(battle: Object, ball_id: int, context: Dict
 	var sides: Array = battle.get("sides")
 	var player: Object = sides[0].call("active_battler") if sides.size() > 0 else null
 	var wild: Object = sides[1].call("active_battler") if sides.size() > 1 else null
-	var params: Dictionary = context.duplicate(true)
+	var b_ctx: Variant = battle.get("catch_context")
+	var params: Dictionary = (b_ctx as Dictionary).duplicate(true) if b_ctx is Dictionary else {}
+	for k in context.keys():
+		params[k] = context[k]
 	params["ball_id"] = ball_id
-	params["turn"] = maxi(1, int(context.get("turn", battle.get("turn"))))
+	params["turn"] = maxi(1, int(params.get("turn", battle.get("turn"))))
 	if wild != null:
 		var w_dex: int = int(wild.get("species_dex"))
 		var sp: Dictionary = battle.call("lookup_species", w_dex, str(wild.get("effective_form")))

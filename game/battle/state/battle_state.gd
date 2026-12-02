@@ -1718,11 +1718,14 @@ func setup_wild_from_party(party_instances: Array, wild_instance: Object, settin
 	var has_keystone: bool = _to_bool_setting(eff_settings.get("has_keystone", false), false)
 	mega_allowed = [has_keystone, false]
 	field_effects_enabled = bool(opts["field_effects_enabled"]) if opts.has("field_effects_enabled") else _to_bool_setting(eff_settings.get("field_effects_enabled", true), true)
-	place_field_id = str(opts.get("place_field_id", opts.get("zone", "")))
+	var enc_zone: String = str(opts.get("encounter_zone", opts.get("zone", opts.get("place_field_id", "")))).strip_edges()
+	place_field_id = str(opts.get("place_field_id", opts.get("zone", enc_zone)))
 	in_distortion_field = bool(opts.get("in_distortion_field", false))
 	apply_difficulty(str(eff_settings.get("difficulty", "standard")))
 	weariness_enabled = bool(opts.get("weariness_enabled", true))
 	var c_ctx: Dictionary = (opts.get("catch_context", {}) as Dictionary).duplicate(true) if opts.get("catch_context", null) is Dictionary else {}
+	if not c_ctx.has("encounter_zone"):
+		c_ctx["encounter_zone"] = enc_zone
 	for ck in ["is_night", "is_haunted_interior", "is_water_encounter", "is_fishing", "dex_caught", "species_already_caught"]:
 		if opts.has(ck) and not c_ctx.has(ck):
 			c_ctx[ck] = opts[ck]
@@ -1809,7 +1812,7 @@ func apply_outcome_to_party_and_db(db: Object, party_instances: Array, wild_inst
 	var wild_pokes: Array = sides[1].get("pokemon")
 	var wild_b: Object = wild_pokes[0] if (not wild_pokes.is_empty() and wild_pokes[0] is Object) else null
 	var wild_defeated: bool = (end_reason == "ko" and winner == 0) or (wild_b != null and bool(wild_b.get("fainted")))
-	var award_exp: bool = wild_defeated or (end_reason == "caught" and bool(ctx.get("award_exp_on_catch", false)))
+	var award_exp: bool = wild_defeated or end_reason == "caught"
 	var exp_results: Array[Dictionary] = []
 	if award_exp and wild_instance != null:
 		var wild_sp: Dictionary = ctx.get("wild_species_data", {})

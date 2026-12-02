@@ -11,6 +11,7 @@ extends Node
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const BattleStateRef := preload("res://battle/state/battle_state.gd")
 const BattleAIRef := preload("res://battle/ai.gd")
+const CatchRef := preload("res://battle/catch.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const PokemonRef := preload("res://creatures/pokemon.gd")
 const RepelRef := preload("res://encounters/repel_service.gd")
@@ -585,6 +586,131 @@ func _case_auto_run_and_repel_settings_persistence() -> String:
 	return ""
 
 
+func _case_f134_catch_awards_exp_evs_and_fainted_zero() -> String:
+	# Item 121 Part B (F134, extended V4): catching wild #92 L25 WITHOUT award_exp_on_catch awards
+	# +386 EXP (6200 -> 6586, L21, max_hp=50, spa=53) & +1 spa EV to active participant #92 L20,
+	# +193 EXP (6200 -> 6393, L20) & +1 spa EV to living bench ally, and 0 EXP / 0 EVs to ally that
+	# fainted earlier in the same battle; close/reopen reload matches identically.
+	var oerr: String = _open_isolated_db(WILD_DB_PATH, true)
+	if oerr != "":
+		return oerr
+	_sp_ovr = {
+		92: {
+			"hp": 30, "atk": 35, "def": 30, "spa": 100, "spd": 35, "spe": 80,
+			"types": ["ghost", "poison"], "abilities": [26], "base_exp": 62,
+			"growth_rate_id": 4, "ev_yield": {"spa": 1}, "catch_rate": 190,
+		},
+	}
+	var p_faint: RefCounted = _make_mon("f134_faint", 92, 20, [150], {"ability_id": 26, "exp": 6200, "current_hp": 1, "stamina": 100})
+	var p_catch: RefCounted = _make_mon("f134_catch", 92, 20, [150, 33], {"ability_id": 26, "exp": 6200, "stamina": 100})
+	var p_bench: RefCounted = _make_mon("f134_bench", 92, 20, [150], {"ability_id": 26, "exp": 6200, "stamina": 100})
+	if int(p_catch.stats["hp"]) != 48 or int(p_catch.stats["spa"]) != 51:
+		return "F134 initial #92 L20 stats mismatch: %s" % str(p_catch.stats)
+	DB.call("save_pokemon_instance", p_faint)
+	DB.call("save_pokemon_instance", p_catch)
+	DB.call("save_pokemon_instance", p_bench)
+	DB.call("set_party_slots", ["f134_faint", "f134_catch", "f134_bench"])
+	DB.call("add_inventory_item", 3, 2, 5)
+	DB.call("save_battle_settings", {"difficulty": "standard", "has_keystone": 0, "field_effects_enabled": 0})
+	if _reopen_isolated_db(WILD_DB_PATH) != "":
+		return "F134 reopen before battle failed"
+	var party: Array = DB.call("get_party")
+	var settings: Dictionary = DB.call("get_battle_settings")
+	var wild: RefCounted = _make_mon("f134_w92", 92, 25, [247, 150], {"ability_id": 26})
+	var b := _make_battle()
+	b.call("setup_wild_from_party", party, wild, settings, {"db": DB, "weariness_enabled": false})
+	# Turn 1: faster wild #92 L25 KOs 1-HP slot 0 with move #247 -> forced switch to slot 1.
+	var t1: Dictionary = b.make_choices("move 1", "move 1")
+	if not bool(t1.get("ok", false)) or bool(b.get("ended")) or str(b.get("request_state")) != "switch":
+		return "F134 turn 1 expected forced switch after ally faint: %s req=%s" % [str(t1), str(b.get("request_state"))]
+	var sw: Dictionary = b.make_choices("switch 2", "pass")
+	if not bool(sw.get("ok", false)) or bool(b.get("ended")):
+		return "F134 forced switch to f134_catch failed: %s" % str(sw)
+	# Turn 2: catch wild #92 L25 with ball 2.
+	var t2: Dictionary = b.make_choices("ball 2", "move 2")
+	if not bool(t2.get("ok", false)) or not bool(b.get("ended")) or str(b.get("end_reason")) != "caught":
+		return "F134 catch turn failed: %s end=%s" % [str(t2), str(b.get("end_reason"))]
+	# Apply outcome WITHOUT passing award_exp_on_catch.
+	var out: Dictionary = b.call("apply_outcome_to_party_and_db", DB, party, wild, {"learnset": []})
+	if not bool(out.get("ok", false)):
+		return "F134 apply_outcome_to_party_and_db failed: %s" % str(out)
+	if _reopen_isolated_db(WILD_DB_PATH) != "":
+		return "F134 reopen after catch failed"
+	var p_re: Array = DB.call("get_party")
+	if p_re.size() != 4:
+		return "F134 expected party size 4 after catch, got %d" % p_re.size()
+	var rf: Object = p_re[0]
+	var rc: Object = p_re[1]
+	var rb: Object = p_re[2]
+	var rw: Object = p_re[3]
+	var rc_stats: Dictionary = rc.call("recalc_stats", _synth_sp(92))
+	if int(rc.get("exp")) != 6586 or int(rc.get("level")) != 21 or (rc.get("evs") as Array) != [0, 0, 0, 1, 0, 0] or int(rc_stats["hp"]) != 50 or int(rc_stats["spa"]) != 53 or int(rc.get("current_hp")) != 50:
+		return "F134 catcher reload mismatch: exp=%d lv=%d evs=%s stats=%s hp=%d (exp 6586/21/[0,0,0,1,0,0]/hp50/spa53)" % [int(rc.get("exp")), int(rc.get("level")), str(rc.get("evs")), str(rc_stats), int(rc.get("current_hp"))]
+	if int(rf.get("current_hp")) != 0 or int(rf.get("exp")) != 6200 or int(rf.get("level")) != 20 or (rf.get("evs") as Array) != [0, 0, 0, 0, 0, 0]:
+		return "F134 fainted ally gained EXP/EVs: hp=%d exp=%d lv=%d evs=%s" % [int(rf.get("current_hp")), int(rf.get("exp")), int(rf.get("level")), str(rf.get("evs"))]
+	if int(rb.get("exp")) != 6393 or int(rb.get("level")) != 20 or (rb.get("evs") as Array) != [0, 0, 0, 1, 0, 0]:
+		return "F134 living bench reload mismatch: exp=%d lv=%d evs=%s (exp 6393/20/[0,0,0,1,0,0])" % [int(rb.get("exp")), int(rb.get("level")), str(rb.get("evs"))]
+	if int(rw.get("dex")) != 92 or int(rw.get("level")) != 25 or int(rw.get("ball_item_id")) != 2 or int(DB.call("get_inventory_qty", 2, 3)) != 4:
+		return "F134 caught wild or bag qty mismatch"
+	var px: Dictionary = DB.call("get_pokedex_entry", 92)
+	if int(px.get("seen", 0)) != 1 or int(px.get("caught", 0)) != 1:
+		return "F134 pokedex #92 mismatch: %s" % str(px)
+	return ""
+
+
+func _case_slice12b_ball7_zone_wiring() -> String:
+	# Item 121 Part C (Slice 12b, Decision 92): setup_wild_from_party wires encounter_zone
+	# independently of field_effects_enabled so ball 7 gets 14336 at waterfront even when
+	# field_effects_enabled == false, 4096 at parkland, and ball 449 stays 4096 at waterfront.
+	var oerr: String = _open_isolated_db(WILD_DB_PATH, true)
+	if oerr != "":
+		return oerr
+	_sp_ovr = {
+		607: {"hp": 80, "atk": 60, "def": 60, "spa": 65, "spd": 60, "spe": 50, "types": ["ghost", "fire"], "catch_rate": 190},
+		131: {"hp": 130, "atk": 85, "def": 80, "spa": 85, "spd": 95, "spe": 60, "types": ["water", "ice"], "abilities": [11], "catch_rate": 45},
+	}
+	var p0: RefCounted = _make_mon("s12b_p0", 607, 30, [150])
+	DB.call("save_pokemon_instance", p0)
+	DB.call("set_party_slots", ["s12b_p0"])
+	DB.call("save_battle_settings", {"difficulty": "standard", "has_keystone": 0, "field_effects_enabled": 0})
+	if _reopen_isolated_db(WILD_DB_PATH) != "":
+		return "slice12b reopen failed"
+	var party: Array = DB.call("get_party")
+	var settings_off: Dictionary = DB.call("get_battle_settings")
+	var wild: RefCounted = _make_mon("s12b_w131", 131, 30, [150], {"ability_id": 11})
+
+	# A. encounter_zone="waterfront" with DB field_effects_enabled=0 -> ball 7 gets 14336, ball 449 gets 4096.
+	var b1 := _make_battle()
+	b1.call("setup_wild_from_party", party, wild, settings_off, {"db": DB, "encounter_zone": "waterfront", "weariness_enabled": false})
+	if bool(b1.get("field_effects_enabled")):
+		return "slice12b expected field_effects_enabled=false from settings"
+	var cctx1: Dictionary = b1.get("catch_context")
+	if str(cctx1.get("encounter_zone", "")) != "waterfront":
+		return "slice12b catch_context missing encounter_zone='waterfront': %s" % str(cctx1)
+	var p7_wf: Dictionary = CatchRef.build_params_from_battle(b1, 7)
+	var r7_wf: Dictionary = CatchRef.compute(p7_wf)
+	var r449_wf: Dictionary = CatchRef.compute(CatchRef.build_params_from_battle(b1, 449))
+	if int(r7_wf["ball_mod_4096"]) != 14336 or int(r449_wf["ball_mod_4096"]) != 4096:
+		return "slice12b waterfront (field_effects=false) ball_mod mismatch: ball7=%d ball449=%d" % [int(r7_wf["ball_mod_4096"]), int(r449_wf["ball_mod_4096"])]
+	var throw_r: Dictionary = b1.make_choices("ball 7", "move 1")
+	var last_cr: Dictionary = b1.get("last_catch_result")
+	if not bool(throw_r.get("ok", false)) or int(last_cr.get("ball_mod_4096", 0)) != 14336:
+		return "slice12b live ball 7 throw at waterfront (field_effects=false) got ball_mod=%d exp=14336" % int(last_cr.get("ball_mod_4096", 0))
+
+	# B. zone="waterfront" fallback with explicit field_effects_enabled=false -> ball 7 still gets 14336.
+	var b2 := _make_battle()
+	b2.call("setup_wild_from_party", party, wild, {"difficulty": "standard", "field_effects_enabled": 1}, {"zone": "waterfront", "field_effects_enabled": false, "weariness_enabled": false})
+	if bool(b2.get("field_effects_enabled")) or int((CatchRef.compute(CatchRef.build_params_from_battle(b2, 7)) as Dictionary)["ball_mod_4096"]) != 14336:
+		return "slice12b zone='waterfront' + opts field_effects_enabled=false did not give ball 7 14336"
+
+	# C. encounter_zone="parkland" with field_effects_enabled=true -> ball 7 gets 4096.
+	var b3 := _make_battle()
+	b3.call("setup_wild_from_party", party, wild, {"difficulty": "standard", "field_effects_enabled": 1}, {"encounter_zone": "parkland", "weariness_enabled": false})
+	if int((CatchRef.compute(CatchRef.build_params_from_battle(b3, 7)) as Dictionary)["ball_mod_4096"]) != 4096:
+		return "slice12b parkland ball 7 expected 4096"
+	return ""
+
+
 func run_test() -> bool:
 	var all_ok := true
 	for row in [
@@ -595,6 +721,8 @@ func run_test() -> bool:
 		["wild_battle_fight_and_catch_roundtrip", Callable(self, "_case_wild_battle_fight_and_catch_roundtrip")],
 		["wild_battle_ko_exp_level_ev_weariness_roundtrip", Callable(self, "_case_wild_battle_ko_exp_level_ev_weariness_roundtrip")],
 		["auto_run_and_repel_settings_persistence", Callable(self, "_case_auto_run_and_repel_settings_persistence")],
+		["f134_catch_awards_exp_evs_and_fainted_zero", Callable(self, "_case_f134_catch_awards_exp_evs_and_fainted_zero")],
+		["slice12b_ball7_zone_wiring", Callable(self, "_case_slice12b_ball7_zone_wiring")],
 	]:
 		var err: String = str((row[1] as Callable).call())
 		if err != "":

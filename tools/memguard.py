@@ -9,6 +9,7 @@ Pure Python 3 standard library; runs under python3 -I.
 
 import datetime
 import fcntl
+import importlib.util
 import json
 import math
 import os
@@ -30,15 +31,88 @@ RUNAWAY_FACTOR = 1.5
 BUDGET_MARGIN = 1.25
 DEFAULT_UNMEASURED_BUDGET_GIB = 8.0
 
+EXIT_GODOT_DIRECT_REFUSED = 2
 EXIT_ADMIT_TIMEOUT = 75
 EXIT_STOPPED_BY_GUARD = 76
 
 ENV_MEMGUARD_HELD = "TENTH_SPRING_MEMGUARD_HELD"
 ENV_LOCK_DIR = "TENTH_SPRING_LOCK_DIR"
 ENV_LOG_DIR = "TENTH_SPRING_LOG_DIR"
+ENV_GODOT_VIA_WRAPPER = "TENTH_SPRING_GODOT_VIA_WRAPPER"
+REFUSE_DIRECT_GODOT_MSG = (
+    "memguard: refusing direct Godot launch (standing constraint 7, F133) — "
+    "launch Godot only through tools/godot.py (or game/tests/test_runner.py)."
+)
+_GODOT_BASENAME_RE = re.compile(r"^godot(?:[._-].*|[0-9]+(?:\.[0-9]+)*)?(?:\.exe)?$")
+_godot_bin_env_key_cache: str | None = None
 
 REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 BUDGETS_FILE = os.path.join(REPO_ROOT, "tools", "memguard_budgets.json")
+
+
+def _get_godot_bin_env_key() -> str:
+    global _godot_bin_env_key_cache
+    if _godot_bin_env_key_cache is not None:
+        return _godot_bin_env_key_cache
+    key = ""
+    godot_py = os.path.join(REPO_ROOT, "tools", "godot.py")
+    if os.path.isfile(godot_py):
+        try:
+            spec = importlib.util.spec_from_file_location("_tenth_spring_godot_wrapper", godot_py)
+            if spec is not None and spec.loader is not None:
+                mod = importlib.util.module_from_spec(spec)
+                spec.loader.exec_module(mod)
+                val = getattr(mod, "BIN_ENV_KEY", "")
+                if isinstance(val, str):
+                    key = val
+        except Exception:
+            key = ""
+    _godot_bin_env_key_cache = key
+    return key
+
+
+def _is_godot_executable(prog: str) -> bool:
+    raw = (prog or "").strip()
+    if not raw:
+        return False
+    norm_slash = raw.replace("\\", "/")
+    base = norm_slash.rstrip("/").rsplit("/", 1)[-1]
+    base_lower = base.lower()
+    if base_lower.endswith((".py", ".pyc")):
+        return False
+    if _GODOT_BASENAME_RE.fullmatch(base_lower):
+        return True
+    if "/godot.app/contents/macos/" in norm_slash.lower():
+        return True
+    bin_key = _get_godot_bin_env_key()
+    configured = os.environ.get(bin_key, "").strip() if bin_key else ""
+    if configured:
+        if os.path.normpath(raw) == os.path.normpath(configured):
+            return True
+        try:
+            if os.path.realpath(raw) == os.path.realpath(configured):
+                return True
+        except OSError:
+            pass
+    if os.path.exists(raw):
+        try:
+            real_slash = os.path.realpath(raw).replace("\\", "/")
+            real_base = real_slash.rstrip("/").rsplit("/", 1)[-1].lower()
+            if not real_base.endswith((".py", ".pyc")) and (
+                _GODOT_BASENAME_RE.fullmatch(real_base)
+                or "/godot.app/contents/macos/" in real_slash.lower()
+            ):
+                return True
+        except OSError:
+            pass
+    return False
+
+
+def _refuse_direct_godot(cmd: list[str]) -> bool:
+    if cmd and _is_godot_executable(cmd[0]) and os.environ.get(ENV_GODOT_VIA_WRAPPER) != "1":
+        print(REFUSE_DIRECT_GODOT_MSG, file=sys.stderr)
+        return True
+    return False
 
 # --- Injections for testing ---
 _reader_override = None
@@ -441,6 +515,9 @@ def run_guarded(
     when memory allows, and it yields first — its watchdog stops it at FLOOR and on one critical poll, before
     any other step's guard would act. It never signals a process outside its own group.
     admit_timeout 0 waits for memory without a limit."""
+    if _refuse_direct_godot(cmd):
+        return EXIT_GODOT_DIRECT_REFUSED
+
     # Nested run bypass
     if os.environ.get(ENV_MEMGUARD_HELD):
         res = subprocess.run(cmd)
@@ -602,6 +679,9 @@ def measure_step(
     stop_grace: float = STOP_GRACE,
 ) -> int:
     """Measures peak process-tree RSS, guarded by lock, admission, and 2x cap watchdog."""
+    if _refuse_direct_godot(cmd):
+        return EXIT_GODOT_DIRECT_REFUSED
+
     # Nested run bypass
     if os.environ.get(ENV_MEMGUARD_HELD):
         res = subprocess.run(cmd)

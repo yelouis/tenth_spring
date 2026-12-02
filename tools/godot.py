@@ -16,6 +16,7 @@ REPO_ROOT = Path(__file__).resolve().parent.parent
 GAME_DIR = REPO_ROOT / "game"
 MEMGUARD = REPO_ROOT / "tools" / "memguard.py"
 BIN_ENV_KEY = "GODOT_BIN"
+ENV_GODOT_VIA_WRAPPER = "TENTH_SPRING_GODOT_VIA_WRAPPER"
 REFUSE_SCRIPT_AFTER_DDASH_MSG = (
     "godot.py: refusing --script after --: Godot would open the game on the real save. Put --script before --."
 )
@@ -159,8 +160,10 @@ def main(argv: list[str] | None = None) -> int:
     else:
         full_cmd = godot_cmd
 
+    child_env = os.environ.copy()
+    child_env[ENV_GODOT_VIA_WRAPPER] = "1"
     print(" ".join(full_cmd), flush=True)
-    proc = subprocess.run(full_cmd, check=False)
+    proc = subprocess.run(full_cmd, check=False, env=child_env)
     return proc.returncode
 
 

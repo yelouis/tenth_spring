@@ -172,6 +172,14 @@ func _ready() -> void:
 		get_tree().quit(1)
 		return
 
+	var all_args := PackedStringArray()
+	all_args.append_array(OS.get_cmdline_args())
+	all_args.append_array(user_args)
+	if not bool(profile.get("is_demo", false)) and ProfilePaths.is_test_invocation(all_args):
+		printerr(ProfilePaths.ERR_TEST_ARGS_ON_REAL_SAVE)
+		get_tree().quit(2)
+		return
+
 	DB.configure_paths(profile.db_path, profile.db_tmp_path)
 	DB.init_db()
 	RevealEngine.apply(DB)

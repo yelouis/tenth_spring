@@ -320,9 +320,61 @@ func _case_pack_evolution_full() -> String:
 	print("evo_audit 99/99 (c1=11, c2=74, c3=14, unclassified=0) reach=415/415 kept_rules=%d/%d cord=%d held_consumed=%d" % [tested, tested, cord_ok, held_ok])
 	return ""
 
+func _case_slice12b_ball7_and_ball449() -> String:
+	# Item 121 Part C (Slice 12b, Decision 92): ball 7 waterfront 3.5x (14336) independent of field_effects_enabled; ball 449 fishing-only (16384).
+	var C := _load_scr("res://battle/catch.gd")
+	var P := _load_scr("res://creatures/pokemon.gd")
+	if C == null or P == null: return "missing res://battle/catch.gd or res://creatures/pokemon.gd"
+	for ch in [
+		[7, {"encounter_zone": "waterfront"}, 14336],
+		[7, {"encounter_zone": "parkland"}, 4096],
+		[7, {"encounter_zone": "waterfront", "field_effects_enabled": false}, 14336],
+		[7, {"is_water_encounter": true}, 14336],
+		[7, {"is_fishing": true}, 14336],
+		[449, {"encounter_zone": "waterfront"}, 4096],
+		[449, {"is_fishing": true}, 16384],
+	]:
+		var got_m: int = int((C.call("ball_modifiers", int(ch[0]), ch[1]) as Dictionary)["mult_4096"])
+		if got_m != int(ch[2]):
+			return "slice12b ball %d params=%s mult got=%d exp=%d" % [int(ch[0]), str(ch[1]), got_m, int(ch[2])]
+	# Full hand-worked Catch.compute vector for ball 7 at waterfront (Build notes Item 121 §4.6a).
+	var wf_vec: Dictionary = C.call("compute", {
+		"ball_id": 7, "encounter_zone": "waterfront", "wild_dex": 131, "wild_level": 30,
+		"max_hp": 110, "cur_hp": 40, "catch_rate": 45, "wild_status": 1, "dex_caught": 350,
+	})
+	if bool(wf_vec["guaranteed"]) or int(wf_vec["ball_mod_4096"]) != 14336 or int(wf_vec["status_mod_4096"]) != 6144 or int(wf_vec["low_level_mod_4096"]) != 4096 or int(wf_vec["a"]) != 733090 or int(wf_vec["x_int"]) != 178 or int(wf_vec["b"]) != 61327 or int(wf_vec["cc_threshold"]) != 44:
+		return "slice12b waterfront Catch.compute vector mismatch: %s" % str(wf_vec)
+	# Companion parkland vector with identical inputs -> ball_mod=4096, a=209454, x_int=51, b=48488, cc_threshold=12.
+	var pk_vec: Dictionary = C.call("compute", {
+		"ball_id": 7, "encounter_zone": "parkland", "wild_dex": 131, "wild_level": 30,
+		"max_hp": 110, "cur_hp": 40, "catch_rate": 45, "wild_status": 1, "dex_caught": 350,
+	})
+	if bool(pk_vec["guaranteed"]) or int(pk_vec["ball_mod_4096"]) != 4096 or int(pk_vec["a"]) != 209454 or int(pk_vec["x_int"]) != 51 or int(pk_vec["b"]) != 48488 or int(pk_vec["cc_threshold"]) != 12:
+		return "slice12b parkland Catch.compute vector mismatch: %s" % str(pk_vec)
+	# Verify setup_wild_from_party wires encounter_zone independently of field_effects_enabled=false.
+	_sp_ovr = {
+		607: {"hp": 80, "atk": 60, "def": 60, "spa": 65, "spd": 60, "spe": 50, "types": ["ghost", "fire"], "catch_rate": 190},
+		131: {"hp": 130, "atk": 85, "def": 80, "spa": 85, "spd": 95, "spe": 60, "types": ["water", "ice"], "catch_rate": 45},
+	}
+	var p_inst: Object = P.new()
+	p_inst.set("uid", "s12b_p"); p_inst.set("dex", 607); p_inst.set("level", 30)
+	p_inst.set("moves", _mv_arr(33)); p_inst.call("recalc_stats", _synth_sp(607)); p_inst.set("current_hp", int(p_inst.call("get_max_hp", _synth_sp(607))))
+	var w_inst: Object = P.new()
+	w_inst.set("uid", "s12b_w"); w_inst.set("dex", 131); w_inst.set("level", 30)
+	w_inst.set("moves", _mv_arr(33)); w_inst.call("recalc_stats", _synth_sp(131)); w_inst.set("current_hp", int(w_inst.call("get_max_hp", _synth_sp(131))))
+	var b := _make_battle()
+	b.call("setup_wild_from_party", [p_inst], w_inst, {"difficulty": "standard", "has_keystone": 0, "field_effects_enabled": 0}, {"encounter_zone": "waterfront", "weariness_enabled": false})
+	if bool(b.get("field_effects_enabled")):
+		return "slice12b setup_wild_from_party expected field_effects_enabled=false"
+	var built_params: Dictionary = C.call("build_params_from_battle", b, 7)
+	var built_res: Dictionary = C.call("compute", built_params)
+	if int(built_res["ball_mod_4096"]) != 14336:
+		return "slice12b setup_wild_from_party(waterfront, field_effects=false) ball 7 got=%d exp=14336" % int(built_res["ball_mod_4096"])
+	return ""
+
 func run_test() -> bool:
 	var all_ok := true
-	for row in [["pokemon_instance", Callable(self, "_case_pokemon_instance")], ["catch_vectors_and_balls", Callable(self, "_case_catch_vectors_and_balls")], ["bag_actions", Callable(self, "_case_bag_actions")], ["wild_battle_rules", Callable(self, "_case_wild_battle_rules")], ["f131_m251_mega", Callable(self, "_case_f131_m251_mega")], ["growth_and_evs", Callable(self, "_case_growth_and_evs")], ["evolution_synthetic", Callable(self, "_case_evolution_synthetic")], ["conveniences", Callable(self, "_case_conveniences")], ["pack_evolution_full", Callable(self, "_case_pack_evolution_full")]]:
+	for row in [["pokemon_instance", Callable(self, "_case_pokemon_instance")], ["catch_vectors_and_balls", Callable(self, "_case_catch_vectors_and_balls")], ["slice12b_ball7_and_ball449", Callable(self, "_case_slice12b_ball7_and_ball449")], ["bag_actions", Callable(self, "_case_bag_actions")], ["wild_battle_rules", Callable(self, "_case_wild_battle_rules")], ["f131_m251_mega", Callable(self, "_case_f131_m251_mega")], ["growth_and_evs", Callable(self, "_case_growth_and_evs")], ["evolution_synthetic", Callable(self, "_case_evolution_synthetic")], ["conveniences", Callable(self, "_case_conveniences")], ["pack_evolution_full", Callable(self, "_case_pack_evolution_full")]]:
 		var err: String = str((row[1] as Callable).call())
 		if err != "": push_error("battle_catch_evo_test [%s]: %s" % [str(row[0]), err]); all_ok = false
 	return all_ok

@@ -87,6 +87,64 @@ class GodotLauncherTests(unittest.TestCase):
         self.assertIn("doesn't extend SceneTree or MainLoop", err_buf.getvalue())
         mock_run.assert_not_called()
 
+    def test_sets_wrapper_env_var_for_child_direct_and_memguard(self) -> None:
+        """Item 121 (F133): tools/godot.py must set TENTH_SPRING_GODOT_VIA_WRAPPER=1 for every child launch."""
+        base_env = {
+            k: v
+            for k, v in os.environ.items()
+            if k not in ("TENTH_SPRING_GODOT_VIA_WRAPPER", "TENTH_SPRING_MEMGUARD_HELD")
+        }
+        base_env[godot_launcher.BIN_ENV_KEY] = sys.executable
+
+        # 1. Direct launch (no --memguard-step)
+        with mock.patch.dict(os.environ, base_env, clear=True), \
+             mock.patch.object(
+                 godot_launcher.subprocess,
+                 "run",
+                 return_value=mock.Mock(returncode=0),
+             ) as mock_run, \
+             redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            rc = godot_launcher.main(["--script", str(self.scenetree_script)])
+        self.assertEqual(rc, 0)
+        mock_run.assert_called_once()
+        direct_env = mock_run.call_args.kwargs.get("env")
+        self.assertIsInstance(direct_env, dict, "godot.py must pass env= with TENTH_SPRING_GODOT_VIA_WRAPPER=1")
+        self.assertEqual(direct_env.get("TENTH_SPRING_GODOT_VIA_WRAPPER"), "1")
+
+        # 2. Memguard-wrapped launch (--memguard-step, TENTH_SPRING_MEMGUARD_HELD unset)
+        with mock.patch.dict(os.environ, base_env, clear=True), \
+             mock.patch.object(
+                 godot_launcher.subprocess,
+                 "run",
+                 return_value=mock.Mock(returncode=0),
+             ) as mock_run, \
+             redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            rc = godot_launcher.main(["--memguard-step", "godot_tests", "--script", str(self.scenetree_script)])
+        self.assertEqual(rc, 0)
+        mock_run.assert_called_once()
+        spawned_cmd = mock_run.call_args[0][0]
+        self.assertIn(str(godot_launcher.MEMGUARD), spawned_cmd)
+        mg_env = mock_run.call_args.kwargs.get("env")
+        self.assertIsInstance(mg_env, dict, "godot.py must pass env= to memguard.py child")
+        self.assertEqual(mg_env.get("TENTH_SPRING_GODOT_VIA_WRAPPER"), "1")
+
+        # 3. Nested launch (--memguard-step while TENTH_SPRING_MEMGUARD_HELD is already set)
+        nested_env = dict(base_env)
+        nested_env["TENTH_SPRING_MEMGUARD_HELD"] = "outer_step"
+        with mock.patch.dict(os.environ, nested_env, clear=True), \
+             mock.patch.object(
+                 godot_launcher.subprocess,
+                 "run",
+                 return_value=mock.Mock(returncode=0),
+             ) as mock_run, \
+             redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            rc = godot_launcher.main(["--memguard-step", "godot_tests", "--script", str(self.scenetree_script)])
+        self.assertEqual(rc, 0)
+        mock_run.assert_called_once()
+        nested_call_env = mock_run.call_args.kwargs.get("env")
+        self.assertIsInstance(nested_call_env, dict)
+        self.assertEqual(nested_call_env.get("TENTH_SPRING_GODOT_VIA_WRAPPER"), "1")
+
 
 if __name__ == "__main__":
     unittest.main()

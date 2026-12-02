@@ -32,9 +32,12 @@ class TestMemguard(unittest.TestCase):
         os.makedirs(self.lock_dir, exist_ok=True)
         self.orig_lock_env = os.environ.get("TENTH_SPRING_LOCK_DIR")
         self.orig_held_env = os.environ.get("TENTH_SPRING_MEMGUARD_HELD")
+        self.orig_wrapper_env = os.environ.get("TENTH_SPRING_GODOT_VIA_WRAPPER")
         os.environ["TENTH_SPRING_LOCK_DIR"] = self.lock_dir
         if "TENTH_SPRING_MEMGUARD_HELD" in os.environ:
             del os.environ["TENTH_SPRING_MEMGUARD_HELD"]
+        if "TENTH_SPRING_GODOT_VIA_WRAPPER" in os.environ:
+            del os.environ["TENTH_SPRING_GODOT_VIA_WRAPPER"]
         memguard.reset_injections()
 
     def tearDown(self):
@@ -47,6 +50,10 @@ class TestMemguard(unittest.TestCase):
             os.environ["TENTH_SPRING_MEMGUARD_HELD"] = self.orig_held_env
         else:
             os.environ.pop("TENTH_SPRING_MEMGUARD_HELD", None)
+        if self.orig_wrapper_env is not None:
+            os.environ["TENTH_SPRING_GODOT_VIA_WRAPPER"] = self.orig_wrapper_env
+        else:
+            os.environ.pop("TENTH_SPRING_GODOT_VIA_WRAPPER", None)
         shutil.rmtree(self.test_dir, ignore_errors=True)
 
     def test_case_1_admits_when_room(self):
@@ -644,6 +651,126 @@ class TestMemguard(unittest.TestCase):
         c17_records = [r for r in records if r["step"] == "test_c17"]
         self.assertTrue(c17_records)
         self.assertGreaterEqual(c17_records[-1]["peak"], 0.05)
+
+    def test_case_18_refuses_direct_godot_without_wrapper_env(self):
+        """Case 18 (Item 121 / F133): memguard refuses a Godot executable unless TENTH_SPRING_GODOT_VIA_WRAPPER=1,
+        including when TENTH_SPRING_MEMGUARD_HELD is set and in measure_step, while allowing wrapped launches and
+        normal Python scripts (including godot.py)."""
+        import io
+        from contextlib import redirect_stderr
+
+        fake_app_dir = os.path.join(self.test_dir, "Godot.app", "Contents", "MacOS")
+        os.makedirs(fake_app_dir, exist_ok=True)
+        fake_godot = os.path.join(fake_app_dir, "Godot")
+        with open(fake_godot, "w", encoding="utf-8") as fh:
+            fh.write("#!/bin/sh\necho RAN_FAKE_GODOT\nexit 0\n")
+        os.chmod(fake_godot, 0o755)
+
+        fake_godot4 = os.path.join(self.test_dir, "godot4")
+        with open(fake_godot4, "w", encoding="utf-8") as fh:
+            fh.write("#!/bin/sh\necho RAN_FAKE_GODOT4\nexit 0\n")
+        os.chmod(fake_godot4, 0o755)
+
+        fake_godot_py = os.path.join(self.test_dir, "godot.py")
+        with open(fake_godot_py, "w", encoding="utf-8") as fh:
+            fh.write(f"#!{sys.executable}\nprint('RAN_PY_WRAPPER')\n")
+        os.chmod(fake_godot_py, 0o755)
+
+        base_env = os.environ.copy()
+        base_env["TENTH_SPRING_LOCK_DIR"] = self.lock_dir
+        base_env.pop("TENTH_SPRING_MEMGUARD_HELD", None)
+        base_env.pop("TENTH_SPRING_GODOT_VIA_WRAPPER", None)
+
+        # 1. Direct CLI `memguard.py run` with macOS-style fake Godot binary -> refused (exit 2, constraint 7, never spawned)
+        res_refused = subprocess.run(
+            [sys.executable, "-I", MEMGUARD_PATH, "run", "godot_tests", "--", fake_godot, "--version"],
+            env=base_env,
+            capture_output=True,
+            text=True,
+            timeout=10.0,
+        )
+        self.assertEqual(res_refused.returncode, 2, f"expected exit 2, got {res_refused.returncode}: {res_refused.stderr}")
+        self.assertIn("standing constraint 7", res_refused.stderr.lower())
+        self.assertIn("tools/godot.py", res_refused.stderr)
+        self.assertNotIn("RAN_FAKE_GODOT", res_refused.stdout)
+
+        # 2. Linux-style fake `godot4` binary -> also refused (exit 2)
+        res_refused4 = subprocess.run(
+            [sys.executable, "-I", MEMGUARD_PATH, "run", "godot_tests", "--", fake_godot4, "--version"],
+            env=base_env,
+            capture_output=True,
+            text=True,
+            timeout=10.0,
+        )
+        self.assertEqual(res_refused4.returncode, 2)
+        self.assertIn("standing constraint 7", res_refused4.stderr.lower())
+        self.assertNotIn("RAN_FAKE_GODOT4", res_refused4.stdout)
+
+        # 3. Nested TENTH_SPRING_MEMGUARD_HELD must NOT bypass the direct-Godot refusal
+        nested_env = base_env.copy()
+        nested_env["TENTH_SPRING_MEMGUARD_HELD"] = "outer_step"
+        res_nested = subprocess.run(
+            [sys.executable, "-I", MEMGUARD_PATH, "run", "godot_tests", "--", fake_godot],
+            env=nested_env,
+            capture_output=True,
+            text=True,
+            timeout=10.0,
+        )
+        self.assertEqual(res_nested.returncode, 2)
+        self.assertIn("standing constraint 7", res_nested.stderr.lower())
+        self.assertNotIn("RAN_FAKE_GODOT", res_nested.stdout)
+
+        # 4. measure_step also refuses unwrapped Godot executable (exit 2)
+        err_buf = io.StringIO()
+        with redirect_stderr(err_buf):
+            rc_measure = memguard.measure_step("godot_tests", [fake_godot])
+        self.assertEqual(rc_measure, 2)
+        self.assertIn("standing constraint 7", err_buf.getvalue().lower())
+
+        # 5. Wrapped CLI launch with TENTH_SPRING_GODOT_VIA_WRAPPER=1 -> allowed (exit 0)
+        tools_dir = os.path.dirname(MEMGUARD_PATH)
+        wrapper = (
+            f"import sys; sys.path.insert(0, {tools_dir!r}); import memguard; "
+            "memguard.set_memory_reader(lambda: memguard.MemoryInfo("
+            "available_bytes=48 * (1024**3), total_bytes=64 * (1024**3), pressure_level=1)); "
+            "sys.exit(memguard.main())"
+        )
+        allowed_env = base_env.copy()
+        allowed_env["TENTH_SPRING_GODOT_VIA_WRAPPER"] = "1"
+        res_allowed = subprocess.run(
+            [sys.executable, "-I", "-c", wrapper, "run", "godot_selftest", "--", fake_godot],
+            env=allowed_env,
+            capture_output=True,
+            text=True,
+            timeout=15.0,
+        )
+        self.assertEqual(res_allowed.returncode, 0, res_allowed.stderr)
+        self.assertIn("RAN_FAKE_GODOT", res_allowed.stdout)
+
+        # 6. Normal Python scripts (including a script named godot.py) remain allowed WITHOUT wrapper env var
+        res_py = subprocess.run(
+            [sys.executable, "-I", "-c", wrapper, "run", "godot_selftest", "--", sys.executable, fake_godot_py],
+            env=base_env,
+            capture_output=True,
+            text=True,
+            timeout=15.0,
+        )
+        self.assertEqual(res_py.returncode, 0, res_py.stderr)
+        self.assertIn("RAN_PY_WRAPPER", res_py.stdout)
+
+        # 7. Helper classifier checks
+        self.assertTrue(hasattr(memguard, "_is_godot_executable"))
+        for yes_prog in (
+            "/Applications/Godot.app/Contents/MacOS/Godot",
+            fake_godot,
+            "godot",
+            "godot4",
+            "/usr/local/bin/Godot_v4.3-stable_linux.x86_64",
+            r"C:\Godot\godot.exe",
+        ):
+            self.assertTrue(memguard._is_godot_executable(yes_prog), f"expected True for {yes_prog!r}")
+        for no_prog in (sys.executable, "python3", "tools/godot.py", fake_godot_py, ""):
+            self.assertFalse(memguard._is_godot_executable(no_prog), f"expected False for {no_prog!r}")
 
 
 if __name__ == "__main__":

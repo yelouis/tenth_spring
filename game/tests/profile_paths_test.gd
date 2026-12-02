@@ -129,6 +129,94 @@ func run_test() -> bool:
 	_cleanup_dir(integ_dir)
 	DB.configure_paths(orig_db_path, orig_tmp_path)
 
+	# ---------------------------------------------------------
+	# 6. Item 121 (F133): Pure test-invocation detection & main.gd guard order
+	# ---------------------------------------------------------
+	if not _check_f133_test_invocation_guard():
+		return false
+
+	return true
+
+
+func _check_f133_test_invocation_guard() -> bool:
+	var pp_scr: GDScript = ProfilePaths
+	var has_fn: bool = pp_scr.get_script_method_list().any(
+		func(m: Dictionary) -> bool: return str(m.get("name", "")) == "is_test_invocation"
+	)
+	if not has_fn:
+		push_error("F133 failed: ProfilePaths missing static method is_test_invocation")
+		return false
+
+	var cmap: Dictionary = pp_scr.get_script_constant_map()
+	var exp_err: String = "[FAIL] refused: test arguments on the real save (F133)"
+	if str(cmap.get("ERR_TEST_ARGS_ON_REAL_SAVE", "")) != exp_err:
+		push_error("F133 failed: ProfilePaths.ERR_TEST_ARGS_ON_REAL_SAVE expected '%s', got '%s'" % [exp_err, str(cmap.get("ERR_TEST_ARGS_ON_REAL_SAVE", ""))])
+		return false
+
+	# Pure arrays that MUST be detected as test/harness invocations (returns true)
+	var must_match: Array = [
+		PackedStringArray(["--script", "res://tools/check.gd"]),
+		PackedStringArray(["-s", "res://tools/check.gd"]),
+		PackedStringArray(["--script=res://tools/check.gd"]),
+		PackedStringArray(["--only", "battle_parity_test"]),
+		PackedStringArray(["--only=battle_parity_test"]),
+		PackedStringArray(["res://tests/test_main.tscn"]),
+		PackedStringArray(["--headless", "res://tests/battle_persistence_test.gd"]),
+		# Exact F133 malformed command line (Guide §3.1 Part D)
+		PackedStringArray([
+			"--headless", "--path", "/worktree/game", "--",
+			"--headless", "--path", "game", "res://tests/test_main.tscn", "--", "--only=battle_parity_test",
+		]),
+		# Plain Array form
+		["--only=profile_paths_test"],
+	]
+	for args_v in must_match:
+		if not bool(pp_scr.call("is_test_invocation", args_v)):
+			push_error("F133 failed: expected is_test_invocation=true for %s" % str(args_v))
+			return false
+
+	# Normal game and demo invocations MUST return false
+	var must_not_match: Array = [
+		PackedStringArray([]),
+		PackedStringArray(["--fullscreen", "--verbose"]),
+		PackedStringArray(["--screen=hub"]),
+		PackedStringArray(["--demo"]),
+		PackedStringArray(["--demo", "--demo-dir", "user://test/foo"]),
+		PackedStringArray(["--headless", "--path", "/worktree/game", "--", "--demo-dir=user://test/foo"]),
+		["--window-scale=2"],
+	]
+	for args_v in must_not_match:
+		if bool(pp_scr.call("is_test_invocation", args_v)):
+			push_error("F133 failed: expected is_test_invocation=false for %s" % str(args_v))
+			return false
+
+	# Static source check: main.gd._ready() MUST call ProfilePaths.is_test_invocation BEFORE DB.init_db()
+	# (never launches main.gd or touches the real save).
+	var main_src: String = FileAccess.get_file_as_string("res://scenes/main.gd")
+	if main_src.is_empty():
+		push_error("F133 failed: could not read res://scenes/main.gd")
+		return false
+	var ready_idx: int = main_src.find("func _ready()")
+	if ready_idx == -1:
+		push_error("F133 failed: func _ready() not found in res://scenes/main.gd")
+		return false
+	var ready_tail: String = main_src.substr(ready_idx)
+	var guard_idx: int = ready_tail.find("ProfilePaths.is_test_invocation")
+	var cfg_idx: int = ready_tail.find("DB.configure_paths(")
+	var init_idx: int = ready_tail.find("DB.init_db()")
+	if guard_idx == -1 or init_idx == -1 or cfg_idx == -1:
+		push_error("F133 failed: main.gd._ready() missing guard or DB calls (guard=%d cfg=%d init=%d)" % [guard_idx, cfg_idx, init_idx])
+		return false
+	if not (guard_idx < cfg_idx and guard_idx < init_idx):
+		push_error("F133 failed: ProfilePaths.is_test_invocation (offset %d) must precede DB.configure_paths (%d) and DB.init_db (%d)" % [guard_idx, cfg_idx, init_idx])
+		return false
+	var guard_block: String = ready_tail.substr(guard_idx, init_idx - guard_idx)
+	if guard_block.find("quit(2)") == -1:
+		push_error("F133 failed: main.gd guard before DB.init_db() must call quit(2)")
+		return false
+	if guard_block.find("ERR_TEST_ARGS_ON_REAL_SAVE") == -1 and guard_block.find(exp_err) == -1:
+		push_error("F133 failed: main.gd guard before DB.init_db() must print F133 refusal message")
+		return false
 	return true
 
 func _cleanup_dir(dir_path: String) -> void:
