@@ -1,0 +1,177 @@
+{
+  "schema_version": 1,
+  "weights": {
+    "sure_ko_base": {
+      "value": 10000,
+      "why": "Guarantees any verified single-turn knockout outranks every non-knockout attack, recovery, status, stat boost, field setter, guard, and switch."
+    },
+    "sure_ko_moves_first_bonus": {
+      "value": 200,
+      "why": "Prefers a guaranteed knockout that acts before the opponent threat over one that absorbs damage first."
+    },
+    "non_sure_ko_base": {
+      "value": 1000,
+      "why": "Caps a slower knockout that faints before acting well below a guaranteed knockout while keeping it above weak multi-turn hits."
+    },
+    "ttk_numerator": {
+      "value": 2400,
+      "why": "Level- and HP-independent numerator for floor(ttk_numerator / ttk) giving clean spacing across 2-, 3-, 4-, and 5-turn knockouts."
+    },
+    "damage_pct_scale": {
+      "value": 200,
+      "why": "Monotonic tiebreak scale for floor(damage * damage_pct_scale / target_hp) so stronger attacks break equal turns-to-knockout ties."
+    },
+    "damage_pct_cap": {
+      "value": 199,
+      "why": "Caps the damage-share tiebreak below a full turns-to-knockout step so fewer turns to knock out always wins."
+    },
+    "heal_hp_below_pct": {
+      "value": 50,
+      "why": "Triggers self-healing only when current HP is strictly below half of max HP; full HP always scores zero."
+    },
+    "heal_critical_hp_pct": {
+      "value": 25,
+      "why": "Adds urgency below a quarter of max HP when recovery still survives the opponent threat."
+    },
+    "heal_base_score": {
+      "value": 1800,
+      "why": "Ranks safe low-HP recovery above non-knockout attacks, status, and setup while yielding to guaranteed knockouts and tactical switches."
+    },
+    "heal_critical_bonus": {
+      "value": 300,
+      "why": "Raises recovery priority further when below critical HP and safe through the incoming hit."
+    },
+    "heal_sleep_penalty": {
+      "value": 200,
+      "why": "Slightly discounts full-recovery self-sleep (#156) relative to instant recovery so instant healing wins when both are known."
+    },
+    "status_sleep_score": {
+      "value": 1300,
+      "why": "Base value for sleep infliction against an unstatused non-immune target; strongest status option across all matchup types."
+    },
+    "status_burn_score": {
+      "value": 1250,
+      "why": "Base value for burning an unstatused non-immune physical attacker to halve its physical damage output."
+    },
+    "status_paralysis_score": {
+      "value": 1250,
+      "why": "Base value for paralyzing an unstatused non-immune faster opponent to seize turn order and disrupt actions."
+    },
+    "status_toxic_score": {
+      "value": 1150,
+      "why": "Base value for escalating poison against an unstatused non-immune bulky opponent that resists quick knockouts."
+    },
+    "status_poison_score": {
+      "value": 950,
+      "why": "Base value for standard poison against a bulky opponent, ranked below escalating poison when both are available."
+    },
+    "status_bulky_min_ttk": {
+      "value": 3,
+      "why": "Minimum turns-to-knockout for the opponent to count as bulky enough to warrant poison instead of direct attacks."
+    },
+    "status_early_max_turn": {
+      "value": 3,
+      "why": "Inclusive turn ceiling during which status infliction receives an early-battle priority bonus."
+    },
+    "status_early_bonus": {
+      "value": 200,
+      "why": "Boosts suitable status moves in early turns so they open ahead of 2-turn attacks and yield to fast knockouts later."
+    },
+    "setup_min_hp_pct": {
+      "value": 60,
+      "why": "Minimum healthy HP percentage required before spending a turn on a self-boosting setup move."
+    },
+    "setup_base_score": {
+      "value": 1350,
+      "why": "Base score for a safe setup move that cuts turns-to-knockout on the isolated read-only snapshot."
+    },
+    "setup_ttk_cut_bonus": {
+      "value": 150,
+      "why": "Per-turn bonus (up to 3 turns cut) rewarding larger turns-to-knockout reductions such as 3-to-2 or 3-to-1."
+    },
+    "setup_speed_flip_bonus": {
+      "value": 200,
+      "why": "Extra bonus when a turns-to-knockout cutting boost also flips effective turn order from slower to faster."
+    },
+    "setup_speed_only_score": {
+      "value": 1450,
+      "why": "Score for a safe speed-only boost when it flips effective turn order from slower to faster and the user can damage the foe."
+    },
+    "field_early_max_turn": {
+      "value": 2,
+      "why": "Inclusive turn ceiling during which screens, weather, terrain, and entry hazards receive their opening-turn bonus."
+    },
+    "field_early_bonus": {
+      "value": 500,
+      "why": "Encourages opening with unapplied screens, weather, terrain, or hazards on turns 1 to 2 before switching to direct offense."
+    },
+    "field_screen_score": {
+      "value": 950,
+      "why": "Base score for an unapplied ally damage-halving screen (cond_113, cond_115, or cond_694 under hail)."
+    },
+    "field_screen_match_bonus": {
+      "value": 100,
+      "why": "Rewards setting the screen that matches the opponent strongest attacking category or halves both categories."
+    },
+    "field_weather_score": {
+      "value": 920,
+      "why": "Base score for setting a battle weather that is not already active and not suppressed."
+    },
+    "field_terrain_score": {
+      "value": 920,
+      "why": "Base score for setting a battle terrain that is not already active."
+    },
+    "field_hazard_score": {
+      "value": 950,
+      "why": "Base score for the first layer of an entry hazard when the opponent still has at least one living bench creature."
+    },
+    "field_hazard_extra_layer_score": {
+      "value": 700,
+      "why": "Lower base score for stacking additional layers of multi-layer hazards (#191 up to 3, #390 up to 2) after layer one is up."
+    },
+    "protect_dot_stall_score": {
+      "value": 1500,
+      "why": "Score for a non-consecutive guard move when the opponent is taking end-of-turn residual damage from burn, poison, or cond_73."
+    },
+    "protect_passive_heal_score": {
+      "value": 1450,
+      "why": "Score for a non-consecutive guard move when the user is damaged and gains passive end-of-turn healing."
+    },
+    "protect_synergy_bonus": {
+      "value": 100,
+      "why": "Bonus when a non-consecutive guard stalls both opponent residual damage and user passive recovery at the same time."
+    },
+    "protect_scout_score": {
+      "value": 700,
+      "why": "Modest opening-turn scouting score that beats weak 4-turn hits without overriding strong offense or early support."
+    },
+    "protect_scout_max_turn": {
+      "value": 1,
+      "why": "Inclusive turn ceiling for pure scouting guards when neither residual damage nor passive healing applies."
+    },
+    "switch_bad_atk_min_ttk": {
+      "value": 5,
+      "why": "Turns-to-knockout threshold treating the active creature offense as stalled even without a strict type resistance."
+    },
+    "switch_threat_max_ttk": {
+      "value": 2,
+      "why": "Maximum opponent turns-to-knockout that counts as a quick knockout threat justifying a tactical switch."
+    },
+    "switch_min_candidate_survival_ttk": {
+      "value": 2,
+      "why": "Minimum turns the bench candidate must survive against the opponent threat so the AI never switches into a single-turn knockout."
+    },
+    "switch_base_score": {
+      "value": 2200,
+      "why": "Base score for a valid tactical switch out of a losing matchup; outranks stalling while always yielding to a guaranteed knockout."
+    },
+    "switch_safety_bonus_per_ttk": {
+      "value": 100,
+      "why": "Per-turn survival gain (capped at 4 turns) rewarding safer bench matchups with lower incoming threat."
+    },
+    "switch_offense_bonus": {
+      "value": 200,
+      "why": "Bonus when the chosen bench candidate also knocks out the opponent in fewer turns than the active creature."
+    }
+  }
+}

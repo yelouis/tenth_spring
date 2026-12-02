@@ -244,7 +244,7 @@ func _case_ai_scoring_readonly_and_static() -> String:
 	var scored: Array = AI.call("score_legal_moves", b, 0)
 	for tier in ["BOSS_LEGENDARY", "TACTICAL"]:
 		var act: Dictionary = AI.call("choose_action", b, 0, tier)
-		if str(act.get("choice", "")) != "move 3" or int(act.get("move_id", 0)) != 85 or int(act.get("score", -1)) != 74: return "%s wrong choice: %s" % [tier, str(act)]
+		if str(act.get("choice", "")) != "move 3" or int(act.get("move_id", 0)) != 85 or int(act.get("damage", -1)) != 74 or int(act.get("score", -1)) <= 0: return "%s wrong choice: %s" % [tier, str(act)]
 	if JSON.stringify(b.snapshot()) != snap_before or r.draw_log.size() != draws_before or not r.unforced_draws.is_empty(): return "AI mutated live battle state or rng draw_log"
 	var exp0 := [17, 51, 74, 0]
 	for si in range(4):
