@@ -55,11 +55,13 @@ static var _item_placeholder_tex: ImageTexture = null
 static var _tile_atlas_cache: Dictionary = {}
 static var _auto_import_gba_attempted: bool = false
 static var _auto_import_bw_icons_attempted: Dictionary = {}
+static var _auto_import_bw_sprites_attempted: Dictionary = {}
 
 static func clear_tile_atlas_cache() -> void:
 	_tile_atlas_cache.clear()
 	_auto_import_gba_attempted = false
 	_auto_import_bw_icons_attempted.clear()
+	_auto_import_bw_sprites_attempted.clear()
 
 static func tile_atlas(cache_dir: String = DEFAULT_CACHE_DIR) -> Variant:
 	var norm := cache_dir.strip_edges().trim_suffix("/")
@@ -224,6 +226,7 @@ static func clear_memory_cache() -> void:
 	_texture_lru_order.clear()
 	_tile_atlas_cache.clear()
 	_auto_import_bw_icons_attempted.clear()
+	_auto_import_bw_sprites_attempted.clear()
 	_auto_import_gba_attempted = false
 
 static func _norm_dir(cache_dir: String) -> String:
@@ -717,35 +720,55 @@ static func _resolve_sprite_target_id(dex: int, form: String) -> int:
 		return mega_pid
 	return dex
 
-static func sprite_front(
+static func _load_pokemon_sprite(
 	dex: int,
-	shiny: bool = false,
-	form: String = "",
-	cache_dir: String = DEFAULT_CACHE_DIR
+	shiny: bool,
+	form: String,
+	cache_dir: String,
+	is_back: bool,
+	no_rom: bool
 ) -> Texture2D:
 	var target_id := _resolve_sprite_target_id(dex, form)
-	var sub := "front_shiny" if shiny else "front"
+	if no_rom and target_id >= 1 and target_id <= 649:
+		return _get_silhouette_texture(target_id)
+	var sub := ("back_shiny" if shiny else "back") if is_back else ("front_shiny" if shiny else "front")
 	var cdir := _norm_dir(cache_dir)
 	var p := cdir.path_join("sprites/%s/%d.png" % [sub, target_id])
 	var tex := _load_or_cache_texture(p)
 	if tex != null:
 		return tex
+	var default_norm := DEFAULT_CACHE_DIR.trim_suffix("/")
+	if not no_rom and cdir == default_norm and target_id >= 1 and target_id <= 649:
+		var attempt_key := "%s:%d" % [cdir, target_id]
+		if not _auto_import_bw_sprites_attempted.has(attempt_key):
+			_auto_import_bw_sprites_attempted[attempt_key] = true
+			var bw_env := OS.get_environment("TENTH_SPRING_ROM_BW").strip_edges()
+			if not bw_env.is_empty():
+				var imp_script := load("res://rom/importer.gd")
+				if imp_script != null:
+					imp_script.call("import_bw_pokemon_sprites", bw_env, [target_id], cdir, false)
+					tex = _load_or_cache_texture(p)
+					if tex != null:
+						return tex
 	return _get_silhouette_texture(target_id)
+
+static func sprite_front(
+	dex: int,
+	shiny: bool = false,
+	form: String = "",
+	cache_dir: String = DEFAULT_CACHE_DIR,
+	no_rom: bool = false
+) -> Texture2D:
+	return _load_pokemon_sprite(dex, shiny, form, cache_dir, false, no_rom)
 
 static func sprite_back(
 	dex: int,
 	shiny: bool = false,
 	form: String = "",
-	cache_dir: String = DEFAULT_CACHE_DIR
+	cache_dir: String = DEFAULT_CACHE_DIR,
+	no_rom: bool = false
 ) -> Texture2D:
-	var target_id := _resolve_sprite_target_id(dex, form)
-	var sub := "back_shiny" if shiny else "back"
-	var cdir := _norm_dir(cache_dir)
-	var p := cdir.path_join("sprites/%s/%d.png" % [sub, target_id])
-	var tex := _load_or_cache_texture(p)
-	if tex != null:
-		return tex
-	return _get_silhouette_texture(target_id)
+	return _load_pokemon_sprite(dex, shiny, form, cache_dir, true, no_rom)
 
 static func item_icon(id: int, cache_dir: String = DEFAULT_CACHE_DIR) -> Texture2D:
 	var cdir := _norm_dir(cache_dir)
