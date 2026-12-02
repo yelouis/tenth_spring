@@ -193,6 +193,21 @@ func _ready() -> void:
 		return
 
 	if s_cfg.get("is_screenshot", false):
+		var req_screen := str(s_cfg.get("screen", "map"))
+		if req_screen == "battle" or req_screen == "starter":
+			if not bool(profile.get("is_demo", false)):
+				printerr(ScreenshotConfig.ERR_BATTLE_NEEDS_DEMO if req_screen == "battle" else ScreenshotConfig.ERR_STARTER_NEEDS_DEMO)
+				get_tree().quit(2)
+				return
+			var preview_node: Node = open_battle_demo(s_cfg.get("battle_cfg", {}) if s_cfg.get("battle_cfg") is Dictionary else {}, true, bool(s_cfg.get("no_rom", false))) if req_screen == "battle" else open_starter_pick_modal(true, bool(s_cfg.get("no_rom", false)))
+			if preview_node == null:
+				printerr("[FAIL] --screen=%s failed to open preview scene" % req_screen)
+				get_tree().quit(1)
+				return
+			if preview_node.has_method("setup_screenshot"):
+				preview_node.setup_screenshot(str(s_cfg.get("screenshot_path", "")), int(s_cfg.get("frames", 10)))
+			return
+
 		var interior_id := str(s_cfg.get("interior", ""))
 		if not interior_id.is_empty():
 			var use_fallback: bool = bool(s_cfg.get("interior_fallback", false)) or bool(s_cfg.get("no_rom", false))
@@ -341,14 +356,41 @@ func _ready() -> void:
 				)
 		return
 
+	if bool(s_cfg.get("is_battle_demo", false)):
+		if not bool(profile.get("is_demo", false)):
+			printerr(ScreenshotConfig.ERR_BATTLE_FLAG_NEEDS_DEMO)
+			get_tree().quit(2)
+			return
+		var b_demo := open_battle_demo(
+			s_cfg.get("battle_cfg", {}) if s_cfg.get("battle_cfg") is Dictionary else {},
+			false,
+			bool(s_cfg.get("no_rom", false))
+		)
+		if b_demo == null:
+			printerr("[FAIL] --battle-demo failed to open BattleScene")
+			get_tree().quit(1)
+			return
+		if b_demo.has_signal("battle_finished"):
+			b_demo.battle_finished.connect(func(_outcome: Dictionary): open_home_hub())
+		return
+
 	# Boot and resume (Decision 86 & Phase 4 §(j)):
 	# - if last_place / player_session is active, resume at exact saved tile (or interior) with §5 banner;
 	# - otherwise open the home hub.
 	var resume_place_id := get_resume_place_id()
 	if not resume_place_id.is_empty():
-		resume_from_session()
+		var resumed_view := resume_from_session()
+		if should_open_first_partner_pick_for_db(DB):
+			_open_first_partner_overlay(resumed_view)
 	else:
-		open_home_hub()
+		var hub := open_home_hub()
+		if should_open_first_partner_pick_for_db(DB):
+			_open_first_partner_overlay(hub)
+		elif hub != null and hub.has_signal("starter_chosen"):
+			hub.starter_chosen.connect(func(_place_id: String):
+				if should_open_first_partner_pick_for_db(DB):
+					_open_first_partner_overlay(hub)
+			)
 
 func _resolve_place_name(place_id: String) -> String:
 	for p_var in RevealEngine.load_places():
@@ -533,7 +575,7 @@ func clear_current_view() -> void:
 	for child in get_children():
 		if child is CanvasLayer:
 			child.queue_free()
-		elif child.name.begins_with("MapViewer") or child.name.begins_with("HomeHub") or child.name.begins_with("TownMap") or child.name.begins_with("InteriorView"):
+		elif child.name.begins_with("MapViewer") or child.name.begins_with("HomeHub") or child.name.begins_with("TownMap") or child.name.begins_with("InteriorView") or child.name.begins_with("BattleScene") or child.name.begins_with("StarterPickModal"):
 			child.queue_free()
 
 func enter_interior_from_map(map_view: Node, interior_id: String, return_info: Dictionary, floor_index: int = 0, spawn_tile: Vector2i = Vector2i(-1, -1), facing_str: String = "N", host_override: Node = null) -> InteriorView:
@@ -634,6 +676,74 @@ func open_town_map() -> Node:
 		add_child(tm)
 		return tm
 	return null
+
+func should_open_first_partner_pick_for_db(db_obj: Object = null) -> bool:
+	var target_db: Object = db_obj if db_obj != null else DB
+	if target_db == null or not bool(target_db.call("is_open")):
+		return false
+	# Wait for the starter-city choice ("Where is home?") to finish first on fresh saves.
+	var starter_place := str(target_db.call("get_db_meta", "starter_place", "")).strip_edges()
+	var last_place := str(target_db.call("get_db_meta", "last_place", "")).strip_edges()
+	if starter_place.is_empty() and last_place.is_empty():
+		return false
+	if ResourceLoader.exists("res://scenes/starter_pick_modal.gd"):
+		var modal_script := load("res://scenes/starter_pick_modal.gd")
+		if modal_script != null and modal_script.has_method("should_show_starter_pick"):
+			return bool(modal_script.call("should_show_starter_pick", target_db))
+	var party: Array = target_db.call("get_party") as Array
+	var settings: Dictionary = target_db.call("get_battle_settings") as Dictionary
+	return party.is_empty() and int(settings.get("starter_chosen", 0)) == 0
+
+func open_battle_demo(demo_cfg: Dictionary = {}, read_only_preview: bool = false, force_no_rom: bool = false) -> Node:
+	clear_current_view()
+	var battle_res = load("res://scenes/battle_scene.tscn")
+	if battle_res == null:
+		return null
+	var bs = battle_res.instantiate()
+	add_child(bs)
+	if bs.has_method("start_demo_battle"):
+		bs.start_demo_battle(DB, demo_cfg, read_only_preview, force_no_rom)
+	return bs
+
+func open_starter_pick_modal(read_only_preview: bool = false, force_no_rom: bool = false) -> Node:
+	if not ResourceLoader.exists("res://scenes/starter_pick_modal.tscn"):
+		return null
+	clear_current_view()
+	var modal_res = load("res://scenes/starter_pick_modal.tscn")
+	if modal_res == null:
+		return null
+	var modal = modal_res.instantiate()
+	add_child(modal)
+	if modal.has_method("open_for_db"):
+		modal.open_for_db(null if read_only_preview else DB, read_only_preview, AssetDB.DEFAULT_CACHE_DIR, force_no_rom)
+	return modal
+
+func _open_first_partner_overlay(underlying_view: Node = null) -> Node:
+	if not ResourceLoader.exists("res://scenes/starter_pick_modal.tscn"):
+		return null
+	var modal_res = load("res://scenes/starter_pick_modal.tscn")
+	if modal_res == null:
+		return null
+	var layer := CanvasLayer.new()
+	layer.name = "FirstPartnerOverlayLayer"
+	layer.layer = 50
+	add_child(layer)
+	var modal = modal_res.instantiate()
+	layer.add_child(modal)
+	var prev_mode := Node.PROCESS_MODE_INHERIT
+	if underlying_view != null and is_instance_valid(underlying_view):
+		prev_mode = underlying_view.process_mode
+		underlying_view.process_mode = Node.PROCESS_MODE_DISABLED
+	if modal.has_signal("starter_picked"):
+		modal.starter_picked.connect(func(_dex: int, _pkmn: RefCounted):
+			if is_instance_valid(layer):
+				layer.queue_free()
+			if underlying_view != null and is_instance_valid(underlying_view):
+				underlying_view.process_mode = prev_mode
+		)
+	if modal.has_method("open_for_db"):
+		modal.open_for_db(DB, false, AssetDB.DEFAULT_CACHE_DIR, false)
+	return modal
 
 func _process(delta: float) -> void:
 	if _wb_active:

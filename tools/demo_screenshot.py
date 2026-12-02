@@ -52,9 +52,9 @@ def parse_args():
     )
     parser.add_argument(
         "--screen",
-        choices=["map", "town_map", "board", "city", "hub"],
+        choices=["map", "town_map", "board", "city", "hub", "battle", "starter"],
         default="map",
-        help="Screen to capture (map, town_map, board, city, or hub, default: map)."
+        help="Screen to capture (map, town_map, board, city, hub, battle, or starter, default: map)."
     )
     parser.add_argument(
         "--focus",
@@ -111,8 +111,8 @@ def parse_args():
     parser.add_argument(
         "--resolution",
         type=str,
-        default="1280x720",
-        help="Window/capture resolution WxH (default: 1280x720; --screenshot captures at WxH, --walk-shot keeps the scaled 960x640 view inside WxH)."
+        default=None,
+        help="Window/capture resolution WxH (default: 960x640 for battle/starter, 1280x720 otherwise; --screenshot captures at WxH, --walk-shot keeps the scaled 960x640 view inside WxH)."
     )
     parser.add_argument(
         "--walk-bench",
@@ -138,6 +138,11 @@ def parse_args():
         default=None,
         help="Optional player sprite index (0=Character 1, 1=Character 2) for --walk-shot, --walk-bench, or --screen hub."
     )
+    parser.add_argument("--battle-zone", type=str, default=None, help="Battle zone for --screen battle (default: cemetery).")
+    parser.add_argument("--battle-wild", type=str, default=None, help="Wild encounter <dex>,<level> for --screen battle (e.g. 92,5).")
+    parser.add_argument("--battle-seed", type=int, default=None, help="Deterministic RNG seed for --screen battle.")
+    parser.add_argument("--battle-stage", type=str, default=None, help="Preview stage for --screen battle (start..ghost_fog).")
+    parser.add_argument("--battle-distortion", action="store_true", help="Enable Distortion Field overlay for --screen battle.")
     return parser.parse_args()
 
 def main():
@@ -183,6 +188,9 @@ def main():
         sys.exit(res.returncode)
 
     godot_wrapper = os.path.join(repo_root, "tools", "godot.py")
+    resolution = args.resolution
+    if not resolution:
+        resolution = "960x640" if args.screen in ("battle", "starter") else "1280x720"
 
     if args.walk_bench:
         zooms = args.zooms if args.zooms else ["2"]
@@ -195,7 +203,7 @@ def main():
                 "demo_screenshot",
                 "--windowed",
                 "--resolution",
-                args.resolution,
+                resolution,
                 "--",
                 "--demo",
                 "--walk-bench",
@@ -238,6 +246,11 @@ def main():
             out_png = os.path.join(real_out, "shot_city.png")
         elif args.screen == "hub":
             out_png = os.path.join(real_out, "shot_hub.png")
+        elif args.screen == "battle":
+            stage_tag = f"_{args.battle_stage}" if args.battle_stage else ""
+            out_png = os.path.join(real_out, f"shot_battle{stage_tag}.png")
+        elif args.screen == "starter":
+            out_png = os.path.join(real_out, "shot_starter.png")
         else:
             suffix = "_cleared" if args.preview_cleared else ""
             focus_tag = ""
@@ -262,7 +275,7 @@ def main():
             "demo_screenshot",
             "--windowed",
             "--resolution",
-            args.resolution,
+            resolution,
             "--",
             "--demo",
             f"--screenshot={out_png}",
@@ -299,6 +312,16 @@ def main():
             godot_cmd.append(f"--time={args.time}")
         if args.sprite is not None:
             godot_cmd.append(f"--sprite={args.sprite}")
+        if args.battle_zone:
+            godot_cmd.append(f"--battle-zone={args.battle_zone}")
+        if args.battle_wild:
+            godot_cmd.append(f"--battle-wild={args.battle_wild}")
+        if args.battle_seed is not None:
+            godot_cmd.append(f"--battle-seed={args.battle_seed}")
+        if args.battle_stage:
+            godot_cmd.append(f"--battle-stage={args.battle_stage}")
+        if args.battle_distortion:
+            godot_cmd.append("--battle-distortion")
         print(f"Running screenshot capture at zoom {z}: {' '.join(godot_cmd)}")
         res = subprocess.run(godot_cmd, cwd=repo_root)
         if res.returncode != 0:

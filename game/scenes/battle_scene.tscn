@@ -1,0 +1,162 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="Script" path="res://scenes/battle_scene.gd" id="1_battle"]
+[ext_resource type="PackedScene" path="res://scenes/dialogue_box.tscn" id="2_dlg"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pill"]
+bg_color = Color(0.07, 0.09, 0.14, 0.94)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.48, 0.56, 0.72, 0.92)
+corner_radius_top_left = 12
+corner_radius_top_right = 12
+corner_radius_bottom_left = 12
+corner_radius_bottom_right = 12
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
+bg_color = Color(0.07, 0.09, 0.14, 0.95)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.76, 0.80, 0.88, 0.92)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_dock"]
+bg_color = Color(0.06, 0.08, 0.13, 0.97)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.84, 0.88, 0.94, 0.96)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_ground_pad"]
+bg_color = Color(0, 0, 0, 0.22)
+corner_radius_top_left = 24
+corner_radius_top_right = 24
+corner_radius_bottom_left = 24
+corner_radius_bottom_right = 24
+
+[node name="BattleScene" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 960.0
+offset_bottom = 640.0
+script = ExtResource("1_battle")
+
+[node name="Background" type="ColorRect" parent="."]
+layout_mode = 0
+offset_right = 960.0
+offset_bottom = 640.0
+mouse_filter = 2
+color = Color(0.11, 0.12, 0.17, 1)
+
+[node name="DistortionOverlay" type="ColorRect" parent="."]
+visible = false
+layout_mode = 0
+offset_right = 960.0
+offset_bottom = 640.0
+mouse_filter = 2
+color = Color(0.28, 0.14, 0.36, 0.28)
+
+[node name="EnemyGroundPad" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 608.0
+offset_top = 228.0
+offset_right = 784.0
+offset_bottom = 266.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ground_pad")
+
+[node name="PlayerGroundPad" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 176.0
+offset_top = 424.0
+offset_right = 352.0
+offset_bottom = 462.0
+mouse_filter = 2
+theme_override_styles/panel = SubResource("StyleBoxFlat_ground_pad")
+
+[node name="TopPill" type="Panel" parent="."]
+clip_contents = true
+layout_mode = 0
+offset_left = 240.0
+offset_top = 8.0
+offset_right = 720.0
+offset_bottom = 36.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_pill")
+
+[node name="EnemyCard" type="Panel" parent="."]
+clip_contents = true
+layout_mode = 0
+offset_left = 32.0
+offset_top = 44.0
+offset_right = 372.0
+offset_bottom = 132.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="EnemySprite" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = 600.0
+offset_top = 72.0
+offset_right = 792.0
+offset_bottom = 264.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="GhostFogVeil" type="ColorRect" parent="."]
+visible = false
+layout_mode = 0
+offset_left = 600.0
+offset_top = 72.0
+offset_right = 792.0
+offset_bottom = 264.0
+mouse_filter = 2
+color = Color(0.62, 0.58, 0.78, 0.85)
+
+[node name="PlayerSprite" type="TextureRect" parent="."]
+texture_filter = 1
+layout_mode = 0
+offset_left = 168.0
+offset_top = 268.0
+offset_right = 360.0
+offset_bottom = 460.0
+expand_mode = 1
+stretch_mode = 5
+
+[node name="PlayerCard" type="Panel" parent="."]
+clip_contents = true
+layout_mode = 0
+offset_left = 568.0
+offset_top = 348.0
+offset_right = 928.0
+offset_bottom = 466.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_card")
+
+[node name="BottomDock" type="Panel" parent="."]
+clip_contents = true
+layout_mode = 0
+offset_left = 24.0
+offset_top = 508.0
+offset_right = 936.0
+offset_bottom = 624.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_dock")
+
+[node name="BattleDialogueBox" parent="." instance=ExtResource("2_dlg")]
+visible = false
+layout_mode = 0
+anchors_preset = 0
+anchor_right = 0.0
+anchor_bottom = 0.0
+offset_right = 960.0
+offset_bottom = 640.0
