@@ -144,6 +144,7 @@ def main():
 		"battle_overlays_ai_test",
 		"battle_parity_test",
 		"battle_persistence_test",
+		"battle_screen_and_starter_test",
 		"battle_side_test",
 		"battle_switch_test",
 		"battle_volatiles_test",

@@ -6,6 +6,8 @@ extends RefCounted
 
 const Neighbourhoods := preload("res://world/neighbourhoods.gd")
 const InteriorMap := preload("res://world/interior/interior_map.gd")
+const FieldEffectsRef := preload("res://battle/field_effects.gd")
+const ProfilePathsRef := preload("res://scripts/profile_paths.gd")
 
 const ERR_IN_REPO: String = "[FAIL] screenshot path must be outside the repository"
 const ERR_UNSUPPORTED_ZOOM: String = "[FAIL] unsupported zoom %s"
@@ -16,6 +18,13 @@ const ERR_AREA_NEEDS_DEMO: String = "[FAIL] --area needs --demo"
 const ERR_UNKNOWN_AREA: String = "[FAIL] unknown area %s"
 const ERR_CITY_NEEDS_DEMO: String = "[FAIL] --screen=city needs --demo"
 const ERR_HUB_NEEDS_DEMO: String = "[FAIL] --screen=hub needs --demo"
+const ERR_BATTLE_NEEDS_DEMO: String = "[FAIL] --screen=battle needs --demo"
+const ERR_STARTER_NEEDS_DEMO: String = "[FAIL] --screen=starter needs --demo"
+const ERR_BATTLE_FLAG_NEEDS_DEMO: String = "[FAIL] battle demo flags need --demo"
+const ERR_UNSUPPORTED_BATTLE_ZONE: String = "[FAIL] unknown --battle-zone %s"
+const ERR_INVALID_BATTLE_WILD: String = "[FAIL] invalid --battle-wild %s"
+const ERR_INVALID_BATTLE_SEED: String = "[FAIL] invalid --battle-seed %s"
+const ERR_UNSUPPORTED_BATTLE_STAGE: String = "[FAIL] unsupported --battle-stage %s"
 const ERR_INTERIOR_NEEDS_DEMO: String = "[FAIL] --interior needs --demo"
 const ERR_FLOOR_NEEDS_INTERIOR: String = "[FAIL] --floor needs --interior"
 const ERR_UNKNOWN_INTERIOR: String = "[FAIL] unknown interior %s"
@@ -31,7 +40,12 @@ const ERR_UNSUPPORTED_WALK_SHOT: String = "[FAIL] unsupported walk-shot %s"
 
 const SUPPORTED_ZOOMS: Array = [0.0625, 0.25, 0.5, 1, 2, 3]
 const SUPPORTED_FOCUSES: Array = ["most_visited", "most_buildings", "far_buildings", "waypost", "landmark", "area"]
-const SUPPORTED_SCREENS: Array = ["map", "town_map", "board", "city", "hub"]
+const SUPPORTED_SCREENS: Array = ["map", "town_map", "board", "city", "hub", "battle", "starter"]
+const SUPPORTED_BATTLE_STAGES: Array = ["start", "moves", "message", "bag", "party", "catch", "end", "mega", "ghost_fog"]
+const DEFAULT_BATTLE_ZONE: String = "cemetery"
+const DEFAULT_BATTLE_WILD_DEX: int = 92
+const DEFAULT_BATTLE_WILD_LEVEL: int = 5
+const DEFAULT_BATTLE_SEED: int = 20261201
 const SUPPORTED_INTERIOR_VIEWS: Array = ["whole", "compare", "door"]
 const SUPPORTED_WALK_SHOTS: Array = [
 	"day", "dusk", "night", "seam_route", "house_interior",
@@ -53,6 +67,60 @@ static func evaluate_walk_bench_budget(walk_p95_ms: float, seam_max_ms: float, d
 	if door_exit_max_ms > WALK_BENCH_MAX_TRANSITION_MS:
 		fails.append("DOOR_EXIT_MAX_FRAME_MS=%.2f>%.1f" % [door_exit_max_ms, WALK_BENCH_MAX_TRANSITION_MS])
 	return {"ok": fails.is_empty(), "fails": fails}
+
+static func _parse_battle_args_fallback(user_args: Array, is_demo: bool) -> Dictionary:
+	var has_any := false; var is_battle_demo := false; var in_distortion := false
+	var zone_str := DEFAULT_BATTLE_ZONE; var has_zone := false
+	var wild_str := ""; var has_wild := false; var wild_dex := DEFAULT_BATTLE_WILD_DEX; var wild_level := DEFAULT_BATTLE_WILD_LEVEL
+	var seed_str := ""; var has_seed := false; var seed_val := DEFAULT_BATTLE_SEED
+	var stage_str := ""; var has_stage := false
+	var i := 0
+	while i < user_args.size():
+		var arg := str(user_args[i]).strip_edges()
+		if arg == "--battle-demo": has_any = true; is_battle_demo = true
+		elif arg == "--battle-distortion": has_any = true; in_distortion = true
+		elif arg == "--battle-zone" or arg.begins_with("--battle-zone="):
+			has_any = true; has_zone = true
+			zone_str = arg.trim_prefix("--battle-zone=").strip_edges().to_lower() if arg.contains("=") else (str(user_args[i + 1]).strip_edges().to_lower() if i + 1 < user_args.size() else "")
+			if not arg.contains("=") and i + 1 < user_args.size(): i += 1
+		elif arg == "--battle-wild" or arg.begins_with("--battle-wild="):
+			has_any = true; has_wild = true
+			wild_str = arg.trim_prefix("--battle-wild=").strip_edges() if arg.contains("=") else (str(user_args[i + 1]).strip_edges() if i + 1 < user_args.size() else "")
+			if not arg.contains("=") and i + 1 < user_args.size(): i += 1
+		elif arg == "--battle-seed" or arg.begins_with("--battle-seed="):
+			has_any = true; has_seed = true
+			seed_str = arg.trim_prefix("--battle-seed=").strip_edges() if arg.contains("=") else (str(user_args[i + 1]).strip_edges() if i + 1 < user_args.size() else "")
+			if not arg.contains("=") and i + 1 < user_args.size(): i += 1
+		elif arg == "--battle-stage" or arg.begins_with("--battle-stage="):
+			has_any = true; has_stage = true
+			stage_str = arg.trim_prefix("--battle-stage=").strip_edges().to_lower() if arg.contains("=") else (str(user_args[i + 1]).strip_edges().to_lower() if i + 1 < user_args.size() else "")
+			if not arg.contains("=") and i + 1 < user_args.size(): i += 1
+		i += 1
+	if has_any and not is_demo: return {"ok": false, "error": ERR_BATTLE_FLAG_NEEDS_DEMO, "exit_code": 2}
+	if has_zone and (zone_str.is_empty() or not (zone_str in FieldEffectsRef.ZONE_IDS)):
+		return {"ok": false, "error": ERR_UNSUPPORTED_BATTLE_ZONE % zone_str, "exit_code": 2}
+	if has_wild:
+		var parts := wild_str.split(",")
+		if parts.size() != 2 or not parts[0].strip_edges().is_valid_int() or not parts[1].strip_edges().is_valid_int():
+			return {"ok": false, "error": ERR_INVALID_BATTLE_WILD % wild_str, "exit_code": 2}
+		wild_dex = parts[0].strip_edges().to_int(); wild_level = parts[1].strip_edges().to_int()
+		if wild_dex < 1 or wild_dex > 905 or wild_level < 1 or wild_level > 100:
+			return {"ok": false, "error": ERR_INVALID_BATTLE_WILD % wild_str, "exit_code": 2}
+	if has_seed:
+		if seed_str.is_empty() or not seed_str.is_valid_int(): return {"ok": false, "error": ERR_INVALID_BATTLE_SEED % seed_str, "exit_code": 2}
+		seed_val = seed_str.to_int()
+	if has_stage and (stage_str.is_empty() or not (stage_str in SUPPORTED_BATTLE_STAGES)):
+		return {"ok": false, "error": ERR_UNSUPPORTED_BATTLE_STAGE % stage_str, "exit_code": 2}
+	return {"ok": true, "has_battle_args": has_any, "is_battle_demo": is_battle_demo, "zone": zone_str, "wild_dex": wild_dex, "wild_level": wild_level, "seed": seed_val, "stage": stage_str, "in_distortion_field": in_distortion}
+
+static func _parse_battle_args(user_args: Array, is_demo: bool) -> Dictionary:
+	if ResourceLoader.exists("res://scripts/battle_demo_config.gd"):
+		var cfg_script := load("res://scripts/battle_demo_config.gd")
+		if cfg_script != null and cfg_script.has_method("parse_args"):
+			var res: Variant = cfg_script.call("parse_args", user_args, is_demo)
+			if res is Dictionary:
+				return res as Dictionary
+	return _parse_battle_args_fallback(user_args, is_demo)
 
 static func parse_args(user_args: Array, is_headless: bool, repo_root_override: String = "") -> Dictionary:
 	var screenshot_path := ""
@@ -224,7 +292,13 @@ static func parse_args(user_args: Array, is_headless: bool, repo_root_override: 
 			i += 1
 		i += 1
 
-	# Refusal 0: --area, --screen=city, --screen=hub, and --interior are demo-only (standing constraint 22, §4.3, §10.12, §11.3 D, F123)
+	# Check effective demo-profile status (refusing --demo-dir colliding with primary save)
+	if has_demo:
+		var prof_chk: Dictionary = ProfilePathsRef.resolve(user_args)
+		if not bool(prof_chk.get("ok", false)) or not bool(prof_chk.get("is_demo", false)):
+			has_demo = false
+
+	# Refusal 0: --area, --screen=city, --screen=hub, --screen=battle, --screen=starter, --battle-*, and --interior are demo-only (standing constraint 22, §4.3, §10.12, §11.3 D, F123)
 	if has_area:
 		if not has_demo:
 			return {"ok": false, "error": ERR_AREA_NEEDS_DEMO, "exit_code": 2}
@@ -243,6 +317,25 @@ static func parse_args(user_args: Array, is_headless: bool, repo_root_override: 
 		return {"ok": false, "error": ERR_CITY_NEEDS_DEMO, "exit_code": 2}
 	if screen_str == "hub" and not has_demo:
 		return {"ok": false, "error": ERR_HUB_NEEDS_DEMO, "exit_code": 2}
+	if screen_str == "battle" and not has_demo:
+		return {"ok": false, "error": ERR_BATTLE_NEEDS_DEMO, "exit_code": 2}
+	if screen_str == "starter" and not has_demo:
+		return {"ok": false, "error": ERR_STARTER_NEEDS_DEMO, "exit_code": 2}
+
+	var battle_cfg: Dictionary = _parse_battle_args(user_args, has_demo)
+	if not bool(battle_cfg.get("ok", false)):
+		return {
+			"ok": false,
+			"error": str(battle_cfg.get("error", ERR_BATTLE_FLAG_NEEDS_DEMO)),
+			"exit_code": int(battle_cfg.get("exit_code", 2)),
+		}
+	var is_battle_demo: bool = bool(battle_cfg.get("is_battle_demo", battle_cfg.get("enabled", false)))
+	var battle_zone: String = str(battle_cfg.get("zone", DEFAULT_BATTLE_ZONE))
+	var battle_wild_dex: int = int(battle_cfg.get("wild_dex", DEFAULT_BATTLE_WILD_DEX))
+	var battle_wild_level: int = int(battle_cfg.get("wild_level", DEFAULT_BATTLE_WILD_LEVEL))
+	var battle_seed: int = int(battle_cfg.get("seed", DEFAULT_BATTLE_SEED))
+	var battle_stage: String = str(battle_cfg.get("stage", ""))
+	var battle_distortion: bool = bool(battle_cfg.get("in_distortion_field", battle_cfg.get("distortion", false)))
 	if has_floor and not has_interior:
 		return {"ok": false, "error": ERR_FLOOR_NEEDS_INTERIOR, "exit_code": 2}
 	if has_interior_view and not has_interior:
@@ -302,8 +395,17 @@ static func parse_args(user_args: Array, is_headless: bool, repo_root_override: 
 		if walk_shot_str.is_empty() or not (walk_shot_str in SUPPORTED_WALK_SHOTS):
 			return {"ok": false, "error": ERR_UNSUPPORTED_WALK_SHOT % walk_shot_str, "exit_code": 2}
 
+	var b_out := {
+		"is_battle_demo": is_battle_demo, "battle_zone": battle_zone,
+		"battle_wild": "%d,%d" % [battle_wild_dex, battle_wild_level],
+		"battle_wild_dex": battle_wild_dex, "battle_wild_level": battle_wild_level,
+		"battle_seed": battle_seed, "battle_stage": battle_stage,
+		"battle_distortion": battle_distortion, "battle_cfg": battle_cfg,
+	}
 	if not has_screenshot:
-		return {"ok": true, "is_screenshot": false, "is_walk_bench": false, "walk_shot": walk_shot_str, "time_minutes": time_minutes_val, "sprite_index": sprite_index_val, "area": area_str, "interior": interior_str, "floor": floor_val, "interior_view": interior_view_val, "interior_fallback": interior_fallback, "no_rom": no_rom, "has_tile": has_tile, "tile": tile_val}
+		var non_shot := {"ok": true, "is_screenshot": false, "is_walk_bench": false, "walk_shot": walk_shot_str, "time_minutes": time_minutes_val, "sprite_index": sprite_index_val, "area": area_str, "interior": interior_str, "floor": floor_val, "interior_view": interior_view_val, "interior_fallback": interior_fallback, "no_rom": no_rom, "has_tile": has_tile, "tile": tile_val}
+		non_shot.merge(b_out)
+		return non_shot
 
 	# Refusal 1: Headless refusal (§7.4 rule 2)
 	if is_headless:
@@ -357,25 +459,13 @@ static func parse_args(user_args: Array, is_headless: bool, repo_root_override: 
 	if abs_path == repo_root or abs_path.begins_with(repo_root + "/"):
 		return {"ok": false, "error": ERR_IN_REPO, "exit_code": 2}
 
-	return {
-		"ok": true,
-		"is_screenshot": true,
-		"is_walk_bench": false,
-		"walk_shot": walk_shot_str,
-		"time_minutes": time_minutes_val,
-		"sprite_index": sprite_index_val,
-		"screenshot_path": abs_path,
-		"zoom": zoom_val,
-		"frames": frames_val,
-		"timeout": timeout_val,
-		"focus": focus_val,
-		"screen": screen_val,
-		"area": area_str,
-		"interior": interior_str,
-		"floor": floor_val,
-		"interior_view": interior_view_val,
-		"interior_fallback": interior_fallback,
-		"no_rom": no_rom,
-		"has_tile": has_tile,
-		"tile": tile_val,
+	var res_out := {
+		"ok": true, "is_screenshot": true, "is_walk_bench": false,
+		"walk_shot": walk_shot_str, "time_minutes": time_minutes_val, "sprite_index": sprite_index_val,
+		"screenshot_path": abs_path, "zoom": zoom_val, "frames": frames_val, "timeout": timeout_val,
+		"focus": focus_val, "screen": screen_val, "area": area_str, "interior": interior_str,
+		"floor": floor_val, "interior_view": interior_view_val, "interior_fallback": interior_fallback,
+		"no_rom": no_rom, "has_tile": has_tile, "tile": tile_val,
 	}
+	res_out.merge(b_out)
+	return res_out
