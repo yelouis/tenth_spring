@@ -205,7 +205,9 @@ static func _brn_on_residual(ctx: Dictionary) -> Variant:
 	var battle: Object = ctx["battle"]
 	var pkmn: Object = ctx["effect_holder"]
 	var eff: Dictionary = ctx["event_core"].get_effect("status:%d" % StatsRef.STATUS_BRN)
-	battle.call("damage", float(int(pkmn.get("max_hp"))) / 16.0, pkmn, null, eff)
+	# Waterfront side rule (Plan §5.2, Decision 94): 1/32 max HP instead of 1/16 (ability #85 halves again).
+	var div: float = 32.0 if bool(battle.call("has_place_side_rule", "burn_dot_1_32")) else 16.0
+	battle.call("damage", float(int(pkmn.get("max_hp"))) / div, pkmn, null, eff)
 	return EventCoreRef.NO_CHANGE
 
 
@@ -251,7 +253,7 @@ static func _slp_on_before_move(ctx: Dictionary) -> Variant:
 		st["time"] = int(st.get("time", 0)) - 1
 	st["time"] = int(st.get("time", 0)) - 1
 	if int(st.get("time", 0)) <= 0:
-		pkmn.call("cure_status")
+		pkmn.call("cure_status", false, false)
 		return EventCoreRef.NO_CHANGE
 	battle.call("record_action", {
 		"side": int((pkmn.get("side") as Object).get("id")),
@@ -272,7 +274,7 @@ static func _frz_on_before_move(ctx: Dictionary) -> Variant:
 	if flags.has("defrost") and not (mid == 682 and not bool(pkmn.call("has_type", "fire"))):
 		return EventCoreRef.NO_CHANGE
 	if bool(battle.get("rng").random_chance(BattleRandomRef.DRAW_THAW, 1, 5)):
-		pkmn.call("cure_status")
+		pkmn.call("cure_status", false, false)
 		return EventCoreRef.NO_CHANGE
 	battle.call("record_action", {
 		"side": int((pkmn.get("side") as Object).get("id")),
@@ -301,7 +303,7 @@ static func _frz_on_after_move_secondary(ctx: Dictionary) -> Variant:
 	var target: Object = ctx["target"]
 	var move: Dictionary = ctx["effect"] if ctx["effect"] is Dictionary else {}
 	if bool(move.get("thaws_target", false)):
-		target.call("cure_status")
+		target.call("cure_status", false, false)
 	return EventCoreRef.NO_CHANGE
 
 
@@ -309,7 +311,7 @@ static func _frz_on_damaging_hit(ctx: Dictionary) -> Variant:
 	var target: Object = ctx["target"]
 	var move: Dictionary = ctx["effect"] if ctx["effect"] is Dictionary else {}
 	if str(move.get("type", "")).to_lower() == "fire" and str(move.get("damage_class", "")).to_lower() != "status":
-		target.call("cure_status")
+		target.call("cure_status", false, false)
 	return EventCoreRef.NO_CHANGE
 
 
@@ -317,7 +319,10 @@ static func _psn_on_residual(ctx: Dictionary) -> Variant:
 	var battle: Object = ctx["battle"]
 	var pkmn: Object = ctx["effect_holder"]
 	var eff: Dictionary = ctx["event_core"].get_effect("status:%d" % StatsRef.STATUS_PSN)
-	battle.call("damage", float(int(pkmn.get("max_hp"))) / 8.0, pkmn, null, eff)
+	var mhp: int = int(pkmn.get("max_hp"))
+	# Hospital side rule (Plan §5.2, Decision 94): status:5 DoT is max(1, floor(max_hp * 5 / 32)).
+	var dmg: float = float(maxi(1, (mhp * 5) / 32)) if bool(battle.call("has_place_side_rule", "status_dot_plus_25pct")) else (float(mhp) / 8.0)
+	battle.call("damage", dmg, pkmn, null, eff)
 	return EventCoreRef.NO_CHANGE
 
 
@@ -341,7 +346,9 @@ static func _tox_on_residual(ctx: Dictionary) -> Variant:
 		st["stage"] = stage
 	var unit_dmg: int = maxi(1, int(pkmn.get("max_hp")) / 16)
 	var eff: Dictionary = ctx["event_core"].get_effect("status:%d" % StatsRef.STATUS_TOX)
-	battle.call("damage", float(unit_dmg * stage), pkmn, null, eff)
+	# Hospital side rule (Plan §5.2, Decision 94): status:6 DoT is floor(max(1, floor(max_hp / 16)) * stage * 5 / 4).
+	var tox_dmg: int = ((unit_dmg * stage * 5) / 4) if bool(battle.call("has_place_side_rule", "status_dot_plus_25pct")) else (unit_dmg * stage)
+	battle.call("damage", float(tox_dmg), pkmn, null, eff)
 	return EventCoreRef.NO_CHANGE
 
 

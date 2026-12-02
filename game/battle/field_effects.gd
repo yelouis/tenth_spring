@@ -110,3 +110,52 @@ static func get_type_mod_4096(
 		if dist_mod != NEUTRAL_MOD_4096:
 			mod = EventCoreRef.chain_mod(mod, dist_mod)
 	return mod
+
+
+static func get_side_rules(
+	zone_id: String,
+	in_distortion_field: bool,
+	path: String = FIELD_EFFECTS_PATH
+) -> Array[String]:
+	var out: Array[String] = []
+	var zc: Dictionary = get_zone_config(zone_id, path)
+	var z_rules: Variant = zc.get("side_rules_119b", [])
+	if z_rules is Array:
+		for r in (z_rules as Array):
+			var rs: String = str(r).strip_edges()
+			if rs != "" and not out.has(rs):
+				out.append(rs)
+	if in_distortion_field:
+		var cfg: Dictionary = load_config(path)
+		var ov: Variant = cfg.get("overlay_distortion", {})
+		if ov is Dictionary:
+			var d_rules: Variant = (ov as Dictionary).get("side_rules_119b", [])
+			if d_rules is Array:
+				for r in (d_rules as Array):
+					var rs: String = str(r).strip_edges()
+					if rs != "" and not out.has(rs):
+						out.append(rs)
+	return out
+
+
+static func has_side_rule(
+	zone_id: String,
+	in_distortion_field: bool,
+	rule_id: String,
+	path: String = FIELD_EFFECTS_PATH
+) -> bool:
+	var target: String = rule_id.strip_edges()
+	if target == "":
+		return false
+	var zc: Dictionary = get_zone_config(zone_id, path)
+	var z_rules: Variant = zc.get("side_rules_119b", [])
+	if z_rules is Array and (z_rules as Array).has(target):
+		return true
+	if in_distortion_field:
+		var cfg: Dictionary = load_config(path)
+		var ov: Variant = cfg.get("overlay_distortion", {})
+		if ov is Dictionary:
+			var d_rules: Variant = (ov as Dictionary).get("side_rules_119b", [])
+			if d_rules is Array and (d_rules as Array).has(target):
+				return true
+	return false

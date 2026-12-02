@@ -282,6 +282,11 @@ static func use_move_inner(battle: Object, move_or_id: Variant, pokemon: Object,
 	if base_target != str(move.get("target", "normal")): target = battle.call("get_random_target", pokemon, move)
 	if EventCoreRef.is_empty_return(mt_ev) or EventCoreRef.is_empty_return(mm_ev) or bool(pokemon.get("fainted")):
 		return false
+	# Parkland side rule (Plan §5.2, Decision 94): [1, 2] drain becomes [3, 5] (covers cond_164 path too).
+	var mv_dr: Variant = move.get("drain", null)
+	if mv_dr is Array and (mv_dr as Array).size() >= 2 and int((mv_dr as Array)[0]) == 1 and int((mv_dr as Array)[1]) == 2 \
+		and bool(battle.call("has_place_side_rule", "drain_60pct")):
+		move["drain"] = [3, 5]
 
 	battle.call("record_action", {"side": int((pokemon.get("side") as Object).get("id")), "kind": "move", "move_id": int(move.get("id", 0)), "hit": true, "crit": false, "immune": false})
 	if target == null:
@@ -543,7 +548,13 @@ static func hit_step_move_hit_loop(battle: Object, targets: Array, pokemon: Obje
 	var target_hits: int = 1
 	if raw_mh is Array and (raw_mh as Array).size() >= 2:
 		var mh: Array = raw_mh
-		target_hits = int(rng.sample(BattleRandomRef.DRAW_MULTIHIT, MULTIHIT_2_5_TABLE)) if (int(mh[0]) == 2 and int(mh[1]) == 5) else int(rng.random_int(BattleRandomRef.DRAW_MULTIHIT, int(mh[0]), int(mh[1])))
+		if int(mh[0]) == 2 and int(mh[1]) == 5:
+			target_hits = int(rng.sample(BattleRandomRef.DRAW_MULTIHIT, MULTIHIT_2_5_TABLE))
+			# Retail side rule (Plan §5.2, Decision 94): roll of 2 hits becomes 3 (roll still drawn).
+			if target_hits == 2 and bool(battle.call("has_place_side_rule", "multihit_2_5_min_3")):
+				target_hits = 3
+		else:
+			target_hits = int(rng.random_int(BattleRandomRef.DRAW_MULTIHIT, int(mh[0]), int(mh[1])))
 	elif _is_num(raw_mh):
 		target_hits = maxi(1, int(raw_mh))
 
@@ -857,6 +868,8 @@ static func secondaries(battle: Object, targets: Array, source: Object, move: Di
 	var rng: Object = battle.get("rng")
 	var raw_secs: Array = move_data["secondaries"]
 	var sec_cb: Variant = ec.get_move_effect(move_data).get("secondary_on_hit", null)
+	# Industrial side rule (Plan §5.2, Decision 94): +10pp (cap 100) on secondary status 4/5/6 after ability #32; excludes move #374.
+	var industrial_bonus: bool = bool(battle.call("has_place_side_rule", "secondary_status_plus_10pct")) and int(move.get("id", 0)) != 374
 	for t in targets:
 		if _is_false(t): continue
 		var copy: Array = raw_secs.duplicate(true)
@@ -870,8 +883,15 @@ static func secondaries(battle: Object, targets: Array, source: Object, move: Di
 				s["callbacks"] = cbs
 			var roll: int = int(rng.random_int(BattleRandomRef.DRAW_SECONDARY, 0, 99))
 			var ovf: bool = (s.has("boosts") or s.has("self")) and int(battle.get("gen")) <= 8
-			if s.get("chance", null) == null or roll < ((int(s["chance"]) % 256) if ovf else int(s["chance"])):
+			var raw_chance: Variant = s.get("chance", null)
+			if raw_chance == null:
 				move_hit(battle, t, source, move, s, true, is_self)
+			else:
+				var eff_chance: int = (int(raw_chance) % 256) if ovf else int(raw_chance)
+				if industrial_bonus and int(s.get("status", 0)) in [StatsRef.STATUS_BRN, StatsRef.STATUS_PSN, StatsRef.STATUS_TOX]:
+					eff_chance = mini(100, eff_chance + 10)
+				if roll < eff_chance:
+					move_hit(battle, t, source, move, s, true, is_self)
 
 
 static func move_hit(battle: Object, targets: Variant, pokemon: Object, move: Dictionary, move_data: Variant = null, is_secondary: bool = false, is_self: bool = false) -> Variant:
@@ -898,7 +918,13 @@ static func apply_recoil_damage(battle: Object, damage_dealt: float, move: Dicti
 	else:
 		var r: Variant = move.get("recoil", null)
 		if not (r is Array and (r as Array).size() >= 2): return null
-		dmg = maxi(1, int(floor((damage_dealt * float(int((r as Array)[0]))) / float(int((r as Array)[1])) + 0.5)))
+		var r_num: int = int((r as Array)[0])
+		var r_den: int = int((r as Array)[1])
+		# Ruins side rule (Plan §5.2, Decision 94): fraction-of-damage recoil is 1.25x (half-up).
+		if bool(battle.call("has_place_side_rule", "recoil_plus_25pct")):
+			dmg = maxi(1, _round_half_up_div(int(damage_dealt) * r_num * 5, r_den * 4))
+		else:
+			dmg = maxi(1, int(floor((damage_dealt * float(r_num)) / float(r_den) + 0.5)))
 	var hp_before: int = int(pokemon.get("hp"))
 	if is_m165: battle.call("direct_damage", dmg, pokemon, pokemon, {"id": "recoil_165", "effect_type": "Condition"})
 	elif is_half_recoil_cond: battle.call("damage", dmg, pokemon, pokemon, {"id": "cond_%d" % mid, "effect_type": "Condition"})

@@ -132,6 +132,9 @@ static func get_damage(
 	var meta: Dictionary = move.get("meta", {}) if move.get("meta", {}) is Dictionary else {}
 	var base_crit_ratio: int = int(move["crit_ratio"]) if (move.has("crit_ratio") and move["crit_ratio"] != null and int(move["crit_ratio"]) > 0) else (1 + int(meta.get("crit_rate", 0)))
 	var crit_ratio: int = int(event_core.run_event(battle, "ModifyCritRatio", source, target, move, base_crit_ratio))
+	# Distortion overlay side rule (Plan §5.2, Decision 94): +1 stage only when move's own base crit_ratio >= 2.
+	if base_crit_ratio >= 2 and bool(battle.call("has_place_side_rule", "high_crit_plus_1_stage")):
+		crit_ratio += 1
 	crit_ratio = StatsRef.clamp_int(crit_ratio, 0, 4)
 	var crit_mult: Array[int] = [0, 24, 8, 2, 1]
 

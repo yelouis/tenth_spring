@@ -362,7 +362,7 @@ static func _ab22_on_start(ctx: Dictionary) -> Variant:
 
 static func _ab30_on_switch_out(ctx: Dictionary) -> Variant:
 	var pkmn: Object = ctx["target"]
-	if int(pkmn.get("status")) > 0: pkmn.call("clear_status")
+	if int(pkmn.get("status")) > 0: pkmn.call("clear_status", true)
 	return EventCoreRef.NO_CHANGE
 
 static func _ab36_on_start(ctx: Dictionary) -> Variant:

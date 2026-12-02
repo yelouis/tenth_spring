@@ -462,6 +462,13 @@ func get_place_field_mod_4096(move_type: String) -> int:
 	return FieldEffectsRef.get_type_mod_4096(place_field_id, in_distortion_field, move_type)
 
 
+func has_place_side_rule(rule_id: String) -> bool:
+	# Place Field Effect side rules (Plan §5.2, Decision 94; OFF during Showdown parity runs).
+	if not field_effects_enabled:
+		return false
+	return FieldEffectsRef.has_side_rule(place_field_id, in_distortion_field, rule_id)
+
+
 func apply_difficulty(diff_id: String) -> Dictionary:
 	var cfg: Dictionary = WearinessRef.get_difficulty(diff_id)
 	if cfg.is_empty():
@@ -904,7 +911,13 @@ func spread_damage(damages: Array, target_array: Array, source: Variant = null, 
 			(source as Object).set("last_damage", dealt)
 			var dr: Variant = eff.get("drain", null)
 			if dealt > 0 and dr is Array and (dr as Array).size() >= 2:
-				heal(BattleActionsRef._round_half_up_div(dealt * int((dr as Array)[0]), int((dr as Array)[1])), source, target, "drain")
+				var d_num: int = int((dr as Array)[0])
+				var d_den: int = int((dr as Array)[1])
+				# Parkland side rule (Plan §5.2, Decision 94): [1, 2] drain becomes [3, 5]; [3, 4] unchanged.
+				if d_num == 1 and d_den == 2 and has_place_side_rule("drain_60pct"):
+					d_num = 3
+					d_den = 5
+				heal(BattleActionsRef._round_half_up_div(dealt * d_num, d_den), source, target, "drain")
 		ret_vals.append(dealt)
 	if instafaint:
 		for i in range(target_array.size()):

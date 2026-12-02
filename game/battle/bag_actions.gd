@@ -96,6 +96,22 @@ static func can_use_item(battle: Object, side_idx: int, item_id: int, target_slo
 	return {"ok": false, "error": "unsupported bag item %d" % item_id}
 
 
+static func _has_major_status(target: Object) -> bool:
+	var st: int = int(target.get("status"))
+	return st >= StatsRef.STATUS_PAR and st <= StatsRef.STATUS_TOX
+
+
+static func _apply_hospital_bag_heal(target: Object) -> int:
+	# Hospital side rule (Plan §5.2, Decision 94): bag cure of major status 1..6 heals max(1, floor(max_hp / 10)).
+	var cur_hp: int = int(target.get("hp"))
+	var mhp: int = int(target.get("max_hp"))
+	if cur_hp <= 0 or cur_hp >= mhp:
+		return 0
+	var new_hp: int = mini(mhp, cur_hp + maxi(1, mhp / 10))
+	target.set("hp", new_hp)
+	return new_hp - cur_hp
+
+
 static func _clear_status_and_confusion(target: Object, clear_confusion: bool) -> bool:
 	var changed: bool = false
 	var st: int = int(target.get("status"))
@@ -158,9 +174,17 @@ static func execute_item(battle: Object, side_idx: int, item_id: int, target_slo
 		var amt: int = int(HP_HEAL_AMOUNTS[item_id]); var cur_hp: int = int(t.get("hp")); var mhp: int = int(t.get("max_hp"))
 		var new_hp: int = mhp if amt < 0 else mini(mhp, cur_hp + amt)
 		t.set("hp", new_hp); out["kind"] = "heal"; out["healed"] = new_hp - cur_hp
-		if item_id == 23: out["cured_status"] = _clear_status_and_confusion(t, true)
+		if item_id == 23:
+			var had_major23: bool = _has_major_status(t)
+			out["cured_status"] = _clear_status_and_confusion(t, true)
+			if had_major23 and bool(battle.call("has_place_side_rule", "status_cure_plus_10pct_hp")):
+				var bonus23: int = _apply_hospital_bag_heal(t)
+				if bonus23 > 0: out["healed"] = int(out["healed"]) + bonus23
 	elif STATUS_CURE_MAP.has(item_id):
+		var had_major: bool = _has_major_status(t)
 		out["kind"] = "status_cure"; out["cured_status"] = _clear_status_and_confusion(t, item_id == 27)
+		if had_major and bool(battle.call("has_place_side_rule", "status_cure_plus_10pct_hp")):
+			out["healed"] = _apply_hospital_bag_heal(t)
 	elif PP_ITEMS.has(item_id):
 		var pinfo: Array = PP_ITEMS[item_id]; var total_pp: int = 0
 		if bool(pinfo[1]):

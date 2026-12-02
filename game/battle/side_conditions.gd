@@ -268,11 +268,13 @@ static func _is_pkmn_grounded(pkmn: Object) -> bool:
 	return g is bool and bool(g)
 
 
-static func _screen_duration(_battle: Object, _target: Variant, source: Variant, _source_effect: Variant) -> int:
+static func _screen_duration(battle: Object, _target: Variant, source: Variant, _source_effect: Variant) -> int:
 	# Item 246 extends screens to 8 turns (data/moves.ts:10331, :14850).
-	if source is Object and (source as Object).has_method("has_item") and bool((source as Object).call("has_item", 246)):
-		return 8
-	return 5
+	# Institutional side rule (Plan §5.2, Decision 94): cond_113/cond_115 last +2 turns (5->7, 8->10).
+	var dur: int = 8 if (source is Object and (source as Object).has_method("has_item") and bool((source as Object).call("has_item", 246))) else 5
+	if battle != null and bool(battle.call("has_place_side_rule", "screens_plus_2_turns")):
+		dur += 2
+	return dur
 
 
 static func _screen_modify_damage(ctx: Dictionary, req_category: String) -> Variant:

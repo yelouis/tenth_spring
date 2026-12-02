@@ -123,7 +123,7 @@ static func register_all(event_core: Object) -> void:
 
 	# Side condition #694 (data/moves.ts:843-872; item #246 -> 8t) & slot future_move (data/conditions.ts:379-423)
 	event_core.register_effect("cond_694", {
-		"id": "cond_694", "effect_type": "Condition", "duration": 5, "duration_callback": ext.bind(246),
+		"id": "cond_694", "effect_type": "Condition", "duration": 5, "duration_callback": Callable(scr, "_cond694_duration"),
 		"orders": {"onSideResidual": 26}, "sub_orders": {"onSideResidual": 10},
 		"callbacks": {"onAnyModifyDamage": Callable(scr, "_cond694_on_any_modify_damage")},
 	})
@@ -140,6 +140,15 @@ static func _is_grounded(pkmn: Object) -> bool:
 
 static func _item_ext_duration(_battle: Object, _target: Variant, source: Variant, _source_effect: Variant, ext_item_id: int) -> int:
 	return 8 if (source is Object and (source as Object).has_method("has_item") and bool((source as Object).call("has_item", ext_item_id))) else 5
+
+
+static func _cond694_duration(battle: Object, target: Variant, source: Variant, source_effect: Variant) -> int:
+	# Item 246 extends cond_694 to 8 turns (data/moves.ts:845-850).
+	# Institutional side rule (Plan §5.2, Decision 94): cond_694 lasts +2 turns (5->7, 8->10).
+	var dur: int = _item_ext_duration(battle, target, source, source_effect, 246)
+	if battle != null and bool(battle.call("has_place_side_rule", "screens_plus_2_turns")):
+		dur += 2
+	return dur
 
 
 static func _weather_mod_dmg(ctx: Dictionary, req_wid: int, boost_type: String, weak_type: String) -> Variant:

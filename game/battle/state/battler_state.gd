@@ -796,7 +796,18 @@ func set_status(status_id: int, source: Variant = null, source_effect: Variant =
 	return true
 
 
-func cure_status(silent: bool = false) -> bool:
+func _apply_hospital_cure_heal() -> int:
+	# Hospital side rule (Plan §5.2, Decision 94): active status cure heals max(1, floor(max_hp / 10)).
+	var b := _get_battle()
+	if b == null or not bool(b.call("has_place_side_rule", "status_cure_plus_10pct_hp")):
+		return 0
+	if hp <= 0 or hp >= max_hp:
+		return 0
+	var res: Variant = heal(maxi(1, max_hp / 10))
+	return int(res) if (res is int or res is float) else 0
+
+
+func cure_status(silent: bool = false, is_active_cure: bool = true) -> bool:
 	# sim/pokemon.ts:1680-1688: emits cure record, calls set_status(0) — NO End event.
 	if hp <= 0 or status == StatsRef.STATUS_NONE:
 		return false
@@ -807,16 +818,21 @@ func cure_status(silent: bool = false) -> bool:
 	if cured_st == StatsRef.STATUS_SLP:
 		remove_volatile("cond_171")
 	set_status(StatsRef.STATUS_NONE)
+	if is_active_cure and cured_st >= StatsRef.STATUS_PAR and cured_st <= StatsRef.STATUS_TOX:
+		_apply_hospital_cure_heal()
 	return true
 
 
-func clear_status() -> bool:
+func clear_status(is_active_cure: bool = false) -> bool:
 	# sim/pokemon.ts:1760-1767: silent clear, calls set_status(0) — NO End event.
 	if hp <= 0 or status == StatsRef.STATUS_NONE:
 		return false
-	if status == StatsRef.STATUS_SLP:
+	var cured_st: int = status
+	if cured_st == StatsRef.STATUS_SLP:
 		remove_volatile("cond_171")
 	set_status(StatsRef.STATUS_NONE)
+	if is_active_cure and cured_st >= StatsRef.STATUS_PAR and cured_st <= StatsRef.STATUS_TOX:
+		_apply_hospital_cure_heal()
 	return true
 
 
@@ -1686,7 +1702,12 @@ func heal(d: Variant, _source: Variant = null, _effect: Variant = null) -> Varia
 	# sim/pokemon.ts:1646-1658
 	var amt_f: float = float(d)
 	if hp <= 0 or is_nan(amt_f) or int(amt_f) <= 0 or hp >= max_hp: return false
-	var amt: int = mini(int(amt_f), max_hp - hp)
+	var heal_amt: int = int(amt_f)
+	# Cemetery side rule (Plan §5.2, Decision 94): non-Ghost in-battle HP gain is 0.75x (min 1).
+	var b := _get_battle()
+	if b != null and bool(b.call("has_place_side_rule", "non_ghost_heal_0_75x")) and not has_type("ghost"):
+		heal_amt = maxi(1, (heal_amt * 3) / 4)
+	var amt: int = mini(heal_amt, max_hp - hp)
 	hp += amt
 	return amt
 
