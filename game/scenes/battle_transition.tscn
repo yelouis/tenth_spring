@@ -1,0 +1,21 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/battle_transition.gd" id="1_trans"]
+
+[node name="BattleTransition" type="Control"]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 0
+offset_right = 960.0
+offset_bottom = 640.0
+mouse_filter = 0
+script = ExtResource("1_trans")
+
+[node name="EmeraldCanvas" type="Control" parent="."]
+clip_contents = true
+texture_filter = 1
+layout_mode = 0
+offset_right = 240.0
+offset_bottom = 160.0
+scale = Vector2(4, 4)
+mouse_filter = 2

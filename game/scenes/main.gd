@@ -417,17 +417,20 @@ func _finish_boot_after_rom_gate(profile: Dictionary, s_cfg: Dictionary) -> void
 			printerr(ScreenshotConfig.ERR_BATTLE_FLAG_NEEDS_DEMO)
 			get_tree().quit(2)
 			return
-		var b_demo := open_battle_demo(
-			s_cfg.get("battle_cfg", {}) if s_cfg.get("battle_cfg") is Dictionary else {},
-			false,
-			bool(s_cfg.get("no_rom", false))
-		)
-		if b_demo == null:
-			printerr("[FAIL] --battle-demo failed to open BattleScene")
-			get_tree().quit(1)
-			return
-		if b_demo.has_signal("battle_finished"):
-			b_demo.battle_finished.connect(func(_outcome: Dictionary): open_home_hub())
+		var b_cfg: Dictionary = s_cfg.get("battle_cfg", {}) if s_cfg.get("battle_cfg") is Dictionary else {}
+		var no_rom_b := bool(s_cfg.get("no_rom", false))
+		var open_demo_cb := func():
+			var b_demo := open_battle_demo(b_cfg, false, no_rom_b)
+			if b_demo == null:
+				printerr("[FAIL] --battle-demo failed to open BattleScene")
+				get_tree().quit(1)
+				return
+			if b_demo.has_signal("battle_finished"):
+				b_demo.battle_finished.connect(func(_outcome: Dictionary): open_home_hub())
+		if DisplayServer.get_name() != "headless" and str(b_cfg.get("stage", "")).strip_edges().is_empty():
+			_open_battle_demo_from_hub_with_transition(b_cfg, open_demo_cb)
+		else:
+			open_demo_cb.call()
 		return
 
 	# Boot and resume (Decision 86 & Phase 4 §(j)):
@@ -631,7 +634,7 @@ func clear_current_view() -> void:
 	for child in get_children():
 		if child is CanvasLayer:
 			child.queue_free()
-		elif child.name.begins_with("MapViewer") or child.name.begins_with("HomeHub") or child.name.begins_with("TownMap") or child.name.begins_with("InteriorView") or child.name.begins_with("BattleScene") or child.name.begins_with("StarterPickModal") or child.name.begins_with("RomScreen"):
+		elif child.name.begins_with("MapViewer") or child.name.begins_with("HomeHub") or child.name.begins_with("TownMap") or child.name.begins_with("InteriorView") or child.name.begins_with("BattleScene") or child.name.begins_with("BattleTransition") or child.name.begins_with("StarterPickModal") or child.name.begins_with("RomScreen"):
 			child.queue_free()
 
 func open_rom_screen(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, cfg_path: String = RomImporterRef.ROM_SOURCES_CFG_PATH, allow_test_user_dir: bool = false, gate_info: Dictionary = {}) -> Node:
@@ -770,6 +773,44 @@ func open_battle_demo(demo_cfg: Dictionary = {}, read_only_preview: bool = false
 	if bs.has_method("start_demo_battle"):
 		bs.start_demo_battle(DB, demo_cfg, read_only_preview, force_no_rom)
 	return bs
+
+
+func start_battle_with_transition(capture_img: Image, on_ready_cb: Callable, trans_opts: Dictionary = {}) -> Node:
+	if not ResourceLoader.exists("res://scenes/battle_transition.tscn"):
+		if on_ready_cb.is_valid(): on_ready_cb.call()
+		return null
+	var packed := load("res://scenes/battle_transition.tscn") as PackedScene
+	var tr: Control = packed.instantiate() as Control
+	var layer := CanvasLayer.new(); layer.name = "BattleTransitionLayer"; layer.layer = 60
+	add_child(layer); layer.add_child(tr)
+	var cap_tex: ImageTexture = ImageTexture.create_from_image(capture_img) if (capture_img != null and not capture_img.is_empty()) else null
+	var pat := str(trans_opts.get("pattern", ""))
+	if pat.is_empty():
+		var scr: GDScript = tr.get_script() as GDScript
+		pat = str(scr.call("select_wild_transition", str(trans_opts.get("zone", "cemetery")), int(trans_opts.get("enemy_level", 5)), int(trans_opts.get("player_level", 5)), bool(trans_opts.get("is_water", false)), bool(trans_opts.get("is_cave", false)), bool(trans_opts.get("is_flash", false))))
+	tr.transition_finished.connect(func():
+		if is_instance_valid(layer): layer.queue_free()
+		if on_ready_cb.is_valid(): on_ready_cb.call()
+	, CONNECT_ONE_SHOT)
+	tr.start_transition(cap_tex, pat)
+	return tr
+
+
+func _open_battle_demo_from_hub_with_transition(b_cfg: Dictionary, open_demo_cb: Callable) -> void:
+	open_home_hub()
+	var lead_lv := 5
+	if DB.is_open():
+		var p_arr: Array = DB.get_party()
+		if not p_arr.is_empty() and p_arr[0] is Object: lead_lv = int((p_arr[0] as Object).get("level"))
+	await RenderingServer.frame_post_draw
+	await RenderingServer.frame_post_draw
+	var vp_tex := get_viewport().get_texture()
+	var cap: Image = vp_tex.get_image() if vp_tex != null else null
+	start_battle_with_transition(cap, open_demo_cb, {
+		"zone": str(b_cfg.get("zone", "cemetery")),
+		"enemy_level": int(b_cfg.get("wild_level", 5)),
+		"player_level": lead_lv,
+	})
 
 func open_starter_pick_modal(read_only_preview: bool = false, force_no_rom: bool = false) -> Node:
 	if not ResourceLoader.exists("res://scenes/starter_pick_modal.tscn"):

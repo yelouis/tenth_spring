@@ -65,6 +65,7 @@ func _populate_complete_standin_cache(cache_dir: String) -> void:
 	var budir := abs_dir.path_join("battle_ui")
 	for bg_id in EmeraldBattleUiRef.REQUIRED_BG_IDS: _write_bytes(budir.path_join("bg/%s.png" % bg_id), tiny)
 	for hud_f in EmeraldBattleUiRef.REQUIRED_HUD_FILES: _write_bytes(budir.path_join("hud/" + hud_f), tiny)
+	for anim_f in EmeraldBattleUiRef.REQUIRED_ANIM_FILES: _write_bytes(budir.path_join("anim/" + anim_f), tiny)
 	_write_bytes(budir.path_join("font/font_normal.png"), tiny)
 	_write_bytes(budir.path_join("font/font_small.png"), tiny)
 	_write_json(budir.path_join("font/font_metrics.json"), {"normal": {"height": 15, "widths": []}, "small": {"height": 12, "widths": []}, "charmap": {}})
@@ -74,7 +75,7 @@ func _populate_complete_standin_cache(cache_dir: String) -> void:
 		"categories": {
 			"map_tiles": {"count": 100, "indoor_count": 50, "atlases": 5, "game_code": "BPEE"},
 			"field_effects": {"count": 4, "atlases": 1, "game_code": "BPEE"},
-			"battle_ui": {"backgrounds": EmeraldBattleUiRef.EXPECTED_BACKGROUNDS, "hud_assets": EmeraldBattleUiRef.EXPECTED_HUD_ASSETS, "font_sheets": EmeraldBattleUiRef.EXPECTED_FONT_SHEETS, "game_code": "BPEE"},
+			"battle_ui": {"backgrounds": EmeraldBattleUiRef.EXPECTED_BACKGROUNDS, "hud_assets": EmeraldBattleUiRef.EXPECTED_HUD_ASSETS, "font_sheets": EmeraldBattleUiRef.EXPECTED_FONT_SHEETS, "anim_assets": EmeraldBattleUiRef.EXPECTED_ANIM_ASSETS, "game_code": "BPEE"},
 			"pokemon_sprites": {"count": 649, "variants": 4, "files": 2596, "game_code": "IRBO"},
 			"pokemon_box_icons": {"count": 649, "game_code": "IRBO"},
 		},
@@ -352,7 +353,7 @@ func _case_env_gated_real_unified_import() -> String:
 	var sp: Dictionary = cats.get("pokemon_sprites", {}); var bi: Dictionary = cats.get("pokemon_box_icons", {})
 	if int(man.get("importer_version", 0)) != int(RomImporterRef.IMPORTER_VERSION) or str(mt.get("game_code", "")) != "BPEE" or int(mt.get("count", 0)) < 100 \
 		or str(fe.get("game_code", "")) != "BPEE" or int(fe.get("count", 0)) < 4 \
-		or str(bu.get("game_code", "")) != "BPEE" or int(bu.get("backgrounds", 0)) != 11 or int(bu.get("hud_assets", 0)) < EmeraldBattleUiRef.EXPECTED_HUD_ASSETS or int(bu.get("font_sheets", 0)) != 2 \
+		or str(bu.get("game_code", "")) != "BPEE" or int(bu.get("backgrounds", 0)) != 11 or int(bu.get("hud_assets", 0)) < EmeraldBattleUiRef.EXPECTED_HUD_ASSETS or int(bu.get("font_sheets", 0)) != 2 or int(bu.get("anim_assets", 0)) < EmeraldBattleUiRef.EXPECTED_ANIM_ASSETS \
 		or int(sp.get("count", 0)) != 649 or int(sp.get("files", 0)) != 2596 or int(bi.get("count", 0)) != 649:
 		return "rom_import.json counts invalid: %s" % str(cats)
 	if not bool(iscr.call("is_cache_complete", REAL_IMPORT_CACHE)): return "real imported cache failed is_cache_complete"

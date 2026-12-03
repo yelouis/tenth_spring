@@ -103,13 +103,19 @@ static func apply_exp_and_level_up(pokemon: RefCounted, exp_gained: int, opts: D
 		sp = AssetDBRef.species(int(pokemon.dex), str(pokemon.effective_form()), cdir)
 	var gr_id := int(sp.get("growth_rate_id", GROWTH_MEDIUM_FAST))
 	var old_lv := int(pokemon.level)
+	var old_exp := int(pokemon.exp)
+	if pokemon.stats.is_empty(): pokemon.recalc_stats(sp, cdir)
+	var old_stats: Dictionary = pokemon.stats.duplicate(true)
 	var old_max_hp := int(pokemon.get_max_hp(sp, cdir))
-	var new_exp := mini(exp_for_level(gr_id, 100), maxi(0, int(pokemon.exp) + maxi(0, exp_gained)))
-	var actual_gain := new_exp - int(pokemon.exp)
+	var new_exp := mini(exp_for_level(gr_id, 100), maxi(0, old_exp + maxi(0, exp_gained)))
+	var actual_gain := new_exp - old_exp
 	pokemon.exp = new_exp
 	var new_lv := maxi(old_lv, level_for_exp(gr_id, new_exp))
 	pokemon.level = new_lv
 	var new_stats: Dictionary = pokemon.recalc_stats(sp, cdir)
+	var stat_deltas: Dictionary = {}
+	for sk in ["hp", "atk", "def", "spa", "spd", "spe"]:
+		stat_deltas[sk] = int(new_stats.get(sk, 0)) - int(old_stats.get(sk, 0))
 	if new_lv > old_lv and int(pokemon.current_hp) > 0:
 		var nmh := int(new_stats.get("hp", old_max_hp))
 		pokemon.current_hp = mini(nmh, int(pokemon.current_hp) + maxi(0, nmh - old_max_hp))
@@ -122,6 +128,8 @@ static func apply_exp_and_level_up(pokemon: RefCounted, exp_gained: int, opts: D
 		move_res = MovesServiceRef.learn_from_entries(pokemon, mids, opts.get("move_lookup", Callable()), cdir)
 	return {
 		"old_level": old_lv, "new_level": new_lv, "levels_gained": new_lv - old_lv,
+		"old_exp": old_exp, "new_exp": new_exp, "growth_rate_id": gr_id,
+		"old_stats": old_stats, "new_stats": new_stats.duplicate(true), "stat_deltas": stat_deltas,
 		"exp_gained": actual_gain, "learned_moves": move_res["learned_moves"], "pending_moves": move_res["pending_moves"],
 	}
 

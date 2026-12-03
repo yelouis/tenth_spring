@@ -7,8 +7,11 @@ const AssetDBRef := preload("res://rom/asset_db.gd")
 const TextTokensRef := preload("res://ui/text_tokens.gd")
 const EmeraldFontRef := preload("res://ui/emerald_font.gd")
 const EmeraldPartyBagViewsRef := preload("res://ui/emerald_party_bag_views.gd")
+const EmeraldBattleAnimatorRef := preload("res://ui/emerald_battle_animator.gd")
+const GrowthRef := preload("res://creatures/growth.gd")
 
 signal battle_finished(outcome: Dictionary)
+signal anim_cue(cue_name: String, payload: Dictionary)
 
 const DISTORTION_OVERLAY_COLOR := Color(0.28, 0.14, 0.36, 0.28)
 const GHOST_FOG_BASE_COLOR := Color(0.62, 0.58, 0.78, 0.85)
@@ -51,6 +54,13 @@ static var _sprite_bottom_cache: Dictionary = {}
 
 var _ui: Dictionary = {}
 var _submenus: RefCounted = null
+var _animator: RefCounted = null
+var animations_enabled: bool = (DisplayServer.get_name() != "headless")
+var _recorded_messages: Array[String] = []
+var _recorded_events: Array = []
+var _vis_hp: Array[int] = [0, 0]
+var _vis_max_hp: Array[int] = [1, 1]
+var _vis_exp_px: int = 0
 var _main_buttons: Array[Button] = []
 var _move_buttons: Array[Button] = []
 var _focus_buttons: Array[Button] = []
@@ -112,7 +122,7 @@ static func _measure_texture_bottom_row(tex: Texture2D) -> int:
 func _ready() -> void:
 	size = Vector2(960.0, 640.0); _build_ui_once(); _apply_static_emerald_chrome(); _configure_dialogue_box(); _release_stale_focus()
 	if _engine != null:
-		_refresh_from_engine(true)
+		_start_initial_presentation()
 		if not _pending_demo_stage.is_empty():
 			var stg := _pending_demo_stage; _pending_demo_stage = ""; apply_demo_stage(stg)
 
@@ -170,6 +180,8 @@ func _build_ui_once() -> void:
 		"bag_item": Callable(self, "_on_bag_item_pressed"),
 		"bag_cancel": Callable(self, "_on_back_pressed"),
 	})
+	_animator = EmeraldBattleAnimatorRef.new(self, emerald_canvas)
+	_animator.call("set_queue_drained_cb", Callable(self, "_on_anim_queue_drained"))
 
 
 func _hud_tex(fname: String) -> Texture2D: return AssetDBRef.battle_ui_texture("hud/" + fname, _cache_dir, _no_rom)
@@ -198,6 +210,7 @@ func _apply_static_emerald_chrome() -> void:
 	pp_label.texture = EmeraldFontRef.render_text_texture("PP", INK_DARK, SHADOW_LIGHT, "normal", 32, 16, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
 	_render_action_labels()
 	if _submenus != null: _submenus.call("set_cache", _cache_dir, _no_rom)
+	if _animator != null: _animator.call("set_cache", _cache_dir, _no_rom)
 
 func _render_action_labels() -> void:
 	var words := ["FIGHT", "BAG", "POKéMON", "RUN"]
@@ -228,8 +241,68 @@ func _configure_dialogue_box() -> void:
 
 
 func _on_dialogue_text_changed(txt: String, is_last: bool) -> void:
+	_render_msg_window_text(txt, not is_last)
+
+
+func _render_msg_window_text(txt: String, show_arrow: bool = false) -> void:
 	if msg_window != null:
-		msg_window.texture = EmeraldFontRef.render_text_texture(txt + ("" if is_last else " ▼"), INK_WHITE, SHADOW_MSG, "normal", 208, 16, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
+		msg_window.texture = EmeraldFontRef.render_text_texture(txt + (" ▼" if show_arrow else ""), INK_WHITE, SHADOW_MSG, "normal", 208, 16, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
+
+
+func set_animations_enabled(enabled: bool) -> void: animations_enabled = enabled
+func get_animator() -> RefCounted: return _animator
+func is_animating() -> bool: return _animator != null and bool(_animator.call("is_busy"))
+func play_move_effect(_ev: Dictionary) -> int: return 0
+func get_recorded_messages() -> Array[String]: return _recorded_messages.duplicate()
+func get_recorded_events() -> Array: return _recorded_events.duplicate(true)
+
+
+func step_anim_frame() -> void:
+	if _animator != null: _animator.call("step_frame")
+	_step_ghost_fog(EmeraldBattleAnimatorRef.FRAME_DT)
+
+
+func _apply_visual_hp(is_player: bool, hp: int, max_hp: int, bar_px: int) -> void:
+	var hb := player_hb if is_player else enemy_hb
+	var tier := "green" if bar_px > (HP_BAR_PIXELS * 50 / 100) else ("yellow" if bar_px > (HP_BAR_PIXELS * 20 / 100) else ("red" if bar_px > 0 else "empty"))
+	var strip := "hp_bar_green.png" if tier == "green" else ("hp_bar_yellow.png" if tier == "yellow" else "hp_bar_red.png")
+	var fb_col := Color8(90, 214, 132, 255) if tier == "green" else (Color8(255, 231, 57, 255) if tier == "yellow" else Color8(255, 90, 57, 255))
+	(hb.get_node("HpBar") as TextureRect).texture = _build_bar_texture(strip, HP_BAR_PIXELS, bar_px, fb_col)
+	if is_player:
+		(hb.get_node("HpNumbers") as TextureRect).texture = EmeraldFontRef.render_text_texture("%d/%d" % [maxi(0, hp), maxi(1, max_hp)], INK_DARK, SHADOW_HB, "small", 36, 8, HORIZONTAL_ALIGNMENT_RIGHT, _cache_dir, _no_rom)
+
+
+func _apply_visual_status(is_player: bool, st_code: int) -> void:
+	const ST_MAP := {0: "", 1: "PAR", 2: "SLP", 3: "FRZ", 4: "BRN", 5: "PSN", 6: "TOX"}
+	var hb := player_hb if is_player else enemy_hb
+	var has_st := _render_status_icon(hb.get_node("StatusIcon") as TextureRect, str(ST_MAP.get(st_code, "")))
+	if not is_player:
+		var eb: Dictionary = _last_snapshot.get("enemy", {}) if _last_snapshot.get("enemy") is Dictionary else {}
+		(hb.get_node("CaughtBallIcon") as TextureRect).visible = bool(_last_snapshot.get("is_wild", true)) and bool(eb.get("species_caught", false)) and not has_st
+
+
+func _apply_visual_card(is_player: bool, card: Dictionary) -> void:
+	if not card.is_empty(): _render_healthbox(is_player, card)
+
+
+func _apply_visual_mega(is_player: bool, dex: int, pokemon_id: int) -> void:
+	var sp_rect := player_sprite if is_player else enemy_sprite
+	var bd := {"dex": dex, "pokemon_id": pokemon_id, "effective_form": "mega"}
+	var tex := _load_battler_sprite(not is_player, bd)
+	sp_rect.texture = tex; sp_rect.position = compute_battler_sprite_origin(is_player, _measure_texture_bottom_row(tex))
+
+
+func _apply_visual_exp_px(px: int) -> void:
+	_vis_exp_px = clampi(px, 0, EXP_BAR_PIXELS)
+	(player_hb.get_node("ExpBar") as TextureRect).texture = _build_bar_texture("exp_bar.png", EXP_BAR_PIXELS, _vis_exp_px, Color8(66, 206, 255, 255))
+
+
+func _apply_visual_level_up(new_lv: int, new_hp: int, new_max_hp: int) -> void:
+	(player_hb.get_node("LevelBox") as TextureRect).texture = EmeraldFontRef.render_text_texture("%s%d" % [EmeraldFontRef.LV_TOKEN, new_lv], INK_DARK, SHADOW_HB, "small", 24, 12, HORIZONTAL_ALIGNMENT_RIGHT, _cache_dir, _no_rom)
+	if new_hp >= 0 and new_max_hp > 0:
+		var hpm := compute_hp_bar_metrics(new_hp, new_max_hp)
+		_apply_visual_hp(true, new_hp, new_max_hp, int(hpm["pixels"]))
+	_apply_visual_exp_px(0)
 
 
 func get_layout_rects() -> Dictionary:
@@ -307,13 +380,29 @@ func start_with_engine(engine_obj: RefCounted, db_obj: Object = null, read_only_
 	_engine = engine_obj; _db = db_obj; _read_only_preview = read_only_preview; _no_rom = no_rom
 	_commit_ctx = commit_ctx.duplicate(true); _mega_armed = false; _pending_bag.clear()
 	_outcome_committed = false; _finish_emitted = false; _ghost_fog_hold_alpha = -1.0
-	_pending_demo_stage = ""
+	_pending_demo_stage = ""; _recorded_messages.clear(); _recorded_events.clear()
+	if _animator != null: _animator.call("reset")
 	if _engine != null and _engine.get("_cache_dir") != null and not str(_engine.get("_cache_dir")).is_empty():
 		_cache_dir = str(_engine.get("_cache_dir"))
 	if is_node_ready():
 		_build_ui_once()
 		_apply_static_emerald_chrome(); _configure_dialogue_box()
-		_refresh_from_engine(true)
+		_start_initial_presentation()
+
+
+func _start_initial_presentation() -> void:
+	var snap := _get_snapshot()
+	_last_snapshot = snap
+	if snap.is_empty(): return
+	for ev in (snap.get("last_events", []) as Array): _recorded_events.append(ev)
+	if animations_enabled and _animator != null and str(snap.get("state", "")) == "INTRO":
+		_apply_snapshot_background_and_cards(snap, snap.get("pre_turn_cards", {}) as Dictionary, true)
+		_hide_menus(); msg_panel.visible = true
+		_enqueue_timeline(snap.get("last_timeline", []) as Array, snap)
+		if not is_animating(): _on_anim_queue_drained()
+		return
+	for m in (snap.get("pending_messages", []) as Array): _recorded_messages.append(str(m))
+	_refresh_from_engine(true)
 
 func start_demo_battle(db_obj: Object = null, demo_cfg: Dictionary = {}, read_only_preview: bool = false, no_rom: bool = false) -> Dictionary:
 	if not ResourceLoader.exists("res://battle/battle_engine.gd"):
@@ -332,6 +421,8 @@ func apply_demo_stage(stage: String) -> void:
 		return
 	if not is_node_ready(): _pending_demo_stage = stage; return
 	_build_ui_once()
+	if _animator != null: _animator.call("reset")
+	var prev_anim := animations_enabled; animations_enabled = false
 	var st := stage.strip_edges().to_lower()
 	_ghost_fog_hold_alpha = -1.0
 	if st == "ghost_fog":
@@ -339,7 +430,7 @@ func apply_demo_stage(stage: String) -> void:
 		_refresh_from_engine(false)
 		ghost_fog_veil.visible = true
 		ghost_fog_veil.color = Color(GHOST_FOG_BASE_COLOR.r, GHOST_FOG_BASE_COLOR.g, GHOST_FOG_BASE_COLOR.b, GHOST_FOG_PREVIEW_ALPHA)
-		return
+		animations_enabled = prev_anim; return
 	_ghost_fog_active = false
 	_ghost_fog_hold_alpha = -1.0
 	if ghost_fog_veil != null:
@@ -351,10 +442,11 @@ func apply_demo_stage(stage: String) -> void:
 		"message": _engine.call("submit_player_choice", "move 1")
 		"bag": _engine.call("open_submenu", "BAG")
 		"party": _engine.call("open_submenu", "PARTY")
-		"catch": _prepare_catch_demo_stage(); return
-		"end": _prepare_end_demo_stage(); return
+		"catch": _prepare_catch_demo_stage(); animations_enabled = prev_anim; return
+		"end": _prepare_end_demo_stage(); animations_enabled = prev_anim; return
 		"mega": _engine.call("open_submenu", "FIGHT"); _mega_armed = true
 	_refresh_from_engine(false)
+	animations_enabled = prev_anim
 
 func _drain_messages_silently() -> void:
 	if dialogue_box != null and bool(dialogue_box.call("is_open")):
@@ -406,21 +498,148 @@ func _get_snapshot() -> Dictionary:
 	var v: Variant = _engine.call("get_ui_snapshot")
 	return v as Dictionary if v is Dictionary else {}
 
+func _apply_snapshot_background_and_cards(snap: Dictionary, cards: Dictionary, trigger_ghost_intro: bool) -> void:
+	var fd: Dictionary = snap.get("field", {}) if snap.get("field") is Dictionary else {}
+	var zid := str(fd.get("zone", snap.get("zone", "cemetery")))
+	apply_zone_background(zid, bool(fd.get("in_distortion_field", snap.get("in_distortion_field", false))), bool(fd.get("is_haunted_interior", snap.get("is_haunted_interior", false))))
+	var ec: Dictionary = cards.get("enemy", snap.get("enemy", {})) if cards.get("enemy") is Dictionary else (snap.get("enemy", {}) as Dictionary)
+	var pc: Dictionary = cards.get("player", snap.get("player", {})) if cards.get("player") is Dictionary else (snap.get("player", {}) as Dictionary)
+	_vis_hp = [int(pc.get("hp", 0)), int(ec.get("hp", 0))]
+	_vis_max_hp = [maxi(1, int(pc.get("max_hp", 1))), maxi(1, int(ec.get("max_hp", 1)))]
+	_vis_exp_px = clampi(int(floor(clampf(float(pc.get("exp_ratio", 0.0)), 0.0, 1.0) * float(EXP_BAR_PIXELS))), 0, EXP_BAR_PIXELS)
+	_render_healthbox(false, ec)
+	_render_healthbox(true, pc)
+	if trigger_ghost_intro and bool(snap.get("is_ghost_encounter", false)) and _ghost_fog_hold_alpha < 0.0:
+		_ghost_fog_active = true; _ghost_fog_elapsed = 0.0; ghost_fog_veil.visible = true; ghost_fog_veil.color = GHOST_FOG_BASE_COLOR
+	elif _ghost_fog_hold_alpha >= 0.0:
+		ghost_fog_veil.visible = true; ghost_fog_veil.color = Color(GHOST_FOG_BASE_COLOR.r, GHOST_FOG_BASE_COLOR.g, GHOST_FOG_BASE_COLOR.b, _ghost_fog_hold_alpha)
+
+
+func _exp_px_for(gr_id: int, lv: int, exp_v: int) -> int:
+	if lv >= 100: return EXP_BAR_PIXELS
+	var fl := GrowthRef.exp_for_level(gr_id, lv); var nx := GrowthRef.exp_for_level(gr_id, mini(100, lv + 1))
+	return clampi(int(floor(clampf(float(exp_v - fl) / float(maxi(1, nx - fl)), 0.0, 1.0) * float(EXP_BAR_PIXELS))), 0, EXP_BAR_PIXELS)
+
+
+func _enqueue_timeline(timeline: Array, snap: Dictionary) -> void:
+	if _animator == null: return
+	var pre_cards: Dictionary = snap.get("pre_turn_cards", {}) if snap.get("pre_turn_cards") is Dictionary else {}
+	var pre_party: Dictionary = pre_cards.get("party_by_dex", {}) if pre_cards.get("party_by_dex") is Dictionary else {}
+	var sidx := int(snap.get("player_sprite_index", 0))
+	for item_v in timeline:
+		if not (item_v is Dictionary): continue
+		var item: Dictionary = item_v; var ev: Dictionary = item.get("ev", {}) as Dictionary
+		var msgs: Array = item.get("messages", []) as Array; var k := str(ev.get("k", ""))
+		for mv in msgs: _recorded_messages.append(str(mv))
+		match k:
+			"intro_wild":
+				_animator.call("enqueue_step", {"type": "intro_slide", "sprite_index": sidx, "enemy_dex": int(ev.get("dex", 0))})
+				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
+			"intro_send_out":
+				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false, "auto_advance": true})
+				_animator.call("enqueue_step", {"type": "intro_sendout", "sprite_index": sidx, "dex": int(ev.get("dex", 0)), "ball_id": 4})
+			"move":
+				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false, "auto_advance": true})
+				_animator.call("enqueue_step", {"type": "move_effect", "ev": ev})
+			"damage":
+				var s := clampi(int(ev.get("side", 1)), 0, 1)
+				var thp := int(ev.get("hp", _vis_hp[s])); var mhp := maxi(1, int(ev.get("max_hp", _vis_max_hp[s])))
+				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
+				_animator.call("enqueue_step", {"type": "hit_blink", "side": s})
+				_animator.call("enqueue_step", {"type": "hp_change", "side": s, "from_hp": _vis_hp[s], "to_hp": thp, "max_hp": mhp})
+				_vis_hp[s] = thp; _vis_max_hp[s] = mhp
+			"heal", "sethp":
+				if item.has("paired"):
+					if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
+					for pev_v in (item["paired"] as Array):
+						var pev: Dictionary = pev_v; var ps_i := clampi(int(pev.get("side", 0)), 0, 1)
+						var php := int(pev.get("hp", _vis_hp[ps_i])); var pmh := maxi(1, int(pev.get("max_hp", _vis_max_hp[ps_i])))
+						_animator.call("enqueue_step", {"type": "hp_change", "side": ps_i, "from_hp": _vis_hp[ps_i], "to_hp": php, "max_hp": pmh})
+						_vis_hp[ps_i] = php; _vis_max_hp[ps_i] = pmh
+				else:
+					var s := clampi(int(ev.get("side", 0)), 0, 1)
+					var thp := int(ev.get("hp", _vis_hp[s])); var mhp := maxi(1, int(ev.get("max_hp", _vis_max_hp[s])))
+					_animator.call("enqueue_step", {"type": "hp_change", "side": s, "from_hp": _vis_hp[s], "to_hp": thp, "max_hp": mhp})
+					_vis_hp[s] = thp; _vis_max_hp[s] = mhp
+					if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
+			"faint":
+				_animator.call("enqueue_step", {"type": "faint", "side": clampi(int(ev.get("side", 1)), 0, 1)})
+				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
+			"status":
+				_animator.call("enqueue_step", {"type": "status_set", "side": clampi(int(ev.get("side", 1)), 0, 1), "status": int(ev.get("status", 0))})
+				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
+			"curestatus":
+				_animator.call("enqueue_step", {"type": "status_set", "side": clampi(int(ev.get("side", 0)), 0, 1), "status": 0})
+				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
+			"boost", "unboost", "setboost":
+				var amt := int(ev.get("amount", 2 if k == "setboost" else 1))
+				if amt > 0 or k == "setboost":
+					_animator.call("enqueue_step", {"type": "stat_change", "side": clampi(int(ev.get("side", 0)), 0, 1), "stat": str(ev.get("stat", "atk")), "amount": maxi(1, amt), "is_up": (k != "unboost")})
+				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
+			"mega":
+				_animator.call("enqueue_step", {"type": "mega", "side": clampi(int(ev.get("side", 0)), 0, 1), "dex": int((snap.get("player", {}) as Dictionary).get("dex", 0)), "pokemon_id": int(ev.get("pokemon_id", 0))})
+				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
+			"switch_out":
+				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false, "auto_advance": true})
+				_animator.call("enqueue_step", {"type": "switch_out", "side": clampi(int(ev.get("side", 0)), 0, 1)})
+			"switch", "drag":
+				var s := clampi(int(ev.get("side", 0)), 0, 1); var dx := int(ev.get("dex", 0))
+				var card: Dictionary = pre_party.get(dx, snap.get("player" if s == 0 else "enemy", {})) as Dictionary
+				if not card.is_empty(): _vis_hp[s] = int(card.get("hp", _vis_hp[s])); _vis_max_hp[s] = maxi(1, int(card.get("max_hp", _vis_max_hp[s])))
+				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false, "auto_advance": true})
+				if s == 0: _animator.call("enqueue_step", {"type": "switch_in", "side": 0, "dex": dx, "card": card})
+				else: _animator.call("enqueue_step", {"type": "apply_card", "side": 1, "card": card})
+			"ball":
+				var sh_msgs: Array = []; var post_msgs: Array = []; var pre_msgs: Array = []
+				for mv in msgs:
+					var ms := str(mv)
+					if ms.begins_with("You threw") or ms.contains("critical capture"): pre_msgs.append(ms)
+					elif ms.begins_with("The ball shook"): sh_msgs.append(ms)
+					else: post_msgs.append(ms)
+				for pm in pre_msgs: _animator.call("enqueue_step", {"type": "message", "text": str(pm), "is_last": false, "auto_advance": true})
+				_animator.call("enqueue_step", {"type": "catch", "item_id": int(ev.get("item_id", 4)), "shakes": int(ev.get("shakes", 0)), "caught": bool(ev.get("caught", false)), "shake_messages": sh_msgs})
+				for qm in post_msgs: _animator.call("enqueue_step", {"type": "message", "text": str(qm), "is_last": false})
+			"run":
+				_animator.call("enqueue_step", {"type": "cue", "cue": "run", "payload": ev})
+				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
+			"exp_gain":
+				var er: Dictionary = ev.get("exp_result", {}) as Dictionary
+				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false, "auto_advance": bool(ev.get("is_active", false))})
+				if bool(ev.get("is_active", false)):
+					var gr := int(er.get("growth_rate_id", GrowthRef.GROWTH_MEDIUM_SLOW))
+					var olv := int(er.get("old_level", 1)); var nlv := int(er.get("new_level", olv))
+					var fpx := _exp_px_for(gr, olv, int(er.get("old_exp", 0)))
+					var tpx := EXP_BAR_PIXELS if nlv > olv else _exp_px_for(gr, nlv, int(er.get("new_exp", 0)))
+					_animator.call("enqueue_step", {"type": "exp_fill", "from_px": fpx, "to_px": tpx})
+			"level_up":
+				var er: Dictionary = ev.get("exp_result", {}) as Dictionary
+				if bool(ev.get("is_active", false)):
+					var nstats: Dictionary = er.get("new_stats", {}) as Dictionary
+					var ndeltas: Dictionary = er.get("stat_deltas", {}) as Dictionary
+					var nlv := int(er.get("new_level", 1)); var gr := int(er.get("growth_rate_id", GrowthRef.GROWTH_MEDIUM_SLOW))
+					_animator.call("enqueue_step", {"type": "level_up_flash", "new_level": nlv, "new_hp": _vis_hp[0] + maxi(0, int(ndeltas.get("hp", 0))), "new_max_hp": int(nstats.get("hp", _vis_max_hp[0]))})
+					if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
+					_animator.call("enqueue_step", {"type": "level_up_box", "stat_deltas": ndeltas, "new_stats": nstats})
+					var rem_px := _exp_px_for(gr, nlv, int(er.get("new_exp", 0)))
+					if rem_px > 0: _animator.call("enqueue_step", {"type": "exp_fill", "from_px": 0, "to_px": rem_px})
+				elif not msgs.is_empty():
+					_animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
+			_:
+				for mv in msgs: _animator.call("enqueue_step", {"type": "message", "text": str(mv), "is_last": false})
+
+
+func _on_anim_queue_drained() -> void:
+	if _engine != null and _engine.has_method("acknowledge_messages"): _engine.call("acknowledge_messages")
+	_refresh_from_engine(false)
+
+
 func _refresh_from_engine(trigger_ghost_intro: bool = false) -> void:
 	if _engine == null or not is_node_ready(): return
 	_build_ui_once()
 	var snap := _get_snapshot()
 	_last_snapshot = snap
 	if snap.is_empty(): return
-	var fd: Dictionary = snap.get("field", {}) if snap.get("field") is Dictionary else {}
-	var zid := str(fd.get("zone", snap.get("zone", "cemetery")))
-	apply_zone_background(zid, bool(fd.get("in_distortion_field", snap.get("in_distortion_field", false))), bool(fd.get("is_haunted_interior", snap.get("is_haunted_interior", false))))
-	_render_healthbox(false, snap.get("enemy", {}) if snap.get("enemy") is Dictionary else {})
-	_render_healthbox(true, snap.get("player", {}) if snap.get("player") is Dictionary else {})
-	if trigger_ghost_intro and bool(snap.get("is_ghost_encounter", false)) and _ghost_fog_hold_alpha < 0.0:
-		_ghost_fog_active = true; _ghost_fog_elapsed = 0.0; ghost_fog_veil.visible = true; ghost_fog_veil.color = GHOST_FOG_BASE_COLOR
-	elif _ghost_fog_hold_alpha >= 0.0:
-		ghost_fog_veil.visible = true; ghost_fog_veil.color = Color(GHOST_FOG_BASE_COLOR.r, GHOST_FOG_BASE_COLOR.g, GHOST_FOG_BASE_COLOR.b, _ghost_fog_hold_alpha)
+	_apply_snapshot_background_and_cards(snap, {}, trigger_ghost_intro)
 	if bool(snap.get("ended", false)):
 		_commit_if_ended(); snap = _get_snapshot(); _last_snapshot = snap
 	var msgs: Array = snap.get("pending_messages", []) if snap.get("pending_messages") is Array else []
@@ -615,14 +834,17 @@ func _emit_finished_once(snap: Dictionary) -> void:
 	battle_finished.emit({"ended": true, "winner": int(snap.get("winner", -1)), "end_reason": str(snap.get("end_reason", "")), "pending_move_learns": snap.get("pending_move_learns", []), "pending_evolutions": snap.get("pending_evolutions", [])})
 
 func _open_menu(m: String) -> void:
-	if _engine != null and not _active_dialogue_open:
+	if _engine != null and not _active_dialogue_open and not is_animating():
+		anim_cue.emit("menu_select", {"menu": m})
 		_mega_armed = false; _pending_bag.clear(); _engine.call("open_submenu", m); _refresh_from_engine(false)
 
 func _on_run_pressed() -> void:
-	if _engine != null and not _active_dialogue_open: _submit_choice("run")
+	if _engine != null and not _active_dialogue_open and not is_animating():
+		anim_cue.emit("menu_select", {"action": "run"}); _submit_choice("run")
 
 func _on_move_pressed(slot_idx: int) -> void:
-	if _engine != null and not _active_dialogue_open:
+	if _engine != null and not _active_dialogue_open and not is_animating():
+		anim_cue.emit("menu_select", {"move_slot": slot_idx})
 		var base_choice := "move %d" % (slot_idx + 1)
 		var moves: Array = _last_snapshot.get("moves", []) if _last_snapshot.get("moves") is Array else []
 		if slot_idx >= 0 and slot_idx < moves.size() and moves[slot_idx] is Dictionary:
@@ -660,12 +882,27 @@ func _submit_choice(choice_str: String) -> Dictionary:
 	var res_v: Variant = _engine.call("submit_player_choice", choice_str)
 	var res: Dictionary = res_v as Dictionary if res_v is Dictionary else {"ok": false}
 	if bool(res.get("ok", false)) or not (res.get("messages", []) as Array).is_empty():
-		_refresh_from_engine(false)
+		for ev in (res.get("events", []) as Array): _recorded_events.append(ev)
+		if bool(res.get("ended", false)): _commit_if_ended()
+		var snap := _get_snapshot(); _last_snapshot = snap
+		if animations_enabled and _animator != null:
+			_apply_snapshot_background_and_cards(snap, snap.get("pre_turn_cards", {}) as Dictionary, false)
+			_hide_menus(); msg_panel.visible = true
+			_enqueue_timeline(snap.get("last_timeline", []) as Array, snap)
+			if bool(snap.get("ended", false)):
+				var out_tl: Array = (snap.get("last_outcome", {}) as Dictionary).get("outcome_timeline", []) as Array
+				if not out_tl.is_empty(): _enqueue_timeline(out_tl, snap)
+			if not is_animating(): _on_anim_queue_drained()
+		else:
+			for m in (snap.get("pending_messages", []) as Array): _recorded_messages.append(str(m))
+			_refresh_from_engine(false)
 	return res
 
 func _on_dialogue_panel_gui_input(event: InputEvent) -> void:
-	if _active_dialogue_open and event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-		dialogue_box.call("advance_or_close"); get_viewport().set_input_as_handled()
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		if is_animating(): _animator.call("handle_confirm_input"); get_viewport().set_input_as_handled(); return
+		if _active_dialogue_open:
+			dialogue_box.call("advance_or_close"); get_viewport().set_input_as_handled()
 
 func _on_dialogue_advanced(_page_index: int) -> void:
 	if _engine != null and _engine.has_method("advance_message"): _engine.call("advance_message")
@@ -714,12 +951,18 @@ func _move_focus(step: int) -> void:
 		var idx := posmod(start + step * k, _focus_buttons.size())
 		var b := _focus_buttons[idx]
 		if b != null and is_instance_valid(b) and b.visible and not b.disabled:
-			_focus_index = idx; _update_focus_visuals(); return
+			_focus_index = idx; _update_focus_visuals(); anim_cue.emit("menu_move", {"index": idx}); return
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or _engine == null or not (event is InputEventKey): return
 	var ke := event as InputEventKey
 	if not ke.pressed or ke.echo: return
+	if is_animating():
+		if ke.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z]:
+			_animator.call("handle_confirm_input"); get_viewport().set_input_as_handled()
+		elif ke.keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_W, KEY_A, KEY_S, KEY_D, KEY_ESCAPE, KEY_X, KEY_M, KEY_1, KEY_2, KEY_3, KEY_4]:
+			get_viewport().set_input_as_handled()
+		return
 	if _active_dialogue_open:
 		if ke.keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_W, KEY_A, KEY_S, KEY_D, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z, KEY_ESCAPE, KEY_X, KEY_M, KEY_1, KEY_2, KEY_3, KEY_4]:
 			get_viewport().set_input_as_handled()
@@ -753,12 +996,16 @@ func _unhandled_input(event: InputEvent) -> void:
 				if fidx >= 0: _focus_index = fidx; _update_focus_visuals()
 				btns[qi].pressed.emit(); get_viewport().set_input_as_handled()
 
-func _process(delta: float) -> void:
+func _step_ghost_fog(delta: float) -> void:
 	if _ghost_fog_active and ghost_fog_veil != null:
 		_ghost_fog_elapsed += delta
 		var t := clampf(_ghost_fog_elapsed / GHOST_FOG_DURATION_SEC, 0.0, 1.0)
 		ghost_fog_veil.color = Color(GHOST_FOG_BASE_COLOR.r, GHOST_FOG_BASE_COLOR.g, GHOST_FOG_BASE_COLOR.b, lerpf(GHOST_FOG_BASE_COLOR.a, 0.0, t))
 		if t >= 1.0: _ghost_fog_active = false; ghost_fog_veil.visible = false
+
+func _process(delta: float) -> void:
+	_step_ghost_fog(delta)
+	if _animator != null and is_animating(): _animator.call("tick", delta)
 
 func setup_screenshot(path: String, frames: int = 10) -> void:
 	_screenshot_mode = true; _screenshot_path = path; _screenshot_target_frames = maxi(2, frames); _screenshot_frames = 0

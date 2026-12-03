@@ -79,6 +79,28 @@
 		"pouch_balls_frame": 3,
 		"pouch_medicine_frame": 1
 	},
+	"anim_assets": {
+		"trainer_backs": [
+			{"id": "trainer_back_0", "tiles": 14050432, "pal": 14031408, "frames": 4},
+			{"id": "trainer_back_1", "tiles": 14058624, "pal": 14032216, "frames": 4}
+		],
+		"balls": [
+			{"index": 0, "item_id": 4, "tiles": 12588860, "pal": 12589048},
+			{"index": 1, "item_id": 3, "tiles": 12589080, "pal": 12589268},
+			{"index": 2, "item_id": 5, "tiles": 12589304, "pal": 12589500},
+			{"index": 3, "item_id": 2, "tiles": 12589536, "pal": 12589716},
+			{"index": 4, "item_id": 1, "tiles": 12589748, "pal": 12589940},
+			{"index": 5, "item_id": 6, "tiles": 12589976, "pal": 12590168},
+			{"index": 6, "item_id": 7, "tiles": 12590200, "pal": 12590476},
+			{"index": 7, "item_id": 8, "tiles": 12590516, "pal": 12590712},
+			{"index": 8, "item_id": 9, "tiles": 12590748, "pal": 12590940},
+			{"index": 9, "item_id": 10, "tiles": 12590976, "pal": 12591224},
+			{"index": 10, "item_id": 11, "tiles": 12591260, "pal": 12591560},
+			{"index": 11, "item_id": 12, "tiles": 12591600, "pal": 12591840}
+		],
+		"capture_star": {"tiles": 12748132, "pal": 12748264},
+		"stat_masks": {"tiles": 12769056, "map_up": 12769584, "map_down": 12769868, "pal": 12770280}
+	},
 	"fonts": {
 		"normal": {"glyphs": 6603492, "widths": 6636260, "height": 15, "glyph_count": 256},
 		"small": {"glyphs": 6503652, "widths": 6536420, "height": 12, "glyph_count": 256},

@@ -71,6 +71,10 @@ var _read_only_preview: bool = false
 var _battle_had_rain: bool = false
 var _outcome_committed: bool = false
 var _outcome_result: Dictionary = {}
+var _pre_turn_cards: Dictionary = {}
+var _last_events: Array = []
+var _last_timeline: Array[Dictionary] = []
+var _player_sprite_index: int = 0
 
 var opponent_ai_tier: String = BattleAIRef.TIER_WILD
 var is_ghost_encounter: bool = false
@@ -196,7 +200,11 @@ func start_wild_battle(party_instances: Array, wild_instance: Object, settings: 
 	_enemy_caught_override = (1 if bool(opts["enemy_caught"]) else 0) if opts.has("enemy_caught") else -1
 	_outcome_committed = false
 	_outcome_result = {}
+	_pre_turn_cards = {}
+	_last_events = []
+	_last_timeline = []
 	_battle_had_rain = false
+	_player_sprite_index = clampi(int(opts.get("player_sprite_index", _db.call("get_player_sprite_index") if (_db != null and _db.has_method("is_open") and bool(_db.call("is_open")) and _db.has_method("get_player_sprite_index")) else 0)), 0, 1)
 	pending_messages.clear(); pending_message_templates.clear()
 	pending_move_learns.clear(); pending_evolutions.clear()
 
@@ -233,8 +241,14 @@ func start_wild_battle(party_instances: Array, wild_instance: Object, settings: 
 	if battle.get("field") != null and int(battle.get("field").get("weather_id")) == FieldStateRef.WEATHER_RAIN:
 		_battle_had_rain = true
 
-	_queue_template(BattleTextRef.intro_wild(int(_wild_instance.get("dex"))))
-	if player_act != null: _queue_template(BattleTextRef.intro_send_out(_battler_label_template(player_act, 0)))
+	var intro_w_tpl := BattleTextRef.intro_wild(int(_wild_instance.get("dex")))
+	_queue_template(intro_w_tpl)
+	_last_timeline.append({"ev": {"k": "intro_wild", "dex": int(_wild_instance.get("dex"))}, "messages": [_resolve_text(intro_w_tpl)]})
+	if player_act != null:
+		var intro_p_tpl := BattleTextRef.intro_send_out(_battler_label_template(player_act, 0))
+		_queue_template(intro_p_tpl)
+		_last_timeline.append({"ev": {"k": "intro_send_out", "dex": int(player_act.get("species_dex"))}, "messages": [_resolve_text(intro_p_tpl)]})
+	_pre_turn_cards = {"player": _build_battler_card(player_act, 0), "enemy": _build_battler_card(foe_act, 1)}
 	var raw_setup_events: Array = battle.get("events") as Array if battle.get("events") is Array else []
 	var lead_sw_seen: Dictionary = {0: false, 1: false}
 	var post_lead_events: Array = []
@@ -247,10 +261,12 @@ func start_wild_battle(party_instances: Array, wild_instance: Object, settings: 
 				lead_sw_seen[sws] = true
 				continue
 		post_lead_events.append(sev)
+	_last_events = post_lead_events.duplicate(true)
 	if not post_lead_events.is_empty():
 		var setup_ctx: Dictionary = _build_text_ctx([_battler_label_template(player_act, 0), _battler_label_template(foe_act, 1)])
-		for stpl in BattleTextRef.format_events(post_lead_events, setup_ctx):
-			_queue_template(stpl)
+		var stl := _build_event_timeline(post_lead_events, setup_ctx)
+		for stpl in (stl["templates"] as Array): _queue_template(str(stpl))
+		for sitem in (stl["timeline"] as Array): _last_timeline.append(sitem as Dictionary)
 	state = STATE_INTRO
 	_post_message_state = STATE_ENDED if bool(battle.get("ended")) else STATE_MENU
 	return {"ok": true, "seed": seed_val, "state": state, "is_ghost_encounter": is_ghost_encounter, "opponent_ai_tier": opponent_ai_tier, "snapshot": get_ui_snapshot()}
@@ -527,6 +543,9 @@ func get_ui_snapshot() -> Dictionary:
 		"medicine_used": int(battle.get("medicine_used_count")), "medicine_cap": int(battle.get("medicine_cap")),
 		"pending_messages": pending_messages.duplicate(), "pending_message_templates": pending_message_templates.duplicate(),
 		"pending_move_learns": pending_move_learns.duplicate(true), "pending_evolutions": pending_evolutions.duplicate(true),
+		"player_sprite_index": _player_sprite_index, "pre_turn_cards": _pre_turn_cards.duplicate(true),
+		"last_events": _last_events.duplicate(true), "last_timeline": _last_timeline.duplicate(true),
+		"last_outcome": _outcome_result.duplicate(true),
 	}
 
 
@@ -561,11 +580,44 @@ func _build_text_ctx(side_labels: Array[String], pre_party_slot_labels: Array[St
 	}
 
 
+func _build_event_timeline(events: Array, ctx: Dictionary) -> Dictionary:
+	var templates: Array[String] = []; var timeline: Array[Dictionary] = []
+	var work_ctx: Dictionary = ctx.duplicate(true)
+	if not (work_ctx.get("labels", null) is Array): work_ctx["labels"] = ["Pokémon", "Wild Pokémon"]
+	var i: int = 0
+	while i < events.size():
+		var ev_v: Variant = events[i]; i += 1
+		if not (ev_v is Dictionary): continue
+		var ev: Dictionary = ev_v; var k: String = str(ev.get("k", ""))
+		if k == "switch" or k == "drag":
+			var sw_side: int = clampi(int(ev.get("side", 0)), 0, 1)
+			(work_ctx["labels"] as Array)[sw_side] = BattleTextRef._switch_label_for(sw_side, int(ev.get("dex", 0)), work_ctx)
+		if k == "sethp" and str(ev.get("from", "")) == "move:220":
+			var pair_ev: Array = [ev]
+			if i < events.size() and events[i] is Dictionary and str((events[i] as Dictionary).get("k", "")) == "sethp" and str((events[i] as Dictionary).get("from", "")) == "move:220":
+				pair_ev.append(events[i]); i += 1
+			var p_tpl := "The battlers shared their pain!"
+			templates.append(p_tpl)
+			timeline.append({"ev": ev, "paired": pair_ev, "messages": [_resolve_text(p_tpl)]})
+			continue
+		var lines: Array[String] = BattleTextRef.format_event(ev, work_ctx)
+		var r_msgs: Array[String] = []
+		for line in lines:
+			if not line.is_empty():
+				templates.append(line); r_msgs.append(_resolve_text(line))
+		timeline.append({"ev": ev, "messages": r_msgs})
+	return {"templates": templates, "timeline": timeline}
+
+
 func _translate_events(events: Array, pre_lbl: Array[String], pre_slot_lbls: Array[String]) -> Array[String]:
 	var ctx: Dictionary = _build_text_ctx(pre_lbl, pre_slot_lbls)
-	var tpls: Array[String] = BattleTextRef.format_events(events, ctx)
+	var built := _build_event_timeline(events, ctx)
+	var tpls: Array[String] = built["templates"]
+	_last_timeline = built["timeline"]
 	if bool(battle.get("ended")) and str(battle.get("end_reason")) == "ko" and int(battle.get("winner")) == 1:
-		tpls.append(BattleTextRef.battle_blackout())
+		var btpl := BattleTextRef.battle_blackout()
+		tpls.append(btpl)
+		_last_timeline.append({"ev": {"k": "blackout"}, "messages": [_resolve_text(btpl)]})
 	return tpls
 
 
@@ -584,6 +636,8 @@ func submit_player_choice(choice_str: String) -> Dictionary:
 			var ce_tpl: String = BattleTextRef.cant_escape()
 			var ce_msg: String = _resolve_text(ce_tpl)
 			_queue_template(ce_tpl)
+			_last_events = []
+			_last_timeline = [{"ev": {"k": "run", "side": 0, "escaped": false}, "messages": [ce_msg]}]
 			_post_message_state = STATE_MENU
 			state = STATE_MESSAGE_QUEUE
 			return {
@@ -598,6 +652,10 @@ func submit_player_choice(choice_str: String) -> Dictionary:
 
 	var s0: Object = battle.get("sides")[0]; var s1: Object = battle.get("sides")[1]
 	var p_act: Object = s0.call("active_battler"); var e_act: Object = s1.call("active_battler")
+	var pre_p_by_dex: Dictionary = {}
+	for bp_c in (s0.get("pokemon") as Array):
+		if bp_c is Object: pre_p_by_dex[int((bp_c as Object).get("species_dex"))] = _build_battler_card(bp_c as Object, 0)
+	_pre_turn_cards = {"player": _build_battler_card(p_act, 0), "enemy": _build_battler_card(e_act, 1), "party_by_dex": pre_p_by_dex}
 	var pre_lbl: Array[String] = [_battler_label_template(p_act, 0), _battler_label_template(e_act, 1)]
 	var pre_slot_lbls: Array[String] = []
 	for bp_v in (s0.get("pokemon") as Array):
@@ -624,6 +682,7 @@ func submit_player_choice(choice_str: String) -> Dictionary:
 			if int(_bag_inventory[ciid]) <= 0: _bag_inventory.erase(ciid)
 
 	var turn_events: Array = snap.get("events", []) as Array if snap.get("events") is Array else []
+	_last_events = turn_events.duplicate(true)
 	var new_tpls: Array[String] = _translate_events(turn_events, pre_lbl, pre_slot_lbls)
 	var new_msgs: Array[String] = []
 	for tpl in new_tpls:
@@ -648,7 +707,10 @@ func commit_outcome_to_db(db: Object = null, ctx: Dictionary = {}) -> Dictionary
 	if not bool(res.get("ok", false)): return res
 	_outcome_committed = true
 
-	var out_tpls: Array[String] = []; var inst_by_uid: Dictionary = {}; var b_by_uid: Dictionary = {}
+	var out_tpls: Array[String] = []; var out_tl: Array[Dictionary] = []; var inst_by_uid: Dictionary = {}; var b_by_uid: Dictionary = {}
+	var active_p_uid := ""
+	var p_act_o: Object = (battle.get("sides")[0] as Object).call("active_battler")
+	if p_act_o != null: active_p_uid = str(p_act_o.get("uid"))
 	for v in _party_instances:
 		if v is Object: inst_by_uid[str((v as Object).get("uid"))] = v
 	for v in (battle.get("sides")[0].get("pokemon") as Array):
@@ -666,19 +728,30 @@ func commit_outcome_to_db(db: Object = null, ctx: Dictionary = {}) -> Dictionary
 		if not (er_v is Dictionary): continue
 		var er: Dictionary = er_v; var uid_s: String = str(er.get("uid", ""))
 		var inst: Object = inst_by_uid.get(uid_s, null); var lbl: String = _inst_label_template(inst)
-		if int(er.get("exp_gained", 0)) > 0: out_tpls.append(BattleTextRef.exp_gained(lbl, int(er["exp_gained"])))
-		if int(er.get("levels_gained", 0)) > 0: out_tpls.append(BattleTextRef.level_up(lbl, int(er.get("new_level", 1))))
-		for mid_v in (er.get("learned_moves", []) as Array): out_tpls.append(BattleTextRef.move_learned(lbl, int(mid_v)))
+		var is_act_u: bool = (uid_s == active_p_uid)
+		if int(er.get("exp_gained", 0)) > 0:
+			var etpl := BattleTextRef.exp_gained(lbl, int(er["exp_gained"]))
+			out_tpls.append(etpl)
+			out_tl.append({"ev": {"k": "exp_gain", "uid": uid_s, "is_active": is_act_u, "exp_result": er.duplicate(true)}, "messages": [_resolve_text(etpl)]})
+		if int(er.get("levels_gained", 0)) > 0:
+			var ltpl := BattleTextRef.level_up(lbl, int(er.get("new_level", 1)))
+			out_tpls.append(ltpl)
+			out_tl.append({"ev": {"k": "level_up", "uid": uid_s, "is_active": is_act_u, "exp_result": er.duplicate(true)}, "messages": [_resolve_text(ltpl)]})
+		for mid_v in (er.get("learned_moves", []) as Array):
+			var mtpl := BattleTextRef.move_learned(lbl, int(mid_v))
+			out_tpls.append(mtpl); out_tl.append({"ev": {"k": "post_msg"}, "messages": [_resolve_text(mtpl)]})
 		for pmid_v in (er.get("pending_moves", []) as Array):
 			var pmid: int = int(pmid_v)
 			pending_move_learns.append({"uid": uid_s, "dex": int(inst.get("dex")) if inst != null else 0, "move_id": pmid})
-			out_tpls.append(BattleTextRef.move_learn_pending(lbl, pmid))
+			var ptpl := BattleTextRef.move_learn_pending(lbl, pmid)
+			out_tpls.append(ptpl); out_tl.append({"ev": {"k": "post_msg"}, "messages": [_resolve_text(ptpl)]})
 		if int(er.get("levels_gained", 0)) > 0 and inst is PokemonRef and int(inst.get("current_hp")) > 0:
 			var evo_r: Dictionary = EvolutionRef.check_level_up_evolution(inst as PokemonRef, evo_ctx)
 			if bool(evo_r.get("can_evolve", false)):
 				checked_uids[uid_s] = true; var td: int = int(evo_r.get("to_dex", 0))
 				pending_evolutions.append({"uid": uid_s, "from_dex": int(inst.get("dex")), "to_dex": td, "trigger": "level-up", "evo_result": evo_r})
-				out_tpls.append(BattleTextRef.evolution_pending(lbl, td))
+				var evtpl := BattleTextRef.evolution_pending(lbl, td)
+				out_tpls.append(evtpl); out_tl.append({"ev": {"k": "post_msg"}, "messages": [_resolve_text(evtpl)]})
 
 	if str(battle.get("end_reason")) == "caught" or (str(battle.get("end_reason")) == "ko" and int(battle.get("winner")) == 0):
 		for inst_v in _party_instances:
@@ -694,13 +767,14 @@ func commit_outcome_to_db(db: Object = null, ctx: Dictionary = {}) -> Dictionary
 			if bool(be_evo.get("can_evolve", false)):
 				var td: int = int(be_evo.get("to_dex", 0))
 				pending_evolutions.append({"uid": uid_s, "from_dex": int(inst.get("dex")), "to_dex": td, "trigger": "battle-end", "evo_result": be_evo})
-				out_tpls.append(BattleTextRef.evolution_pending(_inst_label_template(inst), td))
+				var bvtpl := BattleTextRef.evolution_pending(_inst_label_template(inst), td)
+				out_tpls.append(bvtpl); out_tl.append({"ev": {"k": "post_msg"}, "messages": [_resolve_text(bvtpl)]})
 
 	var out_msgs: Array[String] = []
 	for tpl in out_tpls:
 		_queue_template(tpl)
 		out_msgs.append(_resolve_text(tpl))
-	res["messages"] = out_msgs; res["message_templates"] = out_tpls
+	res["messages"] = out_msgs; res["message_templates"] = out_tpls; res["outcome_timeline"] = out_tl
 	res["pending_move_learns"] = pending_move_learns.duplicate(true)
 	res["pending_evolutions"] = pending_evolutions.duplicate(true)
 	_outcome_result = res.duplicate(true)
