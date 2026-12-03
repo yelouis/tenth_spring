@@ -5,13 +5,14 @@ extends Node
 # Uses WAL journal mode, synchronous FULL, bound parameters on all queries,
 # and one-time legacy JSON import without runtime fallback.
 
-const CURRENT_SCHEMA_VERSION: int = 8
+const CURRENT_SCHEMA_VERSION: int = 9
 const DEFAULT_DB_PATH: String = "user://tenth_spring.db"
 const DEFAULT_DB_TMP_PATH: String = "user://tenth_spring.db.tmp"
 const JSON_BAK_PATH: String = "user://tenth_spring.db.jsonbak"
 const PC_BOX_COUNT: int = 18
 const PC_BOX_SLOTS: int = 30
 const MAX_ITEM_STACK: int = 999
+const MAX_SEARCH_LEVEL: int = 999
 
 const Grid := preload("res://world/grid.gd")
 const PlacesPack := preload("res://world/places_pack.gd")
@@ -75,6 +76,13 @@ const MIGRATIONS: Array = [
 			"CREATE TABLE IF NOT EXISTS battle_settings (id INTEGER PRIMARY KEY CHECK (id = 1), difficulty TEXT NOT NULL DEFAULT 'standard', auto_run INTEGER NOT NULL DEFAULT 0, has_keystone INTEGER NOT NULL DEFAULT 0, field_effects_enabled INTEGER NOT NULL DEFAULT 1, starter_chosen INTEGER NOT NULL DEFAULT 0, starter_dex INTEGER NOT NULL DEFAULT 0, last_repel_item_id INTEGER NOT NULL DEFAULT 0, repel_steps_remaining INTEGER NOT NULL DEFAULT 0);",
 			"INSERT OR IGNORE INTO battle_settings (id) VALUES (1);"
 		]
+	},
+	{
+		"version": 9,
+		"statements": [
+			"CREATE TABLE IF NOT EXISTS cleared_street_pokemon (street_key TEXT PRIMARY KEY, area_id TEXT NOT NULL, cleared_game_day INTEGER NOT NULL DEFAULT 0);"
+		],
+		"custom": "_apply_migration_9"
 	}
 ]
 
@@ -1166,13 +1174,13 @@ func consume_inventory_item(item_id: int, amount: int = 1, pocket: int = -1) -> 
 func get_pokedex_entry(dex: int) -> Dictionary:
 	if _db == null or dex < 1 or dex > 905:
 		return {}
-	var rows: Array = _rows("SELECT dex, seen, caught, defeated_legendary, first_caught_cell_x, first_caught_cell_y, first_caught_category, first_caught_game_day FROM pokedex_entry WHERE dex = ?;", [dex])
+	var rows: Array = _rows("SELECT dex, seen, caught, defeated_legendary, first_caught_cell_x, first_caught_cell_y, first_caught_category, first_caught_game_day, search_level FROM pokedex_entry WHERE dex = ?;", [dex])
 	return rows[0] if not rows.is_empty() else {}
 
 func get_all_pokedex_entries() -> Array:
 	if _db == null:
 		return []
-	return _rows("SELECT dex, seen, caught, defeated_legendary, first_caught_cell_x, first_caught_cell_y, first_caught_category, first_caught_game_day FROM pokedex_entry ORDER BY dex ASC;")
+	return _rows("SELECT dex, seen, caught, defeated_legendary, first_caught_cell_x, first_caught_cell_y, first_caught_category, first_caught_game_day, search_level FROM pokedex_entry ORDER BY dex ASC;")
 
 func get_pokedex_seen_count() -> int:
 	if _db == null:
@@ -1239,6 +1247,78 @@ func set_battle_setting_repel(last_repel_item_id: int, repel_steps_remaining: in
 		"last_repel_item_id": maxi(0, last_repel_item_id),
 		"repel_steps_remaining": maxi(0, repel_steps_remaining),
 	})
+
+# --- Migration 9: Cleared street Pokemon & Pokedex search level (Decisions 96B & 97A) ---
+
+func _apply_migration_9() -> bool:
+	var cols: Array = _rows("PRAGMA table_info(pokedex_entry);")
+	var existing: Dictionary = {}
+	for col in cols:
+		if col is Dictionary:
+			existing[str((col as Dictionary).get("name", ""))] = true
+	if not existing.has("search_level"):
+		if not _q("ALTER TABLE pokedex_entry ADD COLUMN search_level INTEGER NOT NULL DEFAULT 0;"):
+			return false
+	return true
+
+static func make_street_key(area_id: String, map_index: int) -> String:
+	var clean_area: String = area_id.strip_edges()
+	if clean_area.is_empty() or map_index < 0:
+		return ""
+	return "%s:%d" % [clean_area, map_index]
+
+func mark_street_pokemon_cleared(street_key: String, area_id: String, cleared_game_day: int = 0) -> bool:
+	last_error = ""
+	var clean_key: String = street_key.strip_edges()
+	var clean_area: String = area_id.strip_edges()
+	if _db == null or clean_key.is_empty() or clean_area.is_empty():
+		return false
+	return _q("INSERT OR IGNORE INTO cleared_street_pokemon (street_key, area_id, cleared_game_day) VALUES (?, ?, ?);", [
+		clean_key, clean_area, maxi(0, cleared_game_day),
+	])
+
+func is_street_pokemon_cleared(street_key: String) -> bool:
+	var clean_key: String = street_key.strip_edges()
+	if _db == null or clean_key.is_empty():
+		return false
+	var rows: Array = _rows("SELECT 1 FROM cleared_street_pokemon WHERE street_key = ?;", [clean_key])
+	return not rows.is_empty()
+
+func get_cleared_street_pokemon_for_area(area_id: String) -> Array[String]:
+	var out: Array[String] = []
+	var clean_area: String = area_id.strip_edges()
+	if _db == null or clean_area.is_empty():
+		return out
+	var rows: Array = _rows("SELECT street_key FROM cleared_street_pokemon WHERE area_id = ? ORDER BY street_key ASC;", [clean_area])
+	for r in rows:
+		if r is Dictionary:
+			out.append(str((r as Dictionary).get("street_key", "")))
+	return out
+
+func get_pokedex_search_level(dex_id: int) -> int:
+	if _db == null or dex_id < 1 or dex_id > 905:
+		return 0
+	var rows: Array = _rows("SELECT search_level FROM pokedex_entry WHERE dex = ?;", [dex_id])
+	if rows.is_empty():
+		return 0
+	return clampi(int((rows[0] as Dictionary).get("search_level", 0)), 0, MAX_SEARCH_LEVEL)
+
+func set_pokedex_search_level(dex_id: int, level: int) -> bool:
+	last_error = ""
+	if _db == null or dex_id < 1 or dex_id > 905:
+		return false
+	var clamped: int = clampi(level, 0, MAX_SEARCH_LEVEL)
+	return _q("INSERT INTO pokedex_entry (dex, search_level) VALUES (?, ?) ON CONFLICT(dex) DO UPDATE SET search_level = excluded.search_level;", [dex_id, clamped])
+
+func increment_pokedex_search_level(dex_id: int, delta: int = 1) -> int:
+	last_error = ""
+	if _db == null or dex_id < 1 or dex_id > 905:
+		return 0
+	var cur: int = get_pokedex_search_level(dex_id)
+	var next_level: int = clampi(cur + delta, 0, MAX_SEARCH_LEVEL)
+	if not set_pokedex_search_level(dex_id, next_level):
+		return cur
+	return next_level
 
 func close() -> void:
 	if _db != null:
