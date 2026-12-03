@@ -74,11 +74,19 @@ static func commit_starter_choice(db: Object, dex: int, rng: RandomNumberGenerat
 	return {"ok": true, "dex": dex, "uid": str(inst.get("uid")), "pokemon": inst}
 
 
+func _release_stale_focus() -> void:
+	if is_inside_tree() and get_viewport() != null:
+		var owner := get_viewport().gui_get_focus_owner()
+		if owner != null:
+			owner.release_focus()
+
+
 func _ready() -> void:
 	position = Vector2.ZERO
 	size = Vector2(960.0, 640.0)
 	_bind_card_nodes()
 	_populate_cards()
+	_release_stale_focus()
 	select_index(0)
 
 
@@ -97,6 +105,7 @@ func _bind_card_nodes() -> void:
 			_sprite_nodes[dex] = sr
 		var btn := card.get_node_or_null("ChooseButton") as Button
 		if btn != null:
+			btn.focus_mode = Control.FOCUS_NONE
 			_button_nodes[dex] = btn
 			btn.pressed.connect(_on_card_button_pressed.bind(dex))
 			btn.mouse_entered.connect(_on_card_hovered.bind(idx))
@@ -108,6 +117,15 @@ func _make_card_style(accent: Color, selected: bool) -> StyleBoxFlat:
 	sb.border_color = accent if selected else Color(0.36, 0.42, 0.54, 0.9)
 	sb.set_border_width_all(3 if selected else 2)
 	sb.set_corner_radius_all(8)
+	return sb
+
+
+func _make_button_style(accent: Color, selected: bool) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = accent.darkened(0.45) if selected else Color(0.12, 0.15, 0.22, 0.96)
+	sb.border_color = accent if selected else Color(0.36, 0.42, 0.54, 0.85)
+	sb.set_border_width_all(2 if selected else 1)
+	sb.set_corner_radius_all(5)
 	return sb
 
 
@@ -137,17 +155,27 @@ func _populate_cards() -> void:
 func _refresh_selection_visuals() -> void:
 	for idx in range(STARTER_SPECS.size()):
 		var spec: Dictionary = STARTER_SPECS[idx]
-		var card: Panel = _card_nodes.get(int(spec["dex"]), null) as Panel
+		var dex: int = int(spec["dex"])
+		var accent: Color = spec["accent"] as Color
+		var is_sel: bool = (idx == _selected_idx)
+		var card: Panel = _card_nodes.get(dex, null) as Panel
 		if card != null:
-			card.add_theme_stylebox_override("panel", _make_card_style(spec["accent"] as Color, idx == _selected_idx))
+			card.add_theme_stylebox_override("panel", _make_card_style(accent, is_sel))
+		var btn: Button = _button_nodes.get(dex, null) as Button
+		if btn != null:
+			var bs := _make_button_style(accent, is_sel)
+			btn.add_theme_stylebox_override("normal", bs)
+			btn.add_theme_stylebox_override("hover", bs)
+			btn.add_theme_stylebox_override("pressed", bs)
 
 
 func select_index(idx: int) -> void:
 	_selected_idx = posmod(idx, STARTER_SPECS.size())
 	_refresh_selection_visuals()
-	var btn: Button = _button_nodes.get(int(STARTER_SPECS[_selected_idx]["dex"]), null) as Button
-	if btn != null and is_inside_tree() and visible:
-		btn.grab_focus()
+
+
+func get_selected_index() -> int:
+	return _selected_idx
 
 
 func get_selected_dex() -> int:
@@ -159,6 +187,7 @@ func open_for_db(db: Object = null, read_only_preview: bool = false, cache_dir: 
 	_bind_card_nodes()
 	_populate_cards()
 	visible = true
+	_release_stale_focus()
 	select_index(0)
 
 
@@ -202,6 +231,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_2: select_index(1)
 		KEY_3: select_index(2)
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z: choose_starter(get_selected_dex())
+		KEY_ESCAPE, KEY_X: pass
 		_: return
 	get_viewport().set_input_as_handled()
 
