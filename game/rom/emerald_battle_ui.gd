@@ -9,6 +9,16 @@ const MAP_CONFIG_PATH := "res://config/emerald_battle_ui_map.json"
 const EXPECTED_BACKGROUNDS := 11
 const EXPECTED_HUD_ASSETS := 34
 const EXPECTED_FONT_SHEETS := 2
+const EXPECTED_ANIM_ASSETS := 17
+const BALL_ITEM_TO_EMERALD_INDEX: Dictionary = {
+	4: 0, 3: 1, 5: 2, 2: 3, 1: 4, 6: 5, 7: 6, 8: 7, 9: 8, 10: 9, 11: 10, 12: 11,
+}
+const REQUIRED_ANIM_FILES := [
+	"trainer_back_0.png", "trainer_back_1.png",
+	"ball_0.png", "ball_1.png", "ball_2.png", "ball_3.png", "ball_4.png", "ball_5.png",
+	"ball_6.png", "ball_7.png", "ball_8.png", "ball_9.png", "ball_10.png", "ball_11.png",
+	"capture_star.png", "stat_up.png", "stat_down.png",
+]
 const REQUIRED_HUD_FILES := [
 	"hpbox_player.png", "hpbox_opponent.png", "hp_label.png",
 	"hp_bar_green.png", "hp_bar_yellow.png", "hp_bar_red.png", "exp_bar.png", "caught_ball.png",
@@ -163,6 +173,77 @@ static func _extract_party_and_bag_ui(rom: Variant, cfg: Dictionary, hud_dir: St
 	return {"ok": true, "count": count}
 
 
+static func _render_stat_mask_32x32(tiles: PackedByteArray, tmap: PackedByteArray, pal: Array) -> Image:
+	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8); img.fill(Color(0, 0, 0, 0))
+	for ty in range(4):
+		for tx in range(4):
+			var off := (ty * 32 + tx) * 2
+			if off + 1 >= tmap.size(): continue
+			var e := int(tmap[off]) | (int(tmap[off + 1]) << 8)
+			var tid := (e & 0x3FF) * 32; var hf := ((e >> 10) & 1) != 0; var vf := ((e >> 11) & 1) != 0
+			for py in range(8):
+				var ry := (7 - py) if vf else py
+				for px in range(8):
+					var rx := (7 - px) if hf else px
+					var b := int(tiles[tid + ry * 4 + (rx >> 1)])
+					var ci := (b & 0x0F) if (rx & 1) == 0 else (b >> 4)
+					if ci == 0: continue
+					var col: Color = pal[ci] if ci < pal.size() else Color.WHITE
+					col.a = 0.22 if ci == 4 else (1.0 if ci <= 3 else 0.78)
+					img.set_pixel(tx * 8 + px, ty * 8 + py, col)
+	return img
+
+
+static func _extract_anim_assets(rom: Variant, cfg: Dictionary, anim_dir: String) -> Dictionary:
+	var acfg: Dictionary = cfg.get("anim_assets", {})
+	var count := 0
+	for tb_v in (acfg.get("trainer_backs", []) as Array):
+		var tb: Dictionary = tb_v; var frames := maxi(1, int(tb.get("frames", 4)))
+		var tbytes: PackedByteArray = rom.read_bytes(int(tb.get("tiles", 0)), frames * 2048)
+		var pbytes := _lz(rom, int(tb.get("pal", 0)))
+		if tbytes.size() < frames * 2048 or pbytes.size() < 32:
+			return {"ok": false, "error": "Failed to read Emerald trainer back '%s'." % str(tb.get("id", ""))}
+		var pal: Array = _parse_palettes_bytes(pbytes)[0]
+		var sheet := Image.create(frames * 64, 64, false, Image.FORMAT_RGBA8); sheet.fill(Color(0, 0, 0, 0))
+		for fi in range(frames):
+			var fimg := _render_oam_64x64_frame(tbytes, pal, fi)
+			sheet.blit_rect(fimg, Rect2i(0, 0, 64, 64), Vector2i(fi * 64, 0))
+		sheet.save_png(anim_dir.path_join(str(tb.get("id", "trainer_back_0")) + ".png")); count += 1
+	for b_v in (acfg.get("balls", []) as Array):
+		var bd: Dictionary = b_v; var btiles := _lz(rom, int(bd.get("tiles", 0))); var bpal_b := _lz(rom, int(bd.get("pal", 0)))
+		if btiles.size() < 384 or bpal_b.size() < 32:
+			return {"ok": false, "error": "Failed to decompress Emerald ball #%d." % int(bd.get("index", 0))}
+		var bpal: Array = _parse_palettes_bytes(bpal_b)[0]
+		var bimg := Image.create(48, 16, false, Image.FORMAT_RGBA8); bimg.fill(Color(0, 0, 0, 0))
+		var f2_nz := false
+		for bi in range(256, 384):
+			if btiles[bi] != 0: f2_nz = true; break
+		for fi in range(3):
+			var src_f := fi if (fi < 2 or f2_nz) else 1
+			for ty in range(2):
+				for tx in range(2):
+					Gen3TilesRef._blit_4bpp_tile(bimg, btiles, (src_f * 4 + ty * 2 + tx) * 32, bpal, fi * 16 + tx * 8, ty * 8, false, false, true)
+		bimg.save_png(anim_dir.path_join("ball_%d.png" % int(bd.get("index", 0)))); count += 1
+	var cs: Dictionary = acfg.get("capture_star", {})
+	var cs_tiles := _lz(rom, int(cs.get("tiles", 0))); var cs_pal_b := _lz(rom, int(cs.get("pal", 0)))
+	if cs_tiles.size() < 192 or cs_pal_b.size() < 32:
+		return {"ok": false, "error": "Failed to decompress Emerald capture star."}
+	var cs_pal: Array = _parse_palettes_bytes(cs_pal_b)[0]
+	var cs_img := Image.create(24, 16, false, Image.FORMAT_RGBA8); cs_img.fill(Color(0, 0, 0, 0))
+	for sp in [[0, 0, 0], [1, 8, 0], [2, 0, 8], [3, 8, 8], [4, 16, 0], [5, 16, 8]]:
+		Gen3TilesRef._blit_4bpp_tile(cs_img, cs_tiles, int(sp[0]) * 32, cs_pal, int(sp[1]), int(sp[2]), false, false, true)
+	cs_img.save_png(anim_dir.path_join("capture_star.png")); count += 1
+	var sm: Dictionary = acfg.get("stat_masks", {})
+	var sm_tiles := _lz(rom, int(sm.get("tiles", 0))); var sm_up := _lz(rom, int(sm.get("map_up", 0)))
+	var sm_dn := _lz(rom, int(sm.get("map_down", 0))); var sm_pal_b := _lz(rom, int(sm.get("pal", 0)))
+	if sm_tiles.size() < 2048 or sm_up.size() < 2048 or sm_dn.size() < 2048 or sm_pal_b.size() < 32:
+		return {"ok": false, "error": "Failed to decompress Emerald stat mask graphics."}
+	var sm_pal: Array = _parse_palettes_bytes(sm_pal_b)[0]
+	_render_stat_mask_32x32(sm_tiles, sm_up, sm_pal).save_png(anim_dir.path_join("stat_up.png")); count += 1
+	_render_stat_mask_32x32(sm_tiles, sm_dn, sm_pal).save_png(anim_dir.path_join("stat_down.png")); count += 1
+	return {"ok": true, "count": count}
+
+
 static func _lz(rom: Variant, offset: int) -> PackedByteArray:
 	var dec: Dictionary = rom.decompress_lz77(offset)
 	return dec["data"] if bool(dec.get("ok", false)) else PackedByteArray()
@@ -176,8 +257,8 @@ static func extract_battle_ui(rom: Variant, staging_dir: String) -> Dictionary:
 	var cfg: Dictionary = parsed
 
 	var root_dir := staging_dir.path_join("battle_ui")
-	var bg_dir := root_dir.path_join("bg"); var hud_dir := root_dir.path_join("hud"); var font_dir := root_dir.path_join("font")
-	for d in [bg_dir, hud_dir, font_dir]: DirAccess.make_dir_recursive_absolute(d)
+	var bg_dir := root_dir.path_join("bg"); var hud_dir := root_dir.path_join("hud"); var font_dir := root_dir.path_join("font"); var anim_dir := root_dir.path_join("anim")
+	for d in [bg_dir, hud_dir, font_dir, anim_dir]: DirAccess.make_dir_recursive_absolute(d)
 
 	var prects: Dictionary = cfg.get("platform_rects", {})
 	var op_a: Array = prects.get("opponent", [112, 48, 128, 32]); var pl_a: Array = prects.get("player", [0, 96, 128, 16])
@@ -264,6 +345,9 @@ static func extract_battle_ui(rom: Variant, staging_dir: String) -> Dictionary:
 	var pb_res := _extract_party_and_bag_ui(rom, cfg, hud_dir)
 	if not bool(pb_res.get("ok", false)): return pb_res
 	hud_count += int(pb_res.get("count", 0))
+	var anim_res := _extract_anim_assets(rom, cfg, anim_dir)
+	if not bool(anim_res.get("ok", false)): return anim_res
+	var anim_count := int(anim_res.get("count", 0))
 
 	var fcfg: Dictionary = cfg.get("fonts", {}); var font_metrics := {"charmap": fcfg.get("charmap", {})}; var font_sheets := 0
 	for fname in ["normal", "small"]:
@@ -280,5 +364,5 @@ static func extract_battle_ui(rom: Variant, staging_dir: String) -> Dictionary:
 	fm_fh.store_string(JSON.stringify(font_metrics) + "\n"); fm_fh.close()
 	var m_fh := FileAccess.open(root_dir.path_join("battle_ui_manifest.json"), FileAccess.WRITE)
 	if m_fh != null:
-		m_fh.store_string(JSON.stringify({"schema_version": 1, "game_code": "BPEE", "backgrounds": bg_count, "hud_assets": hud_count, "font_sheets": font_sheets}, "\t") + "\n"); m_fh.close()
-	return {"ok": true, "backgrounds": bg_count, "hud_assets": hud_count, "font_sheets": font_sheets}
+		m_fh.store_string(JSON.stringify({"schema_version": 1, "game_code": "BPEE", "backgrounds": bg_count, "hud_assets": hud_count, "font_sheets": font_sheets, "anim_assets": anim_count}, "\t") + "\n"); m_fh.close()
+	return {"ok": true, "backgrounds": bg_count, "hud_assets": hud_count, "font_sheets": font_sheets, "anim_assets": anim_count}

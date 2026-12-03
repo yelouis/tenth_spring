@@ -1,0 +1,384 @@
+extends Node
+
+## Item 128 (M189 — Decisions 101 & 98): Emerald Battle Animations, Wild-Battle Transition,
+## exact 60 fps frame-count verification (cited from pret/pokeemerald), 2-page B_WIN_LEVEL_UP_BOX,
+## MID-speed typewriter + Enter finish-then-advance, headless skip parity, and BPEE anim extraction.
+
+const AssetDBRef := preload("res://rom/asset_db.gd")
+const RomImporterRef := preload("res://rom/importer.gd")
+const EmeraldBattleUiRef := preload("res://rom/emerald_battle_ui.gd")
+const GbaRomRef := preload("res://rom/gba_rom.gd")
+const DataPackImporterRef := preload("res://rom/data_pack.gd")
+const BattleRandomRef := preload("res://battle/battle_random.gd")
+const PokemonRef := preload("res://creatures/pokemon.gd")
+const GrowthRef := preload("res://creatures/growth.gd")
+
+const TRANSITION_SCENE_PATH := "res://scenes/battle_transition.tscn"
+const ANIMATOR_SCRIPT_PATH := "res://ui/emerald_battle_animator.gd"
+const BATTLE_SCENE_PATH := "res://scenes/battle_scene.tscn"
+const ENGINE_PATH := "res://battle/battle_engine.gd"
+const TEST_ROOT := "user://test/item128_anim_test"
+const EMPTY_CACHE_DIR := TEST_ROOT + "/empty_cache"
+const ROM_EXTRACT_CACHE := TEST_ROOT + "/rom_extract"
+
+var _sp_ovr: Dictionary = {}
+
+func _cleanup() -> void:
+	AssetDBRef.clear_memory_cache()
+	DataPackImporterRef._remove_dir_recursive(ProjectSettings.globalize_path(TEST_ROOT))
+
+func _push_key(kc: Key) -> void:
+	for pf in [true, false]:
+		var ev := InputEventKey.new(); ev.keycode = kc; ev.physical_keycode = kc; ev.pressed = pf; ev.echo = false
+		Input.parse_input_event(ev); Input.flush_buffered_events()
+
+func _rect_exact(a: Rect2, b: Rect2) -> bool:
+	return absf(a.position.x - b.position.x) <= 0.01 and absf(a.position.y - b.position.y) <= 0.01 \
+		and absf(a.size.x - b.size.x) <= 0.01 and absf(a.size.y - b.size.y) <= 0.01
+
+func _synth_sp(dex: int) -> Dictionary:
+	var c: Dictionary = _sp_ovr.get(dex, {})
+	var out := {
+		"dex": int(c.get("dex", dex)), "types": c.get("types", ["normal"]), "abilities": c.get("abilities", [35]),
+		"base_stats": {"hp": int(c.get("hp", 80)), "atk": int(c.get("atk", 70)), "def": int(c.get("def", 70)), "spa": int(c.get("spa", 80)), "spd": int(c.get("spd", 70)), "spe": int(c.get("spe", 80))},
+		"catch_rate": int(c.get("catch_rate", 190)), "weight_hg": 500, "base_exp": int(c.get("base_exp", 120)),
+		"growth_rate_id": GrowthRef.GROWTH_MEDIUM_SLOW, "gender_rate": 4, "base_happiness": 70, "ev_yield": {"spa": 1},
+	}
+	if c.has("mega_forms"): out["mega_forms"] = c["mega_forms"]
+	return out
+
+func _synth_mv(mid: int) -> Dictionary:
+	match mid:
+		33: return {"id": 33, "effect_type": "Move", "type": "normal", "damage_class": "physical", "power": 40, "accuracy": 100, "pp": 35, "priority": 0, "target": "normal", "flags": ["contact", "protect"], "meta": {"crit_rate": 0}}
+		45: return {"id": 45, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 100, "pp": 40, "priority": 0, "target": "normal", "flags": ["protect"], "boosts": {"atk": -1}, "meta": {"crit_rate": 0}}
+		52: return {"id": 52, "effect_type": "Move", "type": "fire", "damage_class": "special", "power": 40, "accuracy": 100, "pp": 25, "priority": 0, "target": "normal", "flags": ["protect"], "secondaries": [{"chance": 100, "status": 4}], "meta": {"crit_rate": 0}}
+		150: return {"id": 150, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 40, "priority": 0, "target": "self", "flags": [], "meta": {"crit_rate": 0}}
+		247: return {"id": 247, "effect_type": "Move", "type": "ghost", "damage_class": "special", "power": 80, "accuracy": 100, "pp": 15, "priority": 0, "target": "normal", "flags": ["protect"], "meta": {"crit_rate": 0}}
+		_: return {"id": mid, "effect_type": "Move", "type": "normal", "damage_class": "physical", "power": 40, "accuracy": 100, "pp": 30, "priority": 0, "target": "normal", "flags": ["protect"], "meta": {"crit_rate": 0}}
+
+func _make_mon(uid: String, dex: int, lv: int, move_ids: Array[int], opts: Dictionary = {}) -> RefCounted:
+	var m: RefCounted = PokemonRef.new(); m.uid = uid; m.dex = dex; m.level = lv
+	var ivs_a: Array[int] = [31, 31, 31, 31, 31, 31]; var evs_a: Array[int] = [0, 0, 0, 0, 0, 0]
+	m.ivs = ivs_a; m.evs = evs_a; m.original_nature = 0; m.mint_nature = -1; m.ability_id = 35; m.ability_slot = 0
+	m.gender = int(opts.get("gender", 1)); m.stamina = int(opts.get("stamina", 100)); m.friendship = 70
+	m.held_item_id = int(opts.get("held_item_id", 0)); m.status = int(opts.get("status", 0))
+	m.exp = int(opts.get("exp", GrowthRef.exp_for_level(GrowthRef.GROWTH_MEDIUM_SLOW, lv)))
+	var mvs: Array[Dictionary] = []
+	for mid in move_ids:
+		var mpp: int = int(_synth_mv(mid).get("pp", 15)); mvs.append({"move_id": mid, "pp": mpp, "pp_max": mpp})
+	m.moves = mvs; m.recalc_stats(_synth_sp(dex)); m.current_hp = int(opts.get("current_hp", int(m.stats["hp"])))
+	return m
+
+
+func _case_transition_selection_and_exact_frames() -> String:
+	if not ResourceLoader.exists(TRANSITION_SCENE_PATH): return "missing %s" % TRANSITION_SCENE_PATH
+	var packed := load(TRANSITION_SCENE_PATH) as PackedScene
+	var tr := packed.instantiate() as Control
+	var scr: GDScript = tr.get_script() as GDScript
+	if scr == null or not scr.has_method("select_wild_transition"):
+		tr.free(); return "BattleTransition missing select_wild_transition"
+	var sel_cases := [
+		["parkland", 3, 5, false, false, false, "slice"],
+		["parkland", 5, 5, false, false, false, "white_bars_fade"],
+		["cemetery", 8, 5, false, false, false, "white_bars_fade"],
+		["ruins", 4, 10, false, false, false, "clockwise_wipe"],
+		["ruins", 10, 10, false, false, false, "grid_squares"],
+		["parkland", 4, 10, false, false, true, "blur"],
+		["parkland", 12, 10, false, false, true, "grid_squares"],
+		["waterfront", 4, 10, true, false, false, "wave"],
+		["waterfront", 10, 10, true, false, false, "ripple"],
+	]
+	for sc in sel_cases:
+		var got := str(scr.call("select_wild_transition", sc[0], sc[1], sc[2], sc[3], sc[4], sc[5]))
+		if got != str(sc[6]):
+			tr.free(); return "select_wild_transition(%s) got '%s', expected '%s'" % [str(sc), got, str(sc[6])]
+	add_child(tr)
+	var cap := Image.create(240, 160, false, Image.FORMAT_RGBA8); cap.fill(Color8(80, 140, 90, 255))
+	var expected_totals := {"slice": 82, "white_bars_fade": 136, "clockwise_wipe": 98, "grid_squares": 120, "blur": 123, "wave": 83, "ripple": 137}
+	for pat in expected_totals.keys():
+		var cues: Array[String] = []; var done_count := [0]
+		var cue_cb := func(cname: String, _p: Dictionary): cues.append(cname)
+		var fin_cb := func(): done_count[0] = int(done_count[0]) + 1
+		tr.connect("anim_cue", cue_cb); tr.connect("transition_finished", fin_cb)
+		tr.call("start_transition", ImageTexture.create_from_image(cap), str(pat))
+		var exp_f := int(expected_totals[pat]); var frames := 0
+		while bool(tr.call("is_playing")) and frames < 300:
+			tr.call("step_frame"); frames += 1
+		tr.disconnect("anim_cue", cue_cb); tr.disconnect("transition_finished", fin_cb)
+		if frames != exp_f or int(done_count[0]) != 1 or not cues.has("transition_start"):
+			tr.free(); return "BattleTransition '%s' frames=%d (exp %d) done=%d cues=%s" % [str(pat), frames, exp_f, int(done_count[0]), str(cues)]
+	var canvas := tr.get_node_or_null("EmeraldCanvas") as Control
+	if canvas == null or not _rect_exact(Rect2(canvas.position, canvas.size), Rect2(0, 0, 240, 160)) or not canvas.scale.is_equal_approx(Vector2(4, 4)):
+		tr.free(); return "BattleTransition EmeraldCanvas must be 240x160 x4"
+	tr.free()
+	return ""
+
+
+func _case_battle_animations_exact_frame_timings() -> String:
+	if not ResourceLoader.exists(ANIMATOR_SCRIPT_PATH): return "missing %s" % ANIMATOR_SCRIPT_PATH
+	var scene: Control = (load(BATTLE_SCENE_PATH) as PackedScene).instantiate() as Control; add_child(scene)
+	if not scene.has_method("set_animations_enabled") or not scene.has_method("step_anim_frame") or not scene.has_method("get_animator"):
+		scene.free(); return "BattleScene missing animation API (set_animations_enabled/step_anim_frame/get_animator)"
+	scene.call("set_animations_enabled", true)
+	var anim: RefCounted = scene.call("get_animator") as RefCounted
+	if anim == null: scene.free(); return "BattleScene.get_animator() returned null"
+
+	# 1. Exact MID typewriter (4f/char) + Enter finish-then-turn-page
+	var line1 := "Wild #092 fainted!"
+	anim.call("start_typewriter", line1, false)
+	for _f in range(40): anim.call("step_frame")
+	if not bool(anim.call("is_typing")) or int(anim.call("get_typed_chars")) != 10:
+		scene.free(); return "MID typewriter at f40 expected 10 chars, got %d (typing=%s)" % [int(anim.call("get_typed_chars")), str(anim.call("is_typing"))]
+	for _f in range(32): anim.call("step_frame")
+	if bool(anim.call("is_typing")) or int(anim.call("get_typed_chars")) != line1.length():
+		scene.free(); return "MID typewriter at f72 expected full %d chars, got %d" % [line1.length(), int(anim.call("get_typed_chars"))]
+	anim.call("start_typewriter", line1, false)
+	for _f in range(12): anim.call("step_frame")
+	if not bool(anim.call("finish_or_advance_text")) or bool(anim.call("is_typing")) or int(anim.call("get_typed_chars")) != line1.length():
+		scene.free(); return "first Enter during typing must complete line immediately without advancing page"
+	if bool(anim.call("finish_or_advance_text")):
+		scene.free(); return "second Enter after typing complete must turn page (return false = advance)"
+
+	# 2. Exact per-animation frame counts on EmeraldBattleAnimator
+	var cues: Array[String] = []
+	scene.connect("anim_cue", func(cn: String, _p: Dictionary): cues.append(cn))
+	var step_until_idle := func(max_f: int = 600) -> int:
+		var n := 0
+		while bool(anim.call("is_busy")) and n < max_f:
+			anim.call("step_frame"); n += 1
+		return n
+
+	# Hit blink (32f, toggle every 4f) + healthbox jitter (21f)
+	anim.call("enqueue_step", {"type": "hit_blink", "side": 1})
+	var es := scene.get_node("EmeraldCanvas/EnemySprite") as Control; es.visible = true
+	var vis_toggles := 0; var prev_v := es.visible; var blink_f := 0
+	while bool(anim.call("is_busy")) and blink_f < 100:
+		anim.call("step_frame"); blink_f += 1
+		if es.visible != prev_v: vis_toggles += 1; prev_v = es.visible
+	if blink_f != 32 or vis_toggles != 8 or not es.visible:
+		var evis := es.visible; scene.free(); return "hit_blink expected 32f & 8 visibility toggles ending visible, got f=%d toggles=%d vis=%s" % [blink_f, vis_toggles, str(evis)]
+
+	# HP drain (1 px/f): 100->50 (24f), heal 50->75 (12f), drain 100->0 (48f)
+	for hv in [[100, 50, 100, 24], [50, 75, 100, 12], [100, 0, 100, 48]]:
+		anim.call("enqueue_step", {"type": "hp_change", "side": 1, "from_hp": hv[0], "to_hp": hv[1], "max_hp": hv[2]})
+		var hf: int = step_until_idle.call(120)
+		if hf != int(hv[3]): scene.free(); return "hp_change %d->%d/%d took %df, expected %df" % [hv[0], hv[1], hv[2], hf, hv[3]]
+
+	# Faint drop (opp 16f, player 13f) clipped cleanly at platform baseline
+	anim.call("enqueue_step", {"type": "faint", "side": 1})
+	var opp_faint_f: int = step_until_idle.call(100)
+	if opp_faint_f != 16 or es.visible: var evis2 := es.visible; scene.free(); return "opp faint expected 16f ending hidden, got %df vis=%s" % [opp_faint_f, str(evis2)]
+	anim.call("enqueue_step", {"type": "faint", "side": 0})
+	var ps := scene.get_node("EmeraldCanvas/PlayerSprite") as Control
+	var pl_faint_f: int = step_until_idle.call(100)
+	if pl_faint_f != 13 or ps.visible: var pvis := ps.visible; scene.free(); return "player faint expected 13f ending hidden, got %df vis=%s" % [pl_faint_f, str(pvis)]
+
+	# Switch out (16f) & switch in (35+16+23 = 74f)
+	anim.call("enqueue_step", {"type": "switch_out", "side": 0})
+	var sw_out_f: int = step_until_idle.call(100)
+	if sw_out_f != 16: scene.free(); return "switch_out expected 16f, got %df" % sw_out_f
+	anim.call("enqueue_step", {"type": "switch_in", "side": 0, "dex": 607})
+	var sw_in_f: int = step_until_idle.call(200)
+	if sw_in_f != 74: scene.free(); return "switch_in expected 74f (35+16+23), got %df" % sw_in_f
+
+	# Stat change overlay (+1 = 60f, -2 = 82f)
+	anim.call("enqueue_step", {"type": "stat_change", "side": 0, "stat": "atk", "amount": 1, "is_up": true})
+	var st1_f: int = step_until_idle.call(150)
+	if st1_f != 60: scene.free(); return "stat_change +1 expected 60f, got %df" % st1_f
+	anim.call("enqueue_step", {"type": "stat_change", "side": 1, "stat": "def", "amount": 2, "is_up": false})
+	var st2_f: int = step_until_idle.call(150)
+	if st2_f != 82: scene.free(); return "stat_change -2 expected 82f, got %df" % st2_f
+
+	# Catch success (3 shakes: 34+49+56+31+3*58+100 = 444f) & Catch breakout (2 shakes: 34+49+56+31+2*58+46 = 332f)
+	cues.clear(); anim.call("enqueue_step", {"type": "catch", "item_id": 4, "shakes": 3, "caught": true})
+	var c_ok_f: int = step_until_idle.call(600)
+	if c_ok_f != 444 or not cues.has("ball_throw") or not cues.has("ball_click") or cues.count("ball_shake") != 3:
+		scene.free(); return "catch 3-shake success expected 444f + cues, got %df cues=%s" % [c_ok_f, str(cues)]
+	cues.clear(); anim.call("enqueue_step", {"type": "catch", "item_id": 4, "shakes": 2, "caught": false})
+	var c_fail_f: int = step_until_idle.call(600)
+	if c_fail_f != 332 or not cues.has("ball_breakout") or cues.count("ball_shake") != 2 or not es.visible:
+		scene.free(); return "catch 2-shake breakout expected 332f + emerge, got %df cues=%s vis=%s" % [c_fail_f, str(cues), str(es.visible)]
+
+	# Mega Evolution (48f) & Intro slide (80f) + throw/sendout (50f throw w/ ball launch at f31 -> 31+35+16+23 = 105f)
+	anim.call("enqueue_step", {"type": "mega", "side": 0, "dex": 94, "pokemon_id": 10038})
+	var mega_f: int = step_until_idle.call(120)
+	if mega_f != 48: scene.free(); return "mega evolution expected 48f, got %df" % mega_f
+	anim.call("enqueue_step", {"type": "intro_slide", "sprite_index": 0})
+	var intro_f: int = step_until_idle.call(150)
+	if intro_f != 80: scene.free(); return "intro_slide expected 80f, got %df" % intro_f
+	anim.call("enqueue_step", {"type": "intro_sendout", "sprite_index": 0})
+	var send_f: int = step_until_idle.call(200)
+	if send_f != 105: scene.free(); return "intro_sendout expected 105f (31+35+16+23), got %df" % send_f
+
+	# Item 129 play_move_effect hook strictly between move message and hit blink
+	var hook_order: Array[String] = []
+	anim.call("set_move_effect_hook", func(ev: Dictionary): hook_order.append("move_fx:%d" % int(ev.get("move_id", 0))); return 0)
+	var eng: RefCounted = (load(ENGINE_PATH) as GDScript).new(BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "secondary": 0}), EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+	_sp_ovr = {607: {"hp": 120, "spe": 90, "types": ["fire"]}, 92: {"hp": 120, "spe": 30, "types": ["normal"]}}
+	eng.call("start_wild_battle", [_make_mon("h128_p", 607, 20, [52])], _make_mon("h128_w", 92, 10, [150]), {"field_effects_enabled": 0}, {"seed": 12801, "read_only_preview": true})
+	scene.call("start_with_engine", eng, null, true, true)
+	for _i in range(400):
+		if not bool(scene.call("is_animating")): break
+		scene.call("step_anim_frame")
+		if bool(anim.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+	# Submit Ember (move 52, 100% burn): check status icon stays hidden until status event!
+	scene.connect("anim_cue", func(cn: String, _p: Dictionary): if cn == "hit": hook_order.append("hit"))
+	scene.call("_submit_choice", "move 1")
+	var status_ic := scene.get_node("EmeraldCanvas/EnemyHealthbox/StatusIcon") as Control
+	var saw_hidden_before_status := false; var saw_shown_after := false
+	for _i in range(600):
+		if not bool(scene.call("is_animating")): break
+		var cur_step := str(anim.call("get_current_step_type"))
+		if cur_step == "hit_blink" or cur_step == "hp_change":
+			if not status_ic.visible: saw_hidden_before_status = true
+		scene.call("step_anim_frame")
+		if bool(anim.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+		if status_ic.visible: saw_shown_after = true
+	scene.free()
+	if not saw_hidden_before_status or not saw_shown_after:
+		return "status icon timing failed: hidden_during_hit=%s shown_after=%s" % [str(saw_hidden_before_status), str(saw_shown_after)]
+	var fx_i := hook_order.find("move_fx:52"); var hit_i := hook_order.find("hit")
+	if fx_i < 0 or hit_i < 0 or fx_i >= hit_i:
+		return "play_move_effect hook order mismatch (expected move_fx:52 before hit): %s" % str(hook_order)
+	return ""
+
+
+func _case_exp_bar_and_two_page_level_up_box() -> String:
+	if not ResourceLoader.exists(ANIMATOR_SCRIPT_PATH): return "missing %s" % ANIMATOR_SCRIPT_PATH
+	_sp_ovr = {92: {"hp": 35, "atk": 40, "def": 35, "spa": 110, "spd": 40, "spe": 90, "types": ["ghost"], "base_exp": 120}}
+	var exp_l25: int = GrowthRef.exp_for_level(GrowthRef.GROWTH_MEDIUM_SLOW, 25)
+	var p0: RefCounted = _make_mon("lv_p0", 92, 24, [247], {"exp": exp_l25 - 10})
+	var w0: RefCounted = _make_mon("lv_w0", 92, 25, [150])
+	var pol := BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0})
+	var eng: RefCounted = (load(ENGINE_PATH) as GDScript).new(pol, EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+	eng.call("start_wild_battle", [p0], w0, {"field_effects_enabled": 0}, {"seed": 12802, "read_only_preview": true})
+	var scene: Control = (load(BATTLE_SCENE_PATH) as PackedScene).instantiate() as Control; add_child(scene)
+	scene.call("set_animations_enabled", true)
+	scene.call("start_with_engine", eng, null, true, true)
+	var anim: RefCounted = scene.call("get_animator") as RefCounted
+	for _i in range(400):
+		if not bool(scene.call("is_animating")): break
+		scene.call("step_anim_frame")
+		if bool(anim.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+	# One-shot KO triggers EXP fill + level-up flash + 2-page B_WIN_LEVEL_UP_BOX!
+	scene.call("_submit_choice", "move 1")
+	var saw_p1 := false; var saw_p2 := false; var box_rect_ok := false; var p1_lines: Array = []; var p2_lines: Array = []
+	for _i in range(1200):
+		if not bool(scene.call("is_animating")): break
+		scene.call("step_anim_frame")
+		var lu_state: Dictionary = anim.call("get_level_up_box_state") as Dictionary
+		if bool(lu_state.get("visible", false)):
+			var box_node := scene.get_node_or_null("EmeraldCanvas/LevelUpBox") as Control
+			if box_node != null and _rect_exact(box_node.get_rect(), Rect2(152, 64, 80, 88)): box_rect_ok = true
+			if int(lu_state.get("page", 0)) == 1 and not saw_p1:
+				saw_p1 = true; p1_lines = (lu_state.get("lines", []) as Array).duplicate()
+				_push_key(KEY_ENTER)
+			elif int(lu_state.get("page", 0)) == 2 and not saw_p2:
+				saw_p2 = true; p2_lines = (lu_state.get("lines", []) as Array).duplicate()
+				_push_key(KEY_ENTER)
+		elif bool(anim.call("is_waiting_for_confirm")):
+			_push_key(KEY_ENTER)
+	var snap: Dictionary = eng.call("get_ui_snapshot") as Dictionary
+	var exp_res: Array = (snap.get("last_outcome", {}) as Dictionary).get("exp_results", []) as Array
+	scene.free()
+	if exp_res.is_empty() or not (exp_res[0] as Dictionary).has("stat_deltas") or not (exp_res[0] as Dictionary).has("new_stats"):
+		return "BattleEngine snapshot last_outcome missing stat_deltas/new_stats: %s" % str(exp_res)
+	if not box_rect_ok or not saw_p1 or not saw_p2:
+		return "B_WIN_LEVEL_UP_BOX failed: rect_ok=%s p1=%s p2=%s" % [str(box_rect_ok), str(saw_p1), str(saw_p2)]
+	if p1_lines.size() != 6 or not str(p1_lines[0]).contains("+") or p2_lines.size() != 6 or str(p2_lines[0]).contains("+"):
+		return "B_WIN_LEVEL_UP_BOX page content mismatch: p1=%s p2=%s" % [str(p1_lines), str(p2_lines)]
+	return ""
+
+
+func _case_headless_skip_parity_and_input_lock() -> String:
+	if not ResourceLoader.exists(ANIMATOR_SCRIPT_PATH): return "missing %s" % ANIMATOR_SCRIPT_PATH
+	_sp_ovr = {
+		607: {"hp": 110, "atk": 65, "def": 70, "spa": 85, "spd": 70, "spe": 90, "types": ["fire"]},
+		708: {"hp": 110, "atk": 65, "def": 70, "spa": 70, "spd": 70, "spe": 60, "types": ["grass"]},
+		92: {"hp": 130, "atk": 50, "def": 70, "spa": 50, "spd": 70, "spe": 40, "types": ["normal"]},
+	}
+	var run_battle := func(anim_on: bool) -> Dictionary:
+		var pol := BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "secondary": 0})
+		var eng: RefCounted = (load(ENGINE_PATH) as GDScript).new(pol, EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+		eng.call("start_wild_battle", [_make_mon("par_p0", 607, 18, [52, 45]), _make_mon("par_p1", 708, 18, [33])], _make_mon("par_w0", 92, 16, [33]), {"field_effects_enabled": 0}, {"seed": 12803, "read_only_preview": true})
+		var scene: Control = (load(BATTLE_SCENE_PATH) as PackedScene).instantiate() as Control; add_child(scene)
+		scene.call("set_animations_enabled", anim_on)
+		scene.call("start_with_engine", eng, null, true, true)
+		var anim: RefCounted = scene.call("get_animator") as RefCounted
+		var drain := func():
+			if anim_on:
+				for _k in range(1000):
+					if not bool(scene.call("is_animating")): break
+					scene.call("step_anim_frame")
+					if bool(anim.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+			else:
+				for _k in range(20):
+					if not bool((scene.call("get_submenus_state") as Dictionary).get("dialogue_open", false)): break
+					_push_key(KEY_ENTER)
+		var locked_ok := true
+		if anim_on:
+			# Verify menu stays hidden & input is locked while intro animates
+			if bool((scene.call("get_submenus_state") as Dictionary).get("main_visible", false)): locked_ok = false
+		drain.call()
+		for ch in ["move 2", "move 1", "switch 2", "move 1"]:
+			if bool(eng.call("is_ended")): break
+			scene.call("_submit_choice", ch)
+			if anim_on and bool((scene.call("get_submenus_state") as Dictionary).get("main_visible", false)): locked_ok = false
+			drain.call()
+		var out := {
+			"msgs": (scene.call("get_recorded_messages") as Array).duplicate(),
+			"events": (scene.call("get_recorded_events") as Array).duplicate(true),
+			"snap": eng.call("get_ui_snapshot"), "locked_ok": locked_ok,
+		}
+		scene.free(); return out
+	var a: Dictionary = run_battle.call(true)
+	var b: Dictionary = run_battle.call(false)
+	if not bool(a["locked_ok"]): return "BattleScene unlocked menu prematurely during animation"
+	if str(a["msgs"]) != str(b["msgs"]): return "animated vs skipped messages diverged:\nA=%s\nB=%s" % [str(a["msgs"]), str(b["msgs"])]
+	if str(a["events"]) != str(b["events"]): return "animated vs skipped events diverged"
+	return ""
+
+
+func _case_env_gated_anim_rom_extraction() -> String:
+	if int(RomImporterRef.IMPORTER_VERSION) < 9: return "IMPORTER_VERSION expected >= 9, got %d" % int(RomImporterRef.IMPORTER_VERSION)
+	var bu_scr: GDScript = EmeraldBattleUiRef
+	if bu_scr.get("EXPECTED_ANIM_ASSETS") == null or int(bu_scr.get("EXPECTED_ANIM_ASSETS")) != 17:
+		return "EmeraldBattleUi.EXPECTED_ANIM_ASSETS expected 17"
+	var cfg: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://config/emerald_battle_ui_map.json"))
+	if not (cfg is Dictionary) or not (cfg as Dictionary).has("anim_assets"): return "emerald_battle_ui_map.json missing anim_assets"
+	var gba_env := OS.get_environment("TENTH_SPRING_ROM_GBA").strip_edges()
+	if gba_env.is_empty() or not FileAccess.file_exists(gba_env): print("SKIPPED Item 128 anim ROM extraction — TENTH_SPRING_ROM_GBA not set"); return ""
+	var opened := GbaRomRef.open_rom(gba_env, false, true)
+	if not bool(opened.get("ok", false)): return "failed to open GBA ROM"
+	var abs_out := ProjectSettings.globalize_path(ROM_EXTRACT_CACHE)
+	DataPackImporterRef._remove_dir_recursive(abs_out); DirAccess.make_dir_recursive_absolute(abs_out)
+	var res: Dictionary = EmeraldBattleUiRef.extract_battle_ui(opened["rom"], abs_out); opened["rom"].close()
+	if not bool(res.get("ok", false)) or int(res.get("anim_assets", 0)) != 17:
+		return "extract_battle_ui anim_assets mismatch: %s" % str(res)
+	var dims := {"trainer_back_0.png": Vector2i(256, 64), "trainer_back_1.png": Vector2i(256, 64), "capture_star.png": Vector2i(24, 16), "stat_up.png": Vector2i(32, 32), "stat_down.png": Vector2i(32, 32)}
+	for bi in range(12): dims["ball_%d.png" % bi] = Vector2i(48, 16)
+	for fn in dims.keys():
+		var p := abs_out.path_join("battle_ui/anim/" + str(fn)); var img := Image.new(); var ed: Vector2i = dims[fn]
+		if not FileAccess.file_exists(p) or img.load_png_from_buffer(FileAccess.get_file_as_bytes(p)) != OK or img.get_width() != ed.x or img.get_height() != ed.y:
+			return "bad extracted anim PNG '%s'" % str(fn)
+	var s0 := FileAccess.get_sha256(abs_out.path_join("battle_ui/anim/trainer_back_0.png"))
+	var s1 := FileAccess.get_sha256(abs_out.path_join("battle_ui/anim/trainer_back_1.png"))
+	if s0 == s1: return "trainer_back_0.png and trainer_back_1.png must be distinct"
+	print("EMERALD_BATTLE_ANIM_ROM_OK anim=%d" % int(res["anim_assets"]))
+	return ""
+
+
+func run_test() -> bool:
+	var ok := true
+	for row in [
+		["transition_selection_and_exact_frames", Callable(self, "_case_transition_selection_and_exact_frames")],
+		["battle_animations_exact_frame_timings", Callable(self, "_case_battle_animations_exact_frame_timings")],
+		["exp_bar_and_two_page_level_up_box", Callable(self, "_case_exp_bar_and_two_page_level_up_box")],
+		["headless_skip_parity_and_input_lock", Callable(self, "_case_headless_skip_parity_and_input_lock")],
+		["env_gated_anim_rom_extraction", Callable(self, "_case_env_gated_anim_rom_extraction")],
+	]:
+		_sp_ovr.clear()
+		var err := str((row[1] as Callable).call())
+		if err != "": push_error("emerald_battle_anim_test [%s]: %s" % [str(row[0]), err]); ok = false
+	_cleanup()
+	return ok

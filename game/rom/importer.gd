@@ -16,7 +16,7 @@ const TileAtlasBuilderRef := preload("res://rom/tile_atlas_builder.gd")
 const EmeraldBattleUiRef := preload("res://rom/emerald_battle_ui.gd")
 
 const DEFAULT_CACHE_DIR := "user://rom_cache"
-const IMPORTER_VERSION := 8
+const IMPORTER_VERSION := 9
 const ROM_IMPORT_MANIFEST_NAME := "rom_import.json"
 const ROM_SOURCES_CFG_PATH := "user://rom_sources.cfg"
 const EXPECTED_BW_SPECIES_COUNT := 649
@@ -846,7 +846,7 @@ static func validate_rom_import_cache(cache_dir: String = DEFAULT_CACHE_DIR) -> 
 		return {"ok": false, "code": "incomplete", "reason": "Map tiles manifest entry is incomplete.", "manifest": doc}
 	if str(fe.get("game_code", "")) != GbaRomRef.EXPECTED_GAME_CODE or int(fe.get("count", 0)) < 1:
 		return {"ok": false, "code": "incomplete", "reason": "Field effects manifest entry is incomplete.", "manifest": doc}
-	if str(bu.get("game_code", "")) != GbaRomRef.EXPECTED_GAME_CODE or int(bu.get("backgrounds", 0)) < EmeraldBattleUiRef.EXPECTED_BACKGROUNDS or int(bu.get("hud_assets", 0)) < EmeraldBattleUiRef.EXPECTED_HUD_ASSETS or int(bu.get("font_sheets", 0)) < EmeraldBattleUiRef.EXPECTED_FONT_SHEETS:
+	if str(bu.get("game_code", "")) != GbaRomRef.EXPECTED_GAME_CODE or int(bu.get("backgrounds", 0)) < EmeraldBattleUiRef.EXPECTED_BACKGROUNDS or int(bu.get("hud_assets", 0)) < EmeraldBattleUiRef.EXPECTED_HUD_ASSETS or int(bu.get("font_sheets", 0)) < EmeraldBattleUiRef.EXPECTED_FONT_SHEETS or int(bu.get("anim_assets", 0)) < EmeraldBattleUiRef.EXPECTED_ANIM_ASSETS:
 		return {"ok": false, "code": "incomplete", "reason": "Battle UI manifest entry is incomplete.", "manifest": doc}
 	if not NdsFsRef.SUPPORTED_GAME_CODES.has(str(sp.get("game_code", ""))) or int(sp.get("count", 0)) < EXPECTED_BW_SPECIES_COUNT or int(sp.get("files", 0)) < EXPECTED_BW_SPRITE_FILES:
 		return {"ok": false, "code": "incomplete", "reason": "Creature sprites manifest entry is incomplete.", "manifest": doc}
@@ -863,6 +863,9 @@ static func validate_rom_import_cache(cache_dir: String = DEFAULT_CACHE_DIR) -> 
 	for hud_f in EmeraldBattleUiRef.REQUIRED_HUD_FILES:
 		if not FileAccess.file_exists(budir.path_join("hud/" + hud_f)):
 			return {"ok": false, "code": "incomplete", "reason": "Missing cached battle HUD '%s'." % hud_f, "manifest": doc}
+	for anim_f in EmeraldBattleUiRef.REQUIRED_ANIM_FILES:
+		if not FileAccess.file_exists(budir.path_join("anim/" + anim_f)):
+			return {"ok": false, "code": "incomplete", "reason": "Missing cached battle animation '%s'." % anim_f, "manifest": doc}
 	for font_f in ["font_normal.png", "font_small.png", "font_metrics.json"]:
 		if not FileAccess.file_exists(budir.path_join("font/" + font_f)):
 			return {"ok": false, "code": "incomplete", "reason": "Missing cached Emerald font '%s'." % font_f, "manifest": doc}
@@ -1029,7 +1032,7 @@ static func step_unified_import(job: Dictionary, batch_size: int = 16) -> Dictio
 			"categories": {
 				"map_tiles": {"count": int(tr.get("tiles_written", 0)), "indoor_count": int(tr.get("indoor_tiles_written", 0)), "outdoor_fx_count": int(tr.get("outdoor_fx_written", 0)), "people_count": int(tr.get("people_written", 0)), "player_count": int(tr.get("player_written", 0)), "atlases": REQUIRED_MAP_TILE_ATLAS_STEMS.size(), "game_code": str(gm["game_code"])},
 				"field_effects": {"count": int(tr.get("field_effects_written", 0)), "atlases": REQUIRED_FIELD_EFFECT_ATLAS_STEMS.size(), "game_code": str(gm["game_code"])},
-				"battle_ui": {"backgrounds": int(bur.get("backgrounds", 0)), "hud_assets": int(bur.get("hud_assets", 0)), "font_sheets": int(bur.get("font_sheets", 0)), "game_code": str(gm["game_code"])},
+				"battle_ui": {"backgrounds": int(bur.get("backgrounds", 0)), "hud_assets": int(bur.get("hud_assets", 0)), "font_sheets": int(bur.get("font_sheets", 0)), "anim_assets": int(bur.get("anim_assets", 0)), "game_code": str(gm["game_code"])},
 				"pokemon_sprites": {"count": int(job["front_decoded"]), "variants": EXPECTED_BW_SPRITE_VARIANTS, "files": int(job["front_decoded"]) * EXPECTED_BW_SPRITE_VARIANTS, "game_code": str(bm["game_code"])},
 				"pokemon_box_icons": {"count": int(job["box_icons_decoded"]), "game_code": str(bm["game_code"])},
 			},
