@@ -1,0 +1,21 @@
+{
+	"schema_version": 1,
+	"proposal_note": "Decision 101 first proposal (docs/agent_execution_guide.md §3.3)",
+	"default_background": "plain",
+	"haunted_interior_background": "building",
+	"night_tint_enabled": false,
+	"distortion_overlay_rgba": [0.28, 0.14, 0.36, 0.28],
+	"zones": {
+		"parkland": "grass",
+		"wilds": "long_grass",
+		"waterfront": "sand",
+		"residential": "plain",
+		"downtown": "plain",
+		"retail": "plain",
+		"industrial": "plain",
+		"institutional": "plain",
+		"cemetery": "stadium_ghost",
+		"ruins": "mountain",
+		"hospital": "building"
+	}
+}

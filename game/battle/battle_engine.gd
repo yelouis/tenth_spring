@@ -74,6 +74,8 @@ var _outcome_result: Dictionary = {}
 
 var opponent_ai_tier: String = BattleAIRef.TIER_WILD
 var is_ghost_encounter: bool = false
+var _is_haunted_interior: bool = false
+var _enemy_caught_override: int = -1
 var last_battle_seed: int = 0
 var pending_messages: Array[String] = []
 var pending_message_templates: Array[String] = []
@@ -190,6 +192,8 @@ func start_wild_battle(party_instances: Array, wild_instance: Object, settings: 
 	_wild_instance = wild_instance
 	_db = opts.get("db", null) as Object
 	_read_only_preview = bool(opts.get("read_only_preview", false))
+	_is_haunted_interior = bool(opts.get("is_haunted_interior", false))
+	_enemy_caught_override = (1 if bool(opts["enemy_caught"]) else 0) if opts.has("enemy_caught") else -1
 	_outcome_committed = false
 	_outcome_result = {}
 	_battle_had_rain = false
@@ -304,6 +308,8 @@ func start_demo_battle(db: Object = null, demo_cfg: Dictionary = {}, opts: Dicti
 	var merged: Dictionary = opts.duplicate(true)
 	merged["db"] = db; merged["zone"] = zone; merged["encounter_zone"] = zone; merged["place_field_id"] = zone
 	merged["in_distortion_field"] = bool(demo_cfg.get("in_distortion_field", false))
+	merged["is_haunted_interior"] = bool(demo_cfg.get("is_haunted_interior", false))
+	if demo_cfg.has("enemy_caught"): merged["enemy_caught"] = bool(demo_cfg["enemy_caught"])
 	merged["seed"] = seed_val; merged["bag_items"] = bag_map
 	return start_wild_battle(party, wild_inst, settings, merged)
 
@@ -451,7 +457,17 @@ func _build_field_view() -> Dictionary:
 	var parts: Array[String] = ["Zone: %s%s" % [zlbl, " + Distortion" if dist else ""] if fe_on else "Zone: %s (Field Off)" % zlbl]
 	if not wlbl.is_empty(): parts.append("Weather: %s%s" % [wlbl, (" (%dt)" % wt) if wt > 0 else ""])
 	if not tlbl.is_empty(): parts.append("Terrain: %s%s" % [tlbl, (" (%dt)" % tt) if tt > 0 else ""])
-	return {"zone": zid, "zone_label": zlbl, "in_distortion_field": dist, "field_effects_enabled": fe_on, "weather_id": wid, "weather_label": wlbl, "weather_turns": wt, "terrain_id": tid, "terrain_label": tlbl, "terrain_turns": tt, "pill_text": "  |  ".join(parts)}
+	return {"zone": zid, "zone_label": zlbl, "in_distortion_field": dist, "is_haunted_interior": _is_haunted_interior, "field_effects_enabled": fe_on, "weather_id": wid, "weather_label": wlbl, "weather_turns": wt, "terrain_id": tid, "terrain_label": tlbl, "terrain_turns": tt, "pill_text": "  |  ".join(parts)}
+
+
+func _is_enemy_species_caught(dex_val: int) -> bool:
+	if _enemy_caught_override >= 0:
+		return _enemy_caught_override == 1
+	if _db != null and _db.has_method("is_open") and bool(_db.call("is_open")) and _db.has_method("get_pokedex_entry"):
+		var px: Variant = _db.call("get_pokedex_entry", dex_val)
+		if px is Dictionary:
+			return int((px as Dictionary).get("caught", 0)) > 0
+	return false
 
 
 func _build_battler_card(b: Object, side_idx: int) -> Dictionary:
@@ -480,7 +496,8 @@ func _build_battler_card(b: Object, side_idx: int) -> Dictionary:
 	return {
 		"slot": int(b.get("slot")), "orig_slot": int(b.get("orig_slot")), "uid": str(b.get("uid")),
 		"dex": dv, "pokemon_id": pv, "effective_form": fv, "name": _resolve_text(lbl), "name_template": lbl,
-		"level": lv, "hp": hp, "max_hp": mhp, "hp_ratio": clampf(float(hp) / float(mhp), 0.0, 1.0),
+		"level": lv, "gender": int(b.get("gender")), "species_caught": (side_idx == 1 and _is_enemy_species_caught(dv)),
+		"hp": hp, "max_hp": mhp, "hp_ratio": clampf(float(hp) / float(mhp), 0.0, 1.0),
 		"status": st_c, "status_label": str(STATUS_BADGES.get(st_c, "")),
 		"stamina": st_v, "stamina_max": st_max, "stamina_ratio": clampf(float(st_v) / float(maxi(1, st_max)), 0.0, 1.0),
 		"is_weary": WearinessRef.is_weary(st_v), "exp": exp_v, "exp_floor": exp_f, "exp_next": exp_n, "exp_ratio": exp_r,
@@ -503,6 +520,7 @@ func get_ui_snapshot() -> Dictionary:
 		"opponent_ai_tier": opponent_ai_tier, "has_keystone": has_ks,
 		"can_mega_evo": has_ks and bool(battle.call("_active_can_mega_evo", s0)), "mega_used": bool(s0.get("mega_used")),
 		"zone": str(battle.get("place_field_id")), "in_distortion_field": bool(battle.get("in_distortion_field")),
+		"is_haunted_interior": _is_haunted_interior,
 		"field_effects_enabled": bool(battle.get("field_effects_enabled")), "field": _build_field_view(),
 		"enemy": _build_battler_card(e_act, 1), "player": _build_battler_card(p_act, 0),
 		"moves": _build_moves_view(p_act), "bag": get_available_bag_items(), "party": get_party_view(),

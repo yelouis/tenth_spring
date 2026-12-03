@@ -23,6 +23,7 @@ const REQUIRED_DATA_FILES_V2 := [
 ]
 const TYPE_CHART_PATH := "res://config/type_chart.json"
 const FAN_SPRITE_CREDITS_PATH := "res://config/fan_sprite_credits.json"
+const BATTLE_BACKGROUNDS_PATH := "res://config/battle_backgrounds.json"
 const TEXTURE_LRU_CAPACITY := 64
 
 const KIND_TO_FILE := {
@@ -53,6 +54,9 @@ static var _texture_lru_order: Array[String] = []
 static var _silhouette_cache: Dictionary = {}
 static var _item_placeholder_tex: ImageTexture = null
 static var _tile_atlas_cache: Dictionary = {}
+static var _battle_bg_table_cache: Dictionary = {}
+static var _battle_ui_tex_cache: Dictionary = {}
+static var _battle_ui_font_cache: Dictionary = {}
 
 static func clear_tile_atlas_cache() -> void:
 	_tile_atlas_cache.clear()
@@ -170,6 +174,9 @@ static func clear_memory_cache() -> void:
 	_texture_lru_map.clear()
 	_texture_lru_order.clear()
 	_tile_atlas_cache.clear()
+	_battle_bg_table_cache.clear()
+	_battle_ui_tex_cache.clear()
+	_battle_ui_font_cache.clear()
 
 static func _norm_dir(cache_dir: String) -> String:
 	var s := cache_dir.strip_edges().trim_suffix("/")
@@ -726,6 +733,49 @@ static func pokemon_box_icon(
 	var cdir := _norm_dir(cache_dir)
 	var p := cdir.path_join("icons/pokemon_box/%d.png" % dex)
 	return _load_or_cache_texture(p)
+
+static func battle_background_table() -> Dictionary:
+	if _battle_bg_table_cache.is_empty() and FileAccess.file_exists(BATTLE_BACKGROUNDS_PATH):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(BATTLE_BACKGROUNDS_PATH))
+		if parsed is Dictionary: _battle_bg_table_cache = parsed
+	return _battle_bg_table_cache
+
+static func resolve_battle_background_id(zone_id: String, is_haunted_interior: bool = false) -> String:
+	var doc := battle_background_table()
+	if is_haunted_interior: return str(doc.get("haunted_interior_background", "building"))
+	var zones: Dictionary = doc.get("zones", {}) if doc.get("zones") is Dictionary else {}
+	return str(zones.get(zone_id.strip_edges().to_lower(), doc.get("default_background", "plain")))
+
+static func battle_ui_texture(rel_path: String, cache_dir: String = DEFAULT_CACHE_DIR, no_rom: bool = false) -> Texture2D:
+	if no_rom or rel_path.strip_edges().is_empty(): return null
+	var cdir := _norm_dir(cache_dir); var key := cdir + "|" + rel_path
+	if _battle_ui_tex_cache.has(key): return _battle_ui_tex_cache[key] as Texture2D
+	var abs_p := ProjectSettings.globalize_path(cdir).path_join("battle_ui").path_join(rel_path)
+	if not FileAccess.file_exists(abs_p): return null
+	var img := Image.new()
+	if img.load_png_from_buffer(FileAccess.get_file_as_bytes(abs_p)) != OK or img.is_empty(): return null
+	img.convert(Image.FORMAT_RGBA8)
+	var tex := ImageTexture.create_from_image(img); _battle_ui_tex_cache[key] = tex
+	return tex
+
+static func battle_ui_font_data(cache_dir: String = DEFAULT_CACHE_DIR, no_rom: bool = false) -> Dictionary:
+	if no_rom: return {}
+	var cdir := _norm_dir(cache_dir)
+	if _battle_ui_font_cache.has(cdir): return _battle_ui_font_cache[cdir] as Dictionary
+	var abs_f := ProjectSettings.globalize_path(cdir).path_join("battle_ui/font")
+	var mpath := abs_f.path_join("font_metrics.json"); var npath := abs_f.path_join("font_normal.png")
+	if not FileAccess.file_exists(mpath) or not FileAccess.file_exists(npath): return {}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(mpath))
+	var img_n := Image.new()
+	if not (parsed is Dictionary) or img_n.load_png_from_buffer(FileAccess.get_file_as_bytes(npath)) != OK or img_n.is_empty(): return {}
+	img_n.convert(Image.FORMAT_RGBA8)
+	var img_s := Image.new(); var spath := abs_f.path_join("font_small.png")
+	if FileAccess.file_exists(spath) and img_s.load_png_from_buffer(FileAccess.get_file_as_bytes(spath)) == OK and not img_s.is_empty():
+		img_s.convert(Image.FORMAT_RGBA8)
+	else: img_s = img_n
+	var out := {"metrics": parsed, "sheet_normal": img_n, "sheet_small": img_s}
+	_battle_ui_font_cache[cdir] = out
+	return out
 
 static func name(kind: String, id: int, cache_dir: String = DEFAULT_CACHE_DIR) -> String:
 	return display_name(kind, id, cache_dir)
