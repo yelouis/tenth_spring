@@ -2006,6 +2006,8 @@ func get_dialogue_box() -> Control:
 			add_child(_dialogue_box)
 		if _dialogue_box.has_signal("closed"):
 			_dialogue_box.connect("closed", Callable(self, "_on_modal_overlay_closed"))
+		if _dialogue_box.has_method("set_battle_ui_cache"):
+			_dialogue_box.call("set_battle_ui_cache", _data_cache_dir, _force_no_rom)
 	return _dialogue_box
 
 func open_dialogue(lines: Array, speaker: String = "", extra_line: String = "", extra_color: Color = Color.WHITE) -> Control:

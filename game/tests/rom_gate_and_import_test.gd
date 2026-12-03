@@ -5,6 +5,7 @@ extends Node
 ## Strictly isolated to user://test/item126_* paths (never touches user://rom_cache/ or real saves).
 
 const RomImporterRef := preload("res://rom/importer.gd")
+const EmeraldBattleUiRef := preload("res://rom/emerald_battle_ui.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const DataPackImporterRef := preload("res://rom/data_pack.gd")
 const ScreenshotConfigRef := preload("res://scripts/screenshot_config.gd")
@@ -61,16 +62,23 @@ func _populate_complete_standin_cache(cache_dir: String) -> void:
 		for dex in range(1, 650): _write_bytes(sdir.path_join("%d.png" % dex), tiny)
 	var bdir := abs_dir.path_join("icons/pokemon_box"); DirAccess.make_dir_recursive_absolute(bdir)
 	for dex in range(1, 650): _write_bytes(bdir.path_join("%d.png" % dex), tiny)
+	var budir := abs_dir.path_join("battle_ui")
+	for bg_id in EmeraldBattleUiRef.REQUIRED_BG_IDS: _write_bytes(budir.path_join("bg/%s.png" % bg_id), tiny)
+	for hud_f in EmeraldBattleUiRef.REQUIRED_HUD_FILES: _write_bytes(budir.path_join("hud/" + hud_f), tiny)
+	_write_bytes(budir.path_join("font/font_normal.png"), tiny)
+	_write_bytes(budir.path_join("font/font_small.png"), tiny)
+	_write_json(budir.path_join("font/font_metrics.json"), {"normal": {"height": 15, "widths": []}, "small": {"height": 12, "widths": []}, "charmap": {}})
 	_write_json(abs_dir.path_join("rom_import.json"), {
-		"importer_version": 6, "imported_at": "2026-12-03T00:00:00Z",
+		"importer_version": 7, "imported_at": "2026-12-03T00:00:00Z",
 		"sources": {"gba": {"game_code": "BPEE", "sha1": "f3ae088181bf583e55daf962a92bb46f4f1d07b7", "is_clean": true}, "bw": {"game_code": "IRBO", "sha1": "26ad0b9967aa279c4a266ee6fb952b9cae6bb812", "status": "clean"}},
 		"categories": {
 			"map_tiles": {"count": 100, "indoor_count": 50, "atlases": 5, "game_code": "BPEE"},
 			"field_effects": {"count": 4, "atlases": 1, "game_code": "BPEE"},
+			"battle_ui": {"backgrounds": 11, "hud_assets": 19, "font_sheets": 2, "game_code": "BPEE"},
 			"pokemon_sprites": {"count": 649, "variants": 4, "files": 2596, "game_code": "IRBO"},
 			"pokemon_box_icons": {"count": 649, "game_code": "IRBO"},
 		},
-		"optional_categories": {"item_icons": {"count": 0, "game_code": "IRBO"}, "battle_ui": null, "audio": null},
+		"optional_categories": {"item_icons": {"count": 0, "game_code": "IRBO"}, "audio": null},
 	})
 
 
@@ -340,10 +348,12 @@ func _case_env_gated_real_unified_import() -> String:
 	if man_txt.contains("/Users/") or man_txt.contains(gba_env) or man_txt.contains(bw_env): return "privacy leak in rom_import.json"
 	var man: Dictionary = JSON.parse_string(man_txt)
 	var cats: Dictionary = man.get("categories", {})
-	var mt: Dictionary = cats.get("map_tiles", {}); var fe: Dictionary = cats.get("field_effects", {})
+	var mt: Dictionary = cats.get("map_tiles", {}); var fe: Dictionary = cats.get("field_effects", {}); var bu: Dictionary = cats.get("battle_ui", {})
 	var sp: Dictionary = cats.get("pokemon_sprites", {}); var bi: Dictionary = cats.get("pokemon_box_icons", {})
 	if int(man.get("importer_version", 0)) != int(RomImporterRef.IMPORTER_VERSION) or str(mt.get("game_code", "")) != "BPEE" or int(mt.get("count", 0)) < 100 \
-		or str(fe.get("game_code", "")) != "BPEE" or int(fe.get("count", 0)) < 4 or int(sp.get("count", 0)) != 649 or int(sp.get("files", 0)) != 2596 or int(bi.get("count", 0)) != 649:
+		or str(fe.get("game_code", "")) != "BPEE" or int(fe.get("count", 0)) < 4 \
+		or str(bu.get("game_code", "")) != "BPEE" or int(bu.get("backgrounds", 0)) != 11 or int(bu.get("hud_assets", 0)) < 19 or int(bu.get("font_sheets", 0)) != 2 \
+		or int(sp.get("count", 0)) != 649 or int(sp.get("files", 0)) != 2596 or int(bi.get("count", 0)) != 649:
 		return "rom_import.json counts invalid: %s" % str(cats)
 	if not bool(iscr.call("is_cache_complete", REAL_IMPORT_CACHE)): return "real imported cache failed is_cache_complete"
 

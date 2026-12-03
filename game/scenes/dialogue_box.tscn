@@ -26,6 +26,7 @@ mouse_filter = 2
 script = ExtResource("1_dlg")
 
 [node name="BoxPanel" type="PanelContainer" parent="."]
+texture_filter = 1
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
@@ -86,3 +87,11 @@ theme_override_colors/font_color = Color(0.76, 0.82, 0.90, 0.95)
 theme_override_font_sizes/font_size = 12
 text = "[Enter]"
 horizontal_alignment = 2
+
+[node name="EmeraldTextRect" type="TextureRect" parent="BoxPanel/Margin"]
+visible = false
+texture_filter = 1
+layout_mode = 2
+mouse_filter = 2
+expand_mode = 1
+stretch_mode = 0

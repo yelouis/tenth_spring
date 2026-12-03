@@ -27,21 +27,16 @@ const EXPECTED_FALLBACK_FORMS: Dictionary = {
 	10026: 681, 10117: 658, 10120: 718, 10127: 746, 10136: 774, 10143: 778, 10178: 555, 10182: 845,
 	10183: 845, 10185: 875, 10186: 876, 10187: 877, 10188: 888, 10189: 889, 10248: 902,
 }
-const EXPECTED_BATTLE_RECTS: Dictionary = {
-	"TopPill": Rect2(240.0, 8.0, 480.0, 28.0),
-	"EnemyCard": Rect2(32.0, 44.0, 340.0, 88.0),
-	"EnemySprite": Rect2(600.0, 72.0, 192.0, 192.0),
-	"PlayerSprite": Rect2(168.0, 268.0, 192.0, 192.0),
-	"PlayerCard": Rect2(568.0, 348.0, 360.0, 118.0),
-	"BottomDock": Rect2(24.0, 508.0, 912.0, 116.0),
+const EXPECTED_EMERALD_RECTS: Dictionary = {
+	"EnemyHealthbox": Rect2(12.0, 14.0, 128.0, 32.0),
+	"PlayerHealthbox": Rect2(126.0, 72.0, 128.0, 40.0),
+	"BottomBox": Rect2(0.0, 112.0, 240.0, 48.0),
 }
-const EXPECTED_ZONE_COLORS: Dictionary = {
-	"cemetery": Color(0.11, 0.12, 0.17, 1.0), "ruins": Color(0.20, 0.18, 0.16, 1.0),
-	"hospital": Color(0.14, 0.19, 0.21, 1.0), "institutional": Color(0.17, 0.18, 0.23, 1.0),
-	"retail": Color(0.22, 0.19, 0.15, 1.0), "downtown": Color(0.15, 0.17, 0.21, 1.0),
-	"parkland": Color(0.13, 0.22, 0.16, 1.0), "wilds": Color(0.19, 0.21, 0.14, 1.0),
-	"waterfront": Color(0.11, 0.18, 0.25, 1.0), "industrial": Color(0.19, 0.16, 0.18, 1.0),
-	"residential": Color(0.16, 0.20, 0.18, 1.0),
+const EXPECTED_ZONE_BGS: Dictionary = {
+	"cemetery": "stadium_ghost", "ruins": "mountain", "hospital": "building",
+	"institutional": "plain", "retail": "plain", "downtown": "plain",
+	"parkland": "grass", "wilds": "long_grass", "waterfront": "sand",
+	"industrial": "plain", "residential": "plain",
 }
 
 var _sp_ovr: Dictionary = {}
@@ -327,41 +322,38 @@ func _case_battle_scene_pixel_exact_layout_960x640() -> String:
 	if not _rect_exact(Rect2(scene.position, scene.size), bounds):
 		err = "BattleScene root rect %s != Rect2(0, 0, 960, 640)" % str(Rect2(scene.position, scene.size))
 
+	var canvas := scene.get_node_or_null("EmeraldCanvas") as Control
+	if err == "" and (canvas == null or not _rect_exact(Rect2(canvas.position, canvas.size), Rect2(0.0, 0.0, 240.0, 160.0)) or not canvas.scale.is_equal_approx(Vector2(4.0, 4.0))):
+		err = "BattleScene EmeraldCanvas must be 240x160 scaled x4"
+
 	var layout_map: Dictionary = scene.call("get_layout_rects") as Dictionary
-	var key_map: Dictionary = {"TopPill": "top_pill", "EnemyCard": "enemy_card", "EnemySprite": "enemy_sprite", "PlayerSprite": "player_sprite", "PlayerCard": "player_card", "BottomDock": "bottom_dock"}
-	var rects_list: Array[Rect2] = []
-	for node_name in EXPECTED_BATTLE_RECTS.keys():
+	var key_map: Dictionary = {"EnemyHealthbox": "enemy_healthbox", "PlayerHealthbox": "player_healthbox", "BottomBox": "bottom_box"}
+	for node_name in EXPECTED_EMERALD_RECTS.keys():
 		if err != "": break
-		var exp_r: Rect2 = EXPECTED_BATTLE_RECTS[node_name]
-		var nd := scene.get_node_or_null(str(node_name)) as Control
-		if nd == null: err = "BattleScene missing node %s" % str(node_name); break
+		var exp_r: Rect2 = EXPECTED_EMERALD_RECTS[node_name]
+		var nd := canvas.get_node_or_null(str(node_name)) as Control
+		if nd == null: err = "BattleScene missing EmeraldCanvas/%s" % str(node_name); break
 		var act_r: Rect2 = nd.get_rect()
 		if not _rect_exact(act_r, exp_r):
 			err = "BattleScene %s rect %s != expected %s" % [str(node_name), str(act_r), str(exp_r)]; break
 		var map_r: Variant = layout_map.get(str(key_map[node_name]), Rect2())
 		if not (map_r is Rect2) or not _rect_exact(map_r as Rect2, exp_r):
 			err = "BattleScene get_layout_rects()[%s] %s != expected %s" % [str(key_map[node_name]), str(map_r), str(exp_r)]; break
-		if not bounds.encloses(act_r):
-			err = "BattleScene %s overflows 960x640" % str(node_name); break
-		rects_list.append(act_r)
 
 	if err == "":
-		for i in range(rects_list.size()):
-			for j in range(i + 1, rects_list.size()):
-				if rects_list[i].intersects(rects_list[j]):
-					err = "BattleScene layout rects overlap: %s vs %s" % [str(rects_list[i]), str(rects_list[j])]
-	if err == "":
-		var es := scene.get_node("EnemySprite") as TextureRect
-		var ps := scene.get_node("PlayerSprite") as TextureRect
-		if es.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST or ps.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST:
+		var es := canvas.get_node("EnemySprite") as TextureRect
+		var ps := canvas.get_node("PlayerSprite") as TextureRect
+		if not es.size.is_equal_approx(Vector2(96.0, 96.0)) or not ps.size.is_equal_approx(Vector2(96.0, 96.0)):
+			err = "BattleScene sprites must be unshrunk 96x96 on 240x160 canvas"
+		elif es.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST or ps.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST:
 			err = "BattleScene sprites must use TEXTURE_FILTER_NEAREST"
 		elif not _color_approx(es.self_modulate, Color.WHITE) or not _color_approx(ps.self_modulate, Color.WHITE):
 			err = "BattleScene sprites must never be recoloured"
 	if err == "":
 		var dlg_p := scene.get_node_or_null("BattleDialogueBox/BoxPanel") as Control
-		var exp_d: Rect2 = EXPECTED_BATTLE_RECTS["BottomDock"]
+		var exp_d := Rect2(0.0, 448.0, 960.0, 192.0)
 		if dlg_p == null or not _rect_exact(dlg_p.get_rect(), exp_d):
-			err = "BattleDialogueBox/BoxPanel rect mismatch vs BottomDock %s" % str(exp_d)
+			err = "BattleDialogueBox/BoxPanel rect mismatch vs bottom 48px*4 %s" % str(exp_d)
 	sv.free()
 	return err
 
@@ -374,16 +366,16 @@ func _case_battle_scene_submenus_mega_fog_zones_and_forms() -> String:
 	var sv := SubViewport.new(); sv.size = Vector2i(960, 640); add_child(sv)
 	var scene: Control = packed.instantiate() as Control; sv.add_child(scene)
 
-	# 1. All 11 flat zone background colors + distortion overlay.
-	var seen_colors: Dictionary = {}
+	# 1. All 11 zone background mappings (battle_backgrounds.json) + distortion overlay.
+	var seen_bgs: Dictionary = {}
 	for zid in FieldEffectsRef.ZONE_IDS:
 		scene.call("apply_zone_background", zid, false)
 		var st_z: Dictionary = scene.call("get_submenus_state") as Dictionary
-		var bg_c: Color = st_z.get("bg_color", Color.BLACK) as Color
-		if not _color_approx(bg_c, EXPECTED_ZONE_COLORS[zid]) or bool(st_z.get("distortion_visible", true)):
-			sv.free(); return "zone %s background mismatch: %s" % [zid, str(bg_c)]
-		seen_colors[bg_c.to_html()] = true
-	if seen_colors.size() != 11: sv.free(); return "expected 11 distinct zone colors, got %d" % seen_colors.size()
+		var bg_id: String = str(st_z.get("background_id", ""))
+		if bg_id != str(EXPECTED_ZONE_BGS[zid]) or bool(st_z.get("distortion_visible", true)):
+			sv.free(); return "zone %s background mismatch: got '%s' exp '%s'" % [zid, bg_id, str(EXPECTED_ZONE_BGS[zid])]
+		seen_bgs[bg_id] = true
+	if seen_bgs.size() != 7: sv.free(); return "expected 7 distinct zone battle backgrounds across 11 zones, got %d" % seen_bgs.size()
 	scene.call("apply_zone_background", "cemetery", true)
 	if not bool((scene.call("get_submenus_state") as Dictionary).get("distortion_visible", false)):
 		sv.free(); return "distortion overlay did not turn visible"
