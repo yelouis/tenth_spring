@@ -7,13 +7,19 @@ extends RefCounted
 const Gen3TilesRef := preload("res://rom/gen3_tiles.gd")
 const MAP_CONFIG_PATH := "res://config/emerald_battle_ui_map.json"
 const EXPECTED_BACKGROUNDS := 11
-const EXPECTED_HUD_ASSETS := 19
+const EXPECTED_HUD_ASSETS := 34
 const EXPECTED_FONT_SHEETS := 2
 const REQUIRED_HUD_FILES := [
 	"hpbox_player.png", "hpbox_opponent.png", "hp_label.png",
 	"hp_bar_green.png", "hp_bar_yellow.png", "hp_bar_red.png", "exp_bar.png", "caught_ball.png",
 	"status_psn.png", "status_par.png", "status_slp.png", "status_frz.png", "status_brn.png", "status_tox.png",
 	"textbox_msg.png", "textbox_action.png", "textbox_moves.png", "cursor_arrow.png", "window_frame.png",
+	"party_bg.png", "party_slot_lead_normal.png", "party_slot_lead_selected.png",
+	"party_slot_lead_fainted.png", "party_slot_lead_fainted_selected.png",
+	"party_slot_bench_normal.png", "party_slot_bench_selected.png",
+	"party_slot_bench_fainted.png", "party_slot_bench_fainted_selected.png",
+	"party_slot_bench_empty.png", "party_cancel_normal.png", "party_cancel_selected.png",
+	"bag_bg.png", "bag_pouch_balls.png", "bag_pouch_medicine.png",
 ]
 const REQUIRED_BG_IDS := [
 	"grass", "long_grass", "sand", "underwater", "water",
@@ -87,6 +93,75 @@ static func _decode_latfont_sheet(glyph_bytes: PackedByteArray, glyph_count: int
 					if px == 1: img.set_pixel(dst_x + so.x + x, dst_y + so.y + y, fg)
 					elif px == 2: img.set_pixel(dst_x + so.x + x, dst_y + so.y + y, sh)
 	return img
+
+static func _render_u8_tilegrid(tiles: PackedByteArray, idx_bytes: PackedByteArray, pal: Array, ncols: int, nrows: int) -> Image:
+	var img := Image.create(ncols * 8, nrows * 8, false, Image.FORMAT_RGBA8); img.fill(Color(0, 0, 0, 0))
+	for r in range(nrows):
+		for c in range(ncols):
+			var k := r * ncols + c
+			if k < idx_bytes.size():
+				Gen3TilesRef._blit_4bpp_tile(img, tiles, int(idx_bytes[k]) * 32, pal, c * 8, r * 8, false, false, true)
+	return img
+
+static func _render_u16_tilegrid(tiles: PackedByteArray, raw_u16: PackedByteArray, pal: Array, ncols: int, nrows: int) -> Image:
+	var img := Image.create(ncols * 8, nrows * 8, false, Image.FORMAT_RGBA8); img.fill(Color(0, 0, 0, 0))
+	for r in range(nrows):
+		for c in range(ncols):
+			var off := (r * ncols + c) * 2
+			if off + 1 >= raw_u16.size(): continue
+			var e := int(raw_u16[off]) | (int(raw_u16[off + 1]) << 8)
+			Gen3TilesRef._blit_4bpp_tile(img, tiles, (e & 0x3FF) * 32, pal, c * 8, r * 8, ((e >> 10) & 1) != 0, ((e >> 11) & 1) != 0, true)
+	return img
+
+static func _render_oam_64x64_frame(tiles: PackedByteArray, pal: Array, frame_idx: int) -> Image:
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8); img.fill(Color(0, 0, 0, 0))
+	var base_tile := frame_idx * 64
+	for ty in range(8):
+		for tx in range(8):
+			Gen3TilesRef._blit_4bpp_tile(img, tiles, (base_tile + ty * 8 + tx) * 32, pal, tx * 8, ty * 8, false, false, true)
+	return img
+
+static func _extract_party_and_bag_ui(rom: Variant, cfg: Dictionary, hud_dir: String) -> Dictionary:
+	var pm: Dictionary = cfg.get("party_menu", {}); var bm: Dictionary = cfg.get("bag_menu", {})
+	var pm_tiles := _lz(rom, int(pm.get("tiles", 0))); var pm_map := _lz(rom, int(pm.get("map", 0))); var pm_pal_b := _lz(rom, int(pm.get("pal", 0)))
+	var lead_tm: PackedByteArray = rom.read_bytes(int(pm.get("lead_tilemap", 0)), 70)
+	var bench_tm: PackedByteArray = rom.read_bytes(int(pm.get("bench_tilemap", 0)), 54)
+	var empty_tm: PackedByteArray = rom.read_bytes(int(pm.get("bench_empty_tilemap", 0)), 54)
+	var csel_tm: PackedByteArray = rom.read_bytes(int(pm.get("cancel_selected_tilemap", 0)), 28)
+	var cnorm_tm: PackedByteArray = rom.read_bytes(int(pm.get("cancel_normal_tilemap", 0)), 28)
+	if pm_tiles.is_empty() or pm_map.size() < 2048 or pm_pal_b.size() < 352 or lead_tm.size() < 70 or bench_tm.size() < 54 or empty_tm.size() < 54 or csel_tm.size() < 28 or cnorm_tm.size() < 28:
+		return {"ok": false, "error": "Failed to decompress Emerald party menu graphics."}
+	var pm_pals := _parse_palettes_bytes(pm_pal_b)
+	var pm_bg := _render_tilemap(pm_tiles, pm_map, pm_pals, 0, 0, 0, 20, 30, pm_pals[0][0])
+	# Clear baked cancel pill cells (rows 17..18, cols 23..29 + left shadow col 22 row 18) with bg tile 14 (pal 1).
+	for cr in [17, 18]:
+		for cc in range(23, 30):
+			Gen3TilesRef._blit_4bpp_tile(pm_bg, pm_tiles, 14 * 32, pm_pals[1], cc * 8, cr * 8, false, false, false)
+	Gen3TilesRef._blit_4bpp_tile(pm_bg, pm_tiles, 14 * 32, pm_pals[1], 22 * 8, 18 * 8, false, false, false)
+	var count := 0
+	pm_bg.save_png(hud_dir.path_join("party_bg.png")); count += 1
+	for spec in [["party_slot_lead_normal.png", 3], ["party_slot_lead_selected.png", 7], ["party_slot_lead_fainted.png", 5], ["party_slot_lead_fainted_selected.png", 9]]:
+		_render_u8_tilegrid(pm_tiles, lead_tm, pm_pals[int(spec[1])], 10, 7).save_png(hud_dir.path_join(str(spec[0]))); count += 1
+	for spec in [["party_slot_bench_normal.png", 3], ["party_slot_bench_selected.png", 7], ["party_slot_bench_fainted.png", 5], ["party_slot_bench_fainted_selected.png", 9]]:
+		_render_u8_tilegrid(pm_tiles, bench_tm, pm_pals[int(spec[1])], 18, 3).save_png(hud_dir.path_join(str(spec[0]))); count += 1
+	_render_u8_tilegrid(pm_tiles, empty_tm, pm_pals[1], 18, 3).save_png(hud_dir.path_join("party_slot_bench_empty.png")); count += 1
+	_render_u16_tilegrid(pm_tiles, cnorm_tm, pm_pals[1], 7, 2).save_png(hud_dir.path_join("party_cancel_normal.png")); count += 1
+	_render_u16_tilegrid(pm_tiles, csel_tm, pm_pals[2], 7, 2).save_png(hud_dir.path_join("party_cancel_selected.png")); count += 1
+
+	var bm_tiles := _lz(rom, int(bm.get("tiles", 0))); var bm_map := _lz(rom, int(bm.get("map", 0))); var bm_pal_b := _lz(rom, int(bm.get("pal_male", 0)))
+	var pouch_tiles := _lz(rom, int(bm.get("pouch_male_tiles", 0))); var pouch_pal_b := _lz(rom, int(bm.get("pouch_pal", 0)))
+	if bm_tiles.is_empty() or bm_map.size() < 2048 or bm_pal_b.size() < 64 or pouch_tiles.size() < 6 * 2048 or pouch_pal_b.size() < 32:
+		return {"ok": false, "error": "Failed to decompress Emerald bag screen graphics."}
+	var bm_pals := _parse_palettes_bytes(bm_pal_b); var pouch_pal: Array = _parse_palettes_bytes(pouch_pal_b)[0]
+	var bm_bg := _render_tilemap(bm_tiles, bm_map, bm_pals, 0, 0, 0, 20, 30, bm_pals[0][0])
+	# Replace 5-pocket dot row (row 3, cols 5..9) with stripe tile 2 (pal 0) for our 2-pocket tabs.
+	for cc in range(5, 10):
+		Gen3TilesRef._blit_4bpp_tile(bm_bg, bm_tiles, 2 * 32, bm_pals[0], cc * 8, 24, false, false, false)
+	bm_bg.save_png(hud_dir.path_join("bag_bg.png")); count += 1
+	_render_oam_64x64_frame(pouch_tiles, pouch_pal, int(bm.get("pouch_balls_frame", 3))).save_png(hud_dir.path_join("bag_pouch_balls.png")); count += 1
+	_render_oam_64x64_frame(pouch_tiles, pouch_pal, int(bm.get("pouch_medicine_frame", 1))).save_png(hud_dir.path_join("bag_pouch_medicine.png")); count += 1
+	return {"ok": true, "count": count}
+
 
 static func _lz(rom: Variant, offset: int) -> PackedByteArray:
 	var dec: Dictionary = rom.decompress_lz77(offset)
@@ -185,6 +260,10 @@ static func extract_battle_ui(rom: Variant, staging_dir: String) -> Dictionary:
 	var wf_pal: Array = _parse_palettes_bytes(wf_pal_raw)[0]; var wf_img := Image.create(24, 24, false, Image.FORMAT_RGBA8); wf_img.fill(Color(0, 0, 0, 0))
 	for i in range(9): Gen3TilesRef._blit_4bpp_tile(wf_img, wf_tiles, i * 32, wf_pal, (i % 3) * 8, (i / 3) * 8, false, false, true)
 	wf_img.save_png(hud_dir.path_join("window_frame.png")); hud_count += 1
+
+	var pb_res := _extract_party_and_bag_ui(rom, cfg, hud_dir)
+	if not bool(pb_res.get("ok", false)): return pb_res
+	hud_count += int(pb_res.get("count", 0))
 
 	var fcfg: Dictionary = cfg.get("fonts", {}); var font_metrics := {"charmap": fcfg.get("charmap", {})}; var font_sheets := 0
 	for fname in ["normal", "small"]:

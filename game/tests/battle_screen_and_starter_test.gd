@@ -456,9 +456,9 @@ func _case_battle_scene_submenus_mega_fog_zones_and_forms() -> String:
 func _case_starter_pick_modal_layout_and_text_tokens() -> String:
 	if not ResourceLoader.exists(STARTER_SCENE_PATH) or not ResourceLoader.exists(STARTER_SCRIPT_PATH):
 		return "missing %s or %s" % [STARTER_SCENE_PATH, STARTER_SCRIPT_PATH]
-	var tscn_src: String = FileAccess.get_file_as_string(STARTER_SCENE_PATH)
-	for req_tok in ["{species:607}", "{species:708}", "{species:592}", "{item:108}", "{item:2160}"]:
-		if not tscn_src.contains(req_tok): return "starter_pick_modal.tscn missing TextTokens token %s" % req_tok
+	var gd_src: String = FileAccess.get_file_as_string(STARTER_SCRIPT_PATH)
+	for req_tok in ["{species:%d}", "{item:108}", "{item:2160}"]:
+		if not gd_src.contains(req_tok): return "starter_pick_modal.gd missing TextTokens token %s" % req_tok
 
 	var packed: PackedScene = load(STARTER_SCENE_PATH) as PackedScene
 	var sv := SubViewport.new(); sv.size = Vector2i(960, 640); add_child(sv)
@@ -467,39 +467,42 @@ func _case_starter_pick_modal_layout_and_text_tokens() -> String:
 
 	var lrects: Dictionary = modal.call("get_layout_rects") as Dictionary
 	var bounds := Rect2(0.0, 0.0, 960.0, 640.0)
-	if not _rect_exact(lrects.get("root", Rect2()) as Rect2, bounds):
-		sv.free(); return "StarterPickModal root rect != 960x640"
-	var header := modal.get_node_or_null("HeaderPanel") as Control
-	if header == null or not bounds.encloses(header.get_rect()):
-		sv.free(); return "StarterPickModal HeaderPanel missing or out of bounds"
+	var em_bounds := Rect2(0.0, 0.0, 240.0, 160.0)
+	if not _rect_exact(lrects.get("root", Rect2()) as Rect2, bounds) \
+		or not _rect_exact(lrects.get("emerald_canvas", Rect2()) as Rect2, em_bounds) \
+		or not (lrects.get("emerald_scale", Vector2.ZERO) as Vector2).is_equal_approx(Vector2(4.0, 4.0)):
+		sv.free(); return "StarterPickModal Emerald 240x160 x4 canvas check failed"
 
-	var cards: Dictionary = lrects.get("cards", {}) as Dictionary
+	var slots: Dictionary = lrects.get("slots", {}) as Dictionary
 	var sprites: Dictionary = lrects.get("sprites", {}) as Dictionary
 	var prev_right: float = -1.0
 	for dex in [607, 708, 592]:
-		var cr: Variant = cards.get(dex, null); var sr: Variant = sprites.get(dex, null)
-		if not (cr is Rect2) or not (sr is Rect2): sv.free(); return "StarterPickModal missing rect for #%d" % dex
-		var c_rect: Rect2 = cr as Rect2; var s_rect: Rect2 = sr as Rect2
-		if not _rect_exact(Rect2(Vector2.ZERO, c_rect.size), Rect2(0.0, 0.0, 248.0, 320.0)):
-			sv.free(); return "Card_%d size %s != 248x320" % [dex, str(c_rect.size)]
-		if not bounds.encloses(c_rect) or c_rect.position.x <= prev_right or c_rect.intersects(header.get_rect()):
-			sv.free(); return "Card_%d out of bounds or overlapping: %s" % [dex, str(c_rect)]
-		prev_right = c_rect.end.x
-		if not _rect_exact(Rect2(Vector2.ZERO, s_rect.size), Rect2(0.0, 0.0, 96.0, 96.0)):
-			sv.free(); return "Card_%d SpriteRect size %s != 96x96" % [dex, str(s_rect.size)]
-		var card_nd := modal.get_node_or_null("Card_%d" % dex) as Control
-		var sprite_nd := card_nd.get_node_or_null("SpriteRect") as TextureRect if card_nd != null else null
+		var cr: Variant = slots.get(dex, null); var sr: Variant = sprites.get(dex, null)
+		if not (cr is Rect2) or not (sr is Rect2): sv.free(); return "StarterPickModal missing slot rect for #%d" % dex
+		var s_rect: Rect2 = cr as Rect2; var sp_rect: Rect2 = sr as Rect2
+		if not em_bounds.encloses(s_rect) or s_rect.position.x <= prev_right:
+			sv.free(); return "Slot_%d out of 240x160 bounds or overlapping: %s" % [dex, str(s_rect)]
+		prev_right = s_rect.end.x
+		if not _rect_exact(Rect2(Vector2.ZERO, sp_rect.size), Rect2(0.0, 0.0, 96.0, 96.0)):
+			sv.free(); return "Slot_%d SpriteRect size %s != 96x96" % [dex, str(sp_rect.size)]
+		var slot_nd := modal.get_node_or_null("EmeraldCanvas/Slot_%d" % dex) as Control
+		var sprite_nd := slot_nd.get_node_or_null("SpriteRect") as TextureRect if slot_nd != null else null
 		if sprite_nd == null or sprite_nd.texture == null or sprite_nd.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST:
-			sv.free(); return "Card_%d SpriteRect missing texture or TEXTURE_FILTER_NEAREST" % dex
-		for lname in ["NameLabel", "EvoLabel", "ChooseButton"]:
-			var ctl := card_nd.get_node_or_null(lname)
-			var txt: String = str(ctl.get("text")) if ctl != null else ""
+			sv.free(); return "Slot_%d SpriteRect missing texture or TEXTURE_FILTER_NEAREST" % dex
+		for mkey in ["resolved_name", "resolved_evo"]:
+			var txt: String = str(slot_nd.get_meta(mkey, ""))
 			if txt.is_empty() or txt.contains("{species:") or txt.contains("{item:"):
-				sv.free(); return "Card_%d %s has unresolved TextTokens placeholder: '%s'" % [dex, lname, txt]
+				sv.free(); return "Slot_%d %s has unresolved TextTokens placeholder: '%s'" % [dex, mkey, txt]
 
 	modal.call("select_index", 1)
 	if int(modal.call("get_selected_dex")) != 708:
 		sv.free(); return "StarterPickModal select_index(1) expected #708"
+	modal.call("open_confirm_for_selected")
+	if not bool(modal.call("is_confirm_open")) or not str(modal.call("get_confirm_prompt_text")).contains("Do you choose"):
+		sv.free(); return "StarterPickModal open_confirm_for_selected failed"
+	modal.call("cancel_confirm")
+	if bool(modal.call("is_confirm_open")):
+		sv.free(); return "StarterPickModal cancel_confirm failed"
 	sv.free()
 	return ""
 

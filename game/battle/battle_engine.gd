@@ -409,7 +409,7 @@ func get_party_view() -> Array[Dictionary]:
 		out.append({
 			"slot": i, "orig_slot": int(b.get("orig_slot")), "uid": str(b.get("uid")),
 			"dex": dv, "pokemon_id": pv, "effective_form": fv, "name": _resolve_text(lbl), "name_template": lbl,
-			"level": int(b.get("level")), "hp": hp, "max_hp": mhp, "hp_ratio": clampf(float(hp) / float(mhp), 0.0, 1.0),
+			"level": int(b.get("level")), "gender": int(b.get("gender")), "hp": hp, "max_hp": mhp, "hp_ratio": clampf(float(hp) / float(mhp), 0.0, 1.0),
 			"status": st_c, "status_label": str(STATUS_BADGES.get(st_c, "")), "stamina": st_v, "stamina_max": st_max,
 			"is_active": is_act, "fainted": is_fnt, "is_weary": WearinessRef.is_weary(st_v), "is_exhausted": is_exh,
 			"can_switch_in": (not is_act) and (not is_fnt) and (not is_exh) and (is_force or not trapped),

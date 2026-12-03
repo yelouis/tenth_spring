@@ -505,25 +505,41 @@ func _case_f137_starter_pick_real_input_events() -> String:
 	var picked: Array[int] = []
 	modal.connect("starter_picked", func(dex: int, _pkmn: RefCounted): picked.append(dex))
 
-	# Push real Right, Right, Enter via Input.parse_input_event: MUST select & pick 3rd partner (#592)!
+	# Push real Right, Right, Enter via Input.parse_input_event: MUST open Yes/No confirm for #592 WITHOUT picking yet!
 	_push_key(KEY_RIGHT)
 	_push_key(KEY_RIGHT)
 	var sel_dex: int = int(modal.call("get_selected_dex"))
 	if sel_dex != 592:
 		modal.free(); return "F137 starter Right, Right expected selected dex #592, got #%d" % sel_dex
 	_push_key(KEY_ENTER)
+	if not bool(modal.call("is_confirm_open")) or not picked.is_empty():
+		modal.free(); return "F137 starter Right, Right, Enter must open confirm before saving, picked=%s" % str(picked)
+	# Esc cancels confirm cleanly without picking; Down + Enter (NO) cancels cleanly without picking.
+	_push_key(KEY_ESCAPE)
+	if bool(modal.call("is_confirm_open")) or not picked.is_empty():
+		modal.free(); return "F137 starter Esc did not cancel confirm without picking"
+	_push_key(KEY_ENTER)
+	_push_key(KEY_DOWN)
+	_push_key(KEY_ENTER)
+	if bool(modal.call("is_confirm_open")) or not picked.is_empty():
+		modal.free(); return "F137 starter NO did not cancel confirm without picking"
+	# Enter (opens confirm defaulting to YES) + Enter (confirms YES) picks #592!
+	_push_key(KEY_ENTER)
+	_push_key(KEY_ENTER)
 	if picked.is_empty() or picked[0] != 592:
-		modal.free(); return "F137 starter Right, Right, Enter expected picked #592, got %s" % str(picked)
+		modal.free(); return "F137 starter Right, Right, Enter, Enter expected picked #592, got %s" % str(picked)
 
-	# Verify Left + Space picks #708, Left + Z picks #607.
+	# Verify Left + Space + Space picks #708, Left + Z + Z picks #607.
 	_push_key(KEY_LEFT)
 	_push_key(KEY_SPACE)
+	_push_key(KEY_SPACE)
 	if picked.size() < 2 or picked[1] != 708:
-		modal.free(); return "F137 starter Left + Space expected #708, got %s" % str(picked)
+		modal.free(); return "F137 starter Left + Space + Space expected #708, got %s" % str(picked)
 	_push_key(KEY_LEFT)
 	_push_key(KEY_Z)
+	_push_key(KEY_Z)
 	if picked.size() < 3 or picked[2] != 607:
-		modal.free(); return "F137 starter Left + Z expected #607, got %s" % str(picked)
+		modal.free(); return "F137 starter Left + Z + Z expected #607, got %s" % str(picked)
 
 	var btns: Array[Button] = []
 	_collect_buttons(modal, btns)

@@ -159,6 +159,7 @@ def main():
 		"distort_and_resume_test",
 		"emerald_battle_look_test",
 		"emerald_landscape_and_puzzles_test",
+		"emerald_party_bag_starter_test",
 		"grid_test",
 		"interactions_test",
 		"interior_dc_test",
