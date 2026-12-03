@@ -20,6 +20,8 @@ const BOX_ICON_NARC_PATH := "/a/0/0/7"
 const BOX_ICON_NARC_FALLBACK_ID := 249
 const ITEM_ICON_NARC_PATH := "/a/0/2/5"
 const ITEM_ICON_NARC_FALLBACK_ID := 267
+const SDAT_PATH := "/wb_sound_data.sdat"
+const SDAT_FALLBACK_ID := 241
 
 static func validate_rom_path(rom_path: String, allow_test_user_dir: bool = false) -> Dictionary:
 	var trimmed := rom_path.strip_edges()
@@ -172,6 +174,9 @@ static func lookup_fnt_path(fh: FileAccess, fnt_offset: int, fnt_size: int, rel_
 	return -1
 
 static func resolve_archive_id(fh: FileAccess, header: Dictionary, fat: Array[Vector2i], rel_path: String, fallback_id: int) -> int:
+	return resolve_file_id_with_magic(fh, header, fat, rel_path, fallback_id, "NARC")
+
+static func resolve_file_id_with_magic(fh: FileAccess, header: Dictionary, fat: Array[Vector2i], rel_path: String, fallback_id: int, expected_magic: String) -> int:
 	var fid := lookup_fnt_path(fh, int(header["fnt_offset"]), int(header["fnt_size"]), rel_path)
 	if fid >= 0 and fid < fat.size():
 		return fid
@@ -180,6 +185,9 @@ static func resolve_archive_id(fh: FileAccess, header: Dictionary, fat: Array[Ve
 		if span.y > span.x + 16:
 			fh.seek(span.x)
 			var magic := fh.get_buffer(4).get_string_from_ascii()
-			if magic == "NARC":
+			if magic == expected_magic:
 				return fallback_id
 	return -1
+
+static func resolve_sdat_id(fh: FileAccess, header: Dictionary, fat: Array[Vector2i]) -> int:
+	return resolve_file_id_with_magic(fh, header, fat, SDAT_PATH, SDAT_FALLBACK_ID, "SDAT")

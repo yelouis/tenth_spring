@@ -9,6 +9,7 @@ const EmeraldFontRef := preload("res://ui/emerald_font.gd")
 const EmeraldPartyBagViewsRef := preload("res://ui/emerald_party_bag_views.gd")
 const EmeraldBattleAnimatorRef := preload("res://ui/emerald_battle_animator.gd")
 const EmeraldMoveEffectsRef := preload("res://ui/emerald_move_effects.gd")
+const BattleAudioRef := preload("res://ui/battle_audio.gd")
 const GrowthRef := preload("res://creatures/growth.gd")
 
 signal battle_finished(outcome: Dictionary)
@@ -57,6 +58,9 @@ var _ui: Dictionary = {}
 var _submenus: RefCounted = null
 var _animator: RefCounted = null
 var _move_effects: RefCounted = null
+var _audio: Node = null
+var _owns_audio: bool = false
+var _victory_audio_triggered: bool = false
 var animations_enabled: bool = (DisplayServer.get_name() != "headless")
 var _recorded_messages: Array[String] = []
 var _recorded_events: Array = []
@@ -256,6 +260,26 @@ func _render_msg_window_text(txt: String, show_arrow: bool = false) -> void:
 func set_animations_enabled(enabled: bool) -> void: animations_enabled = enabled
 func get_animator() -> RefCounted: return _animator
 func get_move_effects() -> RefCounted: return _move_effects
+func get_battle_audio() -> Node: return _audio
+
+func set_battle_audio(audio_node: Node) -> void:
+	if _audio != null and _owns_audio and is_instance_valid(_audio) and _audio != audio_node:
+		_audio.call("stop_all"); _audio.queue_free()
+	_audio = audio_node; _owns_audio = false
+	if _audio != null and is_instance_valid(_audio):
+		_audio.call("set_cache", _cache_dir, _no_rom)
+		_audio.call("attach_battle_scene", self)
+
+func _ensure_battle_audio() -> void:
+	if _audio == null or not is_instance_valid(_audio):
+		_audio = BattleAudioRef.new(); _audio.name = "BattleAudio"; _owns_audio = true
+		add_child(_audio)
+	_audio.call("set_cache", _cache_dir, _no_rom)
+	_audio.call("attach_battle_scene", self)
+
+func _exit_tree() -> void:
+	if _audio != null and is_instance_valid(_audio):
+		_audio.call("stop_all")
 func is_animating() -> bool: return _animator != null and bool(_animator.call("is_busy"))
 func play_move_effect(ev: Dictionary) -> int:
 	if not animations_enabled or _move_effects == null: return 0
@@ -382,6 +406,7 @@ func apply_zone_background(zone_id: String, in_distortion: bool = false, is_haun
 
 func set_battle_cache_dir(cache_dir: String, no_rom: bool = false) -> void:
 	_cache_dir = cache_dir if not cache_dir.strip_edges().is_empty() else AssetDBRef.DEFAULT_CACHE_DIR; _no_rom = no_rom
+	if _audio != null and is_instance_valid(_audio): _audio.call("set_cache", _cache_dir, _no_rom)
 	if is_node_ready(): _apply_static_emerald_chrome(); _configure_dialogue_box()
 
 func set_bag_pocket(pkey: String) -> void:
@@ -390,7 +415,7 @@ func set_bag_pocket(pkey: String) -> void:
 func start_with_engine(engine_obj: RefCounted, db_obj: Object = null, read_only_preview: bool = false, no_rom: bool = false, commit_ctx: Dictionary = {}) -> void:
 	_engine = engine_obj; _db = db_obj; _read_only_preview = read_only_preview; _no_rom = no_rom
 	_commit_ctx = commit_ctx.duplicate(true); _mega_armed = false; _pending_bag.clear()
-	_outcome_committed = false; _finish_emitted = false; _ghost_fog_hold_alpha = -1.0
+	_outcome_committed = false; _finish_emitted = false; _victory_audio_triggered = false; _ghost_fog_hold_alpha = -1.0
 	_pending_demo_stage = ""; _recorded_messages.clear(); _recorded_events.clear()
 	if _animator != null: _animator.call("reset")
 	if _engine != null and _engine.get("_cache_dir") != null and not str(_engine.get("_cache_dir")).is_empty():
@@ -405,6 +430,9 @@ func _start_initial_presentation() -> void:
 	var snap := _get_snapshot()
 	_last_snapshot = snap
 	if snap.is_empty(): return
+	_ensure_battle_audio()
+	if _audio != null and is_instance_valid(_audio):
+		_audio.call("play_bgm", "wild_battle")
 	for ev in (snap.get("last_events", []) as Array): _recorded_events.append(ev)
 	if animations_enabled and _animator != null and str(snap.get("state", "")) == "INTRO":
 		_apply_snapshot_background_and_cards(snap, snap.get("pre_turn_cards", {}) as Dictionary, true)
@@ -536,7 +564,14 @@ func _enqueue_timeline(timeline: Array, snap: Dictionary) -> void:
 	if _animator == null: return
 	var pre_cards: Dictionary = snap.get("pre_turn_cards", {}) if snap.get("pre_turn_cards") is Dictionary else {}
 	var pre_party: Dictionary = pre_cards.get("party_by_dex", {}) if pre_cards.get("party_by_dex") is Dictionary else {}
+	var pre_p: Dictionary = pre_cards.get("player", snap.get("player", {})) if pre_cards.get("player") is Dictionary else (snap.get("player", {}) as Dictionary)
+	var pre_e: Dictionary = pre_cards.get("enemy", snap.get("enemy", {})) if pre_cards.get("enemy") is Dictionary else (snap.get("enemy", {}) as Dictionary)
+	var cur_dex: Array[int] = [int(pre_p.get("dex", 0)), int(pre_e.get("dex", 0))]
+	var hit_eff: Array[String] = ["normal", "normal"]
 	var sidx := int(snap.get("player_sprite_index", 0))
+	var ended_now := bool(snap.get("ended", false))
+	var end_reason := str(snap.get("end_reason", ""))
+	var winner := int(snap.get("winner", -1))
 	for item_v in timeline:
 		if not (item_v is Dictionary): continue
 		var item: Dictionary = item_v; var ev: Dictionary = item.get("ev", {}) as Dictionary
@@ -544,19 +579,31 @@ func _enqueue_timeline(timeline: Array, snap: Dictionary) -> void:
 		for mv in msgs: _recorded_messages.append(str(mv))
 		match k:
 			"intro_wild":
-				_animator.call("enqueue_step", {"type": "intro_slide", "sprite_index": sidx, "enemy_dex": int(ev.get("dex", 0))})
+				cur_dex[1] = int(ev.get("dex", cur_dex[1]))
+				_animator.call("enqueue_step", {"type": "intro_slide", "sprite_index": sidx, "enemy_dex": cur_dex[1]})
 				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
 			"intro_send_out":
+				cur_dex[0] = int(ev.get("dex", cur_dex[0]))
 				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false, "auto_advance": true})
-				_animator.call("enqueue_step", {"type": "intro_sendout", "sprite_index": sidx, "dex": int(ev.get("dex", 0)), "ball_id": 4})
+				_animator.call("enqueue_step", {"type": "intro_sendout", "sprite_index": sidx, "dex": cur_dex[0], "ball_id": 4})
 			"move":
+				hit_eff = ["normal", "normal"]
 				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false, "auto_advance": true})
 				_animator.call("enqueue_step", {"type": "move_effect", "ev": ev})
+			"supereffective":
+				var se_s := clampi(int(ev.get("side", 1)), 0, 1)
+				hit_eff[se_s] = "super"
+				for mv in msgs: _animator.call("enqueue_step", {"type": "message", "text": str(mv), "is_last": false})
+			"resisted":
+				var re_s := clampi(int(ev.get("side", 1)), 0, 1)
+				hit_eff[re_s] = "not_effective"
+				for mv in msgs: _animator.call("enqueue_step", {"type": "message", "text": str(mv), "is_last": false})
 			"damage":
 				var s := clampi(int(ev.get("side", 1)), 0, 1)
 				var thp := int(ev.get("hp", _vis_hp[s])); var mhp := maxi(1, int(ev.get("max_hp", _vis_max_hp[s])))
+				var eff := hit_eff[s]; hit_eff[s] = "normal"
 				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
-				_animator.call("enqueue_step", {"type": "hit_blink", "side": s})
+				_animator.call("enqueue_step", {"type": "hit_blink", "side": s, "effectiveness": eff})
 				_animator.call("enqueue_step", {"type": "hp_change", "side": s, "from_hp": _vis_hp[s], "to_hp": thp, "max_hp": mhp})
 				_vis_hp[s] = thp; _vis_max_hp[s] = mhp
 			"heal", "sethp":
@@ -574,8 +621,15 @@ func _enqueue_timeline(timeline: Array, snap: Dictionary) -> void:
 					_vis_hp[s] = thp; _vis_max_hp[s] = mhp
 					if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
 			"faint":
-				_animator.call("enqueue_step", {"type": "faint", "side": clampi(int(ev.get("side", 1)), 0, 1)})
+				var fs := clampi(int(ev.get("side", 1)), 0, 1)
+				_animator.call("enqueue_step", {"type": "faint", "side": fs, "dex": cur_dex[fs]})
 				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
+				if ended_now and fs == 1 and end_reason == "ko" and winner == 0 and not _victory_audio_triggered:
+					_victory_audio_triggered = true
+					_animator.call("enqueue_step", {"type": "cue", "cue": "victory_music", "payload": {"caught": false}})
+			"bag":
+				_animator.call("enqueue_step", {"type": "cue", "cue": "use_item", "payload": ev})
+				for mv in msgs: _animator.call("enqueue_step", {"type": "message", "text": str(mv), "is_last": false})
 			"status":
 				_animator.call("enqueue_step", {"type": "status_set", "side": clampi(int(ev.get("side", 1)), 0, 1), "status": int(ev.get("status", 0))})
 				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
@@ -595,11 +649,14 @@ func _enqueue_timeline(timeline: Array, snap: Dictionary) -> void:
 				_animator.call("enqueue_step", {"type": "switch_out", "side": clampi(int(ev.get("side", 0)), 0, 1)})
 			"switch", "drag":
 				var s := clampi(int(ev.get("side", 0)), 0, 1); var dx := int(ev.get("dex", 0))
+				if dx > 0: cur_dex[s] = dx
 				var card: Dictionary = pre_party.get(dx, snap.get("player" if s == 0 else "enemy", {})) as Dictionary
 				if not card.is_empty(): _vis_hp[s] = int(card.get("hp", _vis_hp[s])); _vis_max_hp[s] = maxi(1, int(card.get("max_hp", _vis_max_hp[s])))
 				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false, "auto_advance": true})
 				if s == 0: _animator.call("enqueue_step", {"type": "switch_in", "side": 0, "dex": dx, "card": card})
-				else: _animator.call("enqueue_step", {"type": "apply_card", "side": 1, "card": card})
+				else:
+					_animator.call("enqueue_step", {"type": "apply_card", "side": 1, "card": card})
+					if dx > 0: _animator.call("enqueue_step", {"type": "cue", "cue": "cry", "payload": {"side": 1, "dex": dx}})
 			"ball":
 				var sh_msgs: Array = []; var post_msgs: Array = []; var pre_msgs: Array = []
 				for mv in msgs:
@@ -608,7 +665,11 @@ func _enqueue_timeline(timeline: Array, snap: Dictionary) -> void:
 					elif ms.begins_with("The ball shook"): sh_msgs.append(ms)
 					else: post_msgs.append(ms)
 				for pm in pre_msgs: _animator.call("enqueue_step", {"type": "message", "text": str(pm), "is_last": false, "auto_advance": true})
-				_animator.call("enqueue_step", {"type": "catch", "item_id": int(ev.get("item_id", 4)), "shakes": int(ev.get("shakes", 0)), "caught": bool(ev.get("caught", false)), "shake_messages": sh_msgs})
+				var was_caught := bool(ev.get("caught", false))
+				_animator.call("enqueue_step", {"type": "catch", "item_id": int(ev.get("item_id", 4)), "shakes": int(ev.get("shakes", 0)), "caught": was_caught, "enemy_dex": cur_dex[1], "shake_messages": sh_msgs})
+				if was_caught and not _victory_audio_triggered:
+					_victory_audio_triggered = true
+					_animator.call("enqueue_step", {"type": "cue", "cue": "victory_music", "payload": {"caught": true}})
 				for qm in post_msgs: _animator.call("enqueue_step", {"type": "message", "text": str(qm), "is_last": false})
 			"run":
 				_animator.call("enqueue_step", {"type": "cue", "cue": "run", "payload": ev})
@@ -830,6 +891,13 @@ func _render_party_menu(snap: Dictionary, force_switch: bool, bag_target: bool) 
 func _show_ended_dock(snap: Dictionary) -> void:
 	_hide_menus(); msg_panel.visible = true
 	var r := str(snap.get("end_reason", ""))
+	if _audio != null and is_instance_valid(_audio):
+		if r == "caught" and not _victory_audio_triggered:
+			_victory_audio_triggered = true; anim_cue.emit("victory_music", {"caught": true})
+		elif r == "ko" and int(snap.get("winner", -1)) == 0 and not _victory_audio_triggered:
+			_victory_audio_triggered = true; anim_cue.emit("victory_music", {"caught": false})
+		elif r == "player_fled" or int(snap.get("winner", -1)) == 1:
+			_audio.call("stop_bgm")
 	_on_dialogue_text_changed("Battle ended — Pokémon caught." if r == "caught" else ("Battle ended — got away safely." if r == "player_fled" else ("Battle ended — victory!" if int(snap.get("winner", -1)) == 0 else "Battle ended.")), true)
 	_focus_buttons.clear(); _focus_index = -1
 
@@ -864,12 +932,14 @@ func _on_move_pressed(slot_idx: int) -> void:
 
 func _on_bag_item_pressed(iid: int, iname: String, needs_target: bool, prefix: String) -> void:
 	if _engine == null or _active_dialogue_open: return
+	anim_cue.emit("menu_select", {"bag_item_id": iid})
 	var base_ch := prefix if prefix.contains(" ") else ("%s %d" % [prefix, iid])
 	if not needs_target: _submit_choice(base_ch); return
 	_pending_bag = {"id": iid, "name": iname, "prefix": base_ch}; _refresh_from_engine(false)
 
 func _on_party_slot_pressed(slot_idx: int) -> void:
 	if _engine == null or _active_dialogue_open: return
+	anim_cue.emit("menu_select", {"party_slot": slot_idx})
 	if not _pending_bag.is_empty():
 		var ch := "%s %d" % [str(_pending_bag["prefix"]), slot_idx + 1]
 		_pending_bag.clear()
@@ -881,11 +951,12 @@ func _on_party_slot_pressed(slot_idx: int) -> void:
 
 func _on_back_pressed() -> void:
 	if _engine != null and not _active_dialogue_open:
+		anim_cue.emit("menu_cancel", {})
 		_mega_armed = false; _pending_bag.clear(); _engine.call("back_to_menu"); _refresh_from_engine(false)
 
 func _on_party_back_pressed() -> void:
 	if _engine == null or _active_dialogue_open: return
-	if not _pending_bag.is_empty(): _pending_bag.clear(); _engine.call("open_submenu", "BAG"); _refresh_from_engine(false); return
+	if not _pending_bag.is_empty(): anim_cue.emit("menu_cancel", {}); _pending_bag.clear(); _engine.call("open_submenu", "BAG"); _refresh_from_engine(false); return
 	_on_back_pressed()
 
 func _submit_choice(choice_str: String) -> Dictionary:

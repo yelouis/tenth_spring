@@ -7,6 +7,7 @@ extends Node
 const RomImporterRef := preload("res://rom/importer.gd")
 const EmeraldBattleUiRef := preload("res://rom/emerald_battle_ui.gd")
 const GbaM4aRendererRef := preload("res://rom/gba_m4a_renderer.gd")
+const NdsSdatCriesRef := preload("res://rom/nds_sdat_cries.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const DataPackImporterRef := preload("res://rom/data_pack.gd")
 const ScreenshotConfigRef := preload("res://scripts/screenshot_config.gd")
@@ -73,7 +74,10 @@ func _populate_complete_standin_cache(cache_dir: String) -> void:
 	_write_json(budir.path_join("font/font_metrics.json"), {"normal": {"height": 15, "widths": []}, "small": {"height": 12, "widths": []}, "charmap": {}})
 	var audir := abs_dir.path_join("audio")
 	for bgm_f in GbaM4aRendererRef.REQUIRED_BGM_FILES: _write_bytes(audir.path_join("bgm/" + bgm_f), tiny)
-	_write_json(audir.path_join("audio_manifest.json"), {"format": "emerald_m4a_v1", "sample_rate": 22050, "bgm_count": GbaM4aRendererRef.EXPECTED_BGM_COUNT, "bgm": {}})
+	for sfx_f in GbaM4aRendererRef.REQUIRED_SFX_FILES: _write_bytes(audir.path_join("sfx/" + sfx_f), tiny)
+	var cries_dir := audir.path_join("cries"); DirAccess.make_dir_recursive_absolute(cries_dir)
+	for dex in range(1, 650): _write_bytes(cries_dir.path_join("%d.wav" % dex), tiny)
+	_write_json(audir.path_join("audio_manifest.json"), {"format": "emerald_m4a_v1", "sample_rate": 22050, "bgm_count": GbaM4aRendererRef.EXPECTED_BGM_COUNT, "sfx_count": GbaM4aRendererRef.EXPECTED_SFX_COUNT, "cries_count": NdsSdatCriesRef.EXPECTED_CRY_COUNT, "bgm": {}, "sfx": {}, "cries": {"count": NdsSdatCriesRef.EXPECTED_CRY_COUNT}})
 	_write_json(abs_dir.path_join("rom_import.json"), {
 		"importer_version": RomImporterRef.IMPORTER_VERSION, "imported_at": "2026-12-03T00:00:00Z",
 		"sources": {"gba": {"game_code": "BPEE", "sha1": "f3ae088181bf583e55daf962a92bb46f4f1d07b7", "is_clean": true}, "bw": {"game_code": "IRBO", "sha1": "26ad0b9967aa279c4a266ee6fb952b9cae6bb812", "status": "clean"}},
@@ -81,7 +85,7 @@ func _populate_complete_standin_cache(cache_dir: String) -> void:
 			"map_tiles": {"count": 100, "indoor_count": 50, "atlases": 5, "game_code": "BPEE"},
 			"field_effects": {"count": 4, "atlases": 1, "game_code": "BPEE"},
 			"battle_ui": {"backgrounds": EmeraldBattleUiRef.EXPECTED_BACKGROUNDS, "hud_assets": EmeraldBattleUiRef.EXPECTED_HUD_ASSETS, "font_sheets": EmeraldBattleUiRef.EXPECTED_FONT_SHEETS, "anim_assets": EmeraldBattleUiRef.EXPECTED_ANIM_ASSETS, "particles": EmeraldBattleUiRef.EXPECTED_PARTICLE_ASSETS, "game_code": "BPEE"},
-			"audio": {"bgm_count": GbaM4aRendererRef.EXPECTED_BGM_COUNT, "sfx_count": 0, "cry_count": 0, "sample_rate": 22050, "game_code": "BPEE"},
+			"audio": {"bgm_count": GbaM4aRendererRef.EXPECTED_BGM_COUNT, "sfx_count": GbaM4aRendererRef.EXPECTED_SFX_COUNT, "cries_count": NdsSdatCriesRef.EXPECTED_CRY_COUNT, "sample_rate": 22050, "game_code": "BPEE", "gba_game_code": "BPEE", "bw_game_code": "IRBO"},
 			"pokemon_sprites": {"count": 649, "variants": 4, "files": 2596, "game_code": "IRBO"},
 			"pokemon_box_icons": {"count": 649, "game_code": "IRBO"},
 		},
@@ -174,7 +178,7 @@ func _case_complete_standin_cache_skips_gate() -> String:
 	_write_json(man_abs, orig)
 
 	var tiny := PackedByteArray([0x89, 0x50, 0x4E, 0x47])
-	for rel in ["sprites/back_shiny/649.png", "icons/pokemon_box/649.png", "tiles/emerald_field_effects_v1.png", "audio/bgm/wild_battle.wav"]:
+	for rel in ["sprites/back_shiny/649.png", "icons/pokemon_box/649.png", "tiles/emerald_field_effects_v1.png", "audio/bgm/wild_battle.wav", "audio/sfx/hit_super_effective.wav", "audio/cries/649.wav"]:
 		var fp := ProjectSettings.globalize_path(COMPLETE_CACHE_DIR).path_join(rel)
 		DirAccess.remove_absolute(fp)
 		if bool(iscr.call("is_cache_complete", COMPLETE_CACHE_DIR)): return "missing %s must fail is_cache_complete" % rel
@@ -360,7 +364,8 @@ func _case_env_gated_real_unified_import() -> String:
 	if int(man.get("importer_version", 0)) != int(RomImporterRef.IMPORTER_VERSION) or str(mt.get("game_code", "")) != "BPEE" or int(mt.get("count", 0)) < 100 \
 		or str(fe.get("game_code", "")) != "BPEE" or int(fe.get("count", 0)) < 4 \
 		or str(bu.get("game_code", "")) != "BPEE" or int(bu.get("backgrounds", 0)) != 11 or int(bu.get("hud_assets", 0)) < EmeraldBattleUiRef.EXPECTED_HUD_ASSETS or int(bu.get("font_sheets", 0)) != 2 or int(bu.get("anim_assets", 0)) < EmeraldBattleUiRef.EXPECTED_ANIM_ASSETS or int(bu.get("particles", 0)) < EmeraldBattleUiRef.EXPECTED_PARTICLE_ASSETS \
-		or str(au.get("game_code", "")) != "BPEE" or int(au.get("bgm_count", 0)) < GbaM4aRendererRef.EXPECTED_BGM_COUNT \
+		or str(au.get("gba_game_code", "")) != "BPEE" or not (str(au.get("bw_game_code", "")) in ["IRBO", "IRAO"]) \
+		or int(au.get("bgm_count", 0)) < GbaM4aRendererRef.EXPECTED_BGM_COUNT or int(au.get("sfx_count", 0)) < GbaM4aRendererRef.EXPECTED_SFX_COUNT or int(au.get("cries_count", 0)) < NdsSdatCriesRef.EXPECTED_CRY_COUNT \
 		or int(sp.get("count", 0)) != 649 or int(sp.get("files", 0)) != 2596 or int(bi.get("count", 0)) != 649:
 		return "rom_import.json counts invalid: %s" % str(cats)
 	if not bool(iscr.call("is_cache_complete", REAL_IMPORT_CACHE)): return "real imported cache failed is_cache_complete"
@@ -371,9 +376,11 @@ func _case_env_gated_real_unified_import() -> String:
 	var sp_bs := AssetDBRef.sprite_back(609, true, "", REAL_IMPORT_CACHE, false)
 	var box25 := AssetDBRef.pokemon_box_icon(25, REAL_IMPORT_CACHE, false)
 	var bgm_wb := AssetDBRef.battle_audio_stream("wild_battle", REAL_IMPORT_CACHE, false)
-	if not (atlas is Dictionary) or sp_f == null or bool(sp_f.get_meta("is_placeholder", true)) or sp_bs == null or bool(sp_bs.get_meta("is_placeholder", true)) or box25 == null or box25.get_width() != 32 or bgm_wb == null or bgm_wb.loop_mode != AudioStreamWAV.LOOP_FORWARD:
+	var sfx_se := AssetDBRef.battle_audio_stream("hit_super_effective", REAL_IMPORT_CACHE, false)
+	var cry25 := AssetDBRef.pokemon_cry_stream(25, REAL_IMPORT_CACHE, false)
+	if not (atlas is Dictionary) or sp_f == null or bool(sp_f.get_meta("is_placeholder", true)) or sp_bs == null or bool(sp_bs.get_meta("is_placeholder", true)) or box25 == null or box25.get_width() != 32 or bgm_wb == null or bgm_wb.loop_mode != AudioStreamWAV.LOOP_FORWARD or sfx_se == null or cry25 == null or cry25.stereo:
 		return "AssetDB failed to serve real cached assets"
-	print("REAL_UNIFIED_IMPORT_OK elapsed_ms=%d map_tiles=%d field_effects=%d audio_bgm=%d sprites=%d(files=%d) box_icons=%d" % [ms, int(mt["count"]), int(fe["count"]), int(au["bgm_count"]), int(sp["count"]), int(sp["files"]), int(bi["count"])])
+	print("REAL_UNIFIED_IMPORT_OK elapsed_ms=%d map_tiles=%d field_effects=%d audio_bgm=%d audio_sfx=%d audio_cries=%d sprites=%d(files=%d) box_icons=%d" % [ms, int(mt["count"]), int(fe["count"]), int(au["bgm_count"]), int(au["sfx_count"]), int(au["cries_count"]), int(sp["count"]), int(sp["files"]), int(bi["count"])])
 	return ""
 
 

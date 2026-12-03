@@ -15,9 +15,10 @@ const GbaRomRef := preload("res://rom/gba_rom.gd")
 const TileAtlasBuilderRef := preload("res://rom/tile_atlas_builder.gd")
 const EmeraldBattleUiRef := preload("res://rom/emerald_battle_ui.gd")
 const GbaM4aRendererRef := preload("res://rom/gba_m4a_renderer.gd")
+const NdsSdatCriesRef := preload("res://rom/nds_sdat_cries.gd")
 
 const DEFAULT_CACHE_DIR := "user://rom_cache"
-const IMPORTER_VERSION := 11
+const IMPORTER_VERSION := 12
 const ROM_IMPORT_MANIFEST_NAME := "rom_import.json"
 const ROM_SOURCES_CFG_PATH := "user://rom_sources.cfg"
 const EXPECTED_BW_SPECIES_COUNT := 649
@@ -139,7 +140,7 @@ static func import_gba_rom(
 		rom.close()
 		DataPackImporterRef._remove_dir_recursive(staging_dir)
 		return bu_res
-	var au_res := GbaM4aRendererRef.extract_bgm_audio(rom, staging_dir)
+	var au_res := GbaM4aRendererRef.extract_all_gba_audio(rom, staging_dir)
 	rom.close()
 	if not bool(au_res.get("ok", false)):
 		DataPackImporterRef._remove_dir_recursive(staging_dir)
@@ -308,6 +309,9 @@ static func import_bw_rom(
 					if _extract_box_icon_to_dir(fh, box_narc, sp_narc, box_palettes, dex, box_dir):
 						box_icons_decoded += 1
 
+	var cries_res := NdsSdatCriesRef.extract_all_cries_from_rom(fh, hdr, fat, staging_dir)
+	var cries_decoded := int(cries_res.get("cries_decoded", 0)) if bool(cries_res.get("ok", false)) else 0
+
 	fh.close()
 
 	var val_res := validate_rom_staging(staging_dir)
@@ -329,6 +333,7 @@ static func import_bw_rom(
 		"backSpritesDecoded": back_decoded,
 		"boxIconsDecoded": box_icons_decoded,
 		"itemIconsDecoded": item_icons_decoded,
+		"criesDecoded": cries_decoded,
 	}
 	if not DataPackImporterRef._write_json_file(staging_dir.path_join("manifest.json"), manifest):
 		DataPackImporterRef._remove_dir_recursive(staging_dir)
@@ -810,20 +815,28 @@ static func write_rom_import_manifest_atomic(dir_path: String, doc: Dictionary) 
 	return true
 
 
-static func _count_numeric_pngs_in_range(dir_abs: String, min_id: int, max_id: int) -> int:
+static func _count_numeric_files_in_range(dir_abs: String, ext: String, min_id: int, max_id: int) -> int:
 	if not DirAccess.dir_exists_absolute(dir_abs): return 0
 	var da := DirAccess.open(dir_abs)
 	if da == null: return 0
 	var seen := {}; da.list_dir_begin(); var entry := da.get_next()
 	while entry != "":
-		if not da.current_is_dir() and entry.ends_with(".png"):
-			var stem := entry.trim_suffix(".png")
+		if not da.current_is_dir() and entry.ends_with(ext):
+			var stem := entry.trim_suffix(ext)
 			if stem.is_valid_int():
 				var v := stem.to_int()
 				if v >= min_id and v <= max_id: seen[v] = true
 		entry = da.get_next()
 	da.list_dir_end()
 	return seen.size()
+
+
+static func _count_numeric_pngs_in_range(dir_abs: String, min_id: int, max_id: int) -> int:
+	return _count_numeric_files_in_range(dir_abs, ".png", min_id, max_id)
+
+
+static func _count_numeric_wavs_in_range(dir_abs: String, min_id: int, max_id: int) -> int:
+	return _count_numeric_files_in_range(dir_abs, ".wav", min_id, max_id)
 
 
 static func validate_rom_import_cache(cache_dir: String = DEFAULT_CACHE_DIR) -> Dictionary:
@@ -854,7 +867,9 @@ static func validate_rom_import_cache(cache_dir: String = DEFAULT_CACHE_DIR) -> 
 		return {"ok": false, "code": "incomplete", "reason": "Field effects manifest entry is incomplete.", "manifest": doc}
 	if str(bu.get("game_code", "")) != GbaRomRef.EXPECTED_GAME_CODE or int(bu.get("backgrounds", 0)) < EmeraldBattleUiRef.EXPECTED_BACKGROUNDS or int(bu.get("hud_assets", 0)) < EmeraldBattleUiRef.EXPECTED_HUD_ASSETS or int(bu.get("font_sheets", 0)) < EmeraldBattleUiRef.EXPECTED_FONT_SHEETS or int(bu.get("anim_assets", 0)) < EmeraldBattleUiRef.EXPECTED_ANIM_ASSETS or int(bu.get("particles", 0)) < EmeraldBattleUiRef.EXPECTED_PARTICLE_ASSETS:
 		return {"ok": false, "code": "incomplete", "reason": "Battle UI manifest entry is incomplete.", "manifest": doc}
-	if str(au.get("game_code", "")) != GbaRomRef.EXPECTED_GAME_CODE or int(au.get("bgm_count", 0)) < GbaM4aRendererRef.EXPECTED_BGM_COUNT:
+	var au_gba := str(au.get("gba_game_code", au.get("game_code", "")))
+	var au_bw := str(au.get("bw_game_code", ""))
+	if au_gba != GbaRomRef.EXPECTED_GAME_CODE or not NdsFsRef.SUPPORTED_GAME_CODES.has(au_bw) or int(au.get("bgm_count", 0)) < GbaM4aRendererRef.EXPECTED_BGM_COUNT or int(au.get("sfx_count", 0)) < GbaM4aRendererRef.EXPECTED_SFX_COUNT or int(au.get("cries_count", 0)) < NdsSdatCriesRef.EXPECTED_CRY_COUNT:
 		return {"ok": false, "code": "incomplete", "reason": "Battle audio manifest entry is incomplete.", "manifest": doc}
 	if not NdsFsRef.SUPPORTED_GAME_CODES.has(str(sp.get("game_code", ""))) or int(sp.get("count", 0)) < EXPECTED_BW_SPECIES_COUNT or int(sp.get("files", 0)) < EXPECTED_BW_SPRITE_FILES:
 		return {"ok": false, "code": "incomplete", "reason": "Creature sprites manifest entry is incomplete.", "manifest": doc}
@@ -886,6 +901,12 @@ static func validate_rom_import_cache(cache_dir: String = DEFAULT_CACHE_DIR) -> 
 	for bgm_f in GbaM4aRendererRef.REQUIRED_BGM_FILES:
 		if not FileAccess.file_exists(audir.path_join("bgm/" + bgm_f)):
 			return {"ok": false, "code": "incomplete", "reason": "Missing cached battle music '%s'." % bgm_f, "manifest": doc}
+	for sfx_f in GbaM4aRendererRef.REQUIRED_SFX_FILES:
+		if not FileAccess.file_exists(audir.path_join("sfx/" + sfx_f)):
+			return {"ok": false, "code": "incomplete", "reason": "Missing cached battle SFX '%s'." % sfx_f, "manifest": doc}
+	var cries_got := _count_numeric_wavs_in_range(audir.path_join("cries"), 1, NdsSdatCriesRef.EXPECTED_CRY_COUNT)
+	if cries_got < NdsSdatCriesRef.EXPECTED_CRY_COUNT:
+		return {"ok": false, "code": "incomplete", "reason": "Missing cached creature cries (%d/%d)." % [cries_got, NdsSdatCriesRef.EXPECTED_CRY_COUNT], "manifest": doc}
 	for sub in ["front", "back", "front_shiny", "back_shiny"]:
 		var got := _count_numeric_pngs_in_range(abs_dir.path_join("sprites").path_join(sub), 1, EXPECTED_BW_SPECIES_COUNT)
 		if got < EXPECTED_BW_SPECIES_COUNT:
@@ -939,6 +960,10 @@ static func begin_unified_import(gba_path: String, bw_path: String, cache_dir: S
 	var box_pals: Array = NitroGfxRef.parse_nclr_multi(bpal_lz["data"], 8) if bool(bpal_lz.get("ok", false)) else []
 	if sp_narc == null or sp_narc.file_count() < EXPECTED_BW_SPECIES_COUNT * 20 + 20 or box_narc == null or box_narc.file_count() <= 7 + EXPECTED_BW_SPECIES_COUNT * 2 or not bool(ncer.get("ok", false)) or (ncer.get("banks", []) as Array).is_empty() or box_pals.is_empty():
 		gba_open["rom"].close(); bw_fh.close(); return {"ok": false, "done": true, "error": "Invalid or truncated sprite/icon archives in DS ROM."}
+	var sdat_fid := NdsFsRef.resolve_sdat_id(bw_fh, bw_hdr, fat)
+	var sdat_idx: Dictionary = NdsSdatCriesRef.parse_sdat_index_from_file(bw_fh, fat[sdat_fid].x, fat[sdat_fid].y - fat[sdat_fid].x) if (sdat_fid >= 0 and sdat_fid < fat.size()) else {}
+	if not bool(sdat_idx.get("ok", false)) or (sdat_idx.get("spans", {}) as Dictionary).size() < NdsSdatCriesRef.EXPECTED_CRY_COUNT:
+		gba_open["rom"].close(); bw_fh.close(); return {"ok": false, "done": true, "error": "Invalid or missing sound archive (/wb_sound_data.sdat) in DS ROM."}
 	var item_narc: Variant = null; var item_oams: Array = []; var item_pairs := 0
 	var item_fid := NdsFsRef.resolve_archive_id(bw_fh, bw_hdr, fat, NdsFsRef.ITEM_ICON_NARC_PATH, NdsFsRef.ITEM_ICON_NARC_FALLBACK_ID)
 	if item_fid >= 0:
@@ -952,15 +977,19 @@ static func begin_unified_import(gba_path: String, bw_path: String, cache_dir: S
 	var staging_dir := _prepare_staging_dir(cache_dir)
 	for sub in ["front", "back", "front_shiny", "back_shiny"]: DirAccess.make_dir_recursive_absolute(staging_dir.path_join("sprites").path_join(sub))
 	DirAccess.make_dir_recursive_absolute(staging_dir.path_join("icons/pokemon_box"))
+	DirAccess.make_dir_recursive_absolute(staging_dir.path_join("audio/sfx"))
+	DirAccess.make_dir_recursive_absolute(staging_dir.path_join("audio/cries"))
 	if item_pairs > 0: DirAccess.make_dir_recursive_absolute(staging_dir.path_join("icons/items"))
 	return {
 		"ok": true, "done": false, "stage": "gba_tiles", "progress": 0.0, "stage_label": "Importing map tiles and field effects…",
 		"cache_dir": cache_dir, "staging_dir": staging_dir, "gba_rom": gba_open["rom"], "bw_fh": bw_fh,
 		"gba_meta": {"game_code": str(gba_open.get("game_code", "BPEE")), "sha1": str(gba_open.get("sha1", "")), "is_clean": bool(gba_open.get("is_clean", false))},
 		"bw_meta": {"game_code": str(bw_hdr.get("game_code", "")), "title": str(bw_hdr.get("title", "")), "sha1": str(bw_hdr.get("sha1", "")), "status": str(bw_hdr.get("status", "clean")), "notice": str(bw_hdr.get("notice", ""))},
-		"sp_narc": sp_narc, "box_narc": box_narc, "shared_oams": ncer["banks"][0], "box_palettes": box_pals,
+		"sp_narc": sp_narc, "box_narc": box_narc, "shared_oams": ncer["banks"][0], "box_palettes": box_pals, "sdat_index": sdat_idx,
 		"item_narc": item_narc, "item_oams": item_oams, "item_pair_count": item_pairs,
-		"sprite_dex": 1, "box_dex": 1, "item_idx": 0, "bgm_idx": 0, "front_decoded": 0, "back_decoded": 0, "box_icons_decoded": 0, "item_icons_decoded": 0, "tile_res": {}, "battle_ui_res": {}, "bgm_entries": {}, "audio_res": {},
+		"sprite_dex": 1, "box_dex": 1, "cry_dex": 1, "item_idx": 0, "bgm_idx": 0, "sfx_idx": 0,
+		"front_decoded": 0, "back_decoded": 0, "box_icons_decoded": 0, "item_icons_decoded": 0, "cries_decoded": 0,
+		"tile_res": {}, "battle_ui_res": {}, "bgm_entries": {}, "sfx_entries": {}, "audio_res": {},
 	}
 
 
@@ -970,13 +999,13 @@ static func step_unified_import(job: Dictionary, batch_size: int = 16) -> Dictio
 	if stage == "gba_tiles":
 		var build_res := TileAtlasBuilderRef.build_emerald_atlas(job.get("gba_rom", null), staging_dir)
 		if not bool(build_res.get("ok", false)): return _fail_job(job, str(build_res.get("error", "Emerald tile build failed.")))
-		job["tile_res"] = build_res; job["stage"] = "gba_battle_ui"; job["progress"] = 12.0
+		job["tile_res"] = build_res; job["stage"] = "gba_battle_ui"; job["progress"] = 10.0
 		job["stage_label"] = "Importing Emerald battle UI and font…"
 		return job
 	if stage == "gba_battle_ui":
 		var bu_res := EmeraldBattleUiRef.extract_battle_ui(job.get("gba_rom", null), staging_dir)
 		if not bool(bu_res.get("ok", false)): return _fail_job(job, str(bu_res.get("error", "Emerald battle UI extraction failed.")))
-		job["battle_ui_res"] = bu_res; job["stage"] = "gba_audio_bgm"; job["progress"] = 20.0
+		job["battle_ui_res"] = bu_res; job["stage"] = "gba_audio_bgm"; job["progress"] = 16.0
 		job["stage_label"] = "Rendering Emerald battle music (0 / %d)…" % GbaM4aRendererRef.EXPECTED_BGM_COUNT
 		return job
 	if stage == "gba_audio_bgm":
@@ -991,15 +1020,31 @@ static func step_unified_import(job: Dictionary, batch_size: int = 16) -> Dictio
 			(job["bgm_entries"] as Dictionary)[bkey] = r_bgm
 			bi += 1
 			job["bgm_idx"] = bi
-			job["progress"] = 20.0 + (float(bi) / float(keys.size())) * 10.0
+			job["progress"] = 16.0 + (float(bi) / float(keys.size())) * 8.0
 			job["stage_label"] = "Rendering Emerald battle music (%d / %d)…" % [bi, keys.size()]
 		if bi >= keys.size():
+			job["stage"] = "gba_audio_sfx"; job["progress"] = 24.0
+			job["stage_label"] = "Rendering Emerald battle SFX (0 / %d)…" % GbaM4aRendererRef.EXPECTED_SFX_COUNT
+		return job
+	if stage == "gba_audio_sfx":
+		var cfg := GbaM4aRendererRef.load_audio_map_config()
+		if cfg.is_empty(): return _fail_job(job, "Missing or malformed emerald_audio_map.json.")
+		var skeys := GbaM4aRendererRef.REQUIRED_SFX_KEYS
+		var si := int(job.get("sfx_idx", 0))
+		var end_si := mini(skeys.size(), si + 6)
+		for idx in range(si, end_si):
+			var skey: String = str(skeys[idx])
+			var r_sfx := GbaM4aRendererRef.render_sfx_key(job.get("gba_rom", null), cfg, skey, staging_dir)
+			if not bool(r_sfx.get("ok", false)): return _fail_job(job, str(r_sfx.get("error", "Emerald SFX render failed.")))
+			(job["sfx_entries"] as Dictionary)[skey] = r_sfx
+		job["sfx_idx"] = end_si
+		job["progress"] = 24.0 + (float(end_si) / float(skeys.size())) * 10.0
+		job["stage_label"] = "Rendering Emerald battle SFX (%d / %d)…" % [end_si, skeys.size()]
+		if end_si >= skeys.size():
 			var sr := int(cfg.get("sample_rate", GbaM4aRendererRef.DEFAULT_SAMPLE_RATE))
-			if not GbaM4aRendererRef.write_audio_manifest(staging_dir, sr, job["bgm_entries"] as Dictionary):
-				return _fail_job(job, "Failed to write audio/audio_manifest.json.")
 			if job.get("gba_rom", null) != null: job["gba_rom"].close(); job["gba_rom"] = null
-			job["audio_res"] = {"ok": true, "bgm_count": (job["bgm_entries"] as Dictionary).size(), "sample_rate": sr}
-			job["stage"] = "bw_sprites"; job["progress"] = 30.0
+			job["audio_res"] = {"ok": true, "bgm_count": (job["bgm_entries"] as Dictionary).size(), "sfx_count": (job["sfx_entries"] as Dictionary).size(), "sample_rate": sr}
+			job["stage"] = "bw_sprites"; job["progress"] = 34.0
 			job["stage_label"] = "Importing creature sprites (0 / %d)…" % EXPECTED_BW_SPECIES_COUNT
 		return job
 	if stage == "bw_sprites":
@@ -1022,7 +1067,7 @@ static func step_unified_import(job: Dictionary, batch_size: int = 16) -> Dictio
 			Gen5CellsRef.colorize_indexed_canvas(fc, ps, 96, 96).save_png(staging_dir.path_join("sprites/front_shiny/%d.png" % dex))
 			Gen5CellsRef.colorize_indexed_canvas(bc, ps, 96, 96).save_png(staging_dir.path_join("sprites/back_shiny/%d.png" % dex))
 			job["front_decoded"] = int(job["front_decoded"]) + 1; job["back_decoded"] = int(job["back_decoded"]) + 1
-		job["sprite_dex"] = end_dex + 1; job["progress"] = 30.0 + (float(end_dex) / float(EXPECTED_BW_SPECIES_COUNT)) * 45.0
+		job["sprite_dex"] = end_dex + 1; job["progress"] = 34.0 + (float(end_dex) / float(EXPECTED_BW_SPECIES_COUNT)) * 34.0
 		job["stage_label"] = "Importing creature sprites (%d / %d)…" % [end_dex, EXPECTED_BW_SPECIES_COUNT]
 		if end_dex >= EXPECTED_BW_SPECIES_COUNT:
 			job["stage"] = "bw_box_icons"; job["stage_label"] = "Importing box icons (0 / %d)…" % EXPECTED_BW_SPECIES_COUNT
@@ -1034,9 +1079,22 @@ static func step_unified_import(job: Dictionary, batch_size: int = 16) -> Dictio
 			if not _extract_box_icon_to_dir(fh, job["box_narc"], job["sp_narc"], job["box_palettes"], dex, box_dir):
 				return _fail_job(job, "Box icon decode failed for species #%d." % dex)
 			job["box_icons_decoded"] = int(job["box_icons_decoded"]) + 1
-		job["box_dex"] = end_dex + 1; job["progress"] = 75.0 + (float(end_dex) / float(EXPECTED_BW_SPECIES_COUNT)) * 17.0
+		job["box_dex"] = end_dex + 1; job["progress"] = 68.0 + (float(end_dex) / float(EXPECTED_BW_SPECIES_COUNT)) * 12.0
 		job["stage_label"] = "Importing box icons (%d / %d)…" % [end_dex, EXPECTED_BW_SPECIES_COUNT]
 		if end_dex >= EXPECTED_BW_SPECIES_COUNT:
+			job["stage"] = "bw_cries"; job["stage_label"] = "Importing creature cries (0 / %d)…" % NdsSdatCriesRef.EXPECTED_CRY_COUNT
+		return job
+	if stage == "bw_cries":
+		var fh: FileAccess = job["bw_fh"]; var cries_dir := staging_dir.path_join("audio/cries")
+		var end_dex := mini(NdsSdatCriesRef.EXPECTED_CRY_COUNT, int(job["cry_dex"]) + maxi(1, batch_size * 2) - 1)
+		for dex in range(int(job["cry_dex"]), end_dex + 1):
+			var cres := NdsSdatCriesRef.extract_cry_from_file(fh, job["sdat_index"] as Dictionary, dex, cries_dir)
+			if not bool(cres.get("ok", false)):
+				return _fail_job(job, "Cry decode failed for species #%d." % dex)
+			job["cries_decoded"] = int(job["cries_decoded"]) + 1
+		job["cry_dex"] = end_dex + 1; job["progress"] = 80.0 + (float(end_dex) / float(NdsSdatCriesRef.EXPECTED_CRY_COUNT)) * 13.0
+		job["stage_label"] = "Importing creature cries (%d / %d)…" % [end_dex, NdsSdatCriesRef.EXPECTED_CRY_COUNT]
+		if end_dex >= NdsSdatCriesRef.EXPECTED_CRY_COUNT:
 			job["stage"] = "bw_item_icons" if (int(job["item_pair_count"]) > 0 and job["item_narc"] != null) else "finalize"
 			job["stage_label"] = "Importing item icons…" if job["stage"] == "bw_item_icons" else "Verifying imported cache…"
 		return job
@@ -1051,7 +1109,7 @@ static func step_unified_import(job: Dictionary, batch_size: int = 16) -> Dictio
 			if not bool(cg.get("ok", false)) or cl.size() < 16: continue
 			Gen5CellsRef.assemble_sprite_image(cg["tile_bytes"], cl, job["item_oams"], 32, 32).save_png(icons_dir.path_join("%d.png" % k))
 			job["item_icons_decoded"] = int(job["item_icons_decoded"]) + 1
-		job["item_idx"] = end_idx + 1; job["progress"] = 92.0 + (float(end_idx + 1) / float(maxi(1, pair_count))) * 5.0
+		job["item_idx"] = end_idx + 1; job["progress"] = 93.0 + (float(end_idx + 1) / float(maxi(1, pair_count))) * 5.0
 		if end_idx + 1 >= pair_count: job["stage"] = "finalize"; job["stage_label"] = "Verifying imported cache…"
 		return job
 	if stage == "finalize":
@@ -1059,11 +1117,14 @@ static func step_unified_import(job: Dictionary, batch_size: int = 16) -> Dictio
 		var val_res := validate_rom_staging(staging_dir)
 		if not bool(val_res.get("ok", false)): return _fail_job(job, str(val_res.get("error", "ROM cache validation failed.")))
 		var gm: Dictionary = job["gba_meta"]; var bm: Dictionary = job["bw_meta"]; var tr: Dictionary = job["tile_res"]; var bur: Dictionary = job.get("battle_ui_res", {}); var aur: Dictionary = job.get("audio_res", {})
+		var au_sr := int(aur.get("sample_rate", GbaM4aRendererRef.DEFAULT_SAMPLE_RATE))
+		if not GbaM4aRendererRef.write_audio_manifest(staging_dir, au_sr, job["bgm_entries"] as Dictionary, job["sfx_entries"] as Dictionary, {"count": int(job.get("cries_decoded", 0)), "range": "1..649"}):
+			return _fail_job(job, "Failed to write audio/audio_manifest.json.")
 		var now_iso := Time.get_datetime_string_from_system(true) + "Z"
 		var manifest := _read_manifest_or_default(staging_dir)
 		if manifest.get("dataPack", null) == null: manifest["importerVersion"] = IMPORTER_VERSION
 		manifest["tiles"] = {"format": "emerald_v1", "gameCode": str(gm["game_code"]), "sha1": str(gm["sha1"]), "isClean": bool(gm["is_clean"]), "tilesWritten": int(tr.get("tiles_written", 0))}
-		manifest["rom"] = {"gameCode": str(bm["game_code"]), "title": str(bm["title"]), "sha1": str(bm["sha1"]), "status": str(bm["status"]), "notice": str(bm["notice"]), "importedAt": now_iso, "frontSpritesDecoded": int(job["front_decoded"]), "backSpritesDecoded": int(job["back_decoded"]), "boxIconsDecoded": int(job["box_icons_decoded"]), "itemIconsDecoded": int(job["item_icons_decoded"])}
+		manifest["rom"] = {"gameCode": str(bm["game_code"]), "title": str(bm["title"]), "sha1": str(bm["sha1"]), "status": str(bm["status"]), "notice": str(bm["notice"]), "importedAt": now_iso, "frontSpritesDecoded": int(job["front_decoded"]), "backSpritesDecoded": int(job["back_decoded"]), "boxIconsDecoded": int(job["box_icons_decoded"]), "itemIconsDecoded": int(job["item_icons_decoded"]), "criesDecoded": int(job.get("cries_decoded", 0))}
 		if not DataPackImporterRef._write_json_file(staging_dir.path_join("manifest.json"), manifest): return _fail_job(job, "Failed to write manifest.json.")
 		var rom_import_doc := {
 			"importer_version": IMPORTER_VERSION, "imported_at": now_iso,
@@ -1072,7 +1133,7 @@ static func step_unified_import(job: Dictionary, batch_size: int = 16) -> Dictio
 				"map_tiles": {"count": int(tr.get("tiles_written", 0)), "indoor_count": int(tr.get("indoor_tiles_written", 0)), "outdoor_fx_count": int(tr.get("outdoor_fx_written", 0)), "people_count": int(tr.get("people_written", 0)), "player_count": int(tr.get("player_written", 0)), "atlases": REQUIRED_MAP_TILE_ATLAS_STEMS.size(), "game_code": str(gm["game_code"])},
 				"field_effects": {"count": int(tr.get("field_effects_written", 0)), "atlases": REQUIRED_FIELD_EFFECT_ATLAS_STEMS.size(), "game_code": str(gm["game_code"])},
 				"battle_ui": {"backgrounds": int(bur.get("backgrounds", 0)), "hud_assets": int(bur.get("hud_assets", 0)), "font_sheets": int(bur.get("font_sheets", 0)), "anim_assets": int(bur.get("anim_assets", 0)), "particles": int(bur.get("particles", 0)), "game_code": str(gm["game_code"])},
-				"audio": {"bgm_count": int(aur.get("bgm_count", 0)), "sfx_count": 0, "cry_count": 0, "sample_rate": int(aur.get("sample_rate", GbaM4aRendererRef.DEFAULT_SAMPLE_RATE)), "game_code": str(gm["game_code"])},
+				"audio": {"bgm_count": int(aur.get("bgm_count", 0)), "sfx_count": int(aur.get("sfx_count", 0)), "cries_count": int(job.get("cries_decoded", 0)), "sample_rate": au_sr, "game_code": str(gm["game_code"]), "gba_game_code": str(gm["game_code"]), "bw_game_code": str(bm["game_code"])},
 				"pokemon_sprites": {"count": int(job["front_decoded"]), "variants": EXPECTED_BW_SPRITE_VARIANTS, "files": int(job["front_decoded"]) * EXPECTED_BW_SPRITE_VARIANTS, "game_code": str(bm["game_code"])},
 				"pokemon_box_icons": {"count": int(job["box_icons_decoded"]), "game_code": str(bm["game_code"])},
 			},
@@ -1102,4 +1163,6 @@ static func import_all_roms(gba_path: String, bw_path: String, cache_dir: String
 		"tiles_written": int((job.get("tile_res", {}) as Dictionary).get("tiles_written", 0)),
 		"field_effects_written": int((job.get("tile_res", {}) as Dictionary).get("field_effects_written", 0)),
 		"audio_bgm_count": int((job.get("audio_res", {}) as Dictionary).get("bgm_count", 0)),
+		"audio_sfx_count": int((job.get("audio_res", {}) as Dictionary).get("sfx_count", 0)),
+		"audio_cries_count": int(job.get("cries_decoded", 0)),
 	}

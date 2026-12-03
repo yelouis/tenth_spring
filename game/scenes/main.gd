@@ -629,8 +629,23 @@ func get_resume_place_id(custom_stores: Dictionary = {}) -> String:
 		return last_place
 	return ""
 
-func clear_current_view() -> void:
+var _battle_audio: Node = null
+
+func _ensure_main_battle_audio(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, no_rom: bool = false) -> Node:
+	if _battle_audio == null or not is_instance_valid(_battle_audio):
+		var ba_scr := load("res://ui/battle_audio.gd") as GDScript
+		if ba_scr != null:
+			_battle_audio = ba_scr.new() as Node
+			_battle_audio.name = "BattleAudio"
+			add_child(_battle_audio)
+	if _battle_audio != null and is_instance_valid(_battle_audio):
+		_battle_audio.call("set_cache", cache_dir, no_rom)
+	return _battle_audio
+
+func clear_current_view(keep_battle_audio: bool = false) -> void:
 	_warm_map_view = null
+	if not keep_battle_audio and _battle_audio != null and is_instance_valid(_battle_audio):
+		_battle_audio.call("stop_all")
 	for child in get_children():
 		if child is CanvasLayer:
 			child.queue_free()
@@ -764,12 +779,15 @@ func should_open_first_partner_pick_for_db(db_obj: Object = null) -> bool:
 	return party.is_empty() and int(settings.get("starter_chosen", 0)) == 0
 
 func open_battle_demo(demo_cfg: Dictionary = {}, read_only_preview: bool = false, force_no_rom: bool = false) -> Node:
-	clear_current_view()
+	clear_current_view(true)
 	var battle_res = load("res://scenes/battle_scene.tscn")
 	if battle_res == null:
 		return null
 	var bs = battle_res.instantiate()
 	add_child(bs)
+	var ba := _ensure_main_battle_audio(AssetDB.DEFAULT_CACHE_DIR, force_no_rom)
+	if ba != null and bs.has_method("set_battle_audio"):
+		bs.set_battle_audio(ba)
 	if bs.has_method("start_demo_battle"):
 		bs.start_demo_battle(DB, demo_cfg, read_only_preview, force_no_rom)
 	return bs
@@ -783,6 +801,9 @@ func start_battle_with_transition(capture_img: Image, on_ready_cb: Callable, tra
 	var tr: Control = packed.instantiate() as Control
 	var layer := CanvasLayer.new(); layer.name = "BattleTransitionLayer"; layer.layer = 60
 	add_child(layer); layer.add_child(tr)
+	var ba := _ensure_main_battle_audio(str(trans_opts.get("cache_dir", AssetDB.DEFAULT_CACHE_DIR)), bool(trans_opts.get("no_rom", false)))
+	if ba != null:
+		ba.call("attach_transition", tr)
 	var cap_tex: ImageTexture = ImageTexture.create_from_image(capture_img) if (capture_img != null and not capture_img.is_empty()) else null
 	var pat := str(trans_opts.get("pattern", ""))
 	if pat.is_empty():

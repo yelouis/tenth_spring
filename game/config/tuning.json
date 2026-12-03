@@ -45,5 +45,6 @@
   "staminaFaintCost": 10,
   "staminaWearyBelow": 40,
   "staminaWaypostBedRestore": 50,
-  "staminaItemRestore": 25
+  "staminaItemRestore": 25,
+  "battleVolume": 0.8
 }
