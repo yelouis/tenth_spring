@@ -7,6 +7,7 @@ const AssetDBRef := preload("res://rom/asset_db.gd")
 const RulesRef := preload("res://battle/rules.gd")
 const GrowthRef := preload("res://creatures/growth.gd")
 const MovesServiceRef := preload("res://creatures/moves_service.gd")
+const OverworldAbilitiesRef := preload("res://encounters/overworld_abilities.gd")
 
 const FEMALE_BATTLE_FORM_DEXES: Array[int] = [678, 876, 902]
 const SCALAR_INT_FIELDS: Array[String] = [
@@ -116,6 +117,15 @@ static func generate_wild(p_dex: int, p_level: int, rng: RandomNumberGenerator =
 	if base_sp.is_empty():
 		base_sp = AssetDBRef.species(inst.dex, "", cdir)
 	inst.ivs = [r.randi_range(0, 31), r.randi_range(0, 31), r.randi_range(0, 31), r.randi_range(0, 31), r.randi_range(0, 31), r.randi_range(0, 31)]
+	var guar_31 := StatsRef.clamp_int(int(opts.get("guaranteed_31_ivs", 0)), 0, 6)
+	if guar_31 > 0:
+		var idx_pool: Array[int] = [0, 1, 2, 3, 4, 5]
+		for gi in range(guar_31):
+			var pick_pos := r.randi_range(gi, idx_pool.size() - 1)
+			var stat_idx := idx_pool[pick_pos]
+			idx_pool[pick_pos] = idx_pool[gi]
+			idx_pool[gi] = stat_idx
+			inst.ivs[stat_idx] = 31
 	inst.original_nature = int(opts["nature"]) if opts.has("nature") else r.randi_range(0, 24)
 	if opts.has("gender"):
 		inst.gender = StatsRef.clamp_int(int(opts["gender"]), 0, 2)
@@ -123,7 +133,16 @@ static func generate_wild(p_dex: int, p_level: int, rng: RandomNumberGenerator =
 		var gr := int(base_sp.get("gender_rate", 4))
 		inst.gender = 0 if gr < 0 else (1 if gr == 0 else (2 if gr >= 8 else (2 if r.randi_range(0, 7) < gr else 1)))
 	var shiny_denom := maxi(1, RulesRef.get_int("B_SHINY_DENOM", 4096))
-	inst.is_shiny = bool(opts["is_shiny"]) if opts.has("is_shiny") else (r.randi_range(0, shiny_denom - 1) == 0)
+	if opts.has("is_shiny"):
+		inst.is_shiny = bool(opts["is_shiny"])
+	else:
+		inst.is_shiny = (r.randi_range(0, shiny_denom - 1) == 0)
+		var extra_shiny := maxi(0, int(opts.get("shiny_rerolls", 0)))
+		if extra_shiny > 0 and not inst.is_shiny:
+			for _sr in range(extra_shiny):
+				if r.randi_range(0, shiny_denom - 1) == 0:
+					inst.is_shiny = true
+					break
 	inst.personality_bit = (int(opts["personality_bit"]) & 1) if opts.has("personality_bit") else r.randi_range(0, 1)
 	var sp: Dictionary = opts.get("species_data", {})
 	if sp.is_empty():
@@ -141,6 +160,14 @@ static func generate_wild(p_dex: int, p_level: int, rng: RandomNumberGenerator =
 	inst.friendship = StatsRef.clamp_int(int(sp.get("base_happiness", 70)), 0, 255)
 	for k in ["stamina", "held_item_id", "ball_item_id", "caught_cell_x", "caught_cell_y", "caught_game_day"]:
 		if opts.has(k): inst.set(k, int(opts[k]))
+	if not opts.has("held_item_id"):
+		var held_tbl: Variant = opts.get("wild_held_item_table", sp.get("wild_held_items", {}))
+		if held_tbl is Dictionary and not (held_tbl as Dictionary).is_empty():
+			inst.held_item_id = OverworldAbilitiesRef.roll_wild_held_item(
+				held_tbl as Dictionary,
+				bool(opts.get("wild_held_item_boost", false)),
+				r
+			)
 	for k in ["caught_area_id", "caught_category"]:
 		if opts.has(k): inst.set(k, str(opts[k]))
 	var elig: Array[int] = []

@@ -61,6 +61,7 @@ func step_with_encounter_roller(step_ctx: Dictionary, bag: Dictionary, rng: Rand
 	res["repel_expired"] = bool(tick["expired"])
 	res["prompt_reuse"] = bool(tick["prompt_reuse"])
 	res["reuse_item_id"] = int(tick["reuse_item_id"])
+	res["defer_repel_expiry"] = bool(tick["expired"]) and bool(res.get("triggered", false))
 	return res
 
 func to_dict() -> Dictionary:
