@@ -160,6 +160,7 @@ def main():
 		"emerald_battle_anim_test",
 		"emerald_battle_look_test",
 		"emerald_landscape_and_puzzles_test",
+		"emerald_move_effects_test",
 		"emerald_party_bag_starter_test",
 		"grid_test",
 		"interactions_test",

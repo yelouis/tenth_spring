@@ -8,6 +8,7 @@ const TextTokensRef := preload("res://ui/text_tokens.gd")
 const EmeraldFontRef := preload("res://ui/emerald_font.gd")
 const EmeraldPartyBagViewsRef := preload("res://ui/emerald_party_bag_views.gd")
 const EmeraldBattleAnimatorRef := preload("res://ui/emerald_battle_animator.gd")
+const EmeraldMoveEffectsRef := preload("res://ui/emerald_move_effects.gd")
 const GrowthRef := preload("res://creatures/growth.gd")
 
 signal battle_finished(outcome: Dictionary)
@@ -55,6 +56,7 @@ static var _sprite_bottom_cache: Dictionary = {}
 var _ui: Dictionary = {}
 var _submenus: RefCounted = null
 var _animator: RefCounted = null
+var _move_effects: RefCounted = null
 var animations_enabled: bool = (DisplayServer.get_name() != "headless")
 var _recorded_messages: Array[String] = []
 var _recorded_events: Array = []
@@ -182,6 +184,7 @@ func _build_ui_once() -> void:
 	})
 	_animator = EmeraldBattleAnimatorRef.new(self, emerald_canvas)
 	_animator.call("set_queue_drained_cb", Callable(self, "_on_anim_queue_drained"))
+	_move_effects = EmeraldMoveEffectsRef.new(self, emerald_canvas, _animator.get("anim_fx_layer") as Control)
 
 
 func _hud_tex(fname: String) -> Texture2D: return AssetDBRef.battle_ui_texture("hud/" + fname, _cache_dir, _no_rom)
@@ -211,6 +214,7 @@ func _apply_static_emerald_chrome() -> void:
 	_render_action_labels()
 	if _submenus != null: _submenus.call("set_cache", _cache_dir, _no_rom)
 	if _animator != null: _animator.call("set_cache", _cache_dir, _no_rom)
+	if _move_effects != null: _move_effects.call("set_cache", _cache_dir, _no_rom)
 
 func _render_action_labels() -> void:
 	var words := ["FIGHT", "BAG", "POKéMON", "RUN"]
@@ -251,8 +255,15 @@ func _render_msg_window_text(txt: String, show_arrow: bool = false) -> void:
 
 func set_animations_enabled(enabled: bool) -> void: animations_enabled = enabled
 func get_animator() -> RefCounted: return _animator
+func get_move_effects() -> RefCounted: return _move_effects
 func is_animating() -> bool: return _animator != null and bool(_animator.call("is_busy"))
-func play_move_effect(_ev: Dictionary) -> int: return 0
+func play_move_effect(ev: Dictionary) -> int:
+	if not animations_enabled or _move_effects == null: return 0
+	return int(_move_effects.call("start_effect", ev))
+func _step_move_effect_frame() -> void:
+	if _move_effects != null: _move_effects.call("step_frame")
+func _reset_move_effect() -> void:
+	if _move_effects != null: _move_effects.call("reset")
 func get_recorded_messages() -> Array[String]: return _recorded_messages.duplicate()
 func get_recorded_events() -> Array: return _recorded_events.duplicate(true)
 
