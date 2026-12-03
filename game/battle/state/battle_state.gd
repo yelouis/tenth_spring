@@ -85,6 +85,8 @@ var _has_custom_move_lookup: bool = false
 var _cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR
 var _turn_action_records: Array[Dictionary] = []
 var _last_move_record: Dictionary = {}
+var events: Array[Dictionary] = []
+var _suppress_events: bool = false
 
 
 func _init(random_source: RefCounted = null, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, custom_species_lookup: Callable = Callable(), custom_move_lookup: Callable = Callable(), shared_event_core: RefCounted = null) -> void:
@@ -225,6 +227,8 @@ func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 	last_successful_move_this_turn = 0
 	_turn_action_records.clear()
 	_last_move_record = {}
+	events.clear()
+	_suppress_events = false
 	var s0 := SideStateRef.new()
 	var s1 := SideStateRef.new()
 	sides = [s0, s1]
@@ -256,6 +260,7 @@ func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 	_turn_action_records.clear()
 	_last_move_record = {}
 	# Apply initial statuses, volatiles, non-zero stages, and start_hp after battle start
+	_suppress_events = true
 	var all_specs := [side0_specs, side1_specs]
 	var st_keys: Array[String] = ["atk", "def", "spa", "spd", "spe", "accuracy", "evasion"]
 	for s_idx in range(2):
@@ -307,8 +312,53 @@ func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 		var act: Object = sides[s_idx].call("active_battler")
 		if act != null:
 			act.call("update_speed")
+	_suppress_events = false
 	if not ended and request_state == "move":
 		make_request("move")
+
+
+static func format_effect_id(eff: Variant) -> String:
+	if eff is String:
+		return str(eff)
+	if not (eff is Dictionary) or (eff as Dictionary).is_empty():
+		return ""
+	var d: Dictionary = eff
+	var raw_id: Variant = d.get("id", "")
+	var sid: String = str(raw_id)
+	var et: String = EventCoreRef.effect_type_of(d)
+	if sid == "confusion_self_hit":
+		return "confusion"
+	if et == "Move":
+		if sid.begins_with("move:"):
+			return sid
+		if raw_id is int or raw_id is float or sid.is_valid_int():
+			var mid: int = int(raw_id)
+			return ("move:%d" % mid) if mid > 0 else ""
+		return sid
+	if et == "Item":
+		if sid.begins_with("item:"):
+			return sid
+		var iid: int = int(d.get("item_id", raw_id if (raw_id is int or raw_id is float or sid.is_valid_int()) else 0))
+		return ("item:%d" % iid) if iid > 0 else sid
+	if et == "Ability":
+		if sid.begins_with("ability:"):
+			return sid
+		var aid: int = int(d.get("num", raw_id if (raw_id is int or raw_id is float or sid.is_valid_int()) else 0))
+		return ("ability:%d" % aid) if aid > 0 else sid
+	return sid
+
+
+func emit_event(kind: String, data: Dictionary = {}, target: Variant = null) -> void:
+	if _suppress_events:
+		return
+	var ev: Dictionary = {"k": kind}
+	if target is Object and (target as Object).get("side") != null:
+		ev["side"] = int(((target as Object).get("side") as Object).get("id"))
+		ev["slot"] = int((target as Object).get("slot"))
+	for k in data.keys():
+		if data[k] != null:
+			ev[k] = data[k]
+	events.append(ev)
 
 
 func record_action(rec: Dictionary) -> void:
@@ -316,13 +366,71 @@ func record_action(rec: Dictionary) -> void:
 	var k: String = str(rec.get("kind", ""))
 	if k == "move":
 		_last_move_record = rec
-	elif k in ["cant", "switch", "drag", "mega"]:
+		# sim/battle-actions.ts:457
+		var mv_d: Dictionary = {"side": int(rec.get("side", 0)), "slot": int(active_pokemon.get("slot")) if active_pokemon != null else 0, "move_id": int(rec.get("move_id", 0))}
+		if active_target is Object and (active_target as Object).get("side") != null:
+			mv_d["target_side"] = int(((active_target as Object).get("side") as Object).get("id"))
+		var mv_from: String = format_effect_id(active_move.get("source_effect", ""))
+		if mv_from != "":
+			mv_d["from"] = mv_from
+		emit_event("move", mv_d)
+		if bool(rec.get("failed", false)):
+			emit_event("fail", {"side": int(rec.get("side", 0)), "slot": mv_d["slot"]})
+	elif k == "cant":
+		_last_move_record = {}
+		var r_str: String = ("status:%d" % int(rec["status"])) if rec.has("status") else str(rec.get("volatile", rec.get("reason", "")))
+		if r_str == "ability_54":
+			r_str = "ability:54"
+		var c_d: Dictionary = {"side": int(rec.get("side", 0)), "slot": int(active_pokemon.get("slot")) if active_pokemon != null else 0, "reason": r_str}
+		var am_id: int = int(active_move.get("id", 0))
+		if am_id > 0:
+			c_d["move_id"] = am_id
+		emit_event("cant", c_d)
+	elif k == "confusion_hit":
+		emit_event("cant", {"side": int(rec.get("side", 0)), "slot": int(active_pokemon.get("slot")) if active_pokemon != null else 0, "reason": "confusion"})
+	elif k in ["switch", "drag", "mega"]:
 		_last_move_record = {}
 
 
 func mark_last_move(key: String, val: Variant) -> void:
 	if not _last_move_record.is_empty():
 		_last_move_record[key] = val
+	if _suppress_events:
+		return
+	if key == "failed" and bool(val):
+		var t_obj: Variant = active_target if active_target is Object else active_pokemon
+		var fd: Dictionary = {}
+		var ce_t: String = EventCoreRef.effect_type_of(current_effect)
+		if ce_t in ["Ability", "Item", "Condition", "Status"]:
+			fd["from"] = format_effect_id(current_effect)
+		emit_event("fail", fd, t_obj)
+	elif key == "immune" and bool(val):
+		var ev_t: Variant = event.get("target", null)
+		var t_obj: Variant = ev_t if ev_t is Object else (active_target if active_target is Object else active_pokemon)
+		var imd: Dictionary = {}
+		var ce_t: String = EventCoreRef.effect_type_of(current_effect)
+		if ce_t in ["Ability", "Item", "Condition", "Status"]:
+			imd["from"] = format_effect_id(current_effect)
+		emit_event("immune", imd, t_obj)
+	elif key == "immune_ability" and int(val) > 0:
+		if not events.is_empty() and str(events[events.size() - 1].get("k", "")) == "immune":
+			events[events.size() - 1]["from"] = "ability:%d" % int(val)
+	elif key == "hit" and val is bool and not bool(val):
+		var md: Dictionary = {}
+		if active_target is Object and (active_target as Object).get("side") != null:
+			md["target_side"] = int(((active_target as Object).get("side") as Object).get("id"))
+		emit_event("miss", md, active_pokemon)
+	elif key == "protected" and bool(val):
+		var t_obj: Variant = event.get("target", active_target)
+		var pd: Dictionary = {}
+		var pf: String = format_effect_id(current_effect)
+		if pf != "":
+			pd["from"] = pf
+		emit_event("protected", pd, t_obj)
+	elif key == "prepared" and bool(val):
+		emit_event("prepare", {"move_id": int(active_move.get("id", 0))}, active_pokemon)
+	elif key == "hits" and (val is int or val is float):
+		emit_event("hitcount", {"hits": int(val)}, active_target if active_target is Object else active_pokemon)
 
 
 func set_active_move(move: Dictionary, pokemon: Object = null, target: Object = null) -> void:
@@ -334,6 +442,7 @@ func set_active_move(move: Dictionary, pokemon: Object = null, target: Object = 
 func clear_active_move(failed: bool = false) -> void:
 	# sim/battle.ts:376-385
 	if not active_move.is_empty():
+		active_move.erase("hit_targets")
 		if not failed:
 			last_move = active_move
 		active_move = {}
@@ -379,10 +488,12 @@ func get_at_slot(slot_key: String) -> Object:
 	return act[pos] as Object
 
 
-func check_move_makes_contact(move: Dictionary, attacker: Object, _defender: Object, _announce_pads: bool = false) -> bool:
+func check_move_makes_contact(move: Dictionary, attacker: Object, _defender: Object, announce_pads: bool = false) -> bool:
 	# sim/battle.ts:1289-1298 (item 897 suppresses contact)
 	var has_contact: bool = BattleActionsRef._has_flag(move, "contact")
 	if has_contact and attacker != null and bool(attacker.call("has_item", 897)):
+		if announce_pads:
+			emit_event("activate", {"cond": "item:897"}, attacker)
 		return false
 	return has_contact
 
@@ -430,6 +541,10 @@ func skill_swap(source: Object, target: Object) -> Variant:
 	target.set("ability_id", src_aid)
 	source.set("ability_state", {"id": "ability:%d" % tgt_aid, "target_kind": "pokemon", "effect_order": next_effect_order()} if tgt_aid > 0 else {})
 	target.set("ability_state", {"id": "ability:%d" % src_aid, "target_kind": "pokemon", "effect_order": next_effect_order()} if src_aid > 0 else {})
+	# sim/battle.ts:1326-1328
+	emit_event("activate", {"cond": "cond_285", "target_side": int((target.get("side") as Object).get("id"))}, source)
+	emit_event("ability", {"ability_id": tgt_aid, "old_ability_id": src_aid, "from": "move:285"}, source)
+	emit_event("ability", {"ability_id": src_aid, "old_ability_id": tgt_aid, "from": "move:285"}, target)
 	if gen > 3:
 		if src_aid > 0:
 			event_core.single_event(self, "Start", src_eff, target.get("ability_state"), target)
@@ -848,16 +963,33 @@ func boost(boost_map: Dictionary, target: Variant = null, source: Variant = null
 	var cur: Dictionary = boost_map.duplicate()
 	var cb: Variant = event_core.run_event(self, "ChangeBoost", target, source, effect, cur)
 	cur = cb if cb is Dictionary else {}
+	var pre_cap: Dictionary = cur.duplicate()
 	cur = (target as Object).call("get_capped_boost", cur)
 	var tb: Variant = event_core.run_event(self, "TryBoost", target, source, effect, cur.duplicate())
 	cur = tb if tb is Dictionary else {}
 	var success: Variant = EventCoreRef.NULL
+	var eff_from: String = format_effect_id(effect)
+	var eff_t: String = EventCoreRef.effect_type_of(effect as Dictionary) if effect is Dictionary else ""
 	for bk_v in cur.keys():
 		var bk: String = str(bk_v)
 		var bv: int = int(cur[bk_v])
-		if int((target as Object).call("boost_by", {bk: bv})) != 0:
+		var delta: int = int((target as Object).call("boost_by", {bk: bv}))
+		if delta != 0:
 			success = true
+			# sim/battle.ts:2056-2067
+			if eff_from == "move:187" or eff_from == "ability:83":
+				emit_event("setboost", {"stat": bk, "stage": int(((target as Object).get("boosts") as Dictionary).get(bk, 0)), "from": eff_from}, target)
+			else:
+				var b_ev: Dictionary = {"stat": bk, "amount": absi(delta)}
+				if eff_from != "" and eff_t != "Move":
+					b_ev["from"] = eff_from
+				emit_event("boost" if delta > 0 else "unboost", b_ev, target)
 			event_core.run_event(self, "AfterEachBoost", target, source, effect, {bk: bv})
+		elif not _is_secondary and not _is_self and pre_cap.has(bk_v):
+			var req_v: int = int(pre_cap[bk_v])
+			if req_v != 0:
+				# sim/battle.ts:2068-2076 (stat capped at +/-6)
+				emit_event("boost" if req_v > 0 else "unboost", {"stat": bk, "amount": 0}, target)
 	event_core.run_event(self, "AfterBoost", target, source, effect, cur)
 	if success is bool and bool(success):
 		var any_pos := false
@@ -907,6 +1039,12 @@ func spread_damage(damages: Array, target_array: Array, source: Variant = null, 
 		var dealt: int = int((target as Object).call("damage", td, source, eff))
 		if dealt != 0:
 			(target as Object).set("hurt_this_turn", int((target as Object).get("hp")))
+			# sim/battle.ts:2141-2155
+			var from_d: String = "confusion" if eff_id == "confusion_self_hit" else (format_effect_id(eff) if eff_type != "Move" else "")
+			var dmg_ev: Dictionary = {"hp": int((target as Object).get("hp")), "max_hp": int((target as Object).get("max_hp")), "amount": dealt}
+			if from_d != "":
+				dmg_ev["from"] = from_d
+			emit_event("damage", dmg_ev, target)
 		if source is Object and eff_type == "Move":
 			(source as Object).set("last_damage", dealt)
 			var dr: Variant = eff.get("drain", null)
@@ -938,7 +1076,17 @@ func direct_damage(amount: Variant, target: Variant = null, source: Variant = nu
 	var a := _event_defaults(target, source, effect)
 	target = a[0]; source = a[1]; effect = a[2]
 	if not (target is Object) or int((target as Object).get("hp")) <= 0 or float(amount) == 0.0: return 0
-	var dealt: int = int((target as Object).call("damage", maxi(1, int(floor(float(amount)))), source, _resolve_eff(effect)))
+	var dd_eff: Dictionary = _resolve_eff(effect)
+	var dealt: int = int((target as Object).call("damage", maxi(1, int(floor(float(amount)))), source, dd_eff))
+	if dealt > 0:
+		# sim/battle.ts:2245-2251
+		var from_dd: String = format_effect_id(dd_eff)
+		if from_dd == "":
+			from_dd = format_effect_id(current_effect if not current_effect.is_empty() else active_move)
+		var dd_ev: Dictionary = {"hp": int((target as Object).get("hp")), "max_hp": int((target as Object).get("max_hp")), "amount": dealt}
+		if from_dd != "":
+			dd_ev["from"] = from_dd
+		emit_event("damage", dd_ev, target)
 	if bool((target as Object).get("fainted")): faint(target)
 	return dealt
 
@@ -955,6 +1103,17 @@ func heal(amount: Variant, target: Variant = null, source: Variant = null, effec
 	if not (target is Object) or int((target as Object).get("hp")) <= 0 or not bool((target as Object).get("is_active")) or int((target as Object).get("hp")) >= int((target as Object).get("max_hp")):
 		return false
 	var healed: Variant = (target as Object).call("heal", int(th), source, eff)
+	if (healed is int and int(healed) > 0) or (healed is float and float(healed) > 0.0):
+		# sim/battle.ts:2277-2294
+		var from_h: String = format_effect_id(eff)
+		if from_h == "" and not current_effect.is_empty():
+			from_h = format_effect_id(current_effect)
+		if from_h == "" and not active_move.is_empty():
+			from_h = format_effect_id(active_move)
+		var h_ev: Dictionary = {"hp": int((target as Object).get("hp")), "max_hp": int((target as Object).get("max_hp")), "amount": int(healed)}
+		if from_h != "":
+			h_ev["from"] = from_h
+		emit_event("heal", h_ev, target)
 	event_core.run_event(self, "Heal", target, source, eff, healed)
 	return healed
 
@@ -979,6 +1138,7 @@ func snapshot() -> Dictionary:
 		"turn": turn,
 		"request": request_snapshot(),
 		"action_order": action_order,
+		"events": events.duplicate(true),
 		"sides": [sides[0].call("snapshot"), sides[1].call("snapshot")],
 		"field": field.call("snapshot"),
 		"ended": ended,
@@ -998,6 +1158,8 @@ func make_choices(c0: String, c1: String) -> Dictionary:
 		return v1
 	_turn_action_records.clear()
 	_last_move_record = {}
+	events.clear()
+	_suppress_events = false
 	sides[0].set("choice_actions", v0["actions"])
 	sides[1].set("choice_actions", v1["actions"])
 	_commit_choices()
@@ -1335,6 +1497,13 @@ func switch_in(pokemon: Object, pos: int, source_effect: Variant = null, is_drag
 		if int(old_active.get("item_id")) > 0:
 			event_core.single_event(self, "End", event_core.get_effect("item:%d" % int(old_active.get("item_id"))), old_active.get("item_state"), old_active)
 		queue.cancel_action(old_active)
+		if not is_drag:
+			# sim/battle-actions.ts:110
+			var so_d: Dictionary = {"side": int(s.get("id")), "slot": pos, "pokemon_id": int(old_active.get("pokemon_id")), "dex": int(old_active.get("species_dex"))}
+			var so_from: String = format_effect_id(source_effect)
+			if so_from != "":
+				so_d["from"] = so_from
+			emit_event("switch_out", so_d)
 		if switch_copy_flag != "":
 			pokemon.call("copy_volatile_from", old_active, switch_copy_flag)
 		old_active.call("clear_volatile")
@@ -1358,8 +1527,9 @@ func switch_in(pokemon: Object, pos: int, source_effect: Variant = null, is_drag
 		prize_money_doubled_item = true
 	pokemon.set("newly_switched", true)
 	active_arr[pos] = pokemon
+	var weary_dropped: bool = false
 	if weariness_enabled and WearinessRef.is_weary(int(pokemon.get("stamina"))):
-		pokemon.call("boost_by", {"spe": -1})
+		weary_dropped = int(pokemon.call("boost_by", {"spe": -1})) != 0
 		pokemon.call("update_speed")
 	pokemon.set("active_turns", 0)
 	pokemon.set("active_move_actions", 0)
@@ -1374,11 +1544,20 @@ func switch_in(pokemon: Object, pos: int, source_effect: Variant = null, is_drag
 	event_core.run_event(self, "BeforeSwitchIn", pokemon)
 	var ill: Variant = pokemon.get("illusion")
 	var shown_dex: int = int((ill as Object).get("species_dex")) if ill is Object else int(pokemon.get("species_dex"))
+	var shown_pid: int = int((ill as Object).get("pokemon_id")) if ill is Object else int(pokemon.get("pokemon_id"))
 	record_action({
 		"side": int(s.get("id")),
 		"kind": "drag" if is_drag else "switch",
 		"dex": shown_dex,
 	})
+	# sim/battle-actions.ts:146-148
+	var sw_ev: Dictionary = {"side": int(s.get("id")), "slot": pos, "pokemon_id": shown_pid, "dex": shown_dex, "hp": int(pokemon.get("hp")), "max_hp": int(pokemon.get("max_hp"))}
+	var sw_from: String = format_effect_id(source_effect)
+	if sw_from != "":
+		sw_ev["from"] = sw_from
+	emit_event("drag" if is_drag else "switch", sw_ev)
+	if weary_dropped:
+		emit_event("unboost", {"stat": "spe", "amount": 1, "from": "weariness"}, pokemon)
 	pokemon.set("previously_switched_in", int(pokemon.get("previously_switched_in")) + 1)
 	if is_drag and gen >= 5:
 		run_switch(pokemon)
@@ -1453,6 +1632,8 @@ func faint_messages(last_first: bool = false, force_check: bool = false, do_chec
 		if not EventCoreRef.is_empty_return(event_core.run_event(self, "BeforeFaint", pkmn, faint_data.get("source", null), faint_data.get("effect", null))):
 			var ps: Object = pkmn.get("side")
 			record_action({"side": int(ps.get("id")), "kind": "faint"})
+			# sim/battle.ts:2549
+			emit_event("faint", {}, pkmn)
 			if int(ps.get("pokemon_left")) > 0: ps.set("pokemon_left", int(ps.get("pokemon_left")) - 1)
 			if int(ps.get("total_fainted")) < 100: ps.set("total_fainted", int(ps.get("total_fainted")) + 1)
 			event_core.run_event(self, "Faint", pkmn, faint_data.get("source", null), faint_data.get("effect", null))
@@ -1544,9 +1725,11 @@ func attempt_escape(side_idx: int = 0) -> Dictionary:
 	var chk: Dictionary = can_run(side_idx)
 	if not bool(chk.get("ok", false)):
 		record_action({"side": side_idx, "kind": "run", "escaped": false, "reason": str(chk["reason"])})
+		emit_event("run", {"side": side_idx, "slot": 0, "escaped": false, "reason": str(chk["reason"])})
 		return {"escaped": false, "blocked": true, "guaranteed": false, "reason": str(chk["reason"]), "f": 0, "attempts": escape_attempts, "roll": -1}
 	if bool(chk.get("guaranteed", false)):
 		record_action({"side": side_idx, "kind": "run", "escaped": true, "reason": str(chk["reason"])})
+		emit_event("run", {"side": side_idx, "slot": 0, "escaped": true, "reason": str(chk["reason"])})
 		end_wild_battle("player_fled", -1)
 		return {"escaped": true, "blocked": false, "guaranteed": true, "reason": str(chk["reason"]), "f": 256, "attempts": escape_attempts, "roll": -1}
 	var pkmn: Object = sides[side_idx].call("active_battler")
@@ -1556,17 +1739,20 @@ func attempt_escape(side_idx: int = 0) -> Dictionary:
 	var w_spe: int = int(foe.call("get_stat", "spe", false, false)) if (foe != null and not bool(foe.get("fainted"))) else 0
 	if foe == null or bool(foe.get("fainted")) or p_spe >= w_spe:
 		record_action({"side": side_idx, "kind": "run", "escaped": true, "reason": "faster"})
+		emit_event("run", {"side": side_idx, "slot": 0, "escaped": true, "reason": "faster"})
 		end_wild_battle("player_fled", -1)
 		return {"escaped": true, "blocked": false, "guaranteed": true, "reason": "faster", "f": 256, "attempts": escape_attempts, "roll": -1}
 	escape_attempts += 1
 	var f_val: int = calc_escape_f(p_spe, w_spe, escape_attempts)
 	if f_val >= 256:
 		record_action({"side": side_idx, "kind": "run", "escaped": true, "reason": "formula_cap", "f": f_val})
+		emit_event("run", {"side": side_idx, "slot": 0, "escaped": true, "reason": "formula_cap"})
 		end_wild_battle("player_fled", -1)
 		return {"escaped": true, "blocked": false, "guaranteed": true, "reason": "formula_cap", "f": f_val, "attempts": escape_attempts, "roll": -1}
 	var roll: int = int(rng.random_int(BattleRandomRef.DRAW_ESCAPE, 0, 255))
 	var ok: bool = roll < f_val
 	record_action({"side": side_idx, "kind": "run", "escaped": ok, "reason": "escaped" if ok else "failed", "f": f_val, "roll": roll})
+	emit_event("run", {"side": side_idx, "slot": 0, "escaped": ok, "reason": "escaped" if ok else "failed"})
 	if ok: end_wild_battle("player_fled", -1)
 	return {"escaped": ok, "blocked": false, "guaranteed": false, "reason": "escaped" if ok else "failed", "f": f_val, "attempts": escape_attempts, "roll": roll}
 
@@ -1638,6 +1824,7 @@ func clone_readonly_snapshot(scripted_rng: RefCounted = null) -> RefCounted:
 	var custom_sp: Callable = _species_lookup if _has_custom_species_lookup else Callable()
 	var custom_mv: Callable = _move_lookup if _has_custom_move_lookup else Callable()
 	var clone: RefCounted = get_script().new(snap_rng, _cache_dir, custom_sp, custom_mv, event_core)
+	clone._suppress_events = true
 	for k in [
 		"gen", "turn", "request_state", "mid_turn", "active_per_half", "ended", "winner", "_effect_order",
 		"last_successful_move_this_turn", "field_effects_enabled", "place_field_id", "in_distortion_field",

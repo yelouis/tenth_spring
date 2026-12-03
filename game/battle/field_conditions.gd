@@ -181,7 +181,12 @@ static func _weather3_on_modify_spd(ctx: Dictionary) -> Variant:
 
 static func _weather_on_residual(ctx: Dictionary, req_wid: int) -> Variant:
 	var battle: Object = ctx["battle"]
-	if req_wid <= 0 or bool((battle.get("field") as Object).call("is_weather", req_wid)):
+	var fld: Object = battle.get("field")
+	var cur_wid: int = int(fld.get("weather_id")) if fld != null else 0
+	if cur_wid > 0:
+		# data/conditions.ts:507,585,656,686,745
+		battle.call("emit_event", "weather", {"weather_id": cur_wid, "phase": "upkeep"})
+	if req_wid <= 0 or bool(fld.call("is_weather", req_wid)):
 		ctx["event_core"].each_event(battle, "Weather")
 	return EventCoreRef.NO_CHANGE
 
@@ -312,8 +317,8 @@ static func _cond356_on_field_start(ctx: Dictionary) -> Variant:
 			if q != null: q.call("cancel_move", pkmn)
 			pkmn.call("remove_volatile", "cond_507")
 			pkmn.call("remove_volatile", "two_turn_move")
-		vols.erase("cond_393")
-		vols.erase("cond_477")
+		pkmn.call("erase_volatile_logged", "cond_393", false)
+		pkmn.call("erase_volatile_logged", "cond_477", false)
 	return EventCoreRef.NO_CHANGE
 
 

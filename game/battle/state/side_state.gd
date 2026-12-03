@@ -175,7 +175,18 @@ func add_side_condition(cond_id: String, source: Variant = null, source_effect: 
 	if side_conditions.has(cond_id):
 		if ec == null or not ec.has_callback(eff, "onSideRestart"):
 			return false
-		return ec.single_event(battle, "SideRestart", eff, side_conditions[cond_id], self, src, source_effect)
+		var rr: Variant = ec.single_event(battle, "SideRestart", eff, side_conditions[cond_id], self, src, source_effect)
+		if battle != null and not EventCoreRef.is_empty_return(rr):
+			# sim/side.ts:421 (layer increment)
+			var rst: Dictionary = side_conditions.get(cond_id, {})
+			var ev_r: Dictionary = {"side": id, "cond": cond_id}
+			if rst.has("layers"):
+				ev_r["layers"] = int(rst["layers"])
+			var rf: String = str(battle.call("format_effect_id", source_effect))
+			if rf != "":
+				ev_r["from"] = rf
+			battle.call("emit_event", "sidestart", ev_r)
+		return rr
 	var st: Dictionary = {
 		"id": cond_id,
 		"target_kind": "side",
@@ -195,7 +206,18 @@ func add_side_condition(cond_id: String, source: Variant = null, source_effect: 
 		if EventCoreRef.is_empty_return(start_res):
 			side_conditions.erase(cond_id)
 			return false
+		if battle != null:
+			# sim/side.ts:435
+			var ev_s: Dictionary = {"side": id, "cond": cond_id}
+			if st.has("layers"):
+				ev_s["layers"] = int(st["layers"])
+			var sf: String = str(battle.call("format_effect_id", source_effect))
+			if sf != "":
+				ev_s["from"] = sf
+			battle.call("emit_event", "sidestart", ev_s)
 		ec.run_event(battle, "SideConditionStart", self, src, eff)
+	elif battle != null:
+		battle.call("emit_event", "sidestart", {"side": id, "cond": cond_id})
 	return true
 
 
@@ -223,6 +245,13 @@ func remove_side_condition(cond_id: String) -> bool:
 		var ec: Object = battle.get("event_core")
 		ec.single_event(battle, "SideEnd", ec.get_effect(cond_id), side_conditions[cond_id], self)
 	side_conditions.erase(cond_id)
+	if battle != null:
+		# sim/side.ts:461
+		var ev_e: Dictionary = {"side": id, "cond": cond_id}
+		var ef: String = str(battle.call("format_effect_id", battle.get("current_effect")))
+		if ef != "" and ef != cond_id:
+			ev_e["from"] = ef
+		battle.call("emit_event", "sideend", ev_e)
 	return true
 
 
@@ -263,6 +292,13 @@ func add_slot_condition(target_or_slot: Variant, cond_id: String, source: Varian
 		if EventCoreRef.is_empty_return(start_res):
 			slot_conditions[slot_idx].erase(cond_id)
 			return false
+	if battle != null:
+		# sim/side.ts:493
+		var ev_sl: Dictionary = {"side": id, "slot": slot_idx, "cond": cond_id}
+		var slf: String = str(battle.call("format_effect_id", source_effect))
+		if slf != "":
+			ev_sl["from"] = slf
+		battle.call("emit_event", "slotstart", ev_sl)
 	return true
 
 
@@ -288,6 +324,9 @@ func remove_slot_condition(target_or_slot: Variant, cond_id: String) -> bool:
 		var ec: Object = battle.get("event_core")
 		ec.single_event(battle, "End", ec.get_effect(cond_id), slot_conditions[slot_idx][cond_id], holder)
 	slot_conditions[slot_idx].erase(cond_id)
+	if battle != null:
+		# sim/side.ts:509
+		battle.call("emit_event", "slotend", {"side": id, "slot": slot_idx, "cond": cond_id})
 	return true
 
 

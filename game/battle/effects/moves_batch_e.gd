@@ -82,6 +82,7 @@ static func _steal_on_after_hit(ctx: Dictionary) -> Variant:
 	var src: Object = ctx["source"]
 	if int(src.get("item_id")) > 0 or (src.get("volatiles") as Dictionary).has("cond_gem"):
 		return EventCoreRef.NO_CHANGE
+	var ev_mark: int = ((ctx["battle"] as Object).get("events") as Array).size()
 	var your_item: Variant = tgt.call("take_item", src)
 	if not (your_item is Dictionary):
 		return EventCoreRef.NO_CHANGE
@@ -90,6 +91,7 @@ static func _steal_on_after_hit(ctx: Dictionary) -> Variant:
 	if EventCoreRef.is_empty_return(ec.single_event(ctx["battle"], "TakeItem", your_item, tgt.get("item_state"), src, tgt, ctx["effect"], your_item)) \
 		or not bool(src.call("set_item", tid)):
 		tgt.set("item_id", tid)
+		((ctx["battle"] as Object).get("events") as Array).resize(ev_mark)
 	return EventCoreRef.NO_CHANGE
 
 
@@ -101,6 +103,7 @@ static func _swap_on_try_immunity(ctx: Dictionary) -> Variant:
 static func _swap_on_hit(ctx: Dictionary) -> Variant:
 	var tgt: Object = ctx["target"]
 	var src: Object = ctx["source"]
+	var ev_mark: int = ((ctx["battle"] as Object).get("events") as Array).size()
 	var your_item: Variant = tgt.call("take_item", src)
 	var my_item: Variant = src.call("take_item")
 	var y_id: int = int((your_item as Dictionary).get("item_id", 0)) if your_item is Dictionary else 0
@@ -108,6 +111,7 @@ static func _swap_on_hit(ctx: Dictionary) -> Variant:
 	if (your_item is bool and not bool(your_item)) or (my_item is bool and not bool(my_item)) or (y_id <= 0 and m_id <= 0):
 		if y_id > 0: tgt.set("item_id", y_id)
 		if m_id > 0: src.set("item_id", m_id)
+		((ctx["battle"] as Object).get("events") as Array).resize(ev_mark)
 		return false
 	var ec: Object = ctx["event_core"]
 	var battle: Object = ctx["battle"]
@@ -117,6 +121,7 @@ static func _swap_on_hit(ctx: Dictionary) -> Variant:
 	if m_blocked or y_blocked:
 		if y_id > 0: tgt.set("item_id", y_id)
 		if m_id > 0: src.set("item_id", m_id)
+		(battle.get("events") as Array).resize(ev_mark)
 		return false
 	if m_id > 0: tgt.call("set_item", m_id)
 	if y_id > 0: src.call("set_item", y_id)
@@ -222,6 +227,7 @@ static func _m374_on_hit_herb(ctx: Dictionary, iid: int) -> Variant:
 				neg[str(k)] = 0
 		if not neg.is_empty():
 			foe.call("set_boost", neg)
+			(ctx["battle"] as Object).call("emit_event", "clearnegativeboost", {"from": "item:191"}, foe)
 	elif iid == 196:
 		# data/items.ts:3889-3902
 		var vols: Dictionary = foe.get("volatiles")
@@ -261,6 +267,7 @@ static func _m516_on_hit(ctx: Dictionary) -> Variant:
 	var src: Object = ctx["source"]
 	if int(tgt.get("item_id")) > 0:
 		return false
+	var ev_mark: int = ((ctx["battle"] as Object).get("events") as Array).size()
 	var my_item: Variant = src.call("take_item")
 	if not (my_item is Dictionary):
 		return false
@@ -269,6 +276,7 @@ static func _m516_on_hit(ctx: Dictionary) -> Variant:
 	if EventCoreRef.is_empty_return(ec.single_event(ctx["battle"], "TakeItem", my_item, src.get("item_state"), tgt, src, ctx["effect"], my_item)) \
 		or not bool(tgt.call("set_item", mid)):
 		src.set("item_id", mid)
+		((ctx["battle"] as Object).get("events") as Array).resize(ev_mark)
 		return false
 	return EventCoreRef.NO_CHANGE
 

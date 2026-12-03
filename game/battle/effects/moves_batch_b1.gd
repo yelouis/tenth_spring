@@ -314,7 +314,7 @@ static func _cond753_on_residual(ctx: Dictionary) -> Variant:
 	var pkmn: Object = ctx["target"]
 	var src: Object = _resolve_ref((ctx["state"] as Dictionary).get("source_ref"))
 	if src != null and (not bool(src.get("is_active")) or int(src.get("hp")) <= 0 or int(src.get("active_turns")) <= 0):
-		(pkmn.get("volatiles") as Dictionary).erase("cond_753")
+		pkmn.call("erase_volatile_logged", "cond_753", true)
 		return EventCoreRef.NO_CHANGE
 	battle.call("boost", {"def": -1, "spd": -1}, pkmn, src, battle.call("lookup_move", 753))
 	return EventCoreRef.NO_CHANGE
@@ -329,7 +329,7 @@ static func _m164_on_hit(ctx: Dictionary) -> Variant:
 static func _cond164_on_start(ctx: Dictionary) -> Variant:
 	var tgt: Object = ctx["target"]
 	(ctx["state"] as Dictionary)["hp"] = float(int(tgt.get("max_hp")) / 4)
-	(tgt.get("volatiles") as Dictionary).erase("partially_trapped")
+	tgt.call("erase_volatile_logged", "partially_trapped", true)
 	return EventCoreRef.NO_CHANGE
 
 static func _cond164_on_try_primary_hit(ctx: Dictionary) -> Variant:
@@ -358,6 +358,9 @@ static func _cond164_on_try_primary_hit(ctx: Dictionary) -> Variant:
 	src.set("last_damage", int(dmg))
 	if float(sub_st["hp"]) <= 0.0:
 		tgt.call("remove_volatile", "cond_164")
+	else:
+		# data/moves.ts:18345
+		battle.call("emit_event", "activate", {"cond": "cond_164", "damage": true}, tgt)
 	if dmg > 0.0:
 		BattleActionsRef.apply_recoil_damage(battle, dmg, move, src)
 	var dr: Variant = move.get("drain", null)
@@ -601,7 +604,10 @@ static func _cond_on_faint(ctx: Dictionary, ckey: String) -> Variant:
 	if EventCoreRef.effect_type_of(eff as Dictionary) != "Move" or BattleActionsRef._has_flag(eff as Dictionary, "future_move"):
 		return EventCoreRef.NO_CHANGE
 	if ckey == "cond_194":
-		if not bool(tgt.call("is_ally", src)): (src as Object).call("faint")
+		if not bool(tgt.call("is_ally", src)):
+			# data/moves.ts:3529
+			(ctx["battle"] as Object).call("emit_event", "activate", {"cond": "cond_194"}, tgt)
+			(src as Object).call("faint")
 	elif ckey == "cond_288" and not bool((src as Object).get("fainted")):
 		var slmid: int = int(((src as Object).get("last_move") as Dictionary).get("id", 0))
 		if slmid > 0:
@@ -688,7 +694,7 @@ static func _cond477_on_update(ctx: Dictionary) -> Variant:
 	var pkmn: Object = ctx["target"]
 	# data/moves.ts:19146 pokemon.baseSpecies.name -> base_pokemon_id
 	if int(pkmn.get("base_pokemon_id")) == COND477_IMMUNE_PID:
-		(pkmn.get("volatiles") as Dictionary).erase("cond_477")
+		pkmn.call("erase_volatile_logged", "cond_477", true)
 	return EventCoreRef.NO_CHANGE
 
 static func _cond479_on_start(ctx: Dictionary) -> Variant:
@@ -706,7 +712,7 @@ static func _cond479_on_start(ctx: Dictionary) -> Variant:
 	for lift_k in ["cond_393", "cond_477"]:
 		if vols.has(lift_k):
 			applies = true
-			vols.erase(lift_k)
+			pkmn.call("erase_volatile_logged", lift_k, false)
 	return EventCoreRef.NO_CHANGE if applies else false
 
 static func _cond479_on_restart(ctx: Dictionary) -> Variant:

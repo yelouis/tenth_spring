@@ -370,7 +370,9 @@ static func _on_try_future_move(ctx: Dictionary, mid: int, bp: int, mtype: Strin
 
 static func _m114_on_hit_field(ctx: Dictionary) -> Variant:
 	# #114 (data/moves.ts:8168-8173)
-	for pkmn in ((ctx["battle"] as Object).call("get_all_active") as Array):
+	var battle: Object = ctx["battle"]
+	battle.call("emit_event", "clearallboost", {"from": "move:114"})
+	for pkmn in (battle.call("get_all_active") as Array):
 		if pkmn is Object:
 			(pkmn as Object).call("clear_boosts")
 	return EventCoreRef.NO_CHANGE
@@ -486,6 +488,23 @@ static func _m756_on_hit_field(ctx: Dictionary) -> Variant:
 		if st.has("target_ref"):
 			st["target_ref"] = weakref(s_side)
 		s_sc[k] = st
+	if success:
+		# data/moves.ts:3075-3092
+		var battle: Object = ctx["battle"]
+		var s_id: int = int((s_side as Object).get("id"))
+		var f_id: int = int((f_side as Object).get("id"))
+		for k in s_tmp.keys():
+			battle.call("emit_event", "sideend", {"side": s_id, "cond": str(k), "from": "move:756"})
+		for k in f_tmp.keys():
+			battle.call("emit_event", "sideend", {"side": f_id, "cond": str(k), "from": "move:756"})
+		for k in s_tmp.keys():
+			var d1: Dictionary = {"side": f_id, "cond": str(k), "from": "move:756"}
+			if (s_tmp[k] as Dictionary).has("layers"): d1["layers"] = int((s_tmp[k] as Dictionary)["layers"])
+			battle.call("emit_event", "sidestart", d1)
+		for k in f_tmp.keys():
+			var d2: Dictionary = {"side": s_id, "cond": str(k), "from": "move:756"}
+			if (f_tmp[k] as Dictionary).has("layers"): d2["layers"] = int((f_tmp[k] as Dictionary)["layers"])
+			battle.call("emit_event", "sidestart", d2)
 	return EventCoreRef.NO_CHANGE if success else false
 
 static func _m788_on_base_power(ctx: Dictionary) -> Variant:

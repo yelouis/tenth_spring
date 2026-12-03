@@ -620,11 +620,17 @@ static func _ab5_on_damage(ctx: Dictionary) -> Variant:
 	var tgt: Object = ctx["target"]
 	var hp: int = int(tgt.get("hp"))
 	if hp == int(tgt.get("max_hp")) and int(ctx["relay_var"]) >= hp and ctx["effect"] is Dictionary and EventCoreRef.effect_type_of(ctx["effect"] as Dictionary) == "Move":
+		# data/abilities.ts:4663
+		(ctx["battle"] as Object).call("emit_event", "activate", {"cond": "ability:5"}, tgt)
 		return hp - 1
 	return EventCoreRef.NO_CHANGE
 
 static func _ab6_on_any_try_move(ctx: Dictionary) -> Variant:
-	return false if (ctx["effect"] is Dictionary and int((ctx["effect"] as Dictionary).get("id", 0)) in DAMP_MOVE_IDS) else EventCoreRef.NO_CHANGE
+	if ctx["effect"] is Dictionary and int((ctx["effect"] as Dictionary).get("id", 0)) in DAMP_MOVE_IDS:
+		# data/abilities.ts:843
+		(ctx["battle"] as Object).call("emit_event", "cant", {"reason": "ability:6", "move_id": int((ctx["effect"] as Dictionary).get("id", 0))}, ctx["target"])
+		return false
+	return EventCoreRef.NO_CHANGE
 
 static func _ab6_on_any_damage(ctx: Dictionary) -> Variant:
 	return false if (ctx["effect"] is Dictionary and str((ctx["effect"] as Dictionary).get("id", "")) == "ability:106") else EventCoreRef.NO_CHANGE

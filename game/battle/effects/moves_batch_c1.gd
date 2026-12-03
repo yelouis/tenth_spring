@@ -248,6 +248,8 @@ static func _m244_on_hit(ctx: Dictionary) -> Variant:
 	var sb: Dictionary = src.get("boosts")
 	for k in tb.keys():
 		sb[k] = int(tb[k])
+	# data/moves.ts:14225
+	(ctx["battle"] as Object).call("emit_event", "copyboost", {"target_side": int((tgt.get("side") as Object).get("id")), "from": "move:244"}, src)
 	for vk in CRIT_STAGE_VOLATILES:
 		src.call("remove_volatile", vk)
 	var tvols: Dictionary = tgt.get("volatiles")
@@ -285,6 +287,9 @@ static func _on_hit_swap_boosts(ctx: Dictionary, keys: Array) -> Variant:
 		to_tgt[k] = int(sb.get(k, 0))
 	src.call("set_boost", to_src)
 	tgt.call("set_boost", to_tgt)
+	# data/moves.ts:13807,7997,8472
+	var battle: Object = ctx["battle"]
+	battle.call("emit_event", "swapboost", {"target_side": int((tgt.get("side") as Object).get("id")), "stats": keys.duplicate(), "from": battle.call("format_effect_id", ctx["effect"])}, src)
 	return EventCoreRef.NO_CHANGE
 
 static func _on_hit_split_stats(ctx: Dictionary, keys: Array) -> Variant:
@@ -607,6 +612,9 @@ static func _on_hit_team_cure(ctx: Dictionary, block_ab: int, check_sub: bool) -
 					continue
 			if bool(a.call("cure_status")):
 				success = true
+	if success and t_side != null:
+		# data/moves.ts:8255,571
+		battle.call("emit_event", "cureteam", {"side": int(t_side.get("id")), "from": battle.call("format_effect_id", move)})
 	return success
 
 static func _m367_on_hit(ctx: Dictionary) -> Variant:

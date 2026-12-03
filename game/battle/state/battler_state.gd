@@ -16,6 +16,10 @@ const SEMI_INVULNERABLE_VOLATILES: Array[String] = [
 	"cond_19", "cond_91", "cond_291", "cond_340", "cond_467", "cond_566",
 ]
 const CRIT_VOLATILES: Array[String] = ["cond_116", "cond_673"]
+const SILENT_VOLATILES: Array[String] = [
+	"stall", "locked_move", "two_turn_move", "choice_lock", "cond_gem",
+	"cond_374", "cond_664", "item_254", "ability_54", "ability_84", "ability_161",
+]
 
 var _side_ref: WeakRef = null
 var side: Object:
@@ -441,12 +445,25 @@ func set_type(new_type: Variant, enforce: bool = false) -> bool:
 		return false
 	types = new_types
 	added_type = ""
+	if not enforce:
+		var b2 := _get_battle()
+		if b2 != null:
+			var tc_d: Dictionary = {"types": new_types.duplicate()}
+			var tcf: String = str(b2.call("format_effect_id", b2.get("current_effect")))
+			if tcf != "": tc_d["from"] = tcf
+			b2.call("emit_event", "typechange", tc_d, self)
 	return true
 
 
 func add_type(new_type: String) -> bool:
 	# sim/pokemon.ts:2137-2141 (Gen 9 branch omitted per Gen 8)
 	added_type = new_type.to_lower()
+	var b := _get_battle()
+	if b != null:
+		var ta_d: Dictionary = {"type": added_type}
+		var taf: String = str(b.call("format_effect_id", b.get("current_effect")))
+		if taf != "": ta_d["from"] = taf
+		b.call("emit_event", "typeadd", ta_d, self)
 	return true
 
 
@@ -622,8 +639,17 @@ func eat_item(force: bool = false, source: Variant = null, source_effect: Varian
 			var tei: Variant = ec.run_event(b, "TryEatItem", self, null, null, item_eff)
 			if EventCoreRef.is_empty_return(tei):
 				return false
+		if b != null:
+			# sim/pokemon.ts:1798
+			var eat_ev: Dictionary = {"item_id": item_id, "cause": "eat"}
+			var ef: String = str(b.call("format_effect_id", source_effect))
+			if ef != "" and ef != ("item:%d" % item_id):
+				eat_ev["from"] = ef
+			b.call("emit_event", "enditem", eat_ev, self)
 		ec.single_event(b, "Eat", item_eff, item_state, self, source, source_effect)
 		ec.run_event(b, "EatItem", self, source, source_effect, item_eff)
+	elif b != null:
+		b.call("emit_event", "enditem", {"item_id": item_id, "cause": "eat"}, self)
 	last_item_id = item_id
 	item_id = 0
 	item_state = {}
@@ -654,6 +680,13 @@ func use_item(source: Variant = null, source_effect: Variant = null) -> bool:
 		var ui: Variant = ec.run_event(b, "UseItem", self, null, null, item_eff)
 		if EventCoreRef.is_empty_return(ui):
 			return false
+	if b != null:
+		# sim/pokemon.ts:1833-1840
+		var u_ev: Dictionary = {"item_id": item_id, "cause": "gem" if AssetDBRef.item_has_flag(item_id, "gem") else "use"}
+		var uf: String = str(b.call("format_effect_id", source_effect))
+		if uf != "" and uf != ("item:%d" % item_id):
+			u_ev["from"] = uf
+		b.call("emit_event", "enditem", u_ev, self)
 	var raw_boosts: Variant = item_eff.get("boosts", null)
 	if raw_boosts is Dictionary and not (raw_boosts as Dictionary).is_empty() and b != null:
 		b.call("boost", raw_boosts, self, source, item_eff)
@@ -683,9 +716,21 @@ func take_item(source: Variant = null) -> Variant:
 		var tk: Variant = ec.run_event(b, "TakeItem", self, source, null, item_eff)
 		if EventCoreRef.is_empty_return(tk):
 			return false
+	var old_iid: int = item_id
 	var old_state: Dictionary = item_state
 	item_id = 0
 	item_state = {}
+	if b != null:
+		# sim/pokemon.ts:1868 (generic cause names per R11)
+		var tf: String = str(b.call("format_effect_id", b.get("current_effect")))
+		var cause: String = "take"
+		if tf == "move:282": cause = "removed"
+		elif tf in ["move:168", "move:343", "ability:124", "ability:170"]: cause = "stolen"
+		elif tf in ["move:271", "move:415"]: cause = "swapped"
+		elif tf == "move:510": cause = "destroyed"
+		var tk_ev: Dictionary = {"item_id": old_iid, "cause": cause}
+		if tf != "": tk_ev["from"] = tf
+		b.call("emit_event", "enditem", tk_ev, self)
 	if ec != null:
 		ec.single_event(b, "End", item_eff, old_state, self)
 		ec.run_event(b, "AfterTakeItem", self, null, null, item_eff)
@@ -698,10 +743,22 @@ func set_item(new_item_id: int, source: Variant = null, effect: Variant = null) 
 		return false
 	var b := _get_battle()
 	var ec: Object = b.get("event_core") if b != null else null
+	var old_iid: int = item_id
 	var old_item: Dictionary = get_item()
 	var old_state: Dictionary = item_state
 	item_id = new_item_id
 	item_state = {"id": "item:%d" % item_id, "target_kind": "pokemon", "effect_order": int(b.call("next_effect_order")) if b != null else 0} if item_id > 0 else {}
+	if b != null:
+		var sf: String = str(b.call("format_effect_id", effect if effect != null else b.get("current_effect")))
+		if item_id > 0:
+			# sim/pokemon.ts:1886
+			var it_ev: Dictionary = {"item_id": item_id}
+			if sf != "": it_ev["from"] = sf
+			b.call("emit_event", "item", it_ev, self)
+		elif old_iid > 0:
+			var ei_ev: Dictionary = {"item_id": old_iid, "cause": "thrown" if sf == "cond_374" else "use"}
+			if sf != "": ei_ev["from"] = sf
+			b.call("emit_event", "enditem", ei_ev, self)
 	if ec != null:
 		if not old_item.is_empty():
 			ec.single_event(b, "End", old_item, old_state, self)
@@ -790,6 +847,13 @@ func set_status(status_id: int, source: Variant = null, source_effect: Variant =
 				status = prev_status
 				status_state = prev_state
 				return false
+		if b != null:
+			# sim/pokemon.ts:1735 (before AfterSetStatus)
+			var st_ev: Dictionary = {"status": status_id}
+			var sf: String = str(b.call("format_effect_id", source_effect))
+			if sf != "": st_ev["from"] = sf
+			b.call("emit_event", "status", st_ev, self)
+		if ev_core != null:
 			var after_res: Variant = ev_core.run_event(b, "AfterSetStatus", self, source, source_effect, eff)
 			if EventCoreRef.is_empty_return(after_res):
 				return false
@@ -804,7 +868,33 @@ func _apply_hospital_cure_heal() -> int:
 	if hp <= 0 or hp >= max_hp:
 		return 0
 	var res: Variant = heal(maxi(1, max_hp / 10))
-	return int(res) if (res is int or res is float) else 0
+	var amt: int = int(res) if (res is int or res is float) else 0
+	if amt > 0:
+		b.call("emit_event", "heal", {"hp": hp, "max_hp": max_hp, "amount": amt, "from": "hospital_cure"}, self)
+	return amt
+
+
+func _resolve_cure_from(b: Object, is_clear: bool) -> String:
+	if b == null:
+		return "cure"
+	var ce_f: String = str(b.call("format_effect_id", b.get("current_effect")))
+	if ce_f == "status:2":
+		return "wake"
+	if ce_f == "status:3":
+		var am: Dictionary = b.get("active_move")
+		if is_clear and not am.is_empty():
+			var am_f: String = str(b.call("format_effect_id", am))
+			if am_f != "":
+				return am_f
+		return "thaw"
+	if ce_f != "":
+		return ce_f
+	var am2: Dictionary = b.get("active_move")
+	if not am2.is_empty():
+		var am2_f: String = str(b.call("format_effect_id", am2))
+		if am2_f != "":
+			return am2_f
+	return "cure"
 
 
 func cure_status(silent: bool = false, is_active_cure: bool = true) -> bool:
@@ -813,8 +903,12 @@ func cure_status(silent: bool = false, is_active_cure: bool = true) -> bool:
 		return false
 	var cured_st: int = status
 	var b := _get_battle()
-	if not silent and b != null and side != null:
-		b.call("record_action", {"side": int(side.get("id")), "kind": "cure", "status": cured_st})
+	if b != null:
+		if not silent and side != null:
+			b.call("record_action", {"side": int(side.get("id")), "kind": "cure", "status": cured_st})
+		var c_ev: Dictionary = {"status": cured_st, "from": _resolve_cure_from(b, false)}
+		if silent: c_ev["silent"] = true
+		b.call("emit_event", "curestatus", c_ev, self)
 	if cured_st == StatsRef.STATUS_SLP:
 		remove_volatile("cond_171")
 	set_status(StatsRef.STATUS_NONE)
@@ -828,6 +922,12 @@ func clear_status(is_active_cure: bool = false) -> bool:
 	if hp <= 0 or status == StatsRef.STATUS_NONE:
 		return false
 	var cured_st: int = status
+	var b := _get_battle()
+	if b != null:
+		var c_ev: Dictionary = {"status": cured_st, "from": _resolve_cure_from(b, true)}
+		if not (cured_st == StatsRef.STATUS_FRZ and str(b.call("format_effect_id", b.get("current_effect"))) == "status:3"):
+			c_ev["silent"] = true
+		b.call("emit_event", "curestatus", c_ev, self)
 	if cured_st == StatsRef.STATUS_SLP:
 		remove_volatile("cond_171")
 	set_status(StatsRef.STATUS_NONE)
@@ -859,7 +959,10 @@ func add_volatile(cond_id: String, source: Variant = null, source_effect: Varian
 	if volatiles.has(cond_id):
 		var cbs: Dictionary = eff.get("callbacks", {})
 		if ev_core != null and cbs.has("onRestart"):
-			return ev_core.single_event(b, "Restart", eff, volatiles[cond_id], self, source, source_effect)
+			var r_res: Variant = ev_core.single_event(b, "Restart", eff, volatiles[cond_id], self, source, source_effect)
+			if b != null and cond_id == "cond_254" and not EventCoreRef.is_empty_return(r_res) and volatiles.has(cond_id):
+				b.call("emit_event", "start", {"cond": cond_id, "layers": int((volatiles[cond_id] as Dictionary).get("layers", 1))}, self)
+			return r_res
 		return false
 	if not run_status_immunity(cond_id):
 		if source_effect is Dictionary and int((source_effect as Dictionary).get("status", 0)) > 0 and b != null:
@@ -886,6 +989,19 @@ func add_volatile(cond_id: String, source: Variant = null, source_effect: Varian
 		if EventCoreRef.is_empty_return(start_res):
 			volatiles.erase(cond_id)
 			return start_res
+	if b != null:
+		if cond_id == "must_recharge":
+			# data/conditions.ts:367
+			b.call("emit_event", "mustrecharge", {}, self)
+		else:
+			# sim/pokemon.ts:2017
+			var v_ev: Dictionary = {"cond": cond_id}
+			var vf: String = str(b.call("format_effect_id", source_effect))
+			if vf != "" and vf != cond_id:
+				v_ev["from"] = vf
+			if cond_id in SILENT_VOLATILES:
+				v_ev["silent"] = true
+			b.call("emit_event", "start", v_ev, self)
 	if linked_status != "" and source is Object:
 		var src_obj: Object = source
 		var src_vols: Dictionary = src_obj.get("volatiles")
@@ -917,8 +1033,30 @@ func remove_volatile(cond_id: String) -> bool:
 	if b != null:
 		b.get("event_core").single_event(b, "End", b.get("event_core").get_effect(cond_id), volatiles[cond_id], self)
 	volatiles.erase(cond_id)
+	if b != null:
+		# sim/pokemon.ts:2048
+		var e_ev: Dictionary = {"cond": cond_id}
+		var ef: String = str(b.call("format_effect_id", b.get("current_effect")))
+		if ef != "" and ef != cond_id:
+			e_ev["from"] = ef
+		if cond_id in SILENT_VOLATILES or cond_id == "must_recharge":
+			e_ev["silent"] = true
+		b.call("emit_event", "end", e_ev, self)
 	if not linked_pokemon.is_empty() and linked_status != "":
 		remove_linked_volatiles(linked_status, linked_pokemon)
+	return true
+
+
+func erase_volatile_logged(cond_id: String, silent: bool = true) -> bool:
+	if not volatiles.has(cond_id):
+		return false
+	volatiles.erase(cond_id)
+	var b := _get_battle()
+	if b != null:
+		var e_ev: Dictionary = {"cond": cond_id}
+		if silent:
+			e_ev["silent"] = true
+		b.call("emit_event", "end", e_ev, self)
 	return true
 
 
@@ -1339,6 +1477,17 @@ func set_ability(new_ability_id: int, source: Variant = null, source_effect: Var
 		ec.single_event(b, "End", ec.get_effect("ability:%d" % old_id), ability_state, self, source)
 	ability_id = new_ability_id
 	ability_state = {"id": "ability:%d" % ability_id, "target_kind": "pokemon", "effect_order": int(b.call("next_effect_order")) if (b != null and is_active) else 0} if ability_id > 0 else {}
+	if b != null and not is_transform and not is_from_forme_change and ability_id != old_id:
+		# sim/pokemon.ts:1945
+		var ab_f: String = str(b.call("format_effect_id", source_effect))
+		if ability_id > 0:
+			var ab_ev: Dictionary = {"ability_id": ability_id, "old_ability_id": old_id}
+			if ab_f != "": ab_ev["from"] = ab_f
+			b.call("emit_event", "ability", ab_ev, self)
+		elif old_id > 0:
+			var ea_ev: Dictionary = {"ability_id": old_id}
+			if ab_f != "": ea_ev["from"] = ab_f
+			b.call("emit_event", "endability", ea_ev, self)
 	if ec != null and ability_id > 0 and (b == null or int(b.get("gen")) > 3) and (not is_transform or old_id != ability_id or (b != null and int(b.get("gen")) <= 4)):
 		ec.single_event(b, "Start", ec.get_effect("ability:%d" % ability_id), ability_state, self, source)
 	return old_id
@@ -1385,8 +1534,15 @@ func update_max_hp() -> void:
 	var new_max_hp: int = int(calc["hp"])
 	if new_max_hp == max_hp:
 		return
+	var old_hp: int = hp
 	hp = 0 if hp <= 0 else maxi(1, new_max_hp - (max_hp - hp))
 	max_hp = new_max_hp
+	var b := _get_battle()
+	if b != null and hp != old_hp:
+		if hp > old_hp:
+			b.call("emit_event", "heal", {"hp": hp, "max_hp": max_hp, "amount": hp - old_hp, "from": "formechange", "silent": true}, self)
+		else:
+			b.call("emit_event", "damage", {"hp": hp, "max_hp": max_hp, "amount": old_hp - hp, "from": "formechange", "silent": true}, self)
 
 
 func regress_base_form() -> void:
@@ -1460,6 +1616,7 @@ func forme_change(form_id: Variant, source: Variant = null, is_permanent: bool =
 		return false
 	if b != null and int(b.get("gen")) <= 2:
 		return true
+	var is_mega_item: bool = is_permanent and source is Dictionary and EventCoreRef.effect_type_of(source as Dictionary) == "Item"
 	if is_permanent:
 		base_species_dex = species_dex
 		base_effective_form = effective_form
@@ -1469,11 +1626,21 @@ func forme_change(form_id: Variant, source: Variant = null, is_permanent: bool =
 		base_weight_hg = weight_hg
 		update_max_hp()
 		# sim/pokemon.ts:1456-1474: permanent item-source change (Mega Evo) records action, sets move_this_turn_result & forme_regression
-		if source is Dictionary and EventCoreRef.effect_type_of(source as Dictionary) == "Item":
+		if is_mega_item:
 			move_this_turn_result = true
 			forme_regression = true
 			if b != null and side != null:
 				b.call("record_action", {"side": int(side.get("id")), "kind": "mega", "pokemon_id": pokemon_id})
+	if b != null:
+		if is_mega_item:
+			# sim/pokemon.ts:1463
+			b.call("emit_event", "mega", {"pokemon_id": pokemon_id, "form": effective_form, "item_id": item_id}, self)
+		else:
+			# sim/pokemon.ts:1489
+			var fc_ev: Dictionary = {"pokemon_id": pokemon_id, "form": effective_form}
+			var fcf: String = str(b.call("format_effect_id", source))
+			if fcf != "": fc_ev["from"] = fcf
+			b.call("emit_event", "formechange", fc_ev, self)
 	var src_id: String = str((source as Dictionary).get("id", "")) if source is Dictionary else ""
 	if is_permanent and src_id != "ability:209" and src_id != "ability:248":
 		var new_ab: int = 0
@@ -1559,6 +1726,14 @@ func transform_into(target_pkmn: Object, effect: Variant = null) -> bool:
 				add_volatile(cv)
 	if b_gen > 2:
 		set_ability(int(target_pkmn.get("ability_id")), self, null, true, true)
+	if b != null:
+		# sim/pokemon.ts:1383 (kind "transformed" per R11)
+		var tr_ev: Dictionary = {"pokemon_id": pokemon_id, "form": effective_form}
+		if target_pkmn.get("side") != null:
+			tr_ev["target_side"] = int((target_pkmn.get("side") as Object).get("id"))
+		var trf: String = str(b.call("format_effect_id", effect if effect != null else b.get("current_effect")))
+		if trf != "": tr_ev["from"] = trf
+		b.call("emit_event", "transformed", tr_ev, self)
 	return true
 
 

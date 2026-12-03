@@ -454,6 +454,8 @@ static func _item207_on_damage(ctx: Dictionary) -> Variant:
 	if bool((ctx["battle"] as Object).get("rng").random_chance("item_207", 1, 10)) \
 		and float(ctx["relay_var"]) >= float(hp) \
 		and ctx["effect"] is Dictionary and EventCoreRef.effect_type_of(ctx["effect"] as Dictionary) == "Move":
+		# data/items.ts:2259
+		(ctx["battle"] as Object).call("emit_event", "activate", {"cond": "item:207"}, tgt)
 		return hp - 1
 	return EventCoreRef.NO_CHANGE
 
@@ -477,6 +479,8 @@ static func _item252_on_damage(ctx: Dictionary) -> Variant:
 	if hp == int(tgt.get("max_hp")) and float(ctx["relay_var"]) >= float(hp) \
 		and ctx["effect"] is Dictionary and EventCoreRef.effect_type_of(ctx["effect"] as Dictionary) == "Move":
 		if bool(tgt.call("use_item")):
+			# data/items.ts:2276
+			(ctx["battle"] as Object).call("emit_event", "activate", {"cond": "item:252"}, tgt)
 			return hp - 1
 	return EventCoreRef.NO_CHANGE
 

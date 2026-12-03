@@ -20,8 +20,8 @@ static func register_all(event_core: Object) -> void:
 	# --- Slice 10a (5) ---
 	# #103 (data/abilities.ts:2268-2280): onSwitchInPriority 1; ends held item on start
 	_reg_ab(event_core, 103, {"onStart": Callable(scr, "_ab103_on_start")}, {"onSwitchIn": 1})
-	# #119 (data/abilities.ts:1535-1547): message-only foe item reveal on switch-in
-	_reg_ab(event_core, 119, {"onStart": Callable(scr, "_noop")})
+	# #119 (data/abilities.ts:1535-1547): foe item reveal on switch-in
+	_reg_ab(event_core, 119, {"onStart": Callable(scr, "_ab119_on_start")})
 	# #121 (data/abilities.ts:2762-2768) & #225 (:3889-3895): no ability callbacks (type on species condition)
 	_reg_ab(event_core, 121, {})
 	# #127 (data/abilities.ts:5250-5267): onSwitchInPriority 1; blocks foe berry eating
@@ -92,11 +92,23 @@ static func _ab103_on_start(ctx: Dictionary) -> Variant:
 	return EventCoreRef.NO_CHANGE
 
 
+static func _ab119_on_start(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:1536-1546
+	var pkmn: Object = ctx["target"]
+	var s: Variant = pkmn.get("side")
+	var fs: Variant = (s as Object).call("foe_side") if s is Object else null
+	var foe: Variant = (fs as Object).call("active_battler") if fs is Object else null
+	if foe is Object and int((foe as Object).get("hp")) > 0 and int((foe as Object).get("item_id")) > 0:
+		(ctx["battle"] as Object).call("emit_event", "item", {"item_id": int((foe as Object).get("item_id")), "from": "ability:119"}, foe)
+	return EventCoreRef.NO_CHANGE
+
+
 static func _ab127_on_start(ctx: Dictionary) -> Variant:
 	# data/abilities.ts:5252-5256
 	var st: Dictionary = ctx["state"]
 	if bool(st.get("active", false)):
 		return EventCoreRef.NO_CHANGE
+	(ctx["battle"] as Object).call("emit_event", "ability", {"ability_id": 127}, ctx["target"])
 	st["active"] = true
 	return EventCoreRef.NO_CHANGE
 
@@ -196,12 +208,14 @@ static func _ab124_on_after_move_sec(ctx: Dictionary) -> Variant:
 	if int(t_obj.get("item_id")) > 0 or bool(t_obj.call("has_switch_flag")) \
 		or bool(t_obj.get("force_switch_flag")) or (s_sf is bool and bool(s_sf)):
 		return EventCoreRef.NO_CHANGE
+	var ev_mark: int = ((ctx["battle"] as Object).get("events") as Array).size()
 	var your_item: Variant = s_obj.call("take_item", t_obj)
 	if not (your_item is Dictionary):
 		return EventCoreRef.NO_CHANGE
 	var tid: int = int((your_item as Dictionary).get("item_id", 0))
 	if not bool(t_obj.call("set_item", tid)):
 		s_obj.set("item_id", tid)
+		((ctx["battle"] as Object).get("events") as Array).resize(ev_mark)
 	return EventCoreRef.NO_CHANGE
 
 
@@ -225,12 +239,14 @@ static func _ab170_on_after_move_sec_self(ctx: Dictionary) -> Variant:
 		if not (pkmn_v is Object) or pkmn_v == s_obj:
 			continue
 		var pkmn: Object = pkmn_v
+		var ev_mark: int = ((ctx["battle"] as Object).get("events") as Array).size()
 		var your_item: Variant = pkmn.call("take_item", s_obj)
 		if not (your_item is Dictionary):
 			continue
 		var tid: int = int((your_item as Dictionary).get("item_id", 0))
 		if not bool(s_obj.call("set_item", tid)):
 			pkmn.set("item_id", tid)
+			((ctx["battle"] as Object).get("events") as Array).resize(ev_mark)
 			continue
 		return EventCoreRef.NO_CHANGE
 	return EventCoreRef.NO_CHANGE

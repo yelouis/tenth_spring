@@ -93,7 +93,15 @@ func set_weather(wid: int, source: Variant = null, source_effect: Variant = null
 	if ec != null:
 		if EventCoreRef.is_empty_return(ec.single_event(battle, "FieldStart", status, weather_state, self, source, source_effect)):
 			weather_id = prev_w; weather_state = prev_st; return false
+		if battle != null:
+			# data/conditions.ts:499,572,647,677,741
+			var w_ev: Dictionary = {"weather_id": wid, "phase": "start"}
+			var wf: String = str(battle.call("format_effect_id", source_effect))
+			if wf != "": w_ev["from"] = wf
+			battle.call("emit_event", "weather", w_ev)
 		ec.each_event(battle, "WeatherChange", source_effect)
+	elif battle != null:
+		battle.call("emit_event", "weather", {"weather_id": wid, "phase": "start"})
 	return true
 
 
@@ -106,7 +114,10 @@ func clear_weather() -> bool:
 		battle.get("event_core").single_event(battle, "FieldEnd", battle.get("event_core").get_effect("weather:%d" % prev_id), prev_st, self)
 	weather_id = WEATHER_NONE
 	weather_state = {}
-	if battle != null: battle.get("event_core").each_event(battle, "WeatherChange")
+	if battle != null:
+		# data/conditions.ts:511,589,660,690,749
+		battle.call("emit_event", "weather", {"weather_id": prev_id, "phase": "end"})
+		battle.get("event_core").each_event(battle, "WeatherChange")
 	return true
 
 
@@ -153,7 +164,15 @@ func set_terrain(tid: int, source: Variant = null, source_effect: Variant = null
 	if ec != null:
 		if EventCoreRef.is_empty_return(ec.single_event(battle, "FieldStart", status, terrain_state, self, source, source_effect)):
 			terrain_id = prev_t; terrain_state = prev_st; return false
+		if battle != null:
+			# data/moves.ts:4525,7701,12181,14125
+			var t_ev: Dictionary = {"terrain_id": tid, "phase": "start"}
+			var tf: String = str(battle.call("format_effect_id", source_effect))
+			if tf != "": t_ev["from"] = tf
+			battle.call("emit_event", "terrain", t_ev)
 		ec.each_event(battle, "TerrainChange", source_effect)
+	elif battle != null:
+		battle.call("emit_event", "terrain", {"terrain_id": tid, "phase": "start"})
 	return true
 
 
@@ -166,7 +185,10 @@ func clear_terrain() -> bool:
 		battle.get("event_core").single_event(battle, "FieldEnd", battle.get("event_core").get_effect("terrain:%d" % prev_id), prev_st, self)
 	terrain_id = TERRAIN_NONE
 	terrain_state = {}
-	if battle != null: battle.get("event_core").each_event(battle, "TerrainChange")
+	if battle != null:
+		# data/moves.ts:4546,7722,12202,14147
+		battle.call("emit_event", "terrain", {"terrain_id": prev_id, "phase": "end"})
+		battle.get("event_core").each_event(battle, "TerrainChange")
 	return true
 
 
@@ -204,7 +226,15 @@ func add_pseudo_weather(cond_id: String, source: Variant = null, source_effect: 
 	if ec != null:
 		if EventCoreRef.is_empty_return(ec.single_event(battle, "FieldStart", status, st, self, source, source_effect)):
 			pseudo_weather.erase(cond_id); return false
+		if battle != null:
+			# data/moves.ts:7778,10777,19956,20985
+			var pw_ev: Dictionary = {"cond": cond_id}
+			var pwf: String = str(battle.call("format_effect_id", source_effect))
+			if pwf != "": pw_ev["from"] = pwf
+			battle.call("emit_event", "fieldstart", pw_ev)
 		ec.run_event(battle, "PseudoWeatherChange", source, source, status)
+	elif battle != null:
+		battle.call("emit_event", "fieldstart", {"cond": cond_id})
 	return true
 
 
@@ -221,6 +251,9 @@ func remove_pseudo_weather(cond_id: String) -> bool:
 	if battle != null:
 		battle.get("event_core").single_event(battle, "FieldEnd", battle.get("event_core").get_effect(cond_id), pseudo_weather[cond_id], self)
 	pseudo_weather.erase(cond_id)
+	if battle != null:
+		# data/moves.ts:7835,10792,19967,21004
+		battle.call("emit_event", "fieldend", {"cond": cond_id})
 	return true
 
 

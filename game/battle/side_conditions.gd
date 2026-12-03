@@ -504,7 +504,7 @@ static func _protect_try_hit(ctx: Dictionary, block_status: bool, contact_move_i
 		battle.call("mark_last_move", "protected", true)
 	var s_vols: Dictionary = source.get("volatiles")
 	if s_vols.has("locked_move") and int((s_vols["locked_move"] as Dictionary).get("duration", 0)) == 2:
-		s_vols.erase("locked_move")
+		source.call("erase_volatile_logged", "locked_move", true)
 	if contact_move_id > 0 and bool(battle.call("check_move_makes_contact", move, source, target)):
 		if contact_move_id == 588:
 			var mv588: Dictionary = battle.call("lookup_move", 588)
@@ -533,6 +533,8 @@ static func _cond203_on_damage(ctx: Dictionary) -> Variant:
 	var eff: Variant = ctx["effect"]
 	var dmg: int = int(ctx["relay_var"])
 	if eff is Dictionary and EventCoreRef.effect_type_of(eff as Dictionary) == "Move" and dmg >= int(target.get("hp")):
+		# data/moves.ts:4832
+		(ctx["battle"] as Object).call("emit_event", "activate", {"cond": "cond_203"}, target)
 		return int(target.get("hp")) - 1
 	return EventCoreRef.NO_CHANGE
 
@@ -564,7 +566,7 @@ static func _side_guard_try_hit(ctx: Dictionary, check_protect: bool, block_stat
 	if reset_locked and source is Object:
 		var s_vols: Dictionary = (source as Object).get("volatiles")
 		if s_vols.has("locked_move") and int((s_vols["locked_move"] as Dictionary).get("duration", 0)) == 2:
-			s_vols.erase("locked_move")
+			(source as Object).call("erase_volatile_logged", "locked_move", true)
 	return EventCoreRef.NOT_FAIL
 
 

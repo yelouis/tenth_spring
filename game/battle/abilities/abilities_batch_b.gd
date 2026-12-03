@@ -78,8 +78,8 @@ static func register_all(event_core: Object) -> void:
 		"onAllySetStatus": Callable(scr, "_ab175_on_ally_set_status"),
 		"onAllyTryAddVolatile": Callable(scr, "_block_vols").bind(["cond_281"], false, false),
 	})
-	_reg_ab(event_core, 213, { # :578 (onStart stub aligns SwitchIn speed_sort ties)
-		"onStart": noop_cb, "onSetStatus": Callable(scr, "_block_set_status").bind([], true),
+	_reg_ab(event_core, 213, { # :578 (onStart announces ability & aligns SwitchIn ties)
+		"onStart": Callable(scr, "_announce_ability").bind(213), "onSetStatus": Callable(scr, "_block_set_status").bind([], true),
 	})
 
 	# --- Stat changes (10) ---
@@ -96,9 +96,9 @@ static func register_all(event_core: Object) -> void:
 	_reg_ab(event_core, 22, {"onStart": Callable(scr, "_ab22_on_start")}) # :2183
 	_reg_ab(event_core, 30, {"onSwitchOut": Callable(scr, "_ab30_on_switch_out")}) # :2801
 	_reg_ab(event_core, 36, {"onStart": Callable(scr, "_ab36_on_start"), "onUpdate": Callable(scr, "_ab36_on_update")}) # :5110
-	_reg_ab(event_core, 46, {"onStart": noop_cb, "onDeductPP": Callable(scr, "_ab46_on_deduct_pp")}) # :3427
+	_reg_ab(event_core, 46, {"onStart": Callable(scr, "_announce_ability").bind(46), "onDeductPP": Callable(scr, "_ab46_on_deduct_pp")}) # :3427
 	_reg_ab(event_core, 88, {"onStart": Callable(scr, "_ab88_on_start")}) # :1007
-	_reg_ab(event_core, 107, {"onStart": noop_cb}) # :174 (SwitchIn tie participation)
+	_reg_ab(event_core, 107, {"onStart": Callable(scr, "_announce_ability").bind(107)}) # :174
 	_reg_ab(event_core, 108, {"onStart": Callable(scr, "_ab108_on_start")}) # :1494
 	_reg_ab(event_core, 144, {"onSwitchOut": Callable(scr, "_ab144_on_switch_out")}) # :3823
 	_reg_ab(event_core, 150, {"onSwitchIn": Callable(scr, "_ab150_on_switch_in")}) # :2105
@@ -182,6 +182,10 @@ static func _reg_ab(ec: Object, aid: int, cbs: Dictionary, priorities: Dictionar
 
 static func _noop(_ctx: Dictionary) -> Variant: return EventCoreRef.NO_CHANGE
 static func _ret_null(_ctx: Dictionary) -> Variant: return EventCoreRef.NULL
+
+static func _announce_ability(ctx: Dictionary, aid: int) -> Variant:
+	(ctx["battle"] as Object).call("emit_event", "ability", {"ability_id": aid}, ctx["target"])
+	return EventCoreRef.NO_CHANGE
 
 static func _move_type(ctx: Dictionary) -> String:
 	return str((ctx["effect"] as Dictionary).get("type", "")).to_lower() if ctx.get("effect", null) is Dictionary else ""
@@ -354,6 +358,8 @@ static func _ab22_on_start(ctx: Dictionary) -> Variant:
 	var foe := _foe(pkmn)
 	if foe != null:
 		var battle: Object = ctx["battle"]
+		# data/abilities.ts:2192
+		battle.call("emit_event", "ability", {"ability_id": 22}, pkmn)
 		if (foe.get("volatiles") as Dictionary).has("cond_164"):
 			battle.call("mark_last_move", "immune", true)
 		else:
@@ -418,12 +424,17 @@ static func _ab108_on_start(ctx: Dictionary) -> Variant:
 		if bp > warn_bp: warn_moves = [mid]; warn_bp = bp
 		elif bp == warn_bp: warn_moves.append(mid)
 	if not warn_moves.is_empty():
-		battle.get("rng").sample("ability_108", warn_moves)
+		var chosen_mid: int = int(battle.get("rng").sample("ability_108", warn_moves))
+		# data/abilities.ts:1515
+		battle.call("emit_event", "ability", {"ability_id": 108, "move_id": chosen_mid}, ctx["target"])
 	return EventCoreRef.NO_CHANGE
 
 static func _ab144_on_switch_out(ctx: Dictionary) -> Variant:
 	var pkmn: Object = ctx["target"]
-	pkmn.call("heal", float(int(pkmn.get("max_hp"))) / 3.0)
+	var healed: Variant = pkmn.call("heal", float(int(pkmn.get("max_hp"))) / 3.0)
+	if (healed is int and int(healed) > 0) or (healed is float and float(healed) > 0.0):
+		# data/abilities.ts:3824
+		(ctx["battle"] as Object).call("emit_event", "heal", {"hp": int(pkmn.get("hp")), "max_hp": int(pkmn.get("max_hp")), "amount": int(healed), "from": "ability:144", "silent": true}, pkmn)
 	return EventCoreRef.NO_CHANGE
 
 static func _ab150_on_switch_in(ctx: Dictionary) -> Variant:
@@ -571,6 +582,8 @@ static func _emergency_exit(ctx: Dictionary) -> Variant:
 	for s in (battle.get("sides") as Array):
 		for act in (s.get("active") as Array):
 			if act != null: (act as Object).set("switch_flag", false)
+	# data/abilities.ts:1244,5489
+	battle.call("emit_event", "ability", {"ability_id": int(tgt.get("ability_id"))}, tgt)
 	tgt.set("switch_flag", true)
 	return EventCoreRef.NO_CHANGE
 

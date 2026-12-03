@@ -101,7 +101,7 @@ static func _has_major_status(target: Object) -> bool:
 	return st >= StatsRef.STATUS_PAR and st <= StatsRef.STATUS_TOX
 
 
-static func _apply_hospital_bag_heal(target: Object) -> int:
+static func _apply_hospital_bag_heal(target: Object, battle: Object = null) -> int:
 	# Hospital side rule (Plan §5.2, Decision 94): bag cure of major status 1..6 heals max(1, floor(max_hp / 10)).
 	var cur_hp: int = int(target.get("hp"))
 	var mhp: int = int(target.get("max_hp"))
@@ -109,17 +109,21 @@ static func _apply_hospital_bag_heal(target: Object) -> int:
 		return 0
 	var new_hp: int = mini(mhp, cur_hp + maxi(1, mhp / 10))
 	target.set("hp", new_hp)
+	if battle != null and new_hp > cur_hp:
+		battle.call("emit_event", "heal", {"hp": new_hp, "max_hp": mhp, "amount": new_hp - cur_hp, "from": "hospital_cure"}, target)
 	return new_hp - cur_hp
 
 
-static func _clear_status_and_confusion(target: Object, clear_confusion: bool) -> bool:
+static func _clear_status_and_confusion(target: Object, clear_confusion: bool, battle: Object = null, item_id: int = 0) -> bool:
 	var changed: bool = false
 	var st: int = int(target.get("status"))
 	if st != StatsRef.STATUS_NONE:
-		if st == StatsRef.STATUS_SLP: (target.get("volatiles") as Dictionary).erase("cond_171")
+		if battle != null:
+			battle.call("emit_event", "curestatus", {"status": st, "from": "bag:%d" % item_id}, target)
+		if st == StatsRef.STATUS_SLP: target.call("erase_volatile_logged", "cond_171", true)
 		target.set("status", StatsRef.STATUS_NONE); target.set("status_state", {}); changed = true
 	if clear_confusion and (target.get("volatiles") as Dictionary).has("confusion"):
-		(target.get("volatiles") as Dictionary).erase("confusion"); changed = true
+		target.call("erase_volatile_logged", "confusion", false); changed = true
 	return changed
 
 
@@ -148,6 +152,7 @@ static func execute_item(battle: Object, side_idx: int, item_id: int, target_slo
 			battle.set("caught_pokemon", (battle.get("sides")[1] as Object).call("active_battler"))
 			battle.set("caught_ball_id", item_id); battle.set("last_catch_result", res)
 			battle.call("record_action", {"side": side_idx, "kind": "ball", "item_id": item_id, "caught": true, "is_crit": bool(res["is_crit"]), "shakes": int(res["shakes"])})
+			battle.call("emit_event", "ball", {"side": side_idx, "slot": 0, "item_id": item_id, "caught": true, "is_crit": bool(res["is_crit"]), "shakes": int(res["shakes"]), "ball_fetched": false})
 			battle.call("end_wild_battle", "caught", side_idx)
 		else:
 			# Ability #237 retrieves first failed ball if active user holds no item (Plan §4.1.4).
@@ -156,10 +161,13 @@ static func execute_item(battle: Object, side_idx: int, item_id: int, target_slo
 				ap.call("set_item", item_id); battle.set("ball_fetch_used", true); fetched = true
 			res["ball_fetched"] = fetched; battle.set("last_catch_result", res)
 			battle.call("record_action", {"side": side_idx, "kind": "ball", "item_id": item_id, "caught": false, "is_crit": bool(res["is_crit"]), "shakes": int(res["shakes"]), "ball_fetched": fetched})
+			battle.call("emit_event", "ball", {"side": side_idx, "slot": 0, "item_id": item_id, "caught": false, "is_crit": bool(res["is_crit"]), "shakes": int(res["shakes"]), "ball_fetched": fetched})
 		return {"ok": true, "consumed": true, "kind": "ball", "item_id": item_id, "catch_result": res}
 	battle.set("medicine_used_count", int(battle.get("medicine_used_count")) + 1)
+	battle.call("emit_event", "bag", {"side": side_idx, "slot": 0, "item_id": item_id, "target_slot": target_slot})
 	if ESCAPE_DOLL_ITEMS.has(item_id):
 		battle.call("record_action", {"side": side_idx, "kind": "bag", "item_id": item_id, "escaped": true})
+		battle.call("emit_event", "run", {"side": side_idx, "slot": 0, "escaped": true, "from": "bag:%d" % item_id})
 		battle.call("end_wild_battle", "player_fled", -1)
 		return {"ok": true, "consumed": true, "kind": "escape_doll", "item_id": item_id, "escaped": true}
 	var t: Object = _get_target(battle, side_idx, target_slot)
@@ -169,22 +177,25 @@ static func execute_item(battle: Object, side_idx: int, item_id: int, target_slo
 		t.set("fainted", false); t.set("faint_queued", false); t.set("status", StatsRef.STATUS_NONE); t.set("status_state", {}); t.set("hp", new_hp)
 		var s: Object = t.get("side")
 		if s != null: s.set("pokemon_left", int(s.get("pokemon_left")) + 1)
+		battle.call("emit_event", "heal", {"hp": new_hp, "max_hp": int(t.get("max_hp")), "amount": new_hp, "from": "bag:%d" % item_id}, t)
 		out["kind"] = "revive"; out["healed"] = new_hp
 	elif HP_HEAL_AMOUNTS.has(item_id):
 		var amt: int = int(HP_HEAL_AMOUNTS[item_id]); var cur_hp: int = int(t.get("hp")); var mhp: int = int(t.get("max_hp"))
 		var new_hp: int = mhp if amt < 0 else mini(mhp, cur_hp + amt)
 		t.set("hp", new_hp); out["kind"] = "heal"; out["healed"] = new_hp - cur_hp
+		if new_hp > cur_hp:
+			battle.call("emit_event", "heal", {"hp": new_hp, "max_hp": mhp, "amount": new_hp - cur_hp, "from": "bag:%d" % item_id}, t)
 		if item_id == 23:
 			var had_major23: bool = _has_major_status(t)
-			out["cured_status"] = _clear_status_and_confusion(t, true)
+			out["cured_status"] = _clear_status_and_confusion(t, true, battle, item_id)
 			if had_major23 and bool(battle.call("has_place_side_rule", "status_cure_plus_10pct_hp")):
-				var bonus23: int = _apply_hospital_bag_heal(t)
+				var bonus23: int = _apply_hospital_bag_heal(t, battle)
 				if bonus23 > 0: out["healed"] = int(out["healed"]) + bonus23
 	elif STATUS_CURE_MAP.has(item_id):
 		var had_major: bool = _has_major_status(t)
-		out["kind"] = "status_cure"; out["cured_status"] = _clear_status_and_confusion(t, item_id == 27)
+		out["kind"] = "status_cure"; out["cured_status"] = _clear_status_and_confusion(t, item_id == 27, battle, item_id)
 		if had_major and bool(battle.call("has_place_side_rule", "status_cure_plus_10pct_hp")):
-			out["healed"] = _apply_hospital_bag_heal(t)
+			out["healed"] = _apply_hospital_bag_heal(t, battle)
 	elif PP_ITEMS.has(item_id):
 		var pinfo: Array = PP_ITEMS[item_id]; var total_pp: int = 0
 		if bool(pinfo[1]):

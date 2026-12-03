@@ -38,10 +38,10 @@ static func register_all(event_core: Object) -> void:
 		"onEnd": Callable(scr, "_ab191_on_end"),
 	})
 	for aid in [13, 76]: # :540, :100
-		var st_cb := Callable(scr, "_ab13_76_toggle").bind(aid, false)
 		_reg_ab(event_core, aid, {
-			"onSwitchIn": st_cb, "onStart": st_cb,
-			"onEnd": Callable(scr, "_ab13_76_toggle").bind(aid, true),
+			"onSwitchIn": Callable(scr, "_ab13_76_toggle").bind(aid, false, false),
+			"onStart": Callable(scr, "_ab13_76_toggle").bind(aid, false, true),
+			"onEnd": Callable(scr, "_ab13_76_toggle").bind(aid, true, false),
 		}, {}, -1, -1, {"suppress_weather": true})
 	for spec in [[8, WEATHER_SAND], [81, WEATHER_HAIL]]: # :4020, :4367
 		var wid: int = int(spec[1])
@@ -87,7 +87,7 @@ static func register_all(event_core: Object) -> void:
 	# --- Suppression (4) ---
 	var ignore_ab_cb := Callable(scr, "_set_move_ignore_ability")
 	for aid in [104, 163, 164]: # :2689,:5196,:4953
-		_reg_ab(event_core, aid, {"onStart": noop_cb, "onModifyMove": ignore_ab_cb})
+		_reg_ab(event_core, aid, {"onStart": Callable(scr, "_announce_ability").bind(aid), "onModifyMove": ignore_ab_cb})
 	_reg_ab(event_core, 256, { # :2895
 		"onSwitchIn": Callable(scr, "_ab256_on_switch_in"),
 		"onEnd": Callable(scr, "_ab256_on_end"),
@@ -170,6 +170,10 @@ static func _reg_ab(ec: Object, aid: int, cbs: Dictionary, priorities: Dictionar
 
 static func _noop(_ctx: Dictionary) -> Variant: return EventCoreRef.NO_CHANGE
 static func _ret_neg_tenth(_ctx: Dictionary) -> Variant: return -0.1
+
+static func _announce_ability(ctx: Dictionary, aid: int) -> Variant:
+	(ctx["battle"] as Object).call("emit_event", "ability", {"ability_id": aid}, ctx["target"])
+	return EventCoreRef.NO_CHANGE
 static func _move_type(ctx: Dictionary) -> String: return str((ctx["effect"] as Dictionary).get("type", "")).to_lower() if ctx.get("effect", null) is Dictionary else ""
 static func _move_cat(ctx: Dictionary) -> String: return str((ctx["effect"] as Dictionary).get("damage_class", "")).to_lower() if ctx.get("effect", null) is Dictionary else ""
 
@@ -225,8 +229,11 @@ static func _ab191_on_end(ctx: Dictionary) -> Variant:
 	fld.call("clear_weather")
 	return EventCoreRef.NO_CHANGE
 
-static func _ab13_76_toggle(ctx: Dictionary, aid: int, ending: bool) -> Variant:
+static func _ab13_76_toggle(ctx: Dictionary, aid: int, ending: bool, announce: bool = false) -> Variant:
 	(ctx["state"] as Dictionary)["ending"] = ending
+	if announce and not ending:
+		# data/abilities.ts:103,543
+		(ctx["battle"] as Object).call("emit_event", "ability", {"ability_id": aid}, ctx["target"])
 	var ec: Object = ctx["event_core"]
 	ec.each_event(ctx["battle"], "WeatherChange", ec.get_effect("ability:%d" % aid))
 	return EventCoreRef.NO_CHANGE
@@ -304,6 +311,8 @@ static func _ab256_on_switch_in(ctx: Dictionary) -> Variant:
 	var pkmn: Object = ctx["target"]
 	(ctx["state"] as Dictionary)["ending"] = false
 	var battle: Object = ctx["battle"]
+	# data/abilities.ts:2898
+	battle.call("emit_event", "ability", {"ability_id": 256}, pkmn)
 	var ec: Object = ctx["event_core"]
 	var eff256: Dictionary = ec.get_effect("ability:256")
 	for t in (battle.call("get_all_active") as Array):
@@ -325,6 +334,8 @@ static func _ab256_on_end(ctx: Dictionary) -> Variant:
 	var st: Dictionary = ctx["state"]
 	if bool(st.get("ending", false)): return EventCoreRef.NO_CHANGE
 	st["ending"] = true
+	# data/abilities.ts:2924
+	battle.call("emit_event", "endability", {"ability_id": 256}, src)
 	var sorted_active: Array = (battle.call("get_all_active") as Array).duplicate()
 	var ec: Object = ctx["event_core"]
 	ec.speed_sort(battle, sorted_active, func(a, b): return int(b.get("speed")) - int(a.get("speed")))
@@ -394,7 +405,10 @@ static func _ab149_on_dmg_hit(ctx: Dictionary) -> Variant:
 
 static func _ab149_on_end(ctx: Dictionary) -> Variant:
 	var pkmn: Object = ctx["target"]
-	if pkmn.get("illusion") is Object and not bool(pkmn.get("being_called_back")): pkmn.set("illusion", null)
+	if pkmn.get("illusion") is Object and not bool(pkmn.get("being_called_back")):
+		pkmn.set("illusion", null)
+		# data/abilities.ts:2063
+		(ctx["battle"] as Object).call("emit_event", "end", {"cond": "ability:149"}, pkmn)
 	return EventCoreRef.NO_CHANGE
 
 static func _ab149_on_faint(ctx: Dictionary) -> Variant:
@@ -419,7 +433,7 @@ static func _ab161_on_end(ctx: Dictionary) -> Variant:
 	var vols: Dictionary = pkmn.get("volatiles")
 	if not vols.has("ability_161") or int(pkmn.get("hp")) <= 0: return EventCoreRef.NO_CHANGE
 	pkmn.set("transformed", false)
-	vols.erase("ability_161")
+	pkmn.call("erase_volatile_logged", "ability_161", true)
 	if int(pkmn.get("species_dex")) == 555 and int(pkmn.get("pokemon_id")) in AB161_ALT_PIDS: # data/abilities.ts:5594 species.baseSpecies + battleOnly -> species_dex + pokemon_id
 		pkmn.call("forme_change", int(pkmn.get("base_pokemon_id")), ctx["event_core"].get_effect("ability:161"), false)
 	return EventCoreRef.NO_CHANGE
@@ -474,6 +488,8 @@ static func _ab209_248_on_damage(ctx: Dictionary, req_pid: int, phys_only: bool)
 	if ctx["effect"] is Dictionary and EventCoreRef.effect_type_of(ctx["effect"] as Dictionary) == "Move" \
 		and (not phys_only or _move_cat(ctx) == "physical") and int((ctx["target"] as Object).get("pokemon_id")) == req_pid: # data/abilities.ts:963,1970 target.species.id -> pokemon_id
 		(ctx["state"] as Dictionary)["broken"] = true
+		# data/abilities.ts:965,1972
+		(ctx["battle"] as Object).call("emit_event", "activate", {"cond": "ability:%d" % (248 if phys_only else 209)}, ctx["target"])
 		return 0
 	return EventCoreRef.NO_CHANGE
 

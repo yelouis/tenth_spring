@@ -168,11 +168,14 @@ static func _m156_on_hit(ctx: Dictionary) -> Variant:
 
 static func _m220_on_hit(ctx: Dictionary) -> Variant:
 	# #220 (data/moves.ts:13140-13148)
+	var battle: Object = ctx["battle"]
 	var target: Object = ctx["target"]
 	var source: Object = ctx["source"]
 	var avg_hp: int = maxi(1, (int(target.get("hp")) + int(source.get("hp"))) / 2)
 	target.call("sethp", avg_hp)
 	source.call("sethp", avg_hp)
+	battle.call("emit_event", "sethp", {"hp": int(target.get("hp")), "max_hp": int(target.get("max_hp")), "from": "move:220"}, target)
+	battle.call("emit_event", "sethp", {"hp": int(source.get("hp")), "max_hp": int(source.get("max_hp")), "from": "move:220"}, source)
 	return EventCoreRef.NO_CHANGE
 
 static func _cond355_on_type(ctx: Dictionary) -> Variant:
@@ -217,7 +220,9 @@ static func _slot_heal_on_swap(ctx: Dictionary, cond_id: String, restore_pp: boo
 				needs_pp = true
 				break
 	if int(t.get("hp")) < int(t.get("max_hp")) or int(t.get("status")) != StatsRef.STATUS_NONE or needs_pp:
-		t.call("heal", int(t.get("max_hp")))
+		var h_amt: Variant = t.call("heal", int(t.get("max_hp")))
+		if (h_amt is int and int(h_amt) > 0) or (h_amt is float and float(h_amt) > 0.0):
+			(ctx["battle"] as Object).call("emit_event", "heal", {"hp": int(t.get("hp")), "max_hp": int(t.get("max_hp")), "amount": int(h_amt), "from": cond_id}, t)
 		t.call("clear_status")
 		if restore_pp:
 			for ms in (t.get("moves") as Array):
@@ -383,7 +388,7 @@ static func _m664_on_after_move(ctx: Dictionary) -> Variant:
 	if bool(user.get("fainted")) or not move.has("hit_targets") or bool(move.get("has_ability_125_suppress", false)):
 		for pkmn in (battle.call("get_all_active") as Array):
 			if pkmn is Object:
-				((pkmn as Object).get("volatiles") as Dictionary).erase("cond_664")
+				(pkmn as Object).call("erase_volatile_logged", "cond_664", true)
 		return EventCoreRef.NO_CHANGE
 	var hit_targets: Array = move.get("hit_targets", [])
 	var num_targets: int = hit_targets.size()
@@ -403,12 +408,16 @@ static func _m740_self_on_hit(ctx: Dictionary) -> Variant:
 	var move: Dictionary = ctx["effect"] if ctx["effect"] is Dictionary else {}
 	var s: Object = src.get("side")
 	if s != null:
+		var cured_any: bool = false
 		for ally in (s.get("pokemon") as Array):
 			if not (ally is Object):
 				continue
 			if ally != src and ((ally as Object).get("volatiles") as Dictionary).has("cond_164") and not bool(move.get("infiltrates", false)):
 				continue
-			(ally as Object).call("cure_status")
+			if bool((ally as Object).call("cure_status")):
+				cured_any = true
+		if cured_any:
+			(ctx["battle"] as Object).call("emit_event", "cureteam", {"side": int(s.get("id")), "from": "move:740"})
 	return EventCoreRef.NO_CHANGE
 
 # --- PP drain (#180, #826) ---
@@ -466,7 +475,9 @@ static func _m475_on_hit(ctx: Dictionary) -> Variant:
 
 static func _m499_on_hit(ctx: Dictionary) -> Variant:
 	# #499 (data/moves.ts:2563-2566)
-	(ctx["target"] as Object).call("clear_boosts")
+	var tgt: Object = ctx["target"]
+	tgt.call("clear_boosts")
+	(ctx["battle"] as Object).call("emit_event", "clearboost", {"from": "move:499"}, tgt)
 	return EventCoreRef.NO_CHANGE
 
 static func _m563_on_hit_field(ctx: Dictionary) -> Variant:
@@ -500,6 +511,8 @@ static func _m576_on_hit(ctx: Dictionary) -> Variant:
 			continue
 		boosts[k] = -v
 		success = true
+	if success:
+		(ctx["battle"] as Object).call("emit_event", "invertboost", {"from": "move:576"}, ctx["target"])
 	return EventCoreRef.NO_CHANGE if success else false
 
 static func _m579_on_hit_field(ctx: Dictionary) -> Variant:
@@ -548,7 +561,9 @@ static func _m722_on_modify_move(ctx: Dictionary) -> Variant:
 
 static func _m739_on_hit(ctx: Dictionary) -> Variant:
 	# #739 (data/moves.ts:6233-6238)
-	for pkmn in ((ctx["battle"] as Object).call("get_all_active") as Array):
+	var battle: Object = ctx["battle"]
+	battle.call("emit_event", "clearallboost", {"from": "move:739"})
+	for pkmn in (battle.call("get_all_active") as Array):
 		if pkmn is Object:
 			(pkmn as Object).call("clear_boosts")
 	return EventCoreRef.NO_CHANGE

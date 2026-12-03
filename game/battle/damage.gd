@@ -231,13 +231,22 @@ static func modify_damage(
 	var type_mod: int = StatsRef.clamp_int(int(target.call("run_effectiveness", move)), -6, 6)
 	(target.call("get_move_hit_data", move) as Dictionary)["type_mod"] = type_mod
 	if type_mod > 0:
+		if not suppress_messages:
+			# sim/battle-actions.ts:1800
+			battle.call("emit_event", "supereffective", {}, target)
 		for _i in range(type_mod):
 			dmg *= 2
 	elif type_mod < 0:
+		if not suppress_messages:
+			# sim/battle-actions.ts:1807
+			battle.call("emit_event", "resisted", {}, target)
 		for _i in range(-type_mod):
 			dmg = dmg / 2
-	if is_crit and not suppress_messages and battle.has_method("mark_last_move"):
-		battle.call("mark_last_move", "crit", true)
+	if is_crit and not suppress_messages:
+		if battle.has_method("mark_last_move"):
+			battle.call("mark_last_move", "crit", true)
+		# sim/battle-actions.ts:1814
+		battle.call("emit_event", "crit", {}, target)
 
 	# Burn physical halving (sim/battle-actions.ts:1810-1816; bypassed by active ability #62 and move #263)
 	var is_phys: bool = str(move.get("damage_class", "physical")).to_lower() == "physical"

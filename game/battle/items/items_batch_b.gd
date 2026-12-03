@@ -130,6 +130,8 @@ static func _item191_on_use(ctx: Dictionary) -> Variant:
 	var boosts_d: Variant = (ctx["state"] as Dictionary).get("boosts", null)
 	if boosts_d is Dictionary and not (boosts_d as Dictionary).is_empty():
 		(ctx["target"] as Object).call("set_boost", boosts_d)
+		# data/items.ts:7703
+		(ctx["battle"] as Object).call("emit_event", "clearnegativeboost", {"from": "item:191"}, ctx["target"])
 	return EventCoreRef.NO_CHANGE
 
 
@@ -164,6 +166,8 @@ static func _item584_pop(ctx: Dictionary, check_move: bool) -> Variant:
 	var item_eff: Dictionary = tgt.call("get_item")
 	tgt.set("item_id", 0)
 	tgt.set("item_state", {})
+	# data/items.ts:200,206
+	(ctx["battle"] as Object).call("emit_event", "enditem", {"item_id": 584, "cause": "pop"}, tgt)
 	ctx["event_core"].run_event(ctx["battle"], "AfterUseItem", tgt, null, null, item_eff)
 	return EventCoreRef.NO_CHANGE
 

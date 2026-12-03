@@ -367,7 +367,7 @@ static func _cond_escalating_residual(ctx: Dictionary, ckey: String) -> Variant:
 	var target: Object = ctx["target"]
 	var lm: Variant = target.get("last_move")
 	if lm is Dictionary and int((lm as Dictionary).get("id", 0)) == 165:
-		(target.get("volatiles") as Dictionary).erase(ckey)
+		target.call("erase_volatile_logged", ckey, true)
 	return EventCoreRef.NO_CHANGE
 
 static func _m210_base_power(_battle: Object, source: Object, _target: Object, move: Dictionary) -> int:
@@ -748,7 +748,7 @@ static func _cond253_on_residual(ctx: Dictionary) -> Variant:
 		return EventCoreRef.NO_CHANGE
 	var lm: Variant = target.get("last_move")
 	if lm is Dictionary and int((lm as Dictionary).get("id", 0)) == 165:
-		vols.erase("cond_253")
+		target.call("erase_volatile_logged", "cond_253", true)
 	return EventCoreRef.NO_CHANGE
 
 static func _cond253_on_any_set_status(ctx: Dictionary) -> Variant:

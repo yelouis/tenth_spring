@@ -133,6 +133,7 @@ def main():
 		"battle_conditions_test",
 		"battle_data_overrides_test",
 		"battle_event_core_test",
+		"battle_event_log_test",
 		"battle_field_side_rules_test",
 		"battle_field_test",
 		"battle_formulas_test",

@@ -380,6 +380,8 @@ static func _confusion_on_before_move(ctx: Dictionary) -> Variant:
 	if int(st["time"]) <= 0:
 		pkmn.call("remove_volatile", "confusion")
 		return EventCoreRef.NO_CHANGE
+	# data/conditions.ts:186
+	battle.call("emit_event", "activate", {"cond": "confusion"}, pkmn)
 	if not bool(battle.get("rng").random_chance(BattleRandomRef.DRAW_CONFUSION_SELF_HIT, 33, 100)):
 		return EventCoreRef.NO_CHANGE
 	battle.set("active_target", pkmn)
@@ -439,7 +441,7 @@ static func _partially_trapped_on_residual(ctx: Dictionary) -> Variant:
 	var st: Dictionary = ctx["state"]
 	var src := _partially_trapped_source(st)
 	if src != null and (not bool(src.get("is_active")) or int(src.get("hp")) <= 0 or int(src.get("active_turns")) <= 0):
-		(pkmn.get("volatiles") as Dictionary).erase("partially_trapped")
+		pkmn.call("erase_volatile_logged", "partially_trapped", true)
 		return EventCoreRef.NO_CHANGE
 	var divisor: float = float(int(st.get("bound_divisor", 8)))
 	var eff: Dictionary = ctx["event_core"].get_effect("partially_trapped")
@@ -484,7 +486,7 @@ static func _stall_on_stall_move(ctx: Dictionary) -> Variant:
 		counter = 1
 	var success: bool = bool(battle.get("rng").random_chance(BattleRandomRef.DRAW_STALL, 1, counter))
 	if not success:
-		(pkmn.get("volatiles") as Dictionary).erase("stall")
+		pkmn.call("erase_volatile_logged", "stall", true)
 	return success
 
 
@@ -504,7 +506,7 @@ static func _locked_move_on_residual(ctx: Dictionary) -> Variant:
 	var target: Object = ctx["target"]
 	var st: Dictionary = ctx["state"]
 	if int(target.get("status")) == StatsRef.STATUS_SLP:
-		(target.get("volatiles") as Dictionary).erase("locked_move")
+		target.call("erase_volatile_logged", "locked_move", true)
 	st["true_duration"] = int(st.get("true_duration", 0)) - 1
 	return EventCoreRef.NO_CHANGE
 

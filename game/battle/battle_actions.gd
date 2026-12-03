@@ -170,6 +170,8 @@ static func run_move(battle: Object, move_data: Dictionary, pokemon: Object, tar
 		if lm == null or (lm is bool) or EventCoreRef.is_empty_return(lm):
 			var mid: int = int(base_move.get("id", 0))
 			if mid != 165 and int(pokemon.call("deduct_pp", mid, 1, move_slot)) <= 0:
+				# sim/battle-actions.ts:283
+				battle.call("emit_event", "cant", {"reason": "nopp", "move_id": mid}, pokemon)
 				battle.call("clear_active_move", true)
 				pokemon.set("move_this_turn_result", false)
 				return
@@ -180,6 +182,9 @@ static func run_move(battle: Object, move_data: Dictionary, pokemon: Object, tar
 	var no_lock: bool = external_move and not (pokemon.get("volatiles") as Dictionary).has("locked_move")
 	var did_smth: Variant = use_move(battle, base_move, pokemon, {"target": target, "source_effect": source_effect})
 	if bool(battle.get("is_wild")) and bool(battle.get("ended")):
+		var wild_act: Dictionary = battle.get("active_move")
+		if not wild_act.is_empty(): wild_act.erase("hit_targets")
+		move.erase("hit_targets")
 		return
 	var cur_act: Dictionary = battle.get("active_move")
 	var did_ok: bool = not _is_undef(did_smth) and not EventCoreRef.is_empty_return(did_smth)
@@ -210,11 +215,17 @@ static func run_move(battle: Object, move_data: Dictionary, pokemon: Object, tar
 			var copy_tgt: Object = target_1st if (target_1st is Object and not bool((target_1st as Object).call("is_ally", copy_p)) and bool(pokemon.call("is_ally", copy_p))) else pokemon
 			var fresh_mv: Dictionary = battle.call("lookup_move", int(move.get("id", 0)))
 			if fresh_mv.is_empty(): fresh_mv = move
+			# sim/battle-actions.ts:338
+			battle.call("emit_event", "activate", {"cond": "ability:216"}, copy_p)
 			run_move(battle, fresh_mv, copy_p, copy_tgt, {"source_effect": ab216_eff, "external_move": true})
 	if no_lock and (pokemon.get("volatiles") as Dictionary).has("locked_move"):
-		(pokemon.get("volatiles") as Dictionary).erase("locked_move")
+		pokemon.call("erase_volatile_logged", "locked_move", true)
 	battle.call("faint_messages")
 	battle.call("check_win")
+	# Release transient BattlerState refs in hit_targets after AfterMove/Dancer to avoid RefCounted cycles.
+	move.erase("hit_targets")
+	var lmu: Variant = pokemon.get("last_move_used")
+	if lmu is Dictionary: (lmu as Dictionary).erase("hit_targets")
 
 
 static func use_move(battle: Object, move_or_id: Variant, pokemon: Object, target_or_options: Variant = null, source_effect: Variant = null) -> Variant:
@@ -362,10 +373,12 @@ static func try_spread_move_hit(battle: Object, targets: Array, pokemon: Object,
 		var p_side: Object = pokemon.get("side")
 		if p_side != null and int(p_side.get("id")) == 0:
 			if bool(battle.get("can_flee")):
+				battle.call("emit_event", "run", {"escaped": true, "from": "move:100"}, pokemon)
 				battle.call("end_wild_battle", "player_fled", -1)
 				return true
 			battle.call("mark_last_move", "failed", true)
 			return false
+		battle.call("emit_event", "wild_fled", {"from": "move:100"}, pokemon)
 		battle.call("end_wild_battle", "wild_fled", -1)
 		return true
 	var hr: Variant = ec.single_event(battle, "Try", move, {}, pokemon, t0, move)
@@ -460,6 +473,11 @@ static func hit_step_accuracy(battle: Object, targets: Array, pokemon: Object, m
 		else:
 			if not reason.is_empty() and reason[0] == "immune":
 				battle.call("mark_last_move", "immune", true)
+				if is_ohko:
+					# sim/battle-actions.ts:703
+					var evs: Array = battle.get("events")
+					if not evs.is_empty() and str((evs[evs.size() - 1] as Dictionary).get("k", "")) == "immune":
+						(evs[evs.size() - 1] as Dictionary)["ohko"] = true
 			else:
 				if bool(move.get("smart_target", false)):
 					move["smart_target"] = false
@@ -489,8 +507,11 @@ static func hit_step_break_protect(battle: Object, targets: Array, pokemon: Obje
 				for sid in BREAKABLE_SIDE_GUARDS:
 					if bool(t_side.call("remove_side_condition", sid)):
 						broke = true
+		if broke:
+			# sim/battle-actions.ts:771
+			battle.call("emit_event", "activate", {"cond": "break_protect", "from": battle.call("format_effect_id", move)}, t)
 		if broke and b_gen >= 6:
-			(t.get("volatiles") as Dictionary).erase("stall")
+			t.call("erase_volatile_logged", "stall", true)
 	return null
 
 static func hit_step_steal_boosts(battle: Object, targets: Array, pokemon: Object, move: Dictionary) -> Variant:
@@ -504,6 +525,8 @@ static func hit_step_steal_boosts(battle: Object, targets: Array, pokemon: Objec
 	if not stolen.is_empty():
 		battle.call("boost", stolen, pokemon, pokemon)
 		(targets[0] as Object).call("set_boost", zeros)
+		# sim/battle-actions.ts:796
+		battle.call("emit_event", "clearpositiveboost", {"from": battle.call("format_effect_id", move)}, targets[0])
 	return null
 
 static func after_move_secondary_event(battle: Object, targets: Array, pokemon: Object, move: Dictionary) -> void:
@@ -618,6 +641,10 @@ static func hit_step_move_hit_loop(battle: Object, targets: Array, pokemon: Obje
 	battle.call("faint_messages", false, false, int(pokemon.get("hp")) <= 0)
 	if raw_mh != null and not (move.get("smart_target", null) is bool):
 		battle.call("mark_last_move", "hits", hit - 1)
+	var ohko_v: Variant = move.get("ohko", null)
+	if ((ohko_v is bool and bool(ohko_v)) or (ohko_v is String and str(ohko_v) != "")) and int(move.get("total_damage", 0)) > 0 and not targets.is_empty():
+		# sim/battle-actions.ts:999
+		battle.call("emit_event", "ohko", {}, targets[0])
 	if int(move.get("total_damage", 0)) > 0:
 		apply_recoil_damage(battle, int(move["total_damage"]), move, pokemon)
 	if bool(move.get("smart_target", false)): targets_copy = targets.duplicate()
@@ -820,6 +847,7 @@ static func force_switch(battle: Object, damage: Array, targets: Array, source: 
 				if bool(battle.get("can_flee")) and (is_player_src or int(source.get("level")) >= int((t as Object).get("level"))):
 					var hr: Variant = ec.run_event(battle, "DragOut", t, source, move)
 					if not EventCoreRef.is_empty_return(hr):
+						battle.call("emit_event", "wild_fled", {"from": battle.call("format_effect_id", move)}, t)
 						battle.call("end_wild_battle", "wild_fled", -1)
 						return damage
 				if str(move.get("damage_class", "")).to_lower() == "status":

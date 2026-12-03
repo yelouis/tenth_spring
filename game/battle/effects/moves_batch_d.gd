@@ -85,6 +85,8 @@ static func _cond380_on_start(ctx: Dictionary) -> Variant:
 	if ab_id > 0:
 		var ec: Object = ctx["event_core"]
 		ec.single_event(ctx["battle"], "End", ec.get_effect("ability:%d" % ab_id), pkmn.get("ability_state"), pkmn, pkmn, ec.get_effect("cond_380"))
+		# data/moves.ts:6449
+		(ctx["battle"] as Object).call("emit_event", "endability", {"ability_id": ab_id, "from": "cond_380"}, pkmn)
 	return EventCoreRef.NO_CHANGE
 
 static func _cond380_on_copy(ctx: Dictionary) -> Variant:
