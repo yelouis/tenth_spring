@@ -110,6 +110,7 @@ func reset() -> void:
 	for nm in ["EnemySprite", "PlayerSprite"]:
 		var sp := _canvas.get_node_or_null(nm) as TextureRect
 		if sp != null: sp.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED; sp.scale = Vector2.ONE; sp.self_modulate = Color.WHITE
+	if _scene != null and _scene.has_method("_reset_move_effect"): _scene.call("_reset_move_effect")
 	if burst_layer != null: burst_layer.queue_redraw()
 
 func _emit_cue(cname: String, payload: Dictionary = {}) -> void:
@@ -202,6 +203,7 @@ func step_frame() -> void:
 		"intro_slide": _step_intro_slide()
 		"intro_sendout": _step_intro_sendout()
 		"move_effect":
+			if _scene != null and _scene.has_method("_step_move_effect_frame"): _scene.call("_step_move_effect_frame")
 			if _step_f >= _step_total: _finish_current_step()
 		"hit_blink": _step_hit_blink()
 		"hp_change": _step_hp_change()
@@ -247,6 +249,8 @@ func _begin_next_step() -> void:
 	if _on_queue_drained.is_valid(): _on_queue_drained.call()
 
 func _finish_current_step() -> void:
+	if get_current_step_type() == "move_effect" and _scene != null and _scene.has_method("_reset_move_effect"):
+		_scene.call("_reset_move_effect")
 	_burst_mode = ""; flash_overlay.visible = false
 	if not _keep_caught_ball: ball_sprite.visible = false
 	if burst_layer != null: burst_layer.queue_redraw()

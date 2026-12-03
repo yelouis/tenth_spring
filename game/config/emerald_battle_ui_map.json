@@ -101,6 +101,28 @@
 		"capture_star": {"tiles": 12748132, "pal": 12748264},
 		"stat_masks": {"tiles": 12769056, "map_up": 12769584, "map_down": 12769868, "pal": 12770280}
 	},
+	"particles": [
+		{"id": "impact_splat", "tiles": 12597800, "pal": 12597760, "tw": 4, "th": 4, "frames": 5},
+		{"id": "heavy_impact", "tiles": 12624876, "pal": 12626068, "tw": 4, "th": 4, "frames": 8},
+		{"id": "cut_arc", "tiles": 12705972, "pal": 12706604, "tw": 4, "th": 4, "frames": 4},
+		{"id": "wind_wave", "tiles": 12592616, "pal": 12593392, "tw": 4, "th": 2, "frames": 1},
+		{"id": "violet_flame", "tiles": 12775408, "pal": 12775884, "tw": 2, "th": 4, "frames": 4},
+		{"id": "earth_shard", "tiles": 12777636, "pal": 12777920, "tw": 2, "th": 2, "frames": 5},
+		{"id": "boulder", "tiles": 12626476, "pal": 12627604, "tw": 4, "th": 4, "frames": 6},
+		{"id": "jagged_spark", "tiles": 12699360, "pal": 12699540, "tw": 2, "th": 2, "frames": 6},
+		{"id": "dark_orb", "tiles": 12703568, "pal": 12703912, "tw": 4, "th": 4, "frames": 1},
+		{"id": "flame_burst", "tiles": 12604796, "pal": 12604756, "tw": 4, "th": 4, "frames": 8},
+		{"id": "water_drop", "tiles": 12646416, "pal": 12647356, "tw": 4, "th": 4, "frames": 8},
+		{"id": "leaf_flutter", "tiles": 12629060, "pal": 12629504, "tw": 2, "th": 2, "frames": 9},
+		{"id": "bolt_strike", "tiles": 12610124, "pal": 12609104, "tw": 4, "th": 4, "frames": 5},
+		{"id": "psy_ring", "tiles": 12697316, "pal": 12697412, "tw": 2, "th": 4, "frames": 1},
+		{"id": "frost_shard", "tiles": 12617148, "pal": 12618172, "tw": 4, "th": 4, "frames": 5},
+		{"id": "spirit_flame", "tiles": 12746292, "pal": 12747628, "tw": 4, "th": 4, "frames": 4},
+		{"id": "dark_smoke", "tiles": 12596504, "pal": 12596616, "tw": 4, "th": 2, "frames": 1},
+		{"id": "shimmer", "tiles": 12623088, "pal": 12623752, "tw": 4, "th": 4, "frames": 8},
+		{"id": "star_flare", "tiles": 12703228, "pal": 12703388, "tw": 4, "th": 4, "frames": 1},
+		{"id": "pulse_ring", "tiles": 12722740, "pal": 12723168, "tw": 8, "th": 8, "frames": 1}
+	],
 	"fonts": {
 		"normal": {"glyphs": 6603492, "widths": 6636260, "height": 15, "glyph_count": 256},
 		"small": {"glyphs": 6503652, "widths": 6536420, "height": 12, "glyph_count": 256},

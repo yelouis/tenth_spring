@@ -10,9 +10,16 @@ const EXPECTED_BACKGROUNDS := 11
 const EXPECTED_HUD_ASSETS := 34
 const EXPECTED_FONT_SHEETS := 2
 const EXPECTED_ANIM_ASSETS := 17
+const EXPECTED_PARTICLE_ASSETS := 20
 const BALL_ITEM_TO_EMERALD_INDEX: Dictionary = {
 	4: 0, 3: 1, 5: 2, 2: 3, 1: 4, 6: 5, 7: 6, 8: 7, 9: 8, 10: 9, 11: 10, 12: 11,
 }
+const REQUIRED_PARTICLE_FILES := [
+	"impact_splat.png", "heavy_impact.png", "cut_arc.png", "wind_wave.png", "violet_flame.png",
+	"earth_shard.png", "boulder.png", "jagged_spark.png", "dark_orb.png", "flame_burst.png",
+	"water_drop.png", "leaf_flutter.png", "bolt_strike.png", "psy_ring.png", "frost_shard.png",
+	"spirit_flame.png", "dark_smoke.png", "shimmer.png", "star_flare.png", "pulse_ring.png",
+]
 const REQUIRED_ANIM_FILES := [
 	"trainer_back_0.png", "trainer_back_1.png",
 	"ball_0.png", "ball_1.png", "ball_2.png", "ball_3.png", "ball_4.png", "ball_5.png",
@@ -244,6 +251,33 @@ static func _extract_anim_assets(rom: Variant, cfg: Dictionary, anim_dir: String
 	return {"ok": true, "count": count}
 
 
+static func _extract_particles(rom: Variant, cfg: Dictionary, part_dir: String) -> Dictionary:
+	var count := 0
+	for p_v in (cfg.get("particles", []) as Array):
+		if not (p_v is Dictionary): continue
+		var pd: Dictionary = p_v
+		var pid := str(pd.get("id", "")).strip_edges()
+		var tw := maxi(1, int(pd.get("tw", 4))); var th := maxi(1, int(pd.get("th", 4)))
+		var frames := maxi(1, int(pd.get("frames", 1)))
+		var tiles := _lz(rom, int(pd.get("tiles", 0)))
+		var pal_b := _lz(rom, int(pd.get("pal", 0)))
+		var need_bytes := tw * th * frames * 32
+		if pid.is_empty() or tiles.size() < need_bytes or pal_b.size() < 32:
+			return {"ok": false, "error": "Failed to decompress Emerald particle '%s'." % pid}
+		var pal: Array = _parse_palettes_bytes(pal_b)[0]
+		var fw := tw * 8; var fh := th * 8
+		var sheet := Image.create(fw * frames, fh, false, Image.FORMAT_RGBA8)
+		sheet.fill(Color(0, 0, 0, 0))
+		var tpf := tw * th
+		for fi in range(frames):
+			var base_tile := fi * tpf
+			for ty in range(th):
+				for tx in range(tw):
+					Gen3TilesRef._blit_4bpp_tile(sheet, tiles, (base_tile + ty * tw + tx) * 32, pal, fi * fw + tx * 8, ty * 8, false, false, true)
+		sheet.save_png(part_dir.path_join(pid + ".png")); count += 1
+	return {"ok": true, "count": count}
+
+
 static func _lz(rom: Variant, offset: int) -> PackedByteArray:
 	var dec: Dictionary = rom.decompress_lz77(offset)
 	return dec["data"] if bool(dec.get("ok", false)) else PackedByteArray()
@@ -257,8 +291,8 @@ static func extract_battle_ui(rom: Variant, staging_dir: String) -> Dictionary:
 	var cfg: Dictionary = parsed
 
 	var root_dir := staging_dir.path_join("battle_ui")
-	var bg_dir := root_dir.path_join("bg"); var hud_dir := root_dir.path_join("hud"); var font_dir := root_dir.path_join("font"); var anim_dir := root_dir.path_join("anim")
-	for d in [bg_dir, hud_dir, font_dir, anim_dir]: DirAccess.make_dir_recursive_absolute(d)
+	var bg_dir := root_dir.path_join("bg"); var hud_dir := root_dir.path_join("hud"); var font_dir := root_dir.path_join("font"); var anim_dir := root_dir.path_join("anim"); var part_dir := root_dir.path_join("particles")
+	for d in [bg_dir, hud_dir, font_dir, anim_dir, part_dir]: DirAccess.make_dir_recursive_absolute(d)
 
 	var prects: Dictionary = cfg.get("platform_rects", {})
 	var op_a: Array = prects.get("opponent", [112, 48, 128, 32]); var pl_a: Array = prects.get("player", [0, 96, 128, 16])
@@ -348,6 +382,9 @@ static func extract_battle_ui(rom: Variant, staging_dir: String) -> Dictionary:
 	var anim_res := _extract_anim_assets(rom, cfg, anim_dir)
 	if not bool(anim_res.get("ok", false)): return anim_res
 	var anim_count := int(anim_res.get("count", 0))
+	var part_res := _extract_particles(rom, cfg, part_dir)
+	if not bool(part_res.get("ok", false)): return part_res
+	var part_count := int(part_res.get("count", 0))
 
 	var fcfg: Dictionary = cfg.get("fonts", {}); var font_metrics := {"charmap": fcfg.get("charmap", {})}; var font_sheets := 0
 	for fname in ["normal", "small"]:
@@ -364,5 +401,5 @@ static func extract_battle_ui(rom: Variant, staging_dir: String) -> Dictionary:
 	fm_fh.store_string(JSON.stringify(font_metrics) + "\n"); fm_fh.close()
 	var m_fh := FileAccess.open(root_dir.path_join("battle_ui_manifest.json"), FileAccess.WRITE)
 	if m_fh != null:
-		m_fh.store_string(JSON.stringify({"schema_version": 1, "game_code": "BPEE", "backgrounds": bg_count, "hud_assets": hud_count, "font_sheets": font_sheets, "anim_assets": anim_count}, "\t") + "\n"); m_fh.close()
-	return {"ok": true, "backgrounds": bg_count, "hud_assets": hud_count, "font_sheets": font_sheets, "anim_assets": anim_count}
+		m_fh.store_string(JSON.stringify({"schema_version": 1, "game_code": "BPEE", "backgrounds": bg_count, "hud_assets": hud_count, "font_sheets": font_sheets, "anim_assets": anim_count, "particles": part_count}, "\t") + "\n"); m_fh.close()
+	return {"ok": true, "backgrounds": bg_count, "hud_assets": hud_count, "font_sheets": font_sheets, "anim_assets": anim_count, "particles": part_count}
