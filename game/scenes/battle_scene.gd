@@ -6,6 +6,7 @@ extends Control
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const TextTokensRef := preload("res://ui/text_tokens.gd")
 const EmeraldFontRef := preload("res://ui/emerald_font.gd")
+const EmeraldPartyBagViewsRef := preload("res://ui/emerald_party_bag_views.gd")
 
 signal battle_finished(outcome: Dictionary)
 
@@ -44,15 +45,14 @@ const FALLBACK_FORM_IDS: Dictionary = {
 @onready var enemy_hb: Control = $EmeraldCanvas/EnemyHealthbox
 @onready var player_hb: Control = $EmeraldCanvas/PlayerHealthbox
 @onready var bottom_box: Control = $EmeraldCanvas/BottomBox
-@onready var submenu_overlay: Panel = $SubmenuOverlay
 @onready var dialogue_box: Control = $BattleDialogueBox
 
 static var _sprite_bottom_cache: Dictionary = {}
 
 var _ui: Dictionary = {}
+var _submenus: RefCounted = null
 var _main_buttons: Array[Button] = []
 var _move_buttons: Array[Button] = []
-var _party_buttons: Array[Button] = []
 var _focus_buttons: Array[Button] = []
 var _focus_index: int = -1
 var _engine: RefCounted = null
@@ -132,12 +132,6 @@ func _mk_flat_btn(parent: Node, n: String, r: Rect2, cb: Callable, toggle: bool 
 	b.mouse_entered.connect(_on_button_hovered.bind(b)); _mk_tex(b, "LabelTex", Rect2(Vector2.ZERO, r.size), true)
 	parent.add_child(b); return b
 
-func _mk_btn(txt: String, fsize: int = 12) -> Button:
-	var b := Button.new()
-	b.text = txt; b.focus_mode = Control.FOCUS_NONE; b.clip_text = true; b.add_theme_font_size_override("font_size", fsize)
-	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL; b.size_flags_vertical = Control.SIZE_EXPAND_FILL
-	b.mouse_entered.connect(_on_button_hovered.bind(b)); return b
-
 
 func _build_ui_once() -> void:
 	if _ui_built or not is_node_ready() or bottom_box == null: return
@@ -169,35 +163,13 @@ func _build_ui_once() -> void:
 	pp_label = _mk_tex(fight_menu, "PpLabel", Rect2(168, 8, 32, 16), true); pp_remaining = _mk_tex(fight_menu, "PpRemaining", Rect2(200, 8, 32, 16), true)
 	move_type_label = _mk_tex(fight_menu, "MoveTypeLabel", Rect2(168, 21, 64, 12), true)
 	mega_line = _mk_flat_btn(fight_menu, "MegaLine", Rect2(166, 31, 68, 10), func(on: bool): _mega_armed = on; _render_mega_line(), true); mega_line.visible = false
-	_ui["main_menu"] = main_menu; _ui["fight_menu"] = fight_menu; _ui["mega_btn"] = mega_line; _build_bag_party_overlays()
-
-
-func _build_bag_party_overlays() -> void:
-	var dm := MarginContainer.new(); dm.set_anchors_preset(Control.PRESET_FULL_RECT)
-	for k in ["margin_left", "margin_top", "margin_right", "margin_bottom"]: dm.add_theme_constant_override(k, 14)
-	submenu_overlay.add_child(dm)
-	var bag_m := HBoxContainer.new(); bag_m.name = "BagMenu"; bag_m.visible = false; bag_m.add_theme_constant_override("separation", 10)
-	var bscr := ScrollContainer.new(); bscr.focus_mode = Control.FOCUS_NONE; bscr.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bscr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
-	var bg := GridContainer.new(); bg.columns = 3; bg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	bg.add_theme_constant_override("h_separation", 6); bg.add_theme_constant_override("v_separation", 4)
-	bscr.add_child(bg); bag_m.add_child(bscr)
-	var bs := VBoxContainer.new(); bs.custom_minimum_size = Vector2(180, 0); bs.add_theme_constant_override("separation", 6)
-	var bcap := Label.new(); bcap.text = "Medicine: Unlimited"; bcap.size_flags_vertical = Control.SIZE_EXPAND_FILL; bcap.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; bcap.add_theme_color_override("font_color", INK_DARK)
-	var bback := _mk_btn("Back [Esc]", 13); bback.size_flags_vertical = 0; bback.custom_minimum_size = Vector2(0, 34); bback.pressed.connect(_on_back_pressed)
-	bs.add_child(bcap); bs.add_child(bback); bag_m.add_child(bs); dm.add_child(bag_m)
-	var party_m := HBoxContainer.new(); party_m.name = "PartyMenu"; party_m.visible = false; party_m.add_theme_constant_override("separation", 10)
-	var pg := GridContainer.new(); pg.columns = 3; pg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	pg.add_theme_constant_override("h_separation", 6); pg.add_theme_constant_override("v_separation", 6)
-	for i in range(6):
-		var pb := _mk_btn("—", 11); pb.name = "PartyButton%d" % i; pb.pressed.connect(_on_party_slot_pressed.bind(i))
-		pg.add_child(pb); _party_buttons.append(pb)
-	party_m.add_child(pg)
-	var ps := VBoxContainer.new(); ps.custom_minimum_size = Vector2(160, 0); ps.add_theme_constant_override("separation", 6)
-	var phint := Label.new(); phint.text = "Choose a Pokémon"; phint.size_flags_vertical = Control.SIZE_EXPAND_FILL; phint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART; phint.add_theme_color_override("font_color", INK_DARK)
-	var pback := _mk_btn("Back [Esc]", 13); pback.size_flags_vertical = 0; pback.custom_minimum_size = Vector2(0, 34); pback.pressed.connect(_on_party_back_pressed)
-	ps.add_child(phint); ps.add_child(pback); party_m.add_child(ps); dm.add_child(party_m)
-	_ui["bag_menu"] = bag_m; _ui["bag_grid"] = bg; _ui["bag_cap"] = bcap; _ui["bag_back"] = bback
-	_ui["party_menu"] = party_m; _ui["party_hint"] = phint; _ui["party_back"] = pback
+	_ui["main_menu"] = main_menu; _ui["fight_menu"] = fight_menu; _ui["mega_btn"] = mega_line
+	_submenus = EmeraldPartyBagViewsRef.new(self, emerald_canvas, {
+		"party_slot": Callable(self, "_on_party_slot_pressed"),
+		"party_cancel": Callable(self, "_on_party_back_pressed"),
+		"bag_item": Callable(self, "_on_bag_item_pressed"),
+		"bag_cancel": Callable(self, "_on_back_pressed"),
+	})
 
 
 func _hud_tex(fname: String) -> Texture2D: return AssetDBRef.battle_ui_texture("hud/" + fname, _cache_dir, _no_rom)
@@ -225,6 +197,7 @@ func _apply_static_emerald_chrome() -> void:
 	(enemy_hb.get_node("CaughtBallIcon") as TextureRect).texture = t_ball if t_ball != null else _make_solid_tex(8, 8, Color8(214, 74, 57, 255), INK_DARK)
 	pp_label.texture = EmeraldFontRef.render_text_texture("PP", INK_DARK, SHADOW_LIGHT, "normal", 32, 16, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
 	_render_action_labels()
+	if _submenus != null: _submenus.call("set_cache", _cache_dir, _no_rom)
 
 func _render_action_labels() -> void:
 	var words := ["FIGHT", "BAG", "POKéMON", "RUN"]
@@ -283,11 +256,17 @@ func get_focused_button() -> Button:
 func get_submenus_state() -> Dictionary:
 	var mb: Button = _ui.get("mega_btn") as Button
 	var fb: Button = get_focused_button()
+	var sm: Dictionary = _submenus.call("get_state") as Dictionary if _submenus != null else {}
 	return {
 		"main_visible": bool((_ui.get("main_menu") as Control).visible) if _ui.has("main_menu") else false,
 		"fight_visible": bool((_ui.get("fight_menu") as Control).visible) if _ui.has("fight_menu") else false,
-		"bag_visible": bool((_ui.get("bag_menu") as Control).visible) if _ui.has("bag_menu") else false,
-		"party_visible": bool((_ui.get("party_menu") as Control).visible) if _ui.has("party_menu") else false,
+		"bag_visible": bool(sm.get("bag_visible", false)),
+		"party_visible": bool(sm.get("party_visible", false)),
+		"bag_pocket": str(sm.get("bag_pocket", "balls")),
+		"medicine_cap_visible": bool(sm.get("medicine_cap_visible", false)),
+		"medicine_cap_text": str(sm.get("medicine_cap_text", "")),
+		"bag_selected_item_id": int(sm.get("bag_selected_item_id", -1)),
+		"party_focus_index": int(sm.get("party_focus_index", 0)),
 		"dialogue_open": bool(dialogue_box.call("is_open")) if dialogue_box != null else false,
 		"focus_index": _focus_index,
 		"focus_button_name": str(fb.name) if fb != null else "",
@@ -320,6 +299,9 @@ func apply_zone_background(zone_id: String, in_distortion: bool = false, is_haun
 func set_battle_cache_dir(cache_dir: String, no_rom: bool = false) -> void:
 	_cache_dir = cache_dir if not cache_dir.strip_edges().is_empty() else AssetDBRef.DEFAULT_CACHE_DIR; _no_rom = no_rom
 	if is_node_ready(): _apply_static_emerald_chrome(); _configure_dialogue_box()
+
+func set_bag_pocket(pkey: String) -> void:
+	if _submenus != null: _submenus.call("set_bag_pocket", pkey)
 
 func start_with_engine(engine_obj: RefCounted, db_obj: Object = null, read_only_preview: bool = false, no_rom: bool = false, commit_ctx: Dictionary = {}) -> void:
 	_engine = engine_obj; _db = db_obj; _read_only_preview = read_only_preview; _no_rom = no_rom
@@ -537,9 +519,10 @@ func _load_battler_sprite(is_front: bool, bd: Dictionary) -> Texture2D:
 	return AssetDBRef.sprite_front(tdex, is_shiny, tform, _cache_dir, _no_rom) if is_front else AssetDBRef.sprite_back(tdex, is_shiny, tform, _cache_dir, _no_rom)
 
 func _hide_menus() -> void:
-	msg_panel.visible = false; submenu_overlay.visible = false
-	for k in ["main_menu", "fight_menu", "bag_menu", "party_menu"]:
+	msg_panel.visible = false
+	for k in ["main_menu", "fight_menu"]:
 		(_ui[k] as Control).visible = false
+	if _submenus != null: _submenus.call("hide_all")
 
 
 func _render_dock(st: String, snap: Dictionary) -> void:
@@ -608,52 +591,10 @@ func _refresh_selected_move_info() -> void:
 
 
 func _render_bag_menu(snap: Dictionary) -> void:
-	submenu_overlay.visible = true
-	(_ui["bag_menu"] as Control).visible = true
-	var bg := _ui["bag_grid"] as GridContainer
-	for ch in bg.get_children(): bg.remove_child(ch); ch.queue_free()
-	var cap := int(snap.get("medicine_cap", -1))
-	(_ui["bag_cap"] as Label).text = "Medicine: Unlimited" if cap < 0 else ("Balls only (0 Medicine)" if cap == 0 else ("Medicine: %d / %d" % [int(snap.get("medicine_used", 0)), cap]))
-	var items: Array = snap.get("bag", []) if snap.get("bag") is Array else []
-	if items.is_empty():
-		var el := Label.new(); el.text = "No usable battle items in Bag."; el.add_theme_color_override("font_color", INK_DARK); bg.add_child(el)
-	else:
-		for iv in items:
-			if not (iv is Dictionary): continue
-			var it: Dictionary = iv; var iid := int(it.get("item_id", 0))
-			var iname := TextTokensRef.resolve(str(it.get("name", it.get("name_template", "{item:%d}" % iid))), _cache_dir)
-			var cat := str(it.get("category", "medicine"))
-			var btn := _mk_btn("[%s] %s  x%d" % ["Ball" if cat == "ball" else "Med", iname, int(it.get("qty", 0))], 11)
-			btn.name = "BagItem_%d" % iid; btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL; btn.custom_minimum_size = Vector2(0, 28)
-			btn.disabled = not bool(it.get("usable", int(it.get("qty", 0)) > 0))
-			if btn.disabled and not str(it.get("reason", "")).is_empty(): btn.tooltip_text = str(it.get("reason", ""))
-			btn.pressed.connect(_on_bag_item_pressed.bind(iid, iname, bool(it.get("needs_party_target", cat != "ball")), str(it.get("choice_prefix", ("ball %d" if cat == "ball" else "bag %d") % iid))))
-			bg.add_child(btn); _focus_buttons.append(btn)
-	_focus_buttons.append(_ui["bag_back"] as Button)
+	if _submenus != null: _submenus.call("render_bag", snap, false)
 
 func _render_party_menu(snap: Dictionary, force_switch: bool, bag_target: bool) -> void:
-	submenu_overlay.visible = true
-	(_ui["party_menu"] as Control).visible = true
-	var pback := _ui["party_back"] as Button; pback.visible = not force_switch; pback.disabled = force_switch
-	(_ui["party_hint"] as Label).text = ("Use %s on which Pokémon?" % str(_pending_bag.get("name", ""))) if bag_target else ("Choose your next Pokémon" if force_switch else "Switch to which Pokémon?")
-	var party: Array = snap.get("party", []) if snap.get("party") is Array else []
-	for i in range(6):
-		var btn := _party_buttons[i]
-		if i < party.size() and party[i] is Dictionary:
-			var pd: Dictionary = party[i]; var hp := int(pd.get("hp", 0)); var mhp := maxi(1, int(pd.get("max_hp", 1)))
-			var tags: PackedStringArray = PackedStringArray()
-			if bool(pd.get("is_active", false)): tags.append("Active")
-			var st_l := str(pd.get("status_label", "")).strip_edges()
-			if bool(pd.get("fainted", hp <= 0)): tags.append("FNT")
-			elif not st_l.is_empty() and st_l != "NONE": tags.append(st_l)
-			if bool(pd.get("is_exhausted", int(pd.get("stamina", 100)) <= 0)): tags.append("Exhausted")
-			elif bool(pd.get("is_weary", int(pd.get("stamina", 100)) < 40)): tags.append("Weary")
-			btn.text = "%s Lv.%d\nHP %d/%d%s" % [_resolve_name(pd), int(pd.get("level", 1)), hp, mhp, (" [%s]" % ", ".join(tags)) if not tags.is_empty() else ""]
-			btn.disabled = false if bag_target else (not bool(pd.get("can_switch_in", false)))
-			_focus_buttons.append(btn)
-		else:
-			btn.disabled = true; btn.text = "—"
-	if not force_switch: _focus_buttons.append(pback)
+	if _submenus != null: _submenus.call("render_party", snap, force_switch, bag_target, str(_pending_bag.get("name", "")))
 
 
 func _show_ended_dock(snap: Dictionary) -> void:
@@ -700,7 +641,8 @@ func _on_party_slot_pressed(slot_idx: int) -> void:
 		var ch := "%s %d" % [str(_pending_bag["prefix"]), slot_idx + 1]
 		_pending_bag.clear()
 		var res := _submit_choice(ch)
-		if not bool(res.get("ok", false)): (_ui["party_hint"] as Label).text = str(res.get("error", "Cannot use that item here."))
+		if not bool(res.get("ok", false)) and _submenus != null:
+			_submenus.call("set_party_prompt", str(res.get("error", "Cannot use that item here.")))
 		return
 	_submit_choice("switch %d" % (slot_idx + 1))
 
@@ -747,17 +689,6 @@ func _update_focus_visuals() -> void:
 		var idx := maxi(0, _move_buttons.find(fb))
 		move_cursor.position = Vector2(float(8 + 72 * (idx & 1)), float(8 + 16 * ((idx >> 1) & 1)))
 		_refresh_selected_move_info()
-	elif submenu_overlay.visible:
-		for i in range(_focus_buttons.size()):
-			var b := _focus_buttons[i]
-			if b == null or not is_instance_valid(b): continue
-			var sel := (i == _focus_index) and b.visible and not b.disabled
-			var sb := StyleBoxFlat.new()
-			sb.bg_color = Color(0.86, 0.86, 0.84) if b.disabled else (Color(0.24, 0.34, 0.52) if sel else Color(0.96, 0.96, 0.94))
-			sb.border_color = Color(0.95, 0.78, 0.24) if sel else Color(0.45, 0.48, 0.56)
-			sb.set_border_width_all(2 if sel else 1); sb.set_corner_radius_all(3)
-			b.add_theme_stylebox_override("normal", sb); b.add_theme_stylebox_override("hover", sb); b.add_theme_stylebox_override("pressed", sb)
-			b.add_theme_color_override("font_color", Color.WHITE if sel else INK_DARK)
 
 func _on_button_hovered(btn: Button) -> void:
 	if _active_dialogue_open or btn == null or not is_instance_valid(btn) or btn.disabled or not btn.visible:
@@ -793,13 +724,14 @@ func _unhandled_input(event: InputEvent) -> void:
 		if ke.keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_W, KEY_A, KEY_S, KEY_D, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z, KEY_ESCAPE, KEY_X, KEY_M, KEY_1, KEY_2, KEY_3, KEY_4]:
 			get_viewport().set_input_as_handled()
 		return
-	var party_vis := bool((_ui["party_menu"] as Control).visible)
-	var cols := 3 if (party_vis or bool((_ui["bag_menu"] as Control).visible)) else 2
+	if _submenus != null:
+		if bool(_submenus.call("handle_party_key", ke.keycode)) or bool(_submenus.call("handle_bag_key", ke.keycode)):
+			get_viewport().set_input_as_handled(); return
 	match ke.keycode:
 		KEY_RIGHT, KEY_D: _move_focus(1); get_viewport().set_input_as_handled()
 		KEY_LEFT, KEY_A: _move_focus(-1); get_viewport().set_input_as_handled()
-		KEY_DOWN, KEY_S: _move_focus(cols); get_viewport().set_input_as_handled()
-		KEY_UP, KEY_W: _move_focus(-cols); get_viewport().set_input_as_handled()
+		KEY_DOWN, KEY_S: _move_focus(2); get_viewport().set_input_as_handled()
+		KEY_UP, KEY_W: _move_focus(-2); get_viewport().set_input_as_handled()
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z:
 			if _focus_index >= 0 and _focus_index < _focus_buttons.size():
 				var b := _focus_buttons[_focus_index]
@@ -808,8 +740,7 @@ func _unhandled_input(event: InputEvent) -> void:
 					else: b.pressed.emit()
 			get_viewport().set_input_as_handled()
 		KEY_ESCAPE, KEY_X:
-			if (_ui["fight_menu"] as Control).visible or (_ui["bag_menu"] as Control).visible: _on_back_pressed(); get_viewport().set_input_as_handled()
-			elif party_vis and (_ui["party_back"] as Control).visible: _on_party_back_pressed(); get_viewport().set_input_as_handled()
+			if (_ui["fight_menu"] as Control).visible: _on_back_pressed(); get_viewport().set_input_as_handled()
 		KEY_M:
 			var mb := _ui["mega_btn"] as Button
 			if (_ui["fight_menu"] as Control).visible and mb.visible and not mb.disabled:

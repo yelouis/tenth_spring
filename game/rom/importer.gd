@@ -16,7 +16,7 @@ const TileAtlasBuilderRef := preload("res://rom/tile_atlas_builder.gd")
 const EmeraldBattleUiRef := preload("res://rom/emerald_battle_ui.gd")
 
 const DEFAULT_CACHE_DIR := "user://rom_cache"
-const IMPORTER_VERSION := 7
+const IMPORTER_VERSION := 8
 const ROM_IMPORT_MANIFEST_NAME := "rom_import.json"
 const ROM_SOURCES_CFG_PATH := "user://rom_sources.cfg"
 const EXPECTED_BW_SPECIES_COUNT := 649

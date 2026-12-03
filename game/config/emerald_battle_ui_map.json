@@ -59,6 +59,26 @@
 		"pal": 5308156,
 		"tile_count": 9
 	},
+	"party_menu": {
+		"tiles": 14247916,
+		"map": 14248864,
+		"pal": 14248628,
+		"lead_tilemap": 6379912,
+		"bench_tilemap": 6380052,
+		"bench_empty_tilemap": 6380160,
+		"cancel_selected_tilemap": 6379460,
+		"cancel_normal_tilemap": 6379488
+	},
+	"bag_menu": {
+		"tiles": 14263840,
+		"map": 14264460,
+		"pal_male": 14263688,
+		"pal_female": 14263764,
+		"pouch_male_tiles": 14257796,
+		"pouch_pal": 14263648,
+		"pouch_balls_frame": 3,
+		"pouch_medicine_frame": 1
+	},
 	"fonts": {
 		"normal": {"glyphs": 6603492, "widths": 6636260, "height": 15, "glyph_count": 256},
 		"small": {"glyphs": 6503652, "widths": 6536420, "height": 12, "glyph_count": 256},
