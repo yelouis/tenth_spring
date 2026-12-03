@@ -536,11 +536,13 @@ func _test_env_gated_real_imports() -> bool:
 		if AssetDBRef.pokemon_box_icon(0, e2e_cache, false) != null or AssetDBRef.pokemon_box_icon(650, e2e_cache, false) != null:
 			push_error("Expected out-of-range AssetDB.pokemon_box_icon to return null")
 			return false
-		var auto_cache := TEST_ROOT + "/auto_bw_cache"
-		var auto_pikachu := AssetDBRef.pokemon_box_icon(25, auto_cache, false)
-		DataPackImporterRef._remove_dir_recursive(ProjectSettings.globalize_path(auto_cache))
-		if auto_pikachu == null or auto_pikachu.get_width() != 32 or auto_pikachu.get_height() != 32:
-			push_error("Expected AssetDB.pokemon_box_icon to auto-import 32x32 icon under user://test when TENTH_SPRING_ROM_BW set")
+		# Decision 102 (Item 126): AssetDB never auto-imports on demand from TENTH_SPRING_ROM_BW
+		var empty_bw_cache := TEST_ROOT + "/no_ondemand_bw_cache"
+		DataPackImporterRef._remove_dir_recursive(ProjectSettings.globalize_path(empty_bw_cache))
+		var no_auto_icon := AssetDBRef.pokemon_box_icon(25, empty_bw_cache, false)
+		DataPackImporterRef._remove_dir_recursive(ProjectSettings.globalize_path(empty_bw_cache))
+		if no_auto_icon != null:
+			push_error("Decision 102 violation: AssetDB.pokemon_box_icon must not auto-import on demand")
 			return false
 	else:
 		print("SKIPPED real Black/White ROM import — TENTH_SPRING_ROM_BW not set")
@@ -962,7 +964,7 @@ func _test_local_cache_v5_integrity() -> bool:
 		return false
 	AssetDBRef.clear_memory_cache()
 	var st := AssetDBRef.data_status("user://rom_cache")
-	if not bool(st.get("ready", false)) or bool(st.get("outdated", true)) or int(st.get("importer_version", 0)) != 5:
+	if not bool(st.get("ready", false)) or bool(st.get("outdated", true)) or int(st.get("importer_version", 0)) < 5:
 		push_error("Local user://rom_cache is outdated or incomplete: %s" % str(st))
 		return false
 	var tyr_rules := AssetDBRef.evolutions(236, "user://rom_cache")

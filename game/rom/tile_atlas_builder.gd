@@ -192,6 +192,10 @@ static func build_emerald_atlas(
 		"field_effects_json": str(fldeff_res.get("json", "")),
 		"tiles_written": tiles_written,
 		"indoor_tiles_written": int(indoor_res.get("written", 0)),
+		"outdoor_fx_written": int(outdoor_fx_res.get("written", 0)),
+		"people_written": int(people_res.get("written", 0)),
+		"player_written": int(player_res.get("written", 0)),
+		"field_effects_written": int(fldeff_res.get("written", 0)),
 	}
 
 

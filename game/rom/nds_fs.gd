@@ -27,7 +27,7 @@ static func validate_rom_path(rom_path: String, allow_test_user_dir: bool = fals
 		return {"ok": false, "error": "ROM path is empty."}
 	var abs_path := ProjectSettings.globalize_path(trimmed).simplify_path()
 	if not FileAccess.file_exists(abs_path):
-		return {"ok": false, "error": "ROM file does not exist: %s" % abs_path}
+		return {"ok": false, "error": "ROM file does not exist."}
 	var game_root := ProjectSettings.globalize_path("res://").trim_suffix("/").simplify_path()
 	var repo_root := game_root.get_base_dir().simplify_path()
 	if not allow_test_user_dir:

@@ -1,0 +1,374 @@
+extends Node
+
+## Item 126 (M187 — Decision 102): ROM Setup Gate, rom_import.json Manifest,
+## Unified One-Shot Importer, Zero On-Demand AssetDB Reads, Privacy & F137 Input Tests.
+## Strictly isolated to user://test/item126_* paths (never touches user://rom_cache/ or real saves).
+
+const RomImporterRef := preload("res://rom/importer.gd")
+const AssetDBRef := preload("res://rom/asset_db.gd")
+const DataPackImporterRef := preload("res://rom/data_pack.gd")
+const ScreenshotConfigRef := preload("res://scripts/screenshot_config.gd")
+const MainScript := preload("res://scenes/main.gd")
+
+const ROM_SCREEN_SCENE_PATH := "res://scenes/rom_screen.tscn"
+const TEST_ROOT := "user://test/item126_gate_test"
+const EMPTY_CACHE_DIR := TEST_ROOT + "/empty_cache"
+const COMPLETE_CACHE_DIR := TEST_ROOT + "/complete_cache"
+const REAL_IMPORT_CACHE := TEST_ROOT + "/real_import_cache"
+const GATE_DB_PATH := TEST_ROOT + "/gate_profile/tenth_spring.db"
+const COMPLETE_DB_PATH := TEST_ROOT + "/complete_profile/tenth_spring.db"
+const TEST_CFG_PATH := TEST_ROOT + "/rom_sources.cfg"
+const CANARY_DIR_NAME := "item126_secret_dir_canary"
+const CANARY_DIR := TEST_ROOT + "/" + CANARY_DIR_NAME
+const REQUIRED_ATLAS_STEMS := ["emerald_v1", "emerald_indoor_v1", "emerald_outdoor_fx_v1", "emerald_people_v1", "emerald_player_v1", "emerald_field_effects_v1"]
+
+
+func _imp_scr() -> GDScript: return RomImporterRef
+func _main_scr() -> GDScript: return MainScript
+
+
+func _script_has_method(scr: GDScript, mname: String) -> bool:
+	return scr.get_script_method_list().any(func(m: Dictionary) -> bool: return str(m.get("name", "")) == mname)
+
+
+func _cleanup_all() -> void:
+	DB.close(); DB.configure_paths(DB.DEFAULT_DB_PATH, DB.DEFAULT_DB_TMP_PATH)
+	AssetDBRef.clear_memory_cache()
+	DataPackImporterRef._remove_dir_recursive(ProjectSettings.globalize_path(TEST_ROOT))
+
+
+func _write_bytes(abs_path: String, bytes: PackedByteArray) -> void:
+	var d := abs_path.get_base_dir()
+	if not DirAccess.dir_exists_absolute(d): DirAccess.make_dir_recursive_absolute(d)
+	var fh := FileAccess.open(abs_path, FileAccess.WRITE)
+	if fh != null: fh.store_buffer(bytes); fh.close()
+
+
+func _write_json(abs_path: String, doc: Dictionary) -> void:
+	_write_bytes(abs_path, (JSON.stringify(doc, "\t") + "\n").to_utf8_buffer())
+
+
+func _populate_complete_standin_cache(cache_dir: String) -> void:
+	var abs_dir := ProjectSettings.globalize_path(cache_dir)
+	DataPackImporterRef._remove_dir_recursive(abs_dir)
+	var tiles_dir := abs_dir.path_join("tiles"); DirAccess.make_dir_recursive_absolute(tiles_dir)
+	var tiny := PackedByteArray([0x89, 0x50, 0x4E, 0x47])
+	for stem in REQUIRED_ATLAS_STEMS:
+		_write_bytes(tiles_dir.path_join(stem + ".png"), tiny)
+		_write_json(tiles_dir.path_join(stem + ".json"), {"format": stem})
+	for sub in ["front", "back", "front_shiny", "back_shiny"]:
+		var sdir := abs_dir.path_join("sprites").path_join(sub); DirAccess.make_dir_recursive_absolute(sdir)
+		for dex in range(1, 650): _write_bytes(sdir.path_join("%d.png" % dex), tiny)
+	var bdir := abs_dir.path_join("icons/pokemon_box"); DirAccess.make_dir_recursive_absolute(bdir)
+	for dex in range(1, 650): _write_bytes(bdir.path_join("%d.png" % dex), tiny)
+	_write_json(abs_dir.path_join("rom_import.json"), {
+		"importer_version": 6, "imported_at": "2026-12-03T00:00:00Z",
+		"sources": {"gba": {"game_code": "BPEE", "sha1": "f3ae088181bf583e55daf962a92bb46f4f1d07b7", "is_clean": true}, "bw": {"game_code": "IRBO", "sha1": "26ad0b9967aa279c4a266ee6fb952b9cae6bb812", "status": "clean"}},
+		"categories": {
+			"map_tiles": {"count": 100, "indoor_count": 50, "atlases": 5, "game_code": "BPEE"},
+			"field_effects": {"count": 4, "atlases": 1, "game_code": "BPEE"},
+			"pokemon_sprites": {"count": 649, "variants": 4, "files": 2596, "game_code": "IRBO"},
+			"pokemon_box_icons": {"count": 649, "game_code": "IRBO"},
+		},
+		"optional_categories": {"item_icons": {"count": 0, "game_code": "IRBO"}, "battle_ui": null, "audio": null},
+	})
+
+
+func _collect_ui_texts(node: Node, out: Array[String]) -> void:
+	if node is Label: out.append((node as Label).text)
+	elif node is RichTextLabel: out.append((node as RichTextLabel).text)
+	elif node is Button: out.append((node as Button).text)
+	for ch in node.get_children(): _collect_ui_texts(ch, out)
+
+
+func _send_key(keycode: Key) -> void:
+	for pressed_flag in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = keycode; ev.physical_keycode = keycode; ev.pressed = pressed_flag; ev.echo = false
+		Input.parse_input_event(ev); Input.flush_buffered_events()
+
+
+func _case_no_rom_gate_and_db_isolation() -> String:
+	var mscr := _main_scr()
+	if not ResourceLoader.exists(ROM_SCREEN_SCENE_PATH): return "missing %s" % ROM_SCREEN_SCENE_PATH
+	if not _script_has_method(mscr, "decide_rom_boot_action") or not _script_has_method(mscr, "boot_session"):
+		return "main.gd missing decide_rom_boot_action or boot_session"
+	var main_src := FileAccess.get_file_as_string("res://scenes/main.gd")
+	var tail := main_src.substr(main_src.find("func _ready()"))
+	var f133_i := tail.find("ProfilePaths.is_test_invocation"); var gate_i := tail.find("boot_session("); var init_i := tail.find("DB.init_db()")
+	if f133_i == -1 or gate_i == -1 or init_i == -1 or not (f133_i < gate_i and gate_i < init_i):
+		return "main.gd boot order violation: f133=%d gate=%d init=%d" % [f133_i, gate_i, init_i]
+
+	DataPackImporterRef._remove_dir_recursive(ProjectSettings.globalize_path(EMPTY_CACHE_DIR))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(EMPTY_CACHE_DIR))
+	DB.close()
+	var gate_db_abs := ProjectSettings.globalize_path(GATE_DB_PATH)
+	DataPackImporterRef._remove_dir_recursive(gate_db_abs.get_base_dir())
+
+	for is_demo_flag in [false, true]:
+		var sv := SubViewport.new(); sv.size = Vector2i(960, 640); add_child(sv)
+		var host := Node2D.new(); host.set_meta("skip_ready_boot", true); host.set_script(MainScript); sv.add_child(host)
+		var prof := {"ok": true, "is_demo": is_demo_flag, "db_path": GATE_DB_PATH, "db_tmp_path": GATE_DB_PATH + ".tmp", "map_data_dir": TEST_ROOT + "/gate_profile/map_data"}
+		var s_cfg := {"ok": true, "is_screenshot": false, "is_walk_bench": false, "no_rom": false, "is_battle_demo": false}
+		var action := str(host.call("boot_session", prof, s_cfg, EMPTY_CACHE_DIR, "", "", TEST_CFG_PATH, true))
+		var has_rom := false; var has_play := false
+		for ch in host.get_children():
+			if ch.name.begins_with("RomScreen"): has_rom = true
+			if ch.name.begins_with("HomeHub") or ch.name.begins_with("MapViewer"): has_play = true
+		var db_hit := DB.is_open() or FileAccess.file_exists(gate_db_abs)
+		sv.free()
+		if action != "show_rom_screen" or not has_rom or has_play or db_hit:
+			return "no-ROM gate failed (is_demo=%s): action=%s rom=%s play=%s db_hit=%s" % [str(is_demo_flag), action, str(has_rom), str(has_play), str(db_hit)]
+
+	if str((mscr.call("decide_rom_boot_action", true, false, false, EMPTY_CACHE_DIR, "", "", true) as Dictionary).get("action", "")) != "show_rom_screen":
+		return "--no-rom without --demo/--screenshot must NOT bypass ROM gate"
+	if str((mscr.call("decide_rom_boot_action", true, true, false, EMPTY_CACHE_DIR, "", "", true) as Dictionary).get("action", "")) != "bypass_no_rom":
+		return "--demo --no-rom must return bypass_no_rom"
+	if str((mscr.call("decide_rom_boot_action", true, false, true, EMPTY_CACHE_DIR, "", "", true) as Dictionary).get("action", "")) != "bypass_no_rom":
+		return "--screenshot --no-rom must return bypass_no_rom"
+
+	var repo_root := ProjectSettings.globalize_path("res://").simplify_path().get_base_dir()
+	var r_nd := ScreenshotConfigRef.parse_args(["--screenshot=/tmp/item126.png", "--screen=rom_setup"], false, repo_root)
+	if bool(r_nd.get("ok", true)) or int(r_nd.get("exit_code", 0)) != 2: return "--screen=rom_setup without --demo must fail exit 2"
+	var r_bs := ScreenshotConfigRef.parse_args(["--demo", "--screenshot=/tmp/item126.png", "--screen=rom_setup", "--rom-stage=bogus"], false, repo_root)
+	if bool(r_bs.get("ok", true)) or int(r_bs.get("exit_code", 0)) != 2: return "unknown --rom-stage must fail exit 2"
+	for stg in ["empty", "one_chosen", "importing", "wrong_file"]:
+		var r_ok := ScreenshotConfigRef.parse_args(["--demo", "--screenshot=/tmp/item126.png", "--screen=rom_setup", "--rom-stage=" + stg], false, repo_root)
+		if not bool(r_ok.get("ok", false)) or str(r_ok.get("screen", "")) != "rom_setup" or str(r_ok.get("rom_stage", "")) != stg:
+			return "valid --screen=rom_setup --rom-stage=%s failed" % stg
+	return ""
+
+
+func _case_complete_standin_cache_skips_gate() -> String:
+	var iscr := _imp_scr(); var mscr := _main_scr()
+	if not _script_has_method(iscr, "is_cache_complete") or not _script_has_method(iscr, "validate_rom_import_cache"):
+		return "RomImporter missing is_cache_complete"
+	if int(RomImporterRef.IMPORTER_VERSION) < 6: return "RomImporter.IMPORTER_VERSION expected >= 6"
+
+	_populate_complete_standin_cache(COMPLETE_CACHE_DIR)
+	if not bool(iscr.call("is_cache_complete", COMPLETE_CACHE_DIR)): return "complete stand-in cache failed is_cache_complete"
+	if str((mscr.call("decide_rom_boot_action", false, false, false, COMPLETE_CACHE_DIR, "", "", true) as Dictionary).get("action", "")) != "proceed_cached":
+		return "complete cache expected action proceed_cached"
+
+	var man_abs := ProjectSettings.globalize_path(COMPLETE_CACHE_DIR).path_join("rom_import.json")
+	var orig: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(man_abs))
+	var old_doc := orig.duplicate(true); old_doc["importer_version"] = 5; _write_json(man_abs, old_doc)
+	if bool(iscr.call("is_cache_complete", COMPLETE_CACHE_DIR)): return "outdated v5 cache must fail is_cache_complete"
+	var no_sp := orig.duplicate(true); (no_sp["categories"] as Dictionary).erase("pokemon_sprites"); _write_json(man_abs, no_sp)
+	if bool(iscr.call("is_cache_complete", COMPLETE_CACHE_DIR)): return "manifest missing pokemon_sprites must fail is_cache_complete"
+	_write_json(man_abs, orig)
+
+	var tiny := PackedByteArray([0x89, 0x50, 0x4E, 0x47])
+	for rel in ["sprites/back_shiny/649.png", "icons/pokemon_box/649.png", "tiles/emerald_field_effects_v1.png"]:
+		var fp := ProjectSettings.globalize_path(COMPLETE_CACHE_DIR).path_join(rel)
+		DirAccess.remove_absolute(fp)
+		if bool(iscr.call("is_cache_complete", COMPLETE_CACHE_DIR)): return "missing %s must fail is_cache_complete" % rel
+		_write_bytes(fp, tiny)
+	if not bool(iscr.call("is_cache_complete", COMPLETE_CACHE_DIR)): return "restored complete cache failed is_cache_complete"
+
+	DB.close()
+	var comp_db_abs := ProjectSettings.globalize_path(COMPLETE_DB_PATH)
+	DataPackImporterRef._remove_dir_recursive(comp_db_abs.get_base_dir())
+	var sv := SubViewport.new(); sv.size = Vector2i(960, 640); add_child(sv)
+	var host := Node2D.new(); host.set_meta("skip_ready_boot", true); host.set_script(MainScript); sv.add_child(host)
+	var prof := {"ok": true, "is_demo": true, "db_path": COMPLETE_DB_PATH, "db_tmp_path": COMPLETE_DB_PATH + ".tmp", "map_data_dir": TEST_ROOT + "/complete_profile/map_data"}
+	var s_cfg := {"ok": true, "is_screenshot": false, "is_walk_bench": false, "no_rom": false, "is_battle_demo": false}
+	var act := str(host.call("boot_session", prof, s_cfg, COMPLETE_CACHE_DIR, "", "", TEST_CFG_PATH, true))
+	var has_rom := false
+	for ch in host.get_children():
+		if ch.name.begins_with("RomScreen"): has_rom = true
+	var db_ok := DB.is_open() and FileAccess.file_exists(comp_db_abs)
+	sv.free(); DB.close(); DB.configure_paths(DB.DEFAULT_DB_PATH, DB.DEFAULT_DB_TMP_PATH)
+	if act != "proceed_cached" or has_rom or not db_ok:
+		return "complete cache boot_session failed: act=%s rom=%s db_ok=%s" % [act, str(has_rom), str(db_ok)]
+	return ""
+
+
+func _case_wrong_file_refusal_and_privacy() -> String:
+	var iscr := _imp_scr()
+	for req in ["validate_gba_rom_file", "validate_bw_rom_file", "save_rom_sources", "load_saved_rom_sources"]:
+		if not _script_has_method(iscr, req): return "RomImporter missing %s" % req
+	if not ResourceLoader.exists(ROM_SCREEN_SCENE_PATH): return "missing %s" % ROM_SCREEN_SCENE_PATH
+
+	var cdir := ProjectSettings.globalize_path(CANARY_DIR)
+	DataPackImporterRef._remove_dir_recursive(cdir); DirAccess.make_dir_recursive_absolute(cdir)
+	var bad_gba_sz := cdir.path_join("wrong_size_canary.gba")
+	var sb := PackedByteArray(); sb.resize(1024); sb.fill(0); _write_bytes(bad_gba_sz, sb)
+	var bad_gba_code := cdir.path_join("wrong_code_canary.gba")
+	var bb := PackedByteArray(); bb.resize(16777216); bb.fill(0)
+	for i in range(4): bb[0xAC + i] = "BPRE".to_ascii_buffer()[i]
+	_write_bytes(bad_gba_code, bb)
+	var bad_gba_sha := cdir.path_join("wrong_sha_canary.gba")
+	for i in range(4): bb[0xAC + i] = "BPEE".to_ascii_buffer()[i]
+	_write_bytes(bad_gba_sha, bb)
+	var bad_nds_code := cdir.path_join("wrong_code_canary.nds")
+	var nb := PackedByteArray(); nb.resize(1024); nb.fill(0)
+	for i in range(4): nb[0x0C + i] = "IREO".to_ascii_buffer()[i]
+	_write_bytes(bad_nds_code, nb)
+	var tiny_nds := cdir.path_join("tiny_canary.nds")
+	var tb := PackedByteArray(); tb.resize(128); _write_bytes(tiny_nds, tb)
+	var miss := cdir.path_join("does_not_exist_canary.nds")
+
+	for pair in [
+		["gba_sz", iscr.call("validate_gba_rom_file", bad_gba_sz, true)],
+		["gba_code", iscr.call("validate_gba_rom_file", bad_gba_code, true)],
+		["gba_sha", iscr.call("validate_gba_rom_file", bad_gba_sha, true)],
+		["gba_miss", iscr.call("validate_gba_rom_file", miss, true)],
+		["gba_repo", iscr.call("validate_gba_rom_file", "res://project.godot", false)],
+		["nds_code", iscr.call("validate_bw_rom_file", bad_nds_code, true)],
+		["nds_tiny", iscr.call("validate_bw_rom_file", tiny_nds, true)],
+		["nds_miss", iscr.call("validate_bw_rom_file", miss, true)],
+		["nds_repo", iscr.call("validate_bw_rom_file", "res://project.godot", false)],
+	]:
+		var res: Dictionary = pair[1] as Dictionary
+		var err_s := str(res.get("error", ""))
+		if bool(res.get("ok", true)) or err_s.is_empty(): return "expected non-empty refusal for %s" % str(pair[0])
+		if err_s.contains(CANARY_DIR_NAME) or err_s.contains("/Users/") or err_s.contains("canary"):
+			return "privacy violation in %s: '%s'" % [str(pair[0]), err_s]
+
+	var packed: PackedScene = load(ROM_SCREEN_SCENE_PATH) as PackedScene
+	var sv := SubViewport.new(); sv.size = Vector2i(960, 640); add_child(sv)
+	var scr: Control = packed.instantiate() as Control; sv.add_child(scr)
+	scr.call("open_gate", EMPTY_CACHE_DIR, TEST_CFG_PATH, true, {"reason": "First-time setup."})
+	scr.call("select_gba_file", bad_gba_sz); scr.call("select_bw_file", bad_nds_code)
+	var imp_btn := scr.find_child("ImportButton", true, false) as Button
+	if imp_btn == null or not imp_btn.disabled: sv.free(); return "ImportButton must stay disabled for wrong files"
+	var texts: Array[String] = []; _collect_ui_texts(scr, texts)
+	for t in texts:
+		if t.contains(CANARY_DIR_NAME) or t.contains("/Users/") or t.contains("canary"):
+			sv.free(); return "privacy violation: RomScreen UI leaked path in '%s'" % t
+	sv.free()
+
+	if not bool(iscr.call("save_rom_sources", bad_gba_sz, bad_nds_code, TEST_CFG_PATH)): return "save_rom_sources failed"
+	var loaded: Dictionary = iscr.call("load_saved_rom_sources", TEST_CFG_PATH)
+	if str(loaded.get("gba_path", "")) != bad_gba_sz or str(loaded.get("bw_path", "")) != bad_nds_code: return "rom_sources.cfg round-trip mismatch"
+	return ""
+
+
+func _case_zero_on_demand_reads_in_asset_db() -> String:
+	var src := FileAccess.get_file_as_string("res://rom/asset_db.gd")
+	for forbidden in ["TENTH_SPRING_ROM_GBA", "TENTH_SPRING_ROM_BW", "import_gba_rom", "import_bw_rom", "import_bw_pokemon_sprites", "import_bw_pokemon_icons", "res://rom/importer.gd", "_auto_import_"]:
+		if src.contains(forbidden): return "AssetDB still contains on-demand token '%s'" % forbidden
+	DataPackImporterRef._remove_dir_recursive(ProjectSettings.globalize_path(EMPTY_CACHE_DIR))
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(EMPTY_CACHE_DIR))
+	AssetDBRef.clear_memory_cache()
+	if AssetDBRef.tile_atlas(EMPTY_CACHE_DIR) != null or AssetDBRef.pokemon_box_icon(25, EMPTY_CACHE_DIR, false) != null:
+		return "AssetDB returned non-null tile/icon on empty cache"
+	var sp := AssetDBRef.sprite_front(609, false, "", EMPTY_CACHE_DIR, false)
+	if sp == null or not bool(sp.get_meta("is_placeholder", false)): return "AssetDB sprite_front expected placeholder on empty cache"
+	var d := DirAccess.open(ProjectSettings.globalize_path(EMPTY_CACHE_DIR))
+	if d != null:
+		d.list_dir_begin(); var e := d.get_next()
+		while e != "":
+			if e != "." and e != "..": d.list_dir_end(); return "AssetDB wrote '%s' into empty cache on demand!" % e
+			e = d.get_next()
+		d.list_dir_end()
+	return ""
+
+
+func _case_rom_screen_layout_and_f137_keyboard() -> String:
+	if not ResourceLoader.exists(ROM_SCREEN_SCENE_PATH): return "missing %s" % ROM_SCREEN_SCENE_PATH
+	var scr: Control = (load(ROM_SCREEN_SCENE_PATH) as PackedScene).instantiate() as Control
+	add_child(scr); scr.call("open_gate", EMPTY_CACHE_DIR, TEST_CFG_PATH, true, {"reason": "First-time setup."})
+	var bounds := Rect2(0.0, 0.0, 960.0, 640.0)
+	if not Rect2(scr.position, scr.size).is_equal_approx(bounds): scr.free(); return "RomScreen root != 960x640"
+	var mp := scr.get_node_or_null("MainPanel") as Control
+	var gr := scr.get_node_or_null("MainPanel/GbaRowPanel") as Control
+	var br := scr.get_node_or_null("MainPanel/BwRowPanel") as Control
+	var pp := scr.get_node_or_null("MainPanel/ProgressPanel") as Control
+	var ib := scr.get_node_or_null("MainPanel/ImportButton") as Button
+	if mp == null or gr == null or br == null or pp == null or ib == null or not bounds.encloses(mp.get_rect()):
+		scr.free(); return "RomScreen layout nodes missing or overflow 960x640"
+	var rs: Array[Rect2] = [gr.get_rect(), br.get_rect(), pp.get_rect(), ib.get_rect()]
+	for i in range(rs.size()):
+		for j in range(i + 1, rs.size()):
+			if rs[i].intersects(rs[j]): scr.free(); return "RomScreen panels overlap"
+	for bn in mp.find_children("*", "Button", true, false):
+		if (bn as Button).focus_mode != Control.FOCUS_NONE:
+			var bname := bn.name; scr.free(); return "F137 violation on button %s" % bname
+
+	if int(scr.call("get_selected_index")) != 0: scr.free(); return "initial selected index != 0"
+	_send_key(KEY_DOWN)
+	if int(scr.call("get_selected_index")) != 1: scr.free(); return "F137 KEY_DOWN expected 1"
+	_send_key(KEY_DOWN)
+	if int(scr.call("get_selected_index")) != 0: scr.free(); return "F137 KEY_DOWN wrap with Import disabled expected 0"
+	_send_key(KEY_UP)
+	if int(scr.call("get_selected_index")) != 1: scr.free(); return "F137 KEY_UP wrap expected 1"
+	_send_key(KEY_ESCAPE); _send_key(KEY_X)
+	if not scr.visible: scr.free(); return "Esc/X must never dismiss RomScreen"
+
+	var hits := {"n": 0}
+	scr.call("set_test_ready_for_input", func(): hits["n"] = int(hits["n"]) + 1)
+	if ib.disabled: scr.free(); return "set_test_ready_for_input did not enable ImportButton"
+	_send_key(KEY_DOWN)
+	if int(scr.call("get_selected_index")) != 2: scr.free(); return "F137 KEY_DOWN to enabled ImportButton expected 2"
+	_send_key(KEY_ENTER); _send_key(KEY_Z)
+	if int(hits["n"]) != 2: scr.free(); return "F137 Enter/Z activation expected 2 hits, got %d" % int(hits["n"])
+
+	for stg in ["empty", "one_chosen", "importing", "wrong_file"]:
+		scr.call("apply_preview_state", stg)
+		var texts: Array[String] = []; _collect_ui_texts(scr, texts)
+		for t in texts:
+			if t.contains("/Users/") or t.contains("/home/") or t.contains("C:\\"):
+				scr.free(); return "privacy violation in preview '%s': '%s'" % [stg, t]
+	scr.free(); return ""
+
+
+func _case_env_gated_real_unified_import() -> String:
+	var iscr := _imp_scr(); var mscr := _main_scr()
+	var gba_env := OS.get_environment("TENTH_SPRING_ROM_GBA").strip_edges()
+	var bw_env := OS.get_environment("TENTH_SPRING_ROM_BW").strip_edges()
+	if gba_env.is_empty() or bw_env.is_empty() or not FileAccess.file_exists(gba_env) or not FileAccess.file_exists(bw_env):
+		print("SKIPPED real unified ROM import — TENTH_SPRING_ROM_GBA/BW not set"); return ""
+	if not _script_has_method(iscr, "import_all_roms"): return "RomImporter missing import_all_roms"
+	if str((mscr.call("decide_rom_boot_action", false, false, false, EMPTY_CACHE_DIR, gba_env, bw_env, false) as Dictionary).get("action", "")) != "auto_import_env":
+		return "expected auto_import_env when both valid ROM envs set"
+
+	DataPackImporterRef._remove_dir_recursive(ProjectSettings.globalize_path(REAL_IMPORT_CACHE))
+	var pvals: Array[float] = []
+	var t0 := Time.get_ticks_msec()
+	var res: Dictionary = iscr.call("import_all_roms", gba_env, bw_env, REAL_IMPORT_CACHE, func(pct: float, _s: String): pvals.append(pct), false)
+	var ms := Time.get_ticks_msec() - t0
+	if not bool(res.get("ok", false)): return "import_all_roms failed: %s" % str(res.get("error", ""))
+	if pvals.size() < 4 or pvals[pvals.size() - 1] < 99.9: return "progress_cb did not reach 100%"
+	for i in range(1, pvals.size()):
+		if pvals[i] < pvals[i - 1] - 0.01: return "progress went backwards"
+
+	var man_p := ProjectSettings.globalize_path(REAL_IMPORT_CACHE).path_join("rom_import.json")
+	if not FileAccess.file_exists(man_p): return "rom_import.json missing"
+	var man_txt := FileAccess.get_file_as_string(man_p)
+	if man_txt.contains("/Users/") or man_txt.contains(gba_env) or man_txt.contains(bw_env): return "privacy leak in rom_import.json"
+	var man: Dictionary = JSON.parse_string(man_txt)
+	var cats: Dictionary = man.get("categories", {})
+	var mt: Dictionary = cats.get("map_tiles", {}); var fe: Dictionary = cats.get("field_effects", {})
+	var sp: Dictionary = cats.get("pokemon_sprites", {}); var bi: Dictionary = cats.get("pokemon_box_icons", {})
+	if int(man.get("importer_version", 0)) != int(RomImporterRef.IMPORTER_VERSION) or str(mt.get("game_code", "")) != "BPEE" or int(mt.get("count", 0)) < 100 \
+		or str(fe.get("game_code", "")) != "BPEE" or int(fe.get("count", 0)) < 4 or int(sp.get("count", 0)) != 649 or int(sp.get("files", 0)) != 2596 or int(bi.get("count", 0)) != 649:
+		return "rom_import.json counts invalid: %s" % str(cats)
+	if not bool(iscr.call("is_cache_complete", REAL_IMPORT_CACHE)): return "real imported cache failed is_cache_complete"
+
+	AssetDBRef.clear_memory_cache()
+	var atlas: Variant = AssetDBRef.tile_atlas(REAL_IMPORT_CACHE)
+	var sp_f := AssetDBRef.sprite_front(609, false, "", REAL_IMPORT_CACHE, false)
+	var sp_bs := AssetDBRef.sprite_back(609, true, "", REAL_IMPORT_CACHE, false)
+	var box25 := AssetDBRef.pokemon_box_icon(25, REAL_IMPORT_CACHE, false)
+	if not (atlas is Dictionary) or sp_f == null or bool(sp_f.get_meta("is_placeholder", true)) or sp_bs == null or bool(sp_bs.get_meta("is_placeholder", true)) or box25 == null or box25.get_width() != 32:
+		return "AssetDB failed to serve real cached assets"
+	print("REAL_UNIFIED_IMPORT_OK elapsed_ms=%d map_tiles=%d field_effects=%d sprites=%d(files=%d) box_icons=%d" % [ms, int(mt["count"]), int(fe["count"]), int(sp["count"]), int(sp["files"]), int(bi["count"])])
+	return ""
+
+
+func run_test() -> bool:
+	var ok := true
+	for row in [
+		["no_rom_gate_and_db_isolation", Callable(self, "_case_no_rom_gate_and_db_isolation")],
+		["complete_standin_cache_skips_gate", Callable(self, "_case_complete_standin_cache_skips_gate")],
+		["wrong_file_refusal_and_privacy", Callable(self, "_case_wrong_file_refusal_and_privacy")],
+		["zero_on_demand_reads_in_asset_db", Callable(self, "_case_zero_on_demand_reads_in_asset_db")],
+		["rom_screen_layout_and_f137_keyboard", Callable(self, "_case_rom_screen_layout_and_f137_keyboard")],
+		["env_gated_real_unified_import", Callable(self, "_case_env_gated_real_unified_import")],
+	]:
+		var err := str((row[1] as Callable).call())
+		if err != "": push_error("rom_gate_and_import_test [%s]: %s" % [str(row[0]), err]); ok = false
+	_cleanup_all()
+	return ok

@@ -81,53 +81,57 @@ static func parse_ncer(data: PackedByteArray) -> Dictionary:
 		"banks": banks,
 	}
 
-static func assemble_sprite_image(
-	tile_bytes: PackedByteArray,
-	palette: Array[Color],
-	oams: Array,
-	canvas_w: int = 96,
-	canvas_h: int = 96
-) -> Image:
-	var tiles := NitroGfxRef.decode_linear_4bpp_tiles(tile_bytes)
-	var num_tiles := tiles.size()
-	var img := Image.create(canvas_w, canvas_h, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
-	var cx := canvas_w / 2
-	var cy := canvas_h / 2
-
+static func assemble_indexed_canvas(tile_bytes: PackedByteArray, oams: Array, canvas_w: int = 96, canvas_h: int = 96) -> PackedByteArray:
+	var num_tiles := tile_bytes.size() / 32
+	var canvas := PackedByteArray(); canvas.resize(canvas_w * canvas_h); canvas.fill(0)
+	var cx := canvas_w / 2; var cy := canvas_h / 2
 	for idx in range(oams.size() - 1, -1, -1):
 		var oam: Dictionary = oams[idx]
-		var ox := int(oam["x"]) + cx
-		var oy := int(oam["y"]) + cy
-		var w := int(oam["w"])
-		var h := int(oam["h"])
-		var t_start := int(oam["tile_index"])
-		var xflip := bool(oam["xflip"])
-		var yflip := bool(oam["yflip"])
-		var tw := w / 8
-		var th := h / 8
+		var ox := int(oam["x"]) + cx; var oy := int(oam["y"]) + cy
+		var tw := int(oam["w"]) / 8; var th := int(oam["h"]) / 8
+		var t_start := int(oam["tile_index"]); var xflip := bool(oam["xflip"]); var yflip := bool(oam["yflip"])
 		for ty in range(th):
+			var base_y := oy + ((th - 1 - ty) if yflip else ty) * 8
 			for tx in range(tw):
 				var t_idx := t_start + ty * tw + tx
-				if t_idx < 0 or t_idx >= num_tiles:
-					continue
-				var tile := tiles[t_idx]
-				var draw_tx := (tw - 1 - tx) if xflip else tx
-				var draw_ty := (th - 1 - ty) if yflip else ty
+				if t_idx < 0 or t_idx >= num_tiles: continue
+				var t_base := t_idx * 32; var base_x := ox + ((tw - 1 - tx) if xflip else tx) * 8
 				for py in range(8):
-					var src_py := (7 - py) if yflip else py
-					var dst_y := oy + draw_ty * 8 + py
-					if dst_y < 0 or dst_y >= canvas_h:
-						continue
-					for px in range(8):
-						var src_px := (7 - px) if xflip else px
-						var dst_x := ox + draw_tx * 8 + px
-						if dst_x < 0 or dst_x >= canvas_w:
-							continue
-						var pal_idx := int(tile[src_py * 8 + src_px])
-						if pal_idx > 0 and pal_idx < palette.size():
-							img.set_pixel(dst_x, dst_y, palette[pal_idx])
-	return img
+					var dst_y := base_y + py
+					if dst_y < 0 or dst_y >= canvas_h: continue
+					var row_base := t_base + ((7 - py) if yflip else py) * 4; var dst_row := dst_y * canvas_w
+					if not xflip and base_x >= 0 and base_x + 8 <= canvas_w:
+						for p in range(4):
+							var b := int(tile_bytes[row_base + p]); var dx := base_x + p * 2
+							if (b & 0x0F) > 0: canvas[dst_row + dx] = b & 0x0F
+							if (b >> 4) > 0: canvas[dst_row + dx + 1] = (b >> 4) & 0x0F
+					else:
+						for px in range(8):
+							var dst_x := base_x + px
+							if dst_x < 0 or dst_x >= canvas_w: continue
+							var spx := (7 - px) if xflip else px
+							var b := int(tile_bytes[row_base + (spx >> 1)])
+							var pi := (b & 0x0F) if (spx & 1) == 0 else ((b >> 4) & 0x0F)
+							if pi > 0: canvas[dst_row + dst_x] = pi
+	return canvas
+
+
+static func colorize_indexed_canvas(canvas: PackedByteArray, palette: Array[Color], canvas_w: int = 96, canvas_h: int = 96) -> Image:
+	var n := canvas_w * canvas_h; var pal_sz := mini(16, palette.size())
+	var pr := PackedByteArray(); var pg := PackedByteArray(); var pb := PackedByteArray(); var pa := PackedByteArray()
+	pr.resize(16); pg.resize(16); pb.resize(16); pa.resize(16)
+	for i in range(pal_sz):
+		var c := palette[i]; pr[i] = c.r8; pg[i] = c.g8; pb[i] = c.b8; pa[i] = c.a8
+	var rgba := PackedByteArray(); rgba.resize(n * 4); rgba.fill(0)
+	for i in range(n):
+		var pi := int(canvas[i])
+		if pi > 0 and pi < pal_sz:
+			var o := i * 4; rgba[o] = pr[pi]; rgba[o + 1] = pg[pi]; rgba[o + 2] = pb[pi]; rgba[o + 3] = pa[pi]
+	return Image.create_from_data(canvas_w, canvas_h, false, Image.FORMAT_RGBA8, rgba)
+
+
+static func assemble_sprite_image(tile_bytes: PackedByteArray, palette: Array[Color], oams: Array, canvas_w: int = 96, canvas_h: int = 96) -> Image:
+	return colorize_indexed_canvas(assemble_indexed_canvas(tile_bytes, oams, canvas_w, canvas_h), palette, canvas_w, canvas_h)
 
 static func compute_sprite_metrics(img: Image) -> Dictionary:
 	var w := img.get_width()
