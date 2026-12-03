@@ -6,11 +6,17 @@ extends Node2D
 
 const PlayerSprites := preload("res://world/player_sprites.gd")
 const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
+const AssetDB := preload("res://rom/asset_db.gd")
 
 const TILE_PX: float = 32.0
 const BUMP_DURATION_FRAMES: int = 32 # Emerald WALK_IN_PLACE_SLOW: 32 frames (16 foot + 16 stand)
 const DUST_FRAME_COUNT: int = 3
 const DUST_FRAME_DURATION_FRAMES: int = 8 # Emerald sAnim_GroundImpactDust: 3 * 8 = 24 frames
+# Emerald sAnim_TallGrass (pret/pokeemerald src/data/field_effects/field_effect_objects.h:79-87):
+# [1, 2, 3, 4, 0] at 10 frames/step = 50 frames at 60 fps, holding resting upright frame 0 while standing in grass.
+const TALL_GRASS_FRAME_SEQUENCE: Array[int] = [1, 2, 3, 4, 0]
+const TALL_GRASS_FRAME_DURATION_FRAMES: int = 10
+const TALL_GRASS_TOTAL_FRAMES: int = 50
 
 # Emerald sJumpY_High (src/event_object_movement.c:8393-8396) doubled for 32px tiles (1 entry per 2 frames of 32)
 const LEDGE_HOP_Y_PX: Array[float] = [
@@ -26,6 +32,7 @@ signal turned(new_facing: String)
 signal interact_pressed(facing_tile: Vector2i, standing_tile: Vector2i, facing_dir: String)
 signal cancel_pressed()
 signal visual_position_updated()
+signal auto_run_toggled(enabled: bool)
 
 enum State { IDLE, TURNING, MOVING, BUMPING }
 
@@ -52,16 +59,27 @@ var _hop_offset_px: float = 0.0
 var _cur_mode: String = "walk"
 var _cur_pose: String = "stand"
 var _force_no_rom: bool = false
+var _rom_cache_dir: String = AssetDB.DEFAULT_CACHE_DIR
 var _step_evaluator: Callable = Callable()
+var _tile_class_provider: Callable = Callable()
 var _visual_world_pos: Vector2 = Vector2.ZERO
 
 var _shadow_sprite: Sprite2D = null
 var _dust_sprite: Sprite2D = null
 var _sprite: Sprite2D = null
+var _grass_overlay: Sprite2D = null
 var _dust_active: bool = false
 var _dust_elapsed: float = 0.0
 var _dust_frame: int = 0
 var _dust_world_pos: Vector2 = Vector2.ZERO
+var _grass_active: bool = false
+var _grass_animating: bool = false
+var _grass_elapsed: float = 0.0
+var _grass_frame: int = -1
+var _grass_tile: Vector2i = Vector2i.ZERO
+var _grass_spawn_rem: float = -1.0
+var _step_dt_total: float = 0.0
+var _trailing_rustles: Array[Dictionary] = []
 
 func _init() -> void:
 	# Run PlayerWalker._process before MapViewer._process so camera and sprite always lock to the same frame (F89)
@@ -91,11 +109,27 @@ func _init() -> void:
 	_dust_sprite.offset = Vector2(0.0, -12.0)
 	_dust_sprite.visible = false
 	add_child(_dust_sprite)
+
+	# Tall-grass rustle & leg-hiding overlay (Emerald FLDEFF_TALL_GRASS: 16x16 -> 32x32, F87)
+	_grass_overlay = Sprite2D.new()
+	_grass_overlay.name = "TallGrassOverlay"
+	_grass_overlay.centered = false
+	_grass_overlay.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_grass_overlay.offset = Vector2(0.0, -TILE_PX)
+	_grass_overlay.z_index = 1
+	_grass_overlay.visible = false
+	add_child(_grass_overlay)
 	_refresh_sprite_texture()
 	_refresh_effect_textures()
 
 func set_force_no_rom(enabled: bool) -> void:
 	_force_no_rom = enabled
+	_refresh_sprite_texture()
+	_refresh_effect_textures()
+
+func set_rom_cache_dir(dir_path: String) -> void:
+	var s := dir_path.strip_edges()
+	_rom_cache_dir = AssetDB.DEFAULT_CACHE_DIR if s.is_empty() else s
 	_refresh_sprite_texture()
 	_refresh_effect_textures()
 
@@ -105,6 +139,9 @@ func set_sprite_index(idx: int) -> void:
 
 func set_step_evaluator(fn: Callable) -> void:
 	_step_evaluator = fn
+
+func set_tile_class_provider(fn: Callable) -> void:
+	_tile_class_provider = fn
 
 static func _get_config() -> Node:
 	var ml := Engine.get_main_loop()
@@ -137,6 +174,9 @@ static func bump_duration() -> float:
 
 static func dust_total_duration() -> float:
 	return float(DUST_FRAME_COUNT * DUST_FRAME_DURATION_FRAMES) / 60.0
+
+static func tall_grass_rustle_duration() -> float:
+	return float(TALL_GRASS_TOTAL_FRAMES) / 60.0
 
 static func dir_vec_to_facing(dir: Vector2i) -> String:
 	if dir.y < 0:
@@ -175,6 +215,7 @@ func set_render_origin_tile(origin_tile: Vector2i) -> void:
 	else:
 		_visual_world_pos = tile_to_foot_render_pos(grid_pos)
 		position = Vector2(round(_visual_world_pos.x), round(_visual_world_pos.y))
+		_reposition_all_grass_sprites()
 		visual_position_updated.emit()
 
 func place_at(tile: Vector2i, dir_str: String = "S", reset_parity: bool = true) -> void:
@@ -203,6 +244,8 @@ func place_at(tile: Vector2i, dir_str: String = "S", reset_parity: bool = true) 
 		_shadow_sprite.visible = false
 	if _dust_sprite != null:
 		_dust_sprite.visible = false
+	_clear_trailing_rustles()
+	_sync_tall_grass_resting_at(tile)
 	_apply_sprite_visual()
 	visual_position_updated.emit()
 
@@ -223,6 +266,51 @@ func is_dust_visible() -> bool:
 
 func current_dust_frame() -> int:
 	return _dust_frame if _dust_active else -1
+
+func is_tall_grass_overlay_visible() -> bool:
+	return _grass_active and _grass_overlay != null and _grass_overlay.visible
+
+func is_tall_grass_rustling() -> bool:
+	return _grass_active and _grass_animating
+
+func current_tall_grass_frame() -> int:
+	return _grass_frame if _grass_active else -1
+
+func current_tall_grass_tile() -> Vector2i:
+	return _grass_tile
+
+func get_tall_grass_overlay() -> Sprite2D:
+	return _grass_overlay
+
+func get_player_sprite() -> Sprite2D:
+	return _sprite
+
+func get_trailing_rustle_count() -> int:
+	return _trailing_rustles.size()
+
+func get_trailing_rustle_sprites() -> Array[Sprite2D]:
+	var out: Array[Sprite2D] = []
+	for e in _trailing_rustles:
+		var sp: Sprite2D = e.get("sprite", null) as Sprite2D
+		if sp != null and is_instance_valid(sp):
+			out.append(sp)
+	return out
+
+func get_tall_grass_overlay_render_rect() -> Rect2:
+	if _grass_overlay == null:
+		return Rect2()
+	return Rect2(position + _grass_overlay.position + _grass_overlay.offset, Vector2(TILE_PX, TILE_PX))
+
+func clear_tall_grass_effects() -> void:
+	_clear_trailing_rustles()
+	_grass_active = false
+	_grass_animating = false
+	_grass_elapsed = 0.0
+	_grass_frame = -1
+	_grass_spawn_rem = -1.0
+	if _grass_overlay != null:
+		_grass_overlay.visible = false
+		_grass_overlay.texture = null
 
 func current_anim_mode() -> String:
 	return _cur_mode
@@ -300,18 +388,186 @@ func _unhandled_input(event: InputEvent) -> void:
 				# Cannot interact during movement or a 32-frame wall bump (Decision 80 F86a)
 				if _state == State.IDLE:
 					interact_pressed.emit(facing_tile(), grid_pos, facing)
-					get_viewport().set_input_as_handled()
+					if get_viewport() != null:
+						get_viewport().set_input_as_handled()
 			elif ke.keycode == KEY_ESCAPE or ke.keycode == KEY_X:
 				cancel_pressed.emit()
+			elif ke.keycode == KEY_R and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
+				toggle_auto_run()
+				auto_run_toggled.emit(auto_run)
+				if get_viewport() != null:
+					get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
 	if not visible:
 		return
 	if not input_enabled or not live_input_enabled:
-		if _state != State.IDLE or _dust_active:
+		if _state != State.IDLE or _dust_active or _grass_animating or not _trailing_rustles.is_empty():
 			step_simulation(delta, Vector2i.ZERO, false)
 		return
 	step_simulation(delta, _read_live_dir(), _is_live_running())
+
+func _is_tall_grass_tile(tile: Vector2i, info: Dictionary = {}, key: String = "to_class") -> bool:
+	if info.has(key):
+		return int(info[key]) == TileSynth2.TILE_TALL_GRASS
+	if _tile_class_provider.is_valid():
+		return int(_tile_class_provider.call(tile)) == TileSynth2.TILE_TALL_GRASS
+	return false
+
+static func _tall_grass_frame_for_elapsed(elapsed: float) -> int:
+	var step_idx := clampi(floori(elapsed * 60.0 / float(TALL_GRASS_FRAME_DURATION_FRAMES) + 1e-6), 0, TALL_GRASS_FRAME_SEQUENCE.size() - 1)
+	return TALL_GRASS_FRAME_SEQUENCE[step_idx]
+
+func _position_grass_sprite(sp: Sprite2D, tile: Vector2i) -> void:
+	if sp == null or not is_instance_valid(sp):
+		return
+	var foot := tile_to_foot_render_pos(tile)
+	sp.position = Vector2(round(foot.x - position.x), round(foot.y - position.y))
+	var in_front := (_visual_world_pos.y <= foot.y + 0.5)
+	if in_front:
+		sp.z_index = 1
+		if _sprite != null and sp.get_index() < _sprite.get_index():
+			move_child(sp, get_child_count() - 1)
+	else:
+		sp.z_index = 0
+		if _sprite != null and sp.get_index() > _sprite.get_index():
+			move_child(sp, _sprite.get_index())
+
+func _reposition_all_grass_sprites() -> void:
+	if _grass_active and _grass_overlay != null:
+		_position_grass_sprite(_grass_overlay, _grass_tile)
+	for entry in _trailing_rustles:
+		var sp: Sprite2D = entry.get("sprite", null) as Sprite2D
+		if sp != null and is_instance_valid(sp):
+			_position_grass_sprite(sp, entry["tile"] as Vector2i)
+
+func _remove_trailing_rustle_at(idx: int) -> void:
+	if idx < 0 or idx >= _trailing_rustles.size():
+		return
+	var sp: Sprite2D = _trailing_rustles[idx].get("sprite", null) as Sprite2D
+	_trailing_rustles.remove_at(idx)
+	if sp != null and is_instance_valid(sp):
+		if sp.get_parent() == self:
+			remove_child(sp)
+		sp.free()
+
+func _remove_trailing_rustle_for_tile(tile: Vector2i) -> void:
+	var i := _trailing_rustles.size() - 1
+	while i >= 0:
+		if (_trailing_rustles[i]["tile"] as Vector2i) == tile:
+			_remove_trailing_rustle_at(i)
+		i -= 1
+
+func _clear_trailing_rustles() -> void:
+	while not _trailing_rustles.is_empty():
+		_remove_trailing_rustle_at(_trailing_rustles.size() - 1)
+
+func _sync_tall_grass_resting_at(tile: Vector2i) -> void:
+	if _is_tall_grass_tile(tile):
+		_grass_active = true
+		_grass_animating = false
+		_grass_elapsed = tall_grass_rustle_duration()
+		_grass_frame = 0
+		_grass_tile = tile
+		_grass_spawn_rem = -1.0
+		if _grass_overlay != null:
+			_grass_overlay.texture = PlayerSprites.resolve_tall_grass_rustle_texture(0, _rom_cache_dir, _force_no_rom)
+			_position_grass_sprite(_grass_overlay, tile)
+			_grass_overlay.visible = true
+	else:
+		_grass_active = false
+		_grass_animating = false
+		_grass_elapsed = 0.0
+		_grass_frame = -1
+		_grass_spawn_rem = -1.0
+		if _grass_overlay != null:
+			_grass_overlay.visible = false
+			_grass_overlay.texture = null
+
+func _handoff_active_grass_to_trailing(rem_after: float) -> void:
+	if _grass_active and _grass_animating:
+		var aged := maxf(0.0, (_grass_spawn_rem - rem_after) if _grass_spawn_rem >= 0.0 else (_step_dt_total - rem_after))
+		var cur_elapsed := _grass_elapsed + aged
+		if cur_elapsed + 1e-9 < tall_grass_rustle_duration():
+			var cur_frame := _tall_grass_frame_for_elapsed(cur_elapsed)
+			_remove_trailing_rustle_for_tile(_grass_tile)
+			var sp := Sprite2D.new()
+			sp.name = "TallGrassTrail"
+			sp.centered = false
+			sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			sp.offset = Vector2(0.0, -TILE_PX)
+			sp.texture = PlayerSprites.resolve_tall_grass_rustle_texture(cur_frame, _rom_cache_dir, _force_no_rom)
+			add_child(sp)
+			_position_grass_sprite(sp, _grass_tile)
+			_trailing_rustles.append({
+				"tile": _grass_tile,
+				"elapsed": cur_elapsed,
+				"frame": cur_frame,
+				"sprite": sp,
+				"spawn_rem": rem_after,
+			})
+	_grass_active = false
+	_grass_animating = false
+	_grass_elapsed = 0.0
+	_grass_frame = -1
+	_grass_spawn_rem = -1.0
+	if _grass_overlay != null:
+		_grass_overlay.visible = false
+		_grass_overlay.texture = null
+
+func _start_tall_grass_rustle(tile: Vector2i, rem_after: float) -> void:
+	if _grass_active and _grass_tile != tile:
+		_handoff_active_grass_to_trailing(rem_after)
+	_remove_trailing_rustle_for_tile(tile)
+	_grass_active = true
+	_grass_animating = true
+	_grass_elapsed = 0.0
+	_grass_frame = TALL_GRASS_FRAME_SEQUENCE[0]
+	_grass_tile = tile
+	_grass_spawn_rem = rem_after
+	if _grass_overlay != null:
+		_grass_overlay.texture = PlayerSprites.resolve_tall_grass_rustle_texture(_grass_frame, _rom_cache_dir, _force_no_rom)
+		_position_grass_sprite(_grass_overlay, tile)
+		_grass_overlay.visible = true
+
+func _advance_tall_grass(dt_total: float) -> void:
+	if _grass_active:
+		if _grass_animating:
+			var step_dt := _grass_spawn_rem if _grass_spawn_rem >= 0.0 else dt_total
+			_grass_spawn_rem = -1.0
+			_grass_elapsed += step_dt
+			if _grass_elapsed + 1e-9 >= tall_grass_rustle_duration():
+				_grass_animating = false
+				_grass_elapsed = tall_grass_rustle_duration()
+				_grass_frame = 0
+			else:
+				_grass_frame = _tall_grass_frame_for_elapsed(_grass_elapsed)
+			if _grass_overlay != null:
+				_grass_overlay.texture = PlayerSprites.resolve_tall_grass_rustle_texture(_grass_frame, _rom_cache_dir, _force_no_rom)
+				_grass_overlay.visible = true
+		else:
+			_grass_spawn_rem = -1.0
+		if _grass_overlay != null:
+			_position_grass_sprite(_grass_overlay, _grass_tile)
+
+	var i := _trailing_rustles.size() - 1
+	while i >= 0:
+		var entry: Dictionary = _trailing_rustles[i]
+		var sp_rem: float = float(entry.get("spawn_rem", -1.0))
+		var t_dt := sp_rem if sp_rem >= 0.0 else dt_total
+		entry["spawn_rem"] = -1.0
+		var el: float = float(entry["elapsed"]) + t_dt
+		if el + 1e-9 >= tall_grass_rustle_duration():
+			_remove_trailing_rustle_at(i)
+		else:
+			entry["elapsed"] = el
+			var nf := _tall_grass_frame_for_elapsed(el)
+			entry["frame"] = nf
+			var sp: Sprite2D = entry.get("sprite", null) as Sprite2D
+			if sp != null and is_instance_valid(sp):
+				sp.texture = PlayerSprites.resolve_tall_grass_rustle_texture(nf, _rom_cache_dir, _force_no_rom)
+				_position_grass_sprite(sp, entry["tile"] as Vector2i)
+		i -= 1
 
 func _advance_dust(dt: float) -> void:
 	if not _dust_active:
@@ -327,7 +583,7 @@ func _advance_dust(dt: float) -> void:
 	var f_idx := clampi(floori(_dust_elapsed * 60.0 / float(DUST_FRAME_DURATION_FRAMES) + 1e-6), 0, DUST_FRAME_COUNT - 1)
 	_dust_frame = f_idx
 	if _dust_sprite != null:
-		_dust_sprite.texture = PlayerSprites.resolve_dust_texture(f_idx, _force_no_rom)
+		_dust_sprite.texture = PlayerSprites.resolve_dust_texture(f_idx, _force_no_rom, _rom_cache_dir)
 		_dust_sprite.position = Vector2(round(_dust_world_pos.x - position.x), round(_dust_world_pos.y - position.y))
 		_dust_sprite.visible = true
 
@@ -337,12 +593,13 @@ func _spawn_landing_dust(at_tile: Vector2i) -> void:
 	_dust_frame = 0
 	_dust_world_pos = tile_to_foot_render_pos(at_tile)
 	if _dust_sprite != null:
-		_dust_sprite.texture = PlayerSprites.resolve_dust_texture(0, _force_no_rom)
+		_dust_sprite.texture = PlayerSprites.resolve_dust_texture(0, _force_no_rom, _rom_cache_dir)
 		_dust_sprite.position = Vector2(round(_dust_world_pos.x - position.x), round(_dust_world_pos.y - position.y))
 		_dust_sprite.visible = true
 
 func step_simulation(delta: float, held_dir: Vector2i, running: bool) -> void:
 	var dt_total: float = maxf(0.0, delta)
+	_step_dt_total = dt_total
 	var dust_already_spawned := _dust_active
 	var rem: float = dt_total
 	var safety := 0
@@ -362,7 +619,7 @@ func step_simulation(delta: float, held_dir: Vector2i, running: bool) -> void:
 				if held_dir != Vector2i.ZERO:
 					var req_f := dir_vec_to_facing(held_dir)
 					if req_f == facing:
-						_try_begin_step(held_dir, running)
+						_try_begin_step(held_dir, running, rem)
 						if rem > 1e-9 and (_state == State.MOVING or _state == State.BUMPING):
 							continue
 					else:
@@ -380,7 +637,7 @@ func step_simulation(delta: float, held_dir: Vector2i, running: bool) -> void:
 			if rem + 1e-9 >= needed:
 				rem = maxf(0.0, rem - needed)
 				var expected_tile := _move_to
-				_finish_current_move()
+				_finish_current_move(rem)
 				if grid_pos != expected_tile or _state != State.IDLE:
 					# Handler triggered a floor transition, teleport, or forced gust slide
 					break
@@ -389,7 +646,7 @@ func step_simulation(delta: float, held_dir: Vector2i, running: bool) -> void:
 					if next_dir_str != facing:
 						facing = next_dir_str
 						turned.emit(facing)
-					_try_begin_step(held_dir, running)
+					_try_begin_step(held_dir, running, rem)
 					if rem > 1e-9 and (_state == State.MOVING or _state == State.BUMPING):
 						continue
 				break
@@ -413,7 +670,7 @@ func step_simulation(delta: float, held_dir: Vector2i, running: bool) -> void:
 				_cur_pose = "stand"
 				_apply_sprite_visual()
 				if not _turn_held_released and held_dir != Vector2i.ZERO and dir_vec_to_facing(held_dir) == facing:
-					_try_begin_step(held_dir, running)
+					_try_begin_step(held_dir, running, rem)
 					if rem > 1e-9 and (_state == State.MOVING or _state == State.BUMPING):
 						continue
 				break
@@ -440,7 +697,7 @@ func step_simulation(delta: float, held_dir: Vector2i, running: bool) -> void:
 				break
 			continue
 		else:
-			_try_begin_step(held_dir, running)
+			_try_begin_step(held_dir, running, rem)
 			if rem > 1e-9 and (_state == State.MOVING or _state == State.BUMPING):
 				continue
 			break
@@ -450,8 +707,10 @@ func step_simulation(delta: float, held_dir: Vector2i, running: bool) -> void:
 	elif _dust_active and _dust_sprite != null:
 		# Dust spawned during this frame's landing: keep pinned on landing tile at frame 0
 		_dust_sprite.position = Vector2(round(_dust_world_pos.x - position.x), round(_dust_world_pos.y - position.y))
+	_advance_tall_grass(dt_total)
+	_step_dt_total = 0.0
 
-func _try_begin_step(dir: Vector2i, running: bool) -> bool:
+func _try_begin_step(dir: Vector2i, running: bool, rem_after: float = 0.0) -> bool:
 	var eval_res: Dictionary = {}
 	if _step_evaluator.is_valid():
 		eval_res = _step_evaluator.call(grid_pos, dir)
@@ -476,6 +735,10 @@ func _try_begin_step(dir: Vector2i, running: bool) -> bool:
 		_state = State.MOVING
 		if _shadow_sprite != null:
 			_shadow_sprite.visible = false
+		if _is_tall_grass_tile(_move_to, eval_res, "to_class"):
+			_start_tall_grass_rustle(_move_to, rem_after)
+		else:
+			_handoff_active_grass_to_trailing(rem_after)
 		_update_moving_visual()
 		step_started.emit(_move_from, _move_to, eval_res)
 		return true
@@ -487,8 +750,9 @@ func _try_begin_step(dir: Vector2i, running: bool) -> bool:
 		_move_elapsed = 0.0
 		_move_duration = ledge_hop_duration()
 		_state = State.MOVING
+		_handoff_active_grass_to_trailing(rem_after)
 		if _shadow_sprite != null:
-			_shadow_sprite.texture = PlayerSprites.resolve_shadow_texture(_force_no_rom)
+			_shadow_sprite.texture = PlayerSprites.resolve_shadow_texture(_force_no_rom, _rom_cache_dir)
 			_shadow_sprite.visible = true
 		_update_moving_visual()
 		step_started.emit(_move_from, _move_to, eval_res)
@@ -501,7 +765,7 @@ func _try_begin_step(dir: Vector2i, running: bool) -> bool:
 	step_blocked.emit(eval_res.get("tile", grid_pos + dir), eval_res)
 	return false
 
-func _finish_current_move() -> void:
+func _finish_current_move(rem_after: float = 0.0) -> void:
 	var finished_info := _move_info
 	var finished_kind := _move_kind
 	grid_pos = _move_to
@@ -515,10 +779,13 @@ func _finish_current_move() -> void:
 	if finished_kind == "ledge":
 		# Ledge hop plays 2 full half-cycles (8 foot + 8 stand + 8 other foot + 8 stand), so parity returns cleanly.
 		var land_cls: int = int(finished_info.get("landing_class", TileSynth2.TILE_GRASS))
-		if land_cls != TileSynth2.TILE_TALL_GRASS and land_cls != TileSynth2.TILE_WATER:
+		if land_cls == TileSynth2.TILE_TALL_GRASS or _is_tall_grass_tile(grid_pos, finished_info, "landing_class"):
+			_start_tall_grass_rustle(grid_pos, rem_after)
+		elif land_cls != TileSynth2.TILE_WATER:
 			_spawn_landing_dust(grid_pos)
 	elif finished_kind != "slide":
 		_foot_parity = 1 - _foot_parity
+	_reposition_all_grass_sprites()
 	_cur_mode = "walk"
 	_cur_pose = "stand"
 	_apply_sprite_visual()
@@ -543,6 +810,7 @@ func _update_moving_visual() -> void:
 	var p1 := tile_to_foot_render_pos(_move_to)
 	_visual_world_pos = p0.lerp(p1, t)
 	position = Vector2(round(_visual_world_pos.x), round(_visual_world_pos.y))
+	_reposition_all_grass_sprites()
 	visual_position_updated.emit()
 
 	if _move_kind == "ledge":
@@ -586,10 +854,16 @@ func _apply_sprite_visual() -> void:
 func _refresh_sprite_texture() -> void:
 	if _sprite == null:
 		return
-	_sprite.texture = PlayerSprites.resolve_texture(sprite_index, facing, _cur_mode, _cur_pose, _force_no_rom)
+	_sprite.texture = PlayerSprites.resolve_texture(sprite_index, facing, _cur_mode, _cur_pose, _force_no_rom, _rom_cache_dir)
 
 func _refresh_effect_textures() -> void:
 	if _shadow_sprite != null:
-		_shadow_sprite.texture = PlayerSprites.resolve_shadow_texture(_force_no_rom)
+		_shadow_sprite.texture = PlayerSprites.resolve_shadow_texture(_force_no_rom, _rom_cache_dir)
 	if _dust_sprite != null and _dust_active:
-		_dust_sprite.texture = PlayerSprites.resolve_dust_texture(_dust_frame, _force_no_rom)
+		_dust_sprite.texture = PlayerSprites.resolve_dust_texture(_dust_frame, _force_no_rom, _rom_cache_dir)
+	if _grass_overlay != null and _grass_active and _grass_frame >= 0:
+		_grass_overlay.texture = PlayerSprites.resolve_tall_grass_rustle_texture(_grass_frame, _rom_cache_dir, _force_no_rom)
+	for entry in _trailing_rustles:
+		var sp: Sprite2D = entry.get("sprite", null) as Sprite2D
+		if sp != null and is_instance_valid(sp):
+			sp.texture = PlayerSprites.resolve_tall_grass_rustle_texture(int(entry.get("frame", 0)), _rom_cache_dir, _force_no_rom)

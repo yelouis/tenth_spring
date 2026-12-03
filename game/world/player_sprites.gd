@@ -5,15 +5,24 @@ extends RefCounted
 ## Contract: Decision 79 (F77); docs/implementation_plan_travel_and_time.md §(c)
 
 const AssetDB := preload("res://rom/asset_db.gd")
+const TALL_GRASS_RUSTLE_FRAME_COUNT: int = 5
 
 static var _rom_tex_cache: Dictionary = {}
 static var _atlas_img_cache: Dictionary = {}
 static var _fallback_cache: Dictionary = {}
+static var _tall_grass_test_textures: Dictionary = {}
 
 static func clear_cache() -> void:
 	_rom_tex_cache.clear()
 	_atlas_img_cache.clear()
 	_fallback_cache.clear()
+	_tall_grass_test_textures.clear()
+
+static func set_tall_grass_test_textures(frames: Dictionary) -> void:
+	_tall_grass_test_textures = frames.duplicate()
+
+static func clear_tall_grass_test_textures() -> void:
+	_tall_grass_test_textures.clear()
 
 static func sprite_key_for_index(sprite_index: int) -> String:
 	return "player_b" if clampi(sprite_index, 0, 1) == 1 else "player_a"
@@ -310,6 +319,50 @@ static func resolve_dust_texture(
 							return sub_tex
 
 	return _build_fallback_dust_texture(f_clamped)
+
+
+## Decision 102: Emerald's 5-frame tall-grass rustle comes ONLY from the ROM cache (no player-facing procedural fallback).
+## Automated ROM-free tests may inject stand-in textures via set_tall_grass_test_textures().
+static func resolve_tall_grass_rustle_texture(
+	frame_idx: int,
+	cache_dir: String = AssetDB.DEFAULT_CACHE_DIR,
+	force_no_rom: bool = false
+) -> Texture2D:
+	var f_clamped := clampi(frame_idx, 0, TALL_GRASS_RUSTLE_FRAME_COUNT - 1)
+	if _tall_grass_test_textures.has(f_clamped):
+		return _tall_grass_test_textures[f_clamped] as Texture2D
+	if force_no_rom:
+		return null
+	var bundle: Variant = AssetDB.field_effects_atlas(cache_dir)
+	if not (bundle is Dictionary):
+		return null
+	var bdict: Dictionary = bundle
+	var tex: Texture2D = bdict.get("texture", null)
+	var info: Dictionary = bdict.get("json", {})
+	var effects: Dictionary = info.get("effects", {})
+	if tex == null or not effects.has("tall_grass_rustle"):
+		return null
+	var frames: Array = (effects["tall_grass_rustle"] as Dictionary).get("frames", [])
+	if f_clamped >= frames.size():
+		return null
+	var rect_arr: Array = frames[f_clamped]
+	if rect_arr.size() < 4:
+		return null
+	var rid_id := tex.get_rid().get_id()
+	var ckey := "%s|tall_grass_rustle|%d|%d" % [cache_dir, f_clamped, rid_id]
+	if _rom_tex_cache.has(ckey):
+		return _rom_tex_cache[ckey]
+	var atlas_img: Image = _atlas_img_cache.get(rid_id, null)
+	if atlas_img == null:
+		atlas_img = tex.get_image()
+		if atlas_img != null and not atlas_img.is_empty():
+			_atlas_img_cache[rid_id] = atlas_img
+	if atlas_img == null or atlas_img.is_empty():
+		return null
+	var reg := Rect2i(int(rect_arr[0]), int(rect_arr[1]), int(rect_arr[2]), int(rect_arr[3]))
+	var sub_tex := ImageTexture.create_from_image(atlas_img.get_region(reg))
+	_rom_tex_cache[ckey] = sub_tex
+	return sub_tex
 
 
 static func _scale_16x8_to_32x16(img16: Image) -> ImageTexture:

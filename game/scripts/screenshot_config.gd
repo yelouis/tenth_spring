@@ -37,7 +37,9 @@ const SUPPORTED_WALK_SHOTS: Array = [
 	"day", "dusk", "night", "seam_route", "house_interior",
 	"dialogue_sign", "dialogue_person",
 	"player_a_step", "player_a_run", "player_b_step", "player_b_run",
-	"wall_bump", "ledge_hop", "landing_dust"
+	"wall_bump", "ledge_hop", "landing_dust",
+	"tall_grass_outside", "tall_grass_rustle", "tall_grass_idle", "tall_grass_park_spot2",
+	"tall_grass_walk_video", "tall_grass_play"
 ]
 const WALK_BENCH_MAX_P95_MS: float = 16.7
 const WALK_BENCH_MAX_TRANSITION_MS: float = 33.4

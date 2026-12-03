@@ -4087,6 +4087,19 @@
         5208120,
         5208184
       ]
+    },
+    "tall_grass_rustle": {
+      "w": 16,
+      "h": 16,
+      "palette_offset": 5208024,
+      "frame_duration_frames": 10,
+      "frame_offsets": [
+        5211960,
+        5212088,
+        5212216,
+        5212344,
+        5212472
+      ]
     }
   }
 }
