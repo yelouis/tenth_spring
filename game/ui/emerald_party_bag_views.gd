@@ -242,21 +242,24 @@ func _activate_party_slot(slot_idx: int) -> void:
 		return
 	if _on_party_slot_cb.is_valid(): _on_party_slot_cb.call(slot_idx)
 
+func _emit_cue(cname: String, payload: Dictionary = {}) -> void:
+	if _scene != null and _scene.has_signal("anim_cue"): _scene.emit_signal("anim_cue", cname, payload)
+
 func handle_party_key(kc: Key) -> bool:
 	if not party_screen.visible: return false
 	var n := _party_focus_nodes.size()
 	match kc:
 		KEY_DOWN, KEY_S:
-			if n > 0: _party_focus_idx = posmod(_party_focus_idx + 1, n); _refresh_party_focus_visuals()
+			if n > 0: _party_focus_idx = posmod(_party_focus_idx + 1, n); _refresh_party_focus_visuals(); _emit_cue("menu_move", {"menu": "party"})
 			return true
 		KEY_UP, KEY_W:
-			if n > 0: _party_focus_idx = posmod(_party_focus_idx - 1, n); _refresh_party_focus_visuals()
+			if n > 0: _party_focus_idx = posmod(_party_focus_idx - 1, n); _refresh_party_focus_visuals(); _emit_cue("menu_move", {"menu": "party"})
 			return true
 		KEY_RIGHT, KEY_D:
-			if n > 1: _party_focus_idx = 1 if _party_focus_idx == 0 else posmod(_party_focus_idx + 1, n); _refresh_party_focus_visuals()
+			if n > 1: _party_focus_idx = 1 if _party_focus_idx == 0 else posmod(_party_focus_idx + 1, n); _refresh_party_focus_visuals(); _emit_cue("menu_move", {"menu": "party"})
 			return true
 		KEY_LEFT, KEY_A:
-			if n > 0: _party_focus_idx = 0 if _party_focus_idx > 0 else n - 1; _refresh_party_focus_visuals()
+			if n > 0: _party_focus_idx = 0 if _party_focus_idx > 0 else n - 1; _refresh_party_focus_visuals(); _emit_cue("menu_move", {"menu": "party"})
 			return true
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z:
 			if _party_focus_idx >= 0 and _party_focus_idx < n and not _party_focus_nodes[_party_focus_idx].disabled:
@@ -346,7 +349,7 @@ func render_bag(snap: Dictionary, keep_pocket: bool = false) -> void:
 func set_bag_pocket(pkey: String) -> void:
 	if not bag_screen.visible: return
 	var target := "medicine" if pkey == "medicine" else "balls"
-	if target != _bag_pocket: _bag_pocket = target; _bag_row_idx = 0; _bag_scroll = 0; _refresh_bag_view()
+	if target != _bag_pocket: _bag_pocket = target; _bag_row_idx = 0; _bag_scroll = 0; _refresh_bag_view(); _emit_cue("menu_move", {"menu": "bag", "pocket": target})
 
 func switch_bag_pocket(delta: int) -> void:
 	set_bag_pocket("medicine" if (_bag_pocket == "balls" and delta != 0) else "balls")
@@ -410,10 +413,10 @@ func handle_bag_key(kc: Key) -> bool:
 		KEY_LEFT, KEY_A: switch_bag_pocket(-1); return true
 		KEY_RIGHT, KEY_D: switch_bag_pocket(1); return true
 		KEY_DOWN, KEY_S:
-			if not rows.is_empty(): _bag_row_idx = posmod(_bag_row_idx + 1, rows.size()); _refresh_bag_view()
+			if not rows.is_empty(): _bag_row_idx = posmod(_bag_row_idx + 1, rows.size()); _refresh_bag_view(); _emit_cue("menu_move", {"menu": "bag"})
 			return true
 		KEY_UP, KEY_W:
-			if not rows.is_empty(): _bag_row_idx = posmod(_bag_row_idx - 1, rows.size()); _refresh_bag_view()
+			if not rows.is_empty(): _bag_row_idx = posmod(_bag_row_idx - 1, rows.size()); _refresh_bag_view(); _emit_cue("menu_move", {"menu": "bag"})
 			return true
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z:
 			if _bag_row_idx >= 0 and _bag_row_idx < rows.size():

@@ -16,6 +16,23 @@ const ROM_ADDR_BASE := 0x08000000
 const EXPECTED_BGM_COUNT := 2
 const REQUIRED_BGM_KEYS := ["wild_battle", "wild_victory"]
 const REQUIRED_BGM_FILES := ["wild_battle.wav", "wild_victory.wav"]
+const EXPECTED_SFX_COUNT := 22
+const REQUIRED_SFX_KEYS := [
+	"menu_select", "hit_not_effective", "hit_normal", "hit_super_effective",
+	"ball_throw", "ball_open", "ball_absorb",
+	"ball_bounce_1", "ball_bounce_2", "ball_bounce_3", "ball_bounce_4",
+	"ball_shake", "ball_click", "faint", "flee",
+	"exp_tick", "exp_max", "level_up", "caught_fanfare",
+	"stat_up", "stat_down", "use_item",
+]
+const REQUIRED_SFX_FILES := [
+	"menu_select.wav", "hit_not_effective.wav", "hit_normal.wav", "hit_super_effective.wav",
+	"ball_throw.wav", "ball_open.wav", "ball_absorb.wav",
+	"ball_bounce_1.wav", "ball_bounce_2.wav", "ball_bounce_3.wav", "ball_bounce_4.wav",
+	"ball_shake.wav", "ball_click.wav", "faint.wav", "flee.wav",
+	"exp_tick.wav", "exp_max.wav", "level_up.wav", "caught_fanfare.wav",
+	"stat_up.wav", "stat_down.wav", "use_item.wav",
+]
 
 const CLOCK_TABLE: Array[int] = [
 	0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15,
@@ -1089,7 +1106,29 @@ static func render_bgm_key(rom: Variant, cfg: Dictionary, bgm_key: String, stagi
 	return res
 
 
-static func write_audio_manifest(staging_dir: String, sample_rate: int, bgm_entries: Dictionary) -> bool:
+static func render_sfx_key(rom: Variant, cfg: Dictionary, sfx_key: String, staging_dir: String) -> Dictionary:
+	var sfx_map: Dictionary = cfg.get("sfx", {}) if cfg.get("sfx") is Dictionary else {}
+	if not sfx_map.has(sfx_key):
+		return {"ok": false, "error": "Unknown SFX key '%s'." % sfx_key}
+	var song_table_off := int(cfg.get("song_table_offset", DEFAULT_SONG_TABLE_OFFSET))
+	var sr := int(cfg.get("sample_rate", DEFAULT_SAMPLE_RATE))
+	var tp := float(cfg.get("target_peak", DEFAULT_TARGET_PEAK))
+	var rel := "sfx/%s.wav" % sfx_key
+	var out_path := staging_dir.path_join("audio").path_join(rel)
+	var res := render_song_from_rom(rom, song_table_off, int(sfx_map[sfx_key]), out_path, {"sample_rate": sr, "target_peak": tp})
+	if bool(res.get("ok", false)):
+		res["rel_path"] = rel
+		res["loop_enabled"] = false
+	return res
+
+
+static func write_audio_manifest(
+	staging_dir: String,
+	sample_rate: int,
+	bgm_entries: Dictionary,
+	sfx_entries: Dictionary = {},
+	cries_meta: Dictionary = {}
+) -> bool:
 	var audio_dir := staging_dir.path_join("audio")
 	if not DirAccess.dir_exists_absolute(audio_dir):
 		DirAccess.make_dir_recursive_absolute(audio_dir)
@@ -1098,9 +1137,11 @@ static func write_audio_manifest(staging_dir: String, sample_rate: int, bgm_entr
 		"sample_rate": sample_rate,
 		"channels": DEFAULT_CHANNELS,
 		"bgm_count": bgm_entries.size(),
+		"sfx_count": sfx_entries.size(),
+		"cries_count": int(cries_meta.get("count", 0)),
 		"bgm": bgm_entries,
-		"sfx": {},
-		"cries": {},
+		"sfx": sfx_entries,
+		"cries": cries_meta,
 	}
 	var fh := FileAccess.open(audio_dir.path_join("audio_manifest.json"), FileAccess.WRITE)
 	if fh == null:
@@ -1127,6 +1168,33 @@ static func extract_bgm_audio(rom: Variant, staging_dir: String) -> Dictionary:
 		return {"ok": false, "error": "Failed to write audio/audio_manifest.json."}
 	return {
 		"ok": true, "bgm_count": bgm_entries.size(), "sample_rate": sr, "bgm": bgm_entries,
+	}
+
+
+static func extract_all_gba_audio(rom: Variant, staging_dir: String) -> Dictionary:
+	if rom == null:
+		return {"ok": false, "error": "Missing GBA ROM handle for audio extraction."}
+	var cfg := load_audio_map_config()
+	if cfg.is_empty():
+		return {"ok": false, "error": "Missing or malformed emerald_audio_map.json."}
+	var sr := int(cfg.get("sample_rate", DEFAULT_SAMPLE_RATE))
+	var bgm_entries: Dictionary = {}
+	for key in REQUIRED_BGM_KEYS:
+		var res := render_bgm_key(rom, cfg, key, staging_dir)
+		if not bool(res.get("ok", false)):
+			return res
+		bgm_entries[key] = res
+	var sfx_entries: Dictionary = {}
+	for skey in REQUIRED_SFX_KEYS:
+		var sres := render_sfx_key(rom, cfg, skey, staging_dir)
+		if not bool(sres.get("ok", false)):
+			return sres
+		sfx_entries[skey] = sres
+	if not write_audio_manifest(staging_dir, sr, bgm_entries, sfx_entries):
+		return {"ok": false, "error": "Failed to write audio/audio_manifest.json."}
+	return {
+		"ok": true, "bgm_count": bgm_entries.size(), "sfx_count": sfx_entries.size(),
+		"sample_rate": sr, "bgm": bgm_entries, "sfx": sfx_entries,
 	}
 
 

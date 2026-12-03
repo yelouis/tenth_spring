@@ -808,9 +808,26 @@ static func battle_audio_stream(key: String, cache_dir: String = DEFAULT_CACHE_D
 			rel = str(meta.get("rel_path", "%s/%s.wav" % [sect, sub_k]))
 			break
 	if rel.is_empty():
-		rel = norm_k + ".wav" if norm_k.contains("/") else "bgm/%s.wav" % norm_k
+		if norm_k.contains("/"):
+			rel = norm_k + ".wav"
+		else:
+			var base_a := ProjectSettings.globalize_path(cdir).path_join("audio")
+			rel = "sfx/%s.wav" % norm_k if FileAccess.file_exists(base_a.path_join("sfx/%s.wav" % norm_k)) else "bgm/%s.wav" % norm_k
 	var abs_p := ProjectSettings.globalize_path(cdir).path_join("audio").path_join(rel)
 	var stream := GbaM4aRendererRef.load_wav_stream(abs_p, meta)
+	if stream != null:
+		_battle_audio_cache[ckey] = stream
+	return stream
+
+static func pokemon_cry_stream(dex_id: int, cache_dir: String = DEFAULT_CACHE_DIR, no_rom: bool = false) -> AudioStreamWAV:
+	if no_rom or dex_id < 1 or dex_id > 649:
+		return null
+	var cdir := _norm_dir(cache_dir)
+	var ckey := cdir + "|cry|" + str(dex_id)
+	if _battle_audio_cache.has(ckey):
+		return _battle_audio_cache[ckey] as AudioStreamWAV
+	var abs_p := ProjectSettings.globalize_path(cdir).path_join("audio/cries/%d.wav" % dex_id)
+	var stream := GbaM4aRendererRef.load_wav_stream(abs_p, {"loop_enabled": false})
 	if stream != null:
 		_battle_audio_cache[ckey] = stream
 	return stream

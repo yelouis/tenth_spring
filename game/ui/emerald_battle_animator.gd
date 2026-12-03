@@ -274,7 +274,7 @@ func _init_step(t: String) -> void:
 			trainer_sprite.position = Vector2(40, 48); trainer_sprite.visible = true
 		"hit_blink":
 			_step_total = HIT_BLINK_FRAMES; _cur_hb_y = phb.position.y if int(_cur.get("side", 1)) == 0 else ehb.position.y
-			_emit_cue("hit", {"side": int(_cur.get("side", 1))})
+			_emit_cue("hit", {"side": int(_cur.get("side", 1)), "effectiveness": str(_cur.get("effectiveness", "normal"))})
 		"hp_change":
 			var fhp := int(_cur.get("from_hp", 0)); var thp := int(_cur.get("to_hp", 0)); var mhp := maxi(1, int(_cur.get("max_hp", 1)))
 			var fpx := int((_scene.call("compute_hp_bar_metrics", fhp, mhp) as Dictionary)["pixels"])
@@ -283,7 +283,7 @@ func _init_step(t: String) -> void:
 		"faint":
 			var is_p := int(_cur.get("side", 1)) == 0; var sp := ps if is_p else es
 			_faint_orig_tex = sp.texture; _faint_orig_pos = sp.position
-			_step_total = FAINT_PLAYER_FRAMES if is_p else FAINT_OPP_FRAMES; _emit_cue("faint", {"side": int(_cur.get("side", 1))})
+			_step_total = FAINT_PLAYER_FRAMES if is_p else FAINT_OPP_FRAMES; _emit_cue("faint", {"side": int(_cur.get("side", 1)), "dex": int(_cur.get("dex", 0))})
 		"switch_out":
 			_step_total = SWITCH_OUT_FRAMES; _pl_rest_pos = ps.position; _emit_cue("ball_open", {"side": int(_cur.get("side", 0)), "recall": true})
 		"switch_in":
@@ -432,6 +432,7 @@ func _step_catch() -> void:
 	elif f <= t2:
 		var af := f - t1; ball_sprite.position = Vector2(168.0, 26.0); ball_sprite.rotation = 0.0
 		if af == 1: ball_sprite.texture = _get_ball_frame(bid, 1); _emit_cue("ball_open", {"item_id": bid})
+		if af == 11: _emit_cue("ball_absorb", {"item_id": bid})
 		if af <= 10: flash_overlay.visible = true; flash_overlay.color = Color(1, 1, 1, (1.0 - float(af) / 10.0) * 0.65)
 		elif af <= 38:
 			flash_overlay.visible = false; var au := float(af - 10) / 28.0
@@ -440,7 +441,12 @@ func _step_catch() -> void:
 		else:
 			es.visible = false; es.scale = Vector2.ONE; es.position = _opp_rest_pos; es.self_modulate = Color.WHITE; ball_sprite.texture = _get_ball_frame(bid, 0)
 	elif f <= t3:
-		var du := float(f - t2) / float(CATCH_DROP_FRAMES); var amps := [40.0, 26.0, 14.0, 6.0]
+		var df := f - t2
+		if df == 14: _emit_cue("ball_bounce_1", {"item_id": bid})
+		elif df == 28: _emit_cue("ball_bounce_2", {"item_id": bid})
+		elif df == 42: _emit_cue("ball_bounce_3", {"item_id": bid})
+		elif df == 56: _emit_cue("ball_bounce_4", {"item_id": bid})
+		var du := float(df) / float(CATCH_DROP_FRAMES); var amps := [40.0, 26.0, 14.0, 6.0]
 		ball_sprite.position = Vector2(land.x, land.y - absf(sin(fmod(du * 4.0, 1.0) * PI)) * float(amps[clampi(int(du * 4.0), 0, 3)]))
 	elif f <= t4: ball_sprite.position = land; ball_sprite.rotation = 0.0
 	elif f <= t5:
@@ -459,7 +465,7 @@ func _step_catch() -> void:
 				_burst_mode = "stars"; _burst_origin = land + Vector2(8, 6)
 				_burst_t = clampf(float(tf - CATCH_CLICK_WAIT_FRAMES) / float(CATCH_CLICK_STARS_FRAMES), 0.0, 1.0); burst_layer.queue_redraw()
 		else:
-			if tf == CATCH_BREAKOUT_WAIT_FRAMES: ball_sprite.texture = _get_ball_frame(bid, 1); _emit_cue("ball_breakout", {"item_id": bid})
+			if tf == CATCH_BREAKOUT_WAIT_FRAMES: ball_sprite.texture = _get_ball_frame(bid, 1); _emit_cue("ball_breakout", {"item_id": bid, "dex": int(_cur.get("enemy_dex", 0))})
 			if tf >= CATCH_BREAKOUT_WAIT_FRAMES:
 				var bu := clampf(float(tf - CATCH_BREAKOUT_WAIT_FRAMES) / float(CATCH_BREAKOUT_EMERGE_FRAMES), 0.0, 1.0)
 				ball_sprite.visible = tf < CATCH_BREAKOUT_WAIT_FRAMES + 5; flash_overlay.visible = true; flash_overlay.color = Color(1, 1, 1, (1.0 - bu) * 0.7)
@@ -486,7 +492,9 @@ func _step_exp_fill() -> void:
 	if _step_f == EXP_PRE_DELAY_FRAMES: _emit_cue("exp", {})
 	if _step_f >= EXP_PRE_DELAY_FRAMES and _scene.has_method("_apply_visual_exp_px"):
 		_scene.call("_apply_visual_exp_px", clampi(int(_cur.get("from_px", 0)) + (_step_f - EXP_PRE_DELAY_FRAMES), 0, int(_cur.get("to_px", 0))))
-	if _step_f >= _step_total: _finish_current_step()
+	if _step_f >= _step_total:
+		if int(_cur.get("to_px", 0)) >= 64: _emit_cue("exp_max", {})
+		_finish_current_step()
 
 func _step_level_up_flash() -> void:
 	var u := float(_step_f) / float(LEVEL_UP_FLASH_FRAMES)
