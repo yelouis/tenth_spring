@@ -1,0 +1,274 @@
+[gd_scene load_steps=6 format=3]
+
+[ext_resource type="Script" path="res://scenes/rom_screen.gd" id="1_rom_screen"]
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_main"]
+bg_color = Color(0.08, 0.10, 0.15, 0.98)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.66, 0.72, 0.84, 0.85)
+corner_radius_top_left = 10
+corner_radius_top_right = 10
+corner_radius_bottom_left = 10
+corner_radius_bottom_right = 10
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
+bg_color = Color(0.14, 0.14, 0.18, 0.96)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.76, 0.66, 0.36, 0.70)
+corner_radius_top_left = 6
+corner_radius_top_right = 6
+corner_radius_bottom_left = 6
+corner_radius_bottom_right = 6
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_row"]
+bg_color = Color(0.06, 0.08, 0.12, 0.96)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.30, 0.36, 0.48, 0.90)
+corner_radius_top_left = 8
+corner_radius_top_right = 8
+corner_radius_bottom_left = 8
+corner_radius_bottom_right = 8
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pbar_bg"]
+bg_color = Color(0.04, 0.05, 0.09, 1)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.34, 0.40, 0.52, 0.90)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pbar_fill"]
+bg_color = Color(0.28, 0.72, 0.48, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+
+[node name="RomScreen" type="Control"]
+layout_mode = 3
+anchors_preset = 0
+offset_right = 960.0
+offset_bottom = 640.0
+script = ExtResource("1_rom_screen")
+
+[node name="Backdrop" type="ColorRect" parent="."]
+layout_mode = 0
+offset_right = 960.0
+offset_bottom = 640.0
+color = Color(0.05, 0.07, 0.11, 1)
+
+[node name="MainPanel" type="Panel" parent="."]
+layout_mode = 0
+offset_left = 48.0
+offset_top = 28.0
+offset_right = 912.0
+offset_bottom = 612.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_main")
+
+[node name="TitleLabel" type="Label" parent="MainPanel"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 20.0
+offset_right = 836.0
+offset_bottom = 56.0
+theme_override_colors/font_color = Color(0.98, 0.90, 0.68, 1)
+theme_override_font_sizes/font_size = 24
+text = "Tenth Spring — ROM Setup"
+
+[node name="SubtitleLabel" type="Label" parent="MainPanel"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 58.0
+offset_right = 836.0
+offset_bottom = 126.0
+theme_override_colors/font_color = Color(0.86, 0.90, 0.96, 1)
+theme_override_font_sizes/font_size = 13
+text = "Tenth Spring ships with no Nintendo game files. To play, select your own clean Pokémon Emerald (USA) file and your own Pokémon Black or White (USA) file. The game checks each file, imports the map art, creature pictures, and box icons once into your local cache on this computer, and never copies, uploads, or shares your files anywhere else."
+autowrap_mode = 3
+
+[node name="ReasonBanner" type="Panel" parent="MainPanel"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 132.0
+offset_right = 836.0
+offset_bottom = 166.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_banner")
+
+[node name="ReasonLabel" type="Label" parent="MainPanel/ReasonBanner"]
+layout_mode = 0
+offset_left = 14.0
+offset_top = 6.0
+offset_right = 794.0
+offset_bottom = 28.0
+theme_override_colors/font_color = Color(0.96, 0.88, 0.62, 1)
+theme_override_font_sizes/font_size = 12
+text = "Both game files are needed before opening your save."
+
+[node name="GbaRowPanel" type="Panel" parent="MainPanel"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 180.0
+offset_right = 836.0
+offset_bottom = 294.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_row")
+
+[node name="GbaTitleLabel" type="Label" parent="MainPanel/GbaRowPanel"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 10.0
+offset_right = 594.0
+offset_bottom = 34.0
+theme_override_colors/font_color = Color(0.96, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "1. Game Boy Advance — Emerald (USA, clean BPEE)"
+
+[node name="GbaDescLabel" type="Label" parent="MainPanel/GbaRowPanel"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 36.0
+offset_right = 594.0
+offset_bottom = 56.0
+theme_override_colors/font_color = Color(0.68, 0.74, 0.84, 1)
+theme_override_font_sizes/font_size = 12
+text = "Provides map terrain, indoor tiles, characters, and field effects."
+
+[node name="GbaStatusLabel" type="Label" parent="MainPanel/GbaRowPanel"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 60.0
+offset_right = 594.0
+offset_bottom = 106.0
+theme_override_colors/font_color = Color(0.72, 0.76, 0.84, 1)
+theme_override_font_sizes/font_size = 13
+text = "Not selected"
+autowrap_mode = 3
+
+[node name="ChooseGbaButton" type="Button" parent="MainPanel/GbaRowPanel"]
+layout_mode = 0
+offset_left = 612.0
+offset_top = 34.0
+offset_right = 790.0
+offset_bottom = 80.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "Choose file…"
+
+[node name="BwRowPanel" type="Panel" parent="MainPanel"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 306.0
+offset_right = 836.0
+offset_bottom = 420.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_row")
+
+[node name="BwTitleLabel" type="Label" parent="MainPanel/BwRowPanel"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 10.0
+offset_right = 594.0
+offset_bottom = 34.0
+theme_override_colors/font_color = Color(0.96, 0.97, 1, 1)
+theme_override_font_sizes/font_size = 15
+text = "2. Nintendo DS — Black or White (USA, IRBO / IRAO)"
+
+[node name="BwDescLabel" type="Label" parent="MainPanel/BwRowPanel"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 36.0
+offset_right = 594.0
+offset_bottom = 56.0
+theme_override_colors/font_color = Color(0.68, 0.74, 0.84, 1)
+theme_override_font_sizes/font_size = 12
+text = "Provides all 649 battle pictures (normal and shiny) and box icons."
+
+[node name="BwStatusLabel" type="Label" parent="MainPanel/BwRowPanel"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 60.0
+offset_right = 594.0
+offset_bottom = 106.0
+theme_override_colors/font_color = Color(0.72, 0.76, 0.84, 1)
+theme_override_font_sizes/font_size = 13
+text = "Not selected"
+autowrap_mode = 3
+
+[node name="ChooseBwButton" type="Button" parent="MainPanel/BwRowPanel"]
+layout_mode = 0
+offset_left = 612.0
+offset_top = 34.0
+offset_right = 790.0
+offset_bottom = 80.0
+focus_mode = 0
+theme_override_font_sizes/font_size = 14
+text = "Choose file…"
+
+[node name="ProgressPanel" type="Panel" parent="MainPanel"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 432.0
+offset_right = 836.0
+offset_bottom = 504.0
+theme_override_styles/panel = SubResource("StyleBoxFlat_row")
+
+[node name="StageLabel" type="Label" parent="MainPanel/ProgressPanel"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 10.0
+offset_right = 790.0
+offset_bottom = 32.0
+theme_override_colors/font_color = Color(0.86, 0.90, 0.96, 1)
+theme_override_font_sizes/font_size = 13
+text = "Ready — choose both files above to enable Import."
+
+[node name="ImportProgressBar" type="ProgressBar" parent="MainPanel/ProgressPanel"]
+layout_mode = 0
+offset_left = 18.0
+offset_top = 38.0
+offset_right = 790.0
+offset_bottom = 60.0
+theme_override_styles/background = SubResource("StyleBoxFlat_pbar_bg")
+theme_override_styles/fill = SubResource("StyleBoxFlat_pbar_fill")
+value = 0.0
+
+[node name="ImportButton" type="Button" parent="MainPanel"]
+layout_mode = 0
+offset_left = 28.0
+offset_top = 518.0
+offset_right = 248.0
+offset_bottom = 562.0
+disabled = true
+focus_mode = 0
+theme_override_font_sizes/font_size = 15
+text = "Import"
+
+[node name="HintLabel" type="Label" parent="MainPanel"]
+layout_mode = 0
+offset_left = 264.0
+offset_top = 526.0
+offset_right = 836.0
+offset_bottom = 554.0
+theme_override_colors/font_color = Color(0.68, 0.74, 0.84, 1)
+theme_override_font_sizes/font_size = 12
+text = "Up / Down or click to move  •  Enter / Space / Z to select"
+horizontal_alignment = 2
+
+[node name="RomFileDialog" type="FileDialog" parent="."]
+title = "Select ROM File"
+initial_position = 2
+size = Vector2i(760, 480)
+ok_button_text = "Open"
+file_mode = 0
+access = 2

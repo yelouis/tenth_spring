@@ -52,9 +52,15 @@ def parse_args():
     )
     parser.add_argument(
         "--screen",
-        choices=["map", "town_map", "board", "city", "hub", "battle", "starter"],
+        choices=["map", "town_map", "board", "city", "hub", "battle", "starter", "rom_setup"],
         default="map",
-        help="Screen to capture (map, town_map, board, city, hub, battle, or starter, default: map)."
+        help="Screen to capture (map, town_map, board, city, hub, battle, starter, or rom_setup, default: map)."
+    )
+    parser.add_argument(
+        "--rom-stage",
+        choices=["empty", "one_chosen", "importing", "wrong_file"],
+        default=None,
+        help="Preview state for --screen rom_setup (empty, one_chosen, importing, or wrong_file)."
     )
     parser.add_argument(
         "--focus",
@@ -190,7 +196,7 @@ def main():
     godot_wrapper = os.path.join(repo_root, "tools", "godot.py")
     resolution = args.resolution
     if not resolution:
-        resolution = "960x640" if args.screen in ("battle", "starter") else "1280x720"
+        resolution = "960x640" if args.screen in ("battle", "starter", "rom_setup") else "1280x720"
 
     if args.walk_bench:
         zooms = args.zooms if args.zooms else ["2"]
@@ -251,6 +257,9 @@ def main():
             out_png = os.path.join(real_out, f"shot_battle{stage_tag}.png")
         elif args.screen == "starter":
             out_png = os.path.join(real_out, "shot_starter.png")
+        elif args.screen == "rom_setup":
+            stage_tag = f"_{args.rom_stage}" if args.rom_stage else ""
+            out_png = os.path.join(real_out, f"shot_rom_setup{stage_tag}.png")
         else:
             suffix = "_cleared" if args.preview_cleared else ""
             focus_tag = ""
@@ -306,6 +315,8 @@ def main():
             godot_cmd.append(f"--focus={args.focus}")
         if args.screen:
             godot_cmd.append(f"--screen={args.screen}")
+        if args.rom_stage:
+            godot_cmd.append(f"--rom-stage={args.rom_stage}")
         if args.walk_shot:
             godot_cmd.append(f"--walk-shot={args.walk_shot}")
         if args.time is not None:

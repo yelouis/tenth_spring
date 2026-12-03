@@ -60,43 +60,36 @@ static func decode_box_icon_32(
 
 	var best_pal_idx := 0
 	if front_pal.size() >= 16:
-		var cand_limit := mini(3, icon_palettes.size())
+		var hist: Array[int] = []; hist.resize(16); hist.fill(0)
+		for t in range(16):
+			for idx in (tiles[t] as PackedByteArray):
+				if idx > 0 and idx < 16: hist[idx] += 1
 		var best_score := 1e18
-		for pi in range(cand_limit):
-			var ipal: Array = icon_palettes[pi]
-			var score := 0.0
-			for t in range(16):
-				var px_indices: PackedByteArray = tiles[t]
-				for idx in px_indices:
-					if idx == 0:
-						continue
-					var c: Color = ipal[idx]
-					var min_d := 1e18
-					for fi in range(1, 16):
-						var fc: Color = front_pal[fi]
-						var dr := float(c.r8 - fc.r8)
-						var dg := float(c.g8 - fc.g8)
-						var db := float(c.b8 - fc.b8)
-						var d := dr * dr + dg * dg + db * db
-						if d < min_d:
-							min_d = d
-					score += min_d
-			if score < best_score:
-				best_score = score
-				best_pal_idx = pi
-
+		for pi in range(mini(3, icon_palettes.size())):
+			var ipal: Array = icon_palettes[pi]; var score := 0.0
+			for idx in range(1, 16):
+				if hist[idx] == 0: continue
+				var c: Color = ipal[idx]; var min_d := 1e18
+				for fi in range(1, 16):
+					var fc: Color = front_pal[fi]
+					var dr := float(c.r8 - fc.r8); var dg := float(c.g8 - fc.g8); var db := float(c.b8 - fc.b8)
+					var d := dr * dr + dg * dg + db * db
+					if d < min_d: min_d = d
+				score += min_d * float(hist[idx])
+			if score < best_score: best_score = score; best_pal_idx = pi
 	var chosen_pal: Array = icon_palettes[best_pal_idx]
-	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
-	img.fill(Color(0, 0, 0, 0))
+	var rgba := PackedByteArray(); rgba.resize(32 * 32 * 4); rgba.fill(0)
 	for ty in range(4):
 		for tx in range(4):
 			var px_arr: PackedByteArray = tiles[ty * 4 + tx]
 			for ry in range(8):
+				var row_off := ((ty * 8 + ry) * 32 + tx * 8) * 4
 				for rx in range(8):
 					var ci := int(px_arr[ry * 8 + rx])
 					if ci != 0 and ci < chosen_pal.size():
-						img.set_pixel(tx * 8 + rx, ty * 8 + ry, chosen_pal[ci])
-	return img
+						var pc: Color = chosen_pal[ci]; var o := row_off + rx * 4
+						rgba[o] = pc.r8; rgba[o + 1] = pc.g8; rgba[o + 2] = pc.b8; rgba[o + 3] = pc.a8
+	return Image.create_from_data(32, 32, false, Image.FORMAT_RGBA8, rgba)
 
 static func parse_ncgr(data: PackedByteArray) -> Dictionary:
 	if data.size() < 48 or data.slice(0, 4).get_string_from_ascii() != "RGCN":

@@ -20,6 +20,8 @@ const ERR_CITY_NEEDS_DEMO: String = "[FAIL] --screen=city needs --demo"
 const ERR_HUB_NEEDS_DEMO: String = "[FAIL] --screen=hub needs --demo"
 const ERR_BATTLE_NEEDS_DEMO: String = "[FAIL] --screen=battle needs --demo"
 const ERR_STARTER_NEEDS_DEMO: String = "[FAIL] --screen=starter needs --demo"
+const ERR_ROM_SETUP_NEEDS_DEMO: String = "[FAIL] --screen=rom_setup needs --demo"
+const ERR_UNSUPPORTED_ROM_STAGE: String = "[FAIL] unsupported --rom-stage %s"
 const ERR_BATTLE_FLAG_NEEDS_DEMO: String = "[FAIL] battle demo flags need --demo"
 const ERR_UNSUPPORTED_BATTLE_ZONE: String = "[FAIL] unknown --battle-zone %s"
 const ERR_INVALID_BATTLE_WILD: String = "[FAIL] invalid --battle-wild %s"
@@ -40,7 +42,8 @@ const ERR_UNSUPPORTED_WALK_SHOT: String = "[FAIL] unsupported walk-shot %s"
 
 const SUPPORTED_ZOOMS: Array = [0.0625, 0.25, 0.5, 1, 2, 3]
 const SUPPORTED_FOCUSES: Array = ["most_visited", "most_buildings", "far_buildings", "waypost", "landmark", "area"]
-const SUPPORTED_SCREENS: Array = ["map", "town_map", "board", "city", "hub", "battle", "starter"]
+const SUPPORTED_SCREENS: Array = ["map", "town_map", "board", "city", "hub", "battle", "starter", "rom_setup"]
+const SUPPORTED_ROM_STAGES: Array = ["empty", "one_chosen", "importing", "wrong_file"]
 const SUPPORTED_BATTLE_STAGES: Array = ["start", "moves", "message", "bag", "party", "catch", "end", "mega", "ghost_fog"]
 const DEFAULT_BATTLE_ZONE: String = "cemetery"
 const DEFAULT_BATTLE_WILD_DEX: int = 92
@@ -154,6 +157,8 @@ static func parse_args(user_args: Array, is_headless: bool, repo_root_override: 
 	var has_walk_shot := false
 	var time_minutes_val := -1
 	var sprite_index_val := -1
+	var rom_stage_str := ""
+	var has_rom_stage := false
 
 	var repo_root := repo_root_override
 	if repo_root.is_empty():
@@ -290,6 +295,13 @@ static func parse_args(user_args: Array, is_headless: bool, repo_root_override: 
 			if sp_s.is_valid_int():
 				sprite_index_val = clampi(sp_s.to_int(), 0, 1)
 			i += 1
+		elif arg.begins_with("--rom-stage="):
+			has_rom_stage = true
+			rom_stage_str = arg.trim_prefix("--rom-stage=").strip_edges().to_lower()
+		elif arg == "--rom-stage" and i + 1 < user_args.size():
+			has_rom_stage = true
+			rom_stage_str = str(user_args[i + 1]).strip_edges().to_lower()
+			i += 1
 		i += 1
 
 	# Check effective demo-profile status (refusing --demo-dir colliding with primary save)
@@ -321,6 +333,13 @@ static func parse_args(user_args: Array, is_headless: bool, repo_root_override: 
 		return {"ok": false, "error": ERR_BATTLE_NEEDS_DEMO, "exit_code": 2}
 	if screen_str == "starter" and not has_demo:
 		return {"ok": false, "error": ERR_STARTER_NEEDS_DEMO, "exit_code": 2}
+	if screen_str == "rom_setup" and not has_demo:
+		return {"ok": false, "error": ERR_ROM_SETUP_NEEDS_DEMO, "exit_code": 2}
+	if has_rom_stage:
+		if not has_demo:
+			return {"ok": false, "error": ERR_ROM_SETUP_NEEDS_DEMO, "exit_code": 2}
+		if rom_stage_str.is_empty() or not (rom_stage_str in SUPPORTED_ROM_STAGES):
+			return {"ok": false, "error": ERR_UNSUPPORTED_ROM_STAGE % rom_stage_str, "exit_code": 2}
 
 	var battle_cfg: Dictionary = _parse_battle_args(user_args, has_demo)
 	if not bool(battle_cfg.get("ok", false)):
@@ -403,7 +422,7 @@ static func parse_args(user_args: Array, is_headless: bool, repo_root_override: 
 		"battle_distortion": battle_distortion, "battle_cfg": battle_cfg,
 	}
 	if not has_screenshot:
-		var non_shot := {"ok": true, "is_screenshot": false, "is_walk_bench": false, "walk_shot": walk_shot_str, "time_minutes": time_minutes_val, "sprite_index": sprite_index_val, "area": area_str, "interior": interior_str, "floor": floor_val, "interior_view": interior_view_val, "interior_fallback": interior_fallback, "no_rom": no_rom, "has_tile": has_tile, "tile": tile_val}
+		var non_shot := {"ok": true, "is_screenshot": false, "is_walk_bench": false, "walk_shot": walk_shot_str, "time_minutes": time_minutes_val, "sprite_index": sprite_index_val, "area": area_str, "interior": interior_str, "floor": floor_val, "interior_view": interior_view_val, "interior_fallback": interior_fallback, "no_rom": no_rom, "has_tile": has_tile, "tile": tile_val, "rom_stage": rom_stage_str}
 		non_shot.merge(b_out)
 		return non_shot
 
@@ -465,7 +484,7 @@ static func parse_args(user_args: Array, is_headless: bool, repo_root_override: 
 		"screenshot_path": abs_path, "zoom": zoom_val, "frames": frames_val, "timeout": timeout_val,
 		"focus": focus_val, "screen": screen_val, "area": area_str, "interior": interior_str,
 		"floor": floor_val, "interior_view": interior_view_val, "interior_fallback": interior_fallback,
-		"no_rom": no_rom, "has_tile": has_tile, "tile": tile_val,
+		"no_rom": no_rom, "has_tile": has_tile, "tile": tile_val, "rom_stage": rom_stage_str,
 	}
 	res_out.merge(b_out)
 	return res_out

@@ -15,7 +15,22 @@ const GbaRomRef := preload("res://rom/gba_rom.gd")
 const TileAtlasBuilderRef := preload("res://rom/tile_atlas_builder.gd")
 
 const DEFAULT_CACHE_DIR := "user://rom_cache"
-const IMPORTER_VERSION := 5
+const IMPORTER_VERSION := 6
+const ROM_IMPORT_MANIFEST_NAME := "rom_import.json"
+const ROM_SOURCES_CFG_PATH := "user://rom_sources.cfg"
+const EXPECTED_BW_SPECIES_COUNT := 649
+const EXPECTED_BW_SPRITE_VARIANTS := 4
+const EXPECTED_BW_SPRITE_FILES := 2596
+const REQUIRED_MAP_TILE_ATLAS_STEMS := [
+	"emerald_v1",
+	"emerald_indoor_v1",
+	"emerald_outdoor_fx_v1",
+	"emerald_people_v1",
+	"emerald_player_v1",
+]
+const REQUIRED_FIELD_EFFECT_ATLAS_STEMS := [
+	"emerald_field_effects_v1",
+]
 
 const EXPECTED_TYPING_CHECKS := {
 	"36": ["fairy"],
@@ -62,7 +77,10 @@ static func _prepare_staging_dir(cache_dir: String) -> String:
 	var staging_dir := clean_cache + ".tmp"
 	DataPackImporterRef._remove_dir_recursive(staging_dir)
 	DirAccess.make_dir_recursive_absolute(staging_dir)
-	if DirAccess.dir_exists_absolute(clean_cache) and FileAccess.file_exists(clean_cache.path_join("manifest.json")):
+	if DirAccess.dir_exists_absolute(clean_cache) and (
+		FileAccess.file_exists(clean_cache.path_join("manifest.json"))
+		or FileAccess.file_exists(clean_cache.path_join(ROM_IMPORT_MANIFEST_NAME))
+	):
 		_copy_dir_recursive(clean_cache, staging_dir)
 	return staging_dir
 
@@ -217,10 +235,12 @@ static func import_bw_rom(
 		var front_tiles: PackedByteArray = front_ncgr["tile_bytes"]
 		var back_tiles: PackedByteArray = back_ncgr["tile_bytes"]
 
-		var img_f := Gen5CellsRef.assemble_sprite_image(front_tiles, pal_norm, shared_oams, 96, 96)
-		var img_b := Gen5CellsRef.assemble_sprite_image(back_tiles, pal_norm, shared_oams, 96, 96)
-		var img_fs := Gen5CellsRef.assemble_sprite_image(front_tiles, pal_shiny, shared_oams, 96, 96)
-		var img_bs := Gen5CellsRef.assemble_sprite_image(back_tiles, pal_shiny, shared_oams, 96, 96)
+		var front_canvas := Gen5CellsRef.assemble_indexed_canvas(front_tiles, shared_oams, 96, 96)
+		var back_canvas := Gen5CellsRef.assemble_indexed_canvas(back_tiles, shared_oams, 96, 96)
+		var img_f := Gen5CellsRef.colorize_indexed_canvas(front_canvas, pal_norm, 96, 96)
+		var img_b := Gen5CellsRef.colorize_indexed_canvas(back_canvas, pal_norm, 96, 96)
+		var img_fs := Gen5CellsRef.colorize_indexed_canvas(front_canvas, pal_shiny, 96, 96)
+		var img_bs := Gen5CellsRef.colorize_indexed_canvas(back_canvas, pal_shiny, 96, 96)
 
 		img_f.save_png(staging_dir.path_join("sprites/front/%d.png" % dex))
 		img_b.save_png(staging_dir.path_join("sprites/back/%d.png" % dex))
@@ -295,6 +315,7 @@ static func import_bw_rom(
 		"importedAt": Time.get_datetime_string_from_system(true) + "Z",
 		"frontSpritesDecoded": front_decoded,
 		"backSpritesDecoded": back_decoded,
+		"boxIconsDecoded": box_icons_decoded,
 		"itemIconsDecoded": item_icons_decoded,
 	}
 	if not DataPackImporterRef._write_json_file(staging_dir.path_join("manifest.json"), manifest):
@@ -313,6 +334,7 @@ static func import_bw_rom(
 		"notice": str(hdr["notice"]),
 		"front_sprites_decoded": front_decoded,
 		"back_sprites_decoded": back_decoded,
+		"box_icons_decoded": box_icons_decoded,
 		"item_icons_decoded": item_icons_decoded,
 	}
 
@@ -673,10 +695,12 @@ static func import_bw_pokemon_sprites(
 			continue
 		var front_tiles: PackedByteArray = front_ncgr["tile_bytes"]
 		var back_tiles: PackedByteArray = back_ncgr["tile_bytes"]
-		var img_f := Gen5CellsRef.assemble_sprite_image(front_tiles, pal_norm, shared_oams, 96, 96)
-		var img_b := Gen5CellsRef.assemble_sprite_image(back_tiles, pal_norm, shared_oams, 96, 96)
-		var img_fs := Gen5CellsRef.assemble_sprite_image(front_tiles, pal_shiny, shared_oams, 96, 96)
-		var img_bs := Gen5CellsRef.assemble_sprite_image(back_tiles, pal_shiny, shared_oams, 96, 96)
+		var front_canvas := Gen5CellsRef.assemble_indexed_canvas(front_tiles, shared_oams, 96, 96)
+		var back_canvas := Gen5CellsRef.assemble_indexed_canvas(back_tiles, shared_oams, 96, 96)
+		var img_f := Gen5CellsRef.colorize_indexed_canvas(front_canvas, pal_norm, 96, 96)
+		var img_b := Gen5CellsRef.colorize_indexed_canvas(back_canvas, pal_norm, 96, 96)
+		var img_fs := Gen5CellsRef.colorize_indexed_canvas(front_canvas, pal_shiny, 96, 96)
+		var img_bs := Gen5CellsRef.colorize_indexed_canvas(back_canvas, pal_shiny, 96, 96)
 		img_f.save_png(abs_cache.path_join("sprites/front/%d.png" % dex))
 		img_b.save_png(abs_cache.path_join("sprites/back/%d.png" % dex))
 		img_fs.save_png(abs_cache.path_join("sprites/front_shiny/%d.png" % dex))
@@ -684,3 +708,329 @@ static func import_bw_pokemon_sprites(
 		written += 1
 	fh.close()
 	return {"ok": true, "written": written, "cache_dir": cache_dir}
+
+
+static func sanitize_no_path_leak(msg: String, forbidden_paths: Array = []) -> String:
+	var out := msg.strip_edges()
+	for fp_v in forbidden_paths:
+		var fp := str(fp_v).strip_edges()
+		if fp.is_empty(): continue
+		var abs_fp := ProjectSettings.globalize_path(fp).simplify_path()
+		for tok in [abs_fp, fp, abs_fp.get_base_dir(), abs_fp.get_file()]:
+			if tok.length() >= 3 and out.contains(tok): out = out.replace(tok, "<file>")
+	var rx := RegEx.new()
+	if rx.compile("(?:/Users/|/home/|/var/|/tmp/|user://|res://|[A-Za-z]:\\\\)[^\\s'\"]+") == OK:
+		out = rx.sub(out, "<file>", true)
+	return out.strip_edges()
+
+
+static func load_saved_rom_sources(cfg_path: String = ROM_SOURCES_CFG_PATH) -> Dictionary:
+	var out := {"gba_path": "", "bw_path": ""}
+	var abs_cfg := ProjectSettings.globalize_path(cfg_path.strip_edges())
+	if abs_cfg.is_empty() or not FileAccess.file_exists(abs_cfg): return out
+	var cfg := ConfigFile.new()
+	if cfg.load(abs_cfg) != OK: return out
+	out["gba_path"] = str(cfg.get_value("rom_sources", "gba_path", "")).strip_edges()
+	out["bw_path"] = str(cfg.get_value("rom_sources", "bw_path", "")).strip_edges()
+	return out
+
+
+static func save_rom_sources(gba_path: String, bw_path: String, cfg_path: String = ROM_SOURCES_CFG_PATH) -> bool:
+	var abs_cfg := ProjectSettings.globalize_path(cfg_path.strip_edges())
+	if abs_cfg.is_empty(): return false
+	var dp := abs_cfg.get_base_dir()
+	if not DirAccess.dir_exists_absolute(dp): DirAccess.make_dir_recursive_absolute(dp)
+	var cfg := ConfigFile.new()
+	if FileAccess.file_exists(abs_cfg): cfg.load(abs_cfg)
+	if not gba_path.strip_edges().is_empty(): cfg.set_value("rom_sources", "gba_path", gba_path.strip_edges())
+	if not bw_path.strip_edges().is_empty(): cfg.set_value("rom_sources", "bw_path", bw_path.strip_edges())
+	return cfg.save(abs_cfg) == OK
+
+
+static func validate_gba_rom_file(rom_path: String, allow_test_user_dir: bool = false) -> Dictionary:
+	var opened := GbaRomRef.open_rom(rom_path, allow_test_user_dir, true)
+	if not bool(opened.get("ok", false)):
+		var e := sanitize_no_path_leak(str(opened.get("error", "Invalid GBA ROM file.")), [rom_path])
+		return {"ok": false, "error": e, "status_label": e}
+	if opened.get("rom", null) != null: opened["rom"].close()
+	var code := str(opened.get("game_code", GbaRomRef.EXPECTED_GAME_CODE))
+	return {"ok": true, "game_code": code, "sha1": str(opened.get("sha1", "")), "is_clean": bool(opened.get("is_clean", false)), "status_label": "US Emerald ROM verified (%s)" % code}
+
+
+static func validate_bw_rom_file(rom_path: String, allow_test_user_dir: bool = false) -> Dictionary:
+	var hdr := NdsFsRef.read_header(rom_path, true, allow_test_user_dir)
+	if not bool(hdr.get("ok", false)):
+		var e := sanitize_no_path_leak(str(hdr.get("error", "Invalid DS ROM file.")), [rom_path])
+		return {"ok": false, "error": e, "status_label": e}
+	var fh := FileAccess.open(str(hdr.get("path", "")), FileAccess.READ)
+	if fh == null: return {"ok": false, "error": "Cannot open DS ROM file.", "status_label": "Cannot open DS ROM file."}
+	var fat_off := int(hdr.get("fat_offset", 0)); var fat_sz := int(hdr.get("fat_size", 0))
+	if fat_off <= 0 or fat_sz < 8 or fat_off + fat_sz > int(hdr.get("file_size", 0)):
+		fh.close(); return {"ok": false, "error": "Invalid or truncated DS file table.", "status_label": "Invalid or truncated DS file table."}
+	var fat := NdsFsRef.read_fat(fh, fat_off, fat_sz)
+	var sp_fid := NdsFsRef.resolve_archive_id(fh, hdr, fat, NdsFsRef.SPRITE_NARC_PATH, NdsFsRef.SPRITE_NARC_FALLBACK_ID)
+	var box_fid := NdsFsRef.resolve_archive_id(fh, hdr, fat, NdsFsRef.BOX_ICON_NARC_PATH, NdsFsRef.BOX_ICON_NARC_FALLBACK_ID)
+	if sp_fid < 0 or box_fid < 0:
+		fh.close(); return {"ok": false, "error": "ROM is missing required sprite or box icon archives.", "status_label": "ROM is missing required sprite or box icon archives."}
+	var sp_narc := NarcArchiveRef.parse(fh, fat[sp_fid].x, fat[sp_fid].y)
+	var box_narc := NarcArchiveRef.parse(fh, fat[box_fid].x, fat[box_fid].y)
+	fh.close()
+	if sp_narc == null or sp_narc.file_count() < EXPECTED_BW_SPECIES_COUNT * 20 + 20:
+		return {"ok": false, "error": "Sprite archive inside DS ROM is invalid or truncated.", "status_label": "Sprite archive inside DS ROM is invalid or truncated."}
+	if box_narc == null or box_narc.file_count() <= 7 + EXPECTED_BW_SPECIES_COUNT * 2:
+		return {"ok": false, "error": "Box icon archive inside DS ROM is invalid or truncated.", "status_label": "Box icon archive inside DS ROM is invalid or truncated."}
+	var code := str(hdr.get("game_code", "")); var ed := "Black" if code == "IRBO" else "White"
+	var st := str(hdr.get("status", "clean"))
+	var lbl := "US %s ROM verified (%s)" % [ed, code] + ("" if st == "clean" else " — modified (sprites only)")
+	return {"ok": true, "game_code": code, "sha1": str(hdr.get("sha1", "")), "status": st, "notice": str(hdr.get("notice", "")), "status_label": lbl}
+
+
+static func write_rom_import_manifest_atomic(dir_path: String, doc: Dictionary) -> bool:
+	var abs_dir := ProjectSettings.globalize_path(dir_path.trim_suffix("/"))
+	if not DirAccess.dir_exists_absolute(abs_dir): DirAccess.make_dir_recursive_absolute(abs_dir)
+	var final_p := abs_dir.path_join(ROM_IMPORT_MANIFEST_NAME); var tmp_p := final_p + ".tmp"
+	var fh := FileAccess.open(tmp_p, FileAccess.WRITE)
+	if fh == null: return false
+	fh.store_string(JSON.stringify(doc, "\t") + "\n"); fh.flush(); fh.close()
+	if DirAccess.rename_absolute(tmp_p, final_p) != OK:
+		if FileAccess.file_exists(tmp_p): DirAccess.remove_absolute(tmp_p)
+		return false
+	return true
+
+
+static func _count_numeric_pngs_in_range(dir_abs: String, min_id: int, max_id: int) -> int:
+	if not DirAccess.dir_exists_absolute(dir_abs): return 0
+	var da := DirAccess.open(dir_abs)
+	if da == null: return 0
+	var seen := {}; da.list_dir_begin(); var entry := da.get_next()
+	while entry != "":
+		if not da.current_is_dir() and entry.ends_with(".png"):
+			var stem := entry.trim_suffix(".png")
+			if stem.is_valid_int():
+				var v := stem.to_int()
+				if v >= min_id and v <= max_id: seen[v] = true
+		entry = da.get_next()
+	da.list_dir_end()
+	return seen.size()
+
+
+static func validate_rom_import_cache(cache_dir: String = DEFAULT_CACHE_DIR) -> Dictionary:
+	var cdir := cache_dir.strip_edges().trim_suffix("/")
+	if cdir.is_empty(): cdir = DEFAULT_CACHE_DIR
+	var abs_dir := ProjectSettings.globalize_path(cdir)
+	var man_p := abs_dir.path_join(ROM_IMPORT_MANIFEST_NAME)
+	if not FileAccess.file_exists(man_p):
+		return {"ok": false, "code": "missing", "reason": "First-time setup — select your US Emerald and Black or White files to begin.", "manifest": {}}
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(man_p))
+	if not (parsed is Dictionary):
+		return {"ok": false, "code": "incomplete", "reason": "Local ROM cache manifest is unreadable — choose both files to rebuild.", "manifest": {}}
+	var doc: Dictionary = parsed; var ver := int(doc.get("importer_version", 0))
+	if ver < IMPORTER_VERSION:
+		return {"ok": false, "code": "outdated", "reason": "An update needs fresh game assets (v%d -> v%d) — confirm your files and import." % [ver, IMPORTER_VERSION], "manifest": doc}
+	var cats_v: Variant = doc.get("categories", null)
+	if not (cats_v is Dictionary):
+		return {"ok": false, "code": "incomplete", "reason": "Local ROM cache is missing category metadata.", "manifest": doc}
+	var cats: Dictionary = cats_v
+	for req in ["map_tiles", "field_effects", "pokemon_sprites", "pokemon_box_icons"]:
+		if not cats.has(req) or not (cats[req] is Dictionary):
+			return {"ok": false, "code": "incomplete", "reason": "Local ROM cache is missing '%s' — choose both files to rebuild." % req, "manifest": doc}
+	var mt: Dictionary = cats["map_tiles"]; var fe: Dictionary = cats["field_effects"]
+	var sp: Dictionary = cats["pokemon_sprites"]; var bi: Dictionary = cats["pokemon_box_icons"]
+	if str(mt.get("game_code", "")) != GbaRomRef.EXPECTED_GAME_CODE or int(mt.get("count", 0)) < 1:
+		return {"ok": false, "code": "incomplete", "reason": "Map tiles manifest entry is incomplete.", "manifest": doc}
+	if str(fe.get("game_code", "")) != GbaRomRef.EXPECTED_GAME_CODE or int(fe.get("count", 0)) < 1:
+		return {"ok": false, "code": "incomplete", "reason": "Field effects manifest entry is incomplete.", "manifest": doc}
+	if not NdsFsRef.SUPPORTED_GAME_CODES.has(str(sp.get("game_code", ""))) or int(sp.get("count", 0)) < EXPECTED_BW_SPECIES_COUNT or int(sp.get("files", 0)) < EXPECTED_BW_SPRITE_FILES:
+		return {"ok": false, "code": "incomplete", "reason": "Creature sprites manifest entry is incomplete.", "manifest": doc}
+	if not NdsFsRef.SUPPORTED_GAME_CODES.has(str(bi.get("game_code", ""))) or int(bi.get("count", 0)) < EXPECTED_BW_SPECIES_COUNT:
+		return {"ok": false, "code": "incomplete", "reason": "Box icons manifest entry is incomplete.", "manifest": doc}
+	var tdir := abs_dir.path_join("tiles")
+	for stem in REQUIRED_MAP_TILE_ATLAS_STEMS + REQUIRED_FIELD_EFFECT_ATLAS_STEMS:
+		if not FileAccess.file_exists(tdir.path_join(stem + ".png")) or not FileAccess.file_exists(tdir.path_join(stem + ".json")):
+			return {"ok": false, "code": "incomplete", "reason": "Missing cached atlas '%s'." % stem, "manifest": doc}
+	for sub in ["front", "back", "front_shiny", "back_shiny"]:
+		var got := _count_numeric_pngs_in_range(abs_dir.path_join("sprites").path_join(sub), 1, EXPECTED_BW_SPECIES_COUNT)
+		if got < EXPECTED_BW_SPECIES_COUNT:
+			return {"ok": false, "code": "incomplete", "reason": "Missing cached creature sprites (%s: %d/%d)." % [sub, got, EXPECTED_BW_SPECIES_COUNT], "manifest": doc}
+	var box_got := _count_numeric_pngs_in_range(abs_dir.path_join("icons/pokemon_box"), 1, EXPECTED_BW_SPECIES_COUNT)
+	if box_got < EXPECTED_BW_SPECIES_COUNT:
+		return {"ok": false, "code": "incomplete", "reason": "Missing cached box icons (%d/%d)." % [box_got, EXPECTED_BW_SPECIES_COUNT], "manifest": doc}
+	return {"ok": true, "code": "complete", "reason": "", "manifest": doc}
+
+
+static func is_cache_complete(cache_dir: String = DEFAULT_CACHE_DIR) -> bool:
+	return bool(validate_rom_import_cache(cache_dir).get("ok", false))
+
+
+static func _close_job_handles(job: Dictionary, remove_staging: bool = false) -> void:
+	if job.get("gba_rom", null) != null: job["gba_rom"].close(); job["gba_rom"] = null
+	if job.get("bw_fh", null) != null: (job["bw_fh"] as FileAccess).close(); job["bw_fh"] = null
+	if remove_staging and not str(job.get("staging_dir", "")).is_empty():
+		DataPackImporterRef._remove_dir_recursive(str(job["staging_dir"])); job["staging_dir"] = ""
+
+
+static func cancel_unified_import(job: Dictionary) -> void:
+	_close_job_handles(job, true); job["done"] = true; job["ok"] = false
+
+
+static func _fail_job(job: Dictionary, err: String) -> Dictionary:
+	_close_job_handles(job, true); job["ok"] = false; job["done"] = true; job["error"] = sanitize_no_path_leak(err)
+	return job
+
+
+static func begin_unified_import(gba_path: String, bw_path: String, cache_dir: String = DEFAULT_CACHE_DIR, allow_test_user_dir: bool = false) -> Dictionary:
+	var is_test := allow_test_user_dir or cache_dir.strip_edges().begins_with("user://test/")
+	var gba_open := GbaRomRef.open_rom(gba_path, is_test, true)
+	if not bool(gba_open.get("ok", false)):
+		return {"ok": false, "done": true, "error": sanitize_no_path_leak(str(gba_open.get("error", "Invalid GBA ROM.")), [gba_path])}
+	var bw_hdr := NdsFsRef.read_header(bw_path, true, is_test)
+	if not bool(bw_hdr.get("ok", false)):
+		gba_open["rom"].close(); return {"ok": false, "done": true, "error": sanitize_no_path_leak(str(bw_hdr.get("error", "Invalid DS ROM.")), [bw_path])}
+	var bw_fh := FileAccess.open(str(bw_hdr["path"]), FileAccess.READ)
+	if bw_fh == null: gba_open["rom"].close(); return {"ok": false, "done": true, "error": "Cannot open DS ROM file."}
+	var fat := NdsFsRef.read_fat(bw_fh, int(bw_hdr["fat_offset"]), int(bw_hdr["fat_size"]))
+	var sp_fid := NdsFsRef.resolve_archive_id(bw_fh, bw_hdr, fat, NdsFsRef.SPRITE_NARC_PATH, NdsFsRef.SPRITE_NARC_FALLBACK_ID)
+	var box_fid := NdsFsRef.resolve_archive_id(bw_fh, bw_hdr, fat, NdsFsRef.BOX_ICON_NARC_PATH, NdsFsRef.BOX_ICON_NARC_FALLBACK_ID)
+	if sp_fid < 0 or box_fid < 0:
+		gba_open["rom"].close(); bw_fh.close(); return {"ok": false, "done": true, "error": "Could not locate sprite or box icon archives in DS ROM."}
+	var sp_narc := NarcArchiveRef.parse(bw_fh, fat[sp_fid].x, fat[sp_fid].y)
+	var box_narc := NarcArchiveRef.parse(bw_fh, fat[box_fid].x, fat[box_fid].y)
+	var ncer_lz: Dictionary = NitroLzRef.decompress(sp_narc.read_subfile(bw_fh, 4)) if sp_narc != null else {}
+	var ncer: Dictionary = Gen5CellsRef.parse_ncer(ncer_lz["data"]) if bool(ncer_lz.get("ok", false)) else {}
+	var bpal_lz: Dictionary = NitroLzRef.decompress(box_narc.read_subfile(bw_fh, 0)) if box_narc != null else {}
+	var box_pals: Array = NitroGfxRef.parse_nclr_multi(bpal_lz["data"], 8) if bool(bpal_lz.get("ok", false)) else []
+	if sp_narc == null or sp_narc.file_count() < EXPECTED_BW_SPECIES_COUNT * 20 + 20 or box_narc == null or box_narc.file_count() <= 7 + EXPECTED_BW_SPECIES_COUNT * 2 or not bool(ncer.get("ok", false)) or (ncer.get("banks", []) as Array).is_empty() or box_pals.is_empty():
+		gba_open["rom"].close(); bw_fh.close(); return {"ok": false, "done": true, "error": "Invalid or truncated sprite/icon archives in DS ROM."}
+	var item_narc: Variant = null; var item_oams: Array = []; var item_pairs := 0
+	var item_fid := NdsFsRef.resolve_archive_id(bw_fh, bw_hdr, fat, NdsFsRef.ITEM_ICON_NARC_PATH, NdsFsRef.ITEM_ICON_NARC_FALLBACK_ID)
+	if item_fid >= 0:
+		var cn := NarcArchiveRef.parse(bw_fh, fat[item_fid].x, fat[item_fid].y)
+		if cn != null and cn.file_count() >= 4:
+			var ilz := NitroLzRef.decompress(cn.read_subfile(bw_fh, 1))
+			if bool(ilz.get("ok", false)):
+				var inc := Gen5CellsRef.parse_ncer(ilz["data"])
+				if bool(inc.get("ok", false)) and not (inc["banks"] as Array).is_empty():
+					item_narc = cn; item_oams = inc["banks"][0]; item_pairs = (cn.file_count() - 2) / 2
+	var staging_dir := _prepare_staging_dir(cache_dir)
+	for sub in ["front", "back", "front_shiny", "back_shiny"]: DirAccess.make_dir_recursive_absolute(staging_dir.path_join("sprites").path_join(sub))
+	DirAccess.make_dir_recursive_absolute(staging_dir.path_join("icons/pokemon_box"))
+	if item_pairs > 0: DirAccess.make_dir_recursive_absolute(staging_dir.path_join("icons/items"))
+	return {
+		"ok": true, "done": false, "stage": "gba_tiles", "progress": 0.0, "stage_label": "Importing map tiles and field effects…",
+		"cache_dir": cache_dir, "staging_dir": staging_dir, "gba_rom": gba_open["rom"], "bw_fh": bw_fh,
+		"gba_meta": {"game_code": str(gba_open.get("game_code", "BPEE")), "sha1": str(gba_open.get("sha1", "")), "is_clean": bool(gba_open.get("is_clean", false))},
+		"bw_meta": {"game_code": str(bw_hdr.get("game_code", "")), "title": str(bw_hdr.get("title", "")), "sha1": str(bw_hdr.get("sha1", "")), "status": str(bw_hdr.get("status", "clean")), "notice": str(bw_hdr.get("notice", ""))},
+		"sp_narc": sp_narc, "box_narc": box_narc, "shared_oams": ncer["banks"][0], "box_palettes": box_pals,
+		"item_narc": item_narc, "item_oams": item_oams, "item_pair_count": item_pairs,
+		"sprite_dex": 1, "box_dex": 1, "item_idx": 0, "front_decoded": 0, "back_decoded": 0, "box_icons_decoded": 0, "item_icons_decoded": 0, "tile_res": {},
+	}
+
+
+static func step_unified_import(job: Dictionary, batch_size: int = 16) -> Dictionary:
+	if bool(job.get("done", true)): return job
+	var stage := str(job.get("stage", "")); var staging_dir := str(job.get("staging_dir", ""))
+	if stage == "gba_tiles":
+		var build_res := TileAtlasBuilderRef.build_emerald_atlas(job.get("gba_rom", null), staging_dir)
+		if job.get("gba_rom", null) != null: job["gba_rom"].close(); job["gba_rom"] = null
+		if not bool(build_res.get("ok", false)): return _fail_job(job, str(build_res.get("error", "Emerald tile build failed.")))
+		job["tile_res"] = build_res; job["stage"] = "bw_sprites"; job["progress"] = 20.0
+		job["stage_label"] = "Importing creature sprites (0 / %d)…" % EXPECTED_BW_SPECIES_COUNT
+		return job
+	if stage == "bw_sprites":
+		var fh: FileAccess = job["bw_fh"]; var sp_narc: Variant = job["sp_narc"]; var oams: Array = job["shared_oams"]
+		var end_dex := mini(EXPECTED_BW_SPECIES_COUNT, int(job["sprite_dex"]) + maxi(1, batch_size) - 1)
+		for dex in range(int(job["sprite_dex"]), end_dex + 1):
+			var b := dex * 20
+			var flz := NitroLzRef.decompress(sp_narc.read_subfile(fh, b + 0)); var blz := NitroLzRef.decompress(sp_narc.read_subfile(fh, b + 9))
+			var pnlz := NitroLzRef.decompress(sp_narc.read_subfile(fh, b + 18)); var pslz := NitroLzRef.decompress(sp_narc.read_subfile(fh, b + 19))
+			if not (bool(flz.get("ok", false)) and bool(blz.get("ok", false)) and bool(pnlz.get("ok", false)) and bool(pslz.get("ok", false))):
+				return _fail_job(job, "LZ decompression failed for species #%d." % dex)
+			var fcg := NitroGfxRef.parse_ncgr(flz["data"]); var bcg := NitroGfxRef.parse_ncgr(blz["data"])
+			var pn := NitroGfxRef.parse_nclr(pnlz["data"]); var ps := NitroGfxRef.parse_nclr(pslz["data"])
+			if not bool(fcg.get("ok", false)) or not bool(bcg.get("ok", false)) or pn.size() < 16 or ps.size() < 16:
+				return _fail_job(job, "Sprite decode failed for species #%d." % dex)
+			var fc := Gen5CellsRef.assemble_indexed_canvas(fcg["tile_bytes"], oams, 96, 96)
+			var bc := Gen5CellsRef.assemble_indexed_canvas(bcg["tile_bytes"], oams, 96, 96)
+			Gen5CellsRef.colorize_indexed_canvas(fc, pn, 96, 96).save_png(staging_dir.path_join("sprites/front/%d.png" % dex))
+			Gen5CellsRef.colorize_indexed_canvas(bc, pn, 96, 96).save_png(staging_dir.path_join("sprites/back/%d.png" % dex))
+			Gen5CellsRef.colorize_indexed_canvas(fc, ps, 96, 96).save_png(staging_dir.path_join("sprites/front_shiny/%d.png" % dex))
+			Gen5CellsRef.colorize_indexed_canvas(bc, ps, 96, 96).save_png(staging_dir.path_join("sprites/back_shiny/%d.png" % dex))
+			job["front_decoded"] = int(job["front_decoded"]) + 1; job["back_decoded"] = int(job["back_decoded"]) + 1
+		job["sprite_dex"] = end_dex + 1; job["progress"] = 20.0 + (float(end_dex) / float(EXPECTED_BW_SPECIES_COUNT)) * 55.0
+		job["stage_label"] = "Importing creature sprites (%d / %d)…" % [end_dex, EXPECTED_BW_SPECIES_COUNT]
+		if end_dex >= EXPECTED_BW_SPECIES_COUNT:
+			job["stage"] = "bw_box_icons"; job["stage_label"] = "Importing box icons (0 / %d)…" % EXPECTED_BW_SPECIES_COUNT
+		return job
+	if stage == "bw_box_icons":
+		var fh: FileAccess = job["bw_fh"]; var box_dir := staging_dir.path_join("icons/pokemon_box")
+		var end_dex := mini(EXPECTED_BW_SPECIES_COUNT, int(job["box_dex"]) + maxi(1, batch_size * 2) - 1)
+		for dex in range(int(job["box_dex"]), end_dex + 1):
+			if not _extract_box_icon_to_dir(fh, job["box_narc"], job["sp_narc"], job["box_palettes"], dex, box_dir):
+				return _fail_job(job, "Box icon decode failed for species #%d." % dex)
+			job["box_icons_decoded"] = int(job["box_icons_decoded"]) + 1
+		job["box_dex"] = end_dex + 1; job["progress"] = 75.0 + (float(end_dex) / float(EXPECTED_BW_SPECIES_COUNT)) * 17.0
+		job["stage_label"] = "Importing box icons (%d / %d)…" % [end_dex, EXPECTED_BW_SPECIES_COUNT]
+		if end_dex >= EXPECTED_BW_SPECIES_COUNT:
+			job["stage"] = "bw_item_icons" if (int(job["item_pair_count"]) > 0 and job["item_narc"] != null) else "finalize"
+			job["stage_label"] = "Importing item icons…" if job["stage"] == "bw_item_icons" else "Verifying imported cache…"
+		return job
+	if stage == "bw_item_icons":
+		var fh: FileAccess = job["bw_fh"]; var item_narc: Variant = job["item_narc"]; var pair_count := int(job["item_pair_count"])
+		var icons_dir := staging_dir.path_join("icons/items")
+		var end_idx := mini(pair_count - 1, int(job["item_idx"]) + maxi(1, batch_size * 4) - 1)
+		for k in range(int(job["item_idx"]), end_idx + 1):
+			var cg_lz := NitroLzRef.decompress(item_narc.read_subfile(fh, 2 + k * 2)); var cl_lz := NitroLzRef.decompress(item_narc.read_subfile(fh, 3 + k * 2))
+			if not (bool(cg_lz.get("ok", false)) and bool(cl_lz.get("ok", false))): continue
+			var cg := NitroGfxRef.parse_ncgr(cg_lz["data"]); var cl := NitroGfxRef.parse_nclr(cl_lz["data"])
+			if not bool(cg.get("ok", false)) or cl.size() < 16: continue
+			Gen5CellsRef.assemble_sprite_image(cg["tile_bytes"], cl, job["item_oams"], 32, 32).save_png(icons_dir.path_join("%d.png" % k))
+			job["item_icons_decoded"] = int(job["item_icons_decoded"]) + 1
+		job["item_idx"] = end_idx + 1; job["progress"] = 92.0 + (float(end_idx + 1) / float(maxi(1, pair_count))) * 5.0
+		if end_idx + 1 >= pair_count: job["stage"] = "finalize"; job["stage_label"] = "Verifying imported cache…"
+		return job
+	if stage == "finalize":
+		_close_job_handles(job, false)
+		var val_res := validate_rom_staging(staging_dir)
+		if not bool(val_res.get("ok", false)): return _fail_job(job, str(val_res.get("error", "ROM cache validation failed.")))
+		var gm: Dictionary = job["gba_meta"]; var bm: Dictionary = job["bw_meta"]; var tr: Dictionary = job["tile_res"]
+		var now_iso := Time.get_datetime_string_from_system(true) + "Z"
+		var manifest := _read_manifest_or_default(staging_dir)
+		if manifest.get("dataPack", null) == null: manifest["importerVersion"] = IMPORTER_VERSION
+		manifest["tiles"] = {"format": "emerald_v1", "gameCode": str(gm["game_code"]), "sha1": str(gm["sha1"]), "isClean": bool(gm["is_clean"]), "tilesWritten": int(tr.get("tiles_written", 0))}
+		manifest["rom"] = {"gameCode": str(bm["game_code"]), "title": str(bm["title"]), "sha1": str(bm["sha1"]), "status": str(bm["status"]), "notice": str(bm["notice"]), "importedAt": now_iso, "frontSpritesDecoded": int(job["front_decoded"]), "backSpritesDecoded": int(job["back_decoded"]), "boxIconsDecoded": int(job["box_icons_decoded"]), "itemIconsDecoded": int(job["item_icons_decoded"])}
+		if not DataPackImporterRef._write_json_file(staging_dir.path_join("manifest.json"), manifest): return _fail_job(job, "Failed to write manifest.json.")
+		var rom_import_doc := {
+			"importer_version": IMPORTER_VERSION, "imported_at": now_iso,
+			"sources": {"gba": {"game_code": str(gm["game_code"]), "sha1": str(gm["sha1"]), "is_clean": bool(gm["is_clean"])}, "bw": {"game_code": str(bm["game_code"]), "sha1": str(bm["sha1"]), "status": str(bm["status"])}},
+			"categories": {
+				"map_tiles": {"count": int(tr.get("tiles_written", 0)), "indoor_count": int(tr.get("indoor_tiles_written", 0)), "outdoor_fx_count": int(tr.get("outdoor_fx_written", 0)), "people_count": int(tr.get("people_written", 0)), "player_count": int(tr.get("player_written", 0)), "atlases": REQUIRED_MAP_TILE_ATLAS_STEMS.size(), "game_code": str(gm["game_code"])},
+				"field_effects": {"count": int(tr.get("field_effects_written", 0)), "atlases": REQUIRED_FIELD_EFFECT_ATLAS_STEMS.size(), "game_code": str(gm["game_code"])},
+				"pokemon_sprites": {"count": int(job["front_decoded"]), "variants": EXPECTED_BW_SPRITE_VARIANTS, "files": int(job["front_decoded"]) * EXPECTED_BW_SPRITE_VARIANTS, "game_code": str(bm["game_code"])},
+				"pokemon_box_icons": {"count": int(job["box_icons_decoded"]), "game_code": str(bm["game_code"])},
+			},
+			"optional_categories": {"item_icons": {"count": int(job["item_icons_decoded"]), "game_code": str(bm["game_code"])}, "battle_ui": null, "audio": null},
+		}
+		if not write_rom_import_manifest_atomic(staging_dir, rom_import_doc): return _fail_job(job, "Failed to write rom_import.json.")
+		if not _promote_staging_dir(staging_dir, str(job["cache_dir"])): return _fail_job(job, "Failed to promote imported ROM cache directory.")
+		var adb := load("res://rom/asset_db.gd")
+		if adb != null: adb.call("clear_memory_cache")
+		job["ok"] = true; job["done"] = true; job["progress"] = 100.0; job["stage_label"] = "Import complete!"; job["manifest"] = rom_import_doc
+		return job
+	return _fail_job(job, "Unknown import stage.")
+
+
+static func import_all_roms(gba_path: String, bw_path: String, cache_dir: String = DEFAULT_CACHE_DIR, progress_cb: Callable = Callable(), allow_test_user_dir: bool = false) -> Dictionary:
+	var job := begin_unified_import(gba_path, bw_path, cache_dir, allow_test_user_dir)
+	if not bool(job.get("ok", false)): return job
+	if progress_cb.is_valid(): progress_cb.call(0.0, str(job.get("stage_label", "")))
+	while not bool(job.get("done", false)):
+		step_unified_import(job, 32)
+		if progress_cb.is_valid(): progress_cb.call(float(job.get("progress", 0.0)), str(job.get("stage_label", "")))
+	if not bool(job.get("ok", false)): return {"ok": false, "error": str(job.get("error", "Unified ROM import failed."))}
+	return {
+		"ok": true, "cache_dir": cache_dir, "manifest": job.get("manifest", {}),
+		"front_sprites_decoded": int(job.get("front_decoded", 0)), "back_sprites_decoded": int(job.get("back_decoded", 0)),
+		"box_icons_decoded": int(job.get("box_icons_decoded", 0)), "item_icons_decoded": int(job.get("item_icons_decoded", 0)),
+		"tiles_written": int((job.get("tile_res", {}) as Dictionary).get("tiles_written", 0)),
+		"field_effects_written": int((job.get("tile_res", {}) as Dictionary).get("field_effects_written", 0)),
+	}

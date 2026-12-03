@@ -2,6 +2,7 @@ extends Node2D
 
 const ProfilePaths := preload("res://scripts/profile_paths.gd")
 const ScreenshotConfig := preload("res://scripts/screenshot_config.gd")
+const RomImporterRef := preload("res://rom/importer.gd")
 const RevealEngine := preload("res://world/reveal_engine.gd")
 const Grid := preload("res://world/grid.gd")
 const MapStore := preload("res://world/region_import/map_store.gd")
@@ -148,7 +149,22 @@ func _apply_startup_integer_window_size(is_headless: bool, user_args: PackedStri
 		DisplayServer.window_set_position(target.position)
 	return {"ok": true, "start_size": start_size}
 
+static func decide_rom_boot_action(no_rom_flag: bool, is_demo: bool, is_screenshot: bool, cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, gba_env: String = "", bw_env: String = "", allow_test_user_dir: bool = false) -> Dictionary:
+	if no_rom_flag and (is_demo or is_screenshot): return {"action": "bypass_no_rom", "reason": "no_rom_flag"}
+	var check := RomImporterRef.validate_rom_import_cache(cache_dir)
+	if bool(check.get("ok", false)): return {"action": "proceed_cached", "reason": "cache_complete"}
+	var gba_t := gba_env.strip_edges(); var bw_t := bw_env.strip_edges()
+	if not gba_t.is_empty() and not bw_t.is_empty():
+		var gv := RomImporterRef.validate_gba_rom_file(gba_t, allow_test_user_dir)
+		var bv := RomImporterRef.validate_bw_rom_file(bw_t, allow_test_user_dir)
+		if bool(gv.get("ok", false)) and bool(bv.get("ok", false)):
+			return {"action": "auto_import_env", "reason": str(check.get("reason", "")), "gba_valid": gv, "bw_valid": bv}
+		return {"action": "show_rom_screen", "reason": str(check.get("reason", "")), "code": str(check.get("code", "incomplete")), "gba_valid": gv, "bw_valid": bv}
+	return {"action": "show_rom_screen", "reason": str(check.get("reason", "")), "code": str(check.get("code", "missing"))}
+
+
 func _ready() -> void:
+	if get_meta("skip_ready_boot", false): return
 	var user_args := OS.get_cmdline_user_args()
 	var is_headless := DisplayServer.get_name() == "headless" or "--headless" in OS.get_cmdline_args()
 	var win_res := _apply_startup_integer_window_size(is_headless, user_args)
@@ -180,6 +196,46 @@ func _ready() -> void:
 		get_tree().quit(2)
 		return
 
+	# Decision 102 (Item 126): demo-only ROM setup screen preview (never opens DB)
+	if s_cfg.get("is_screenshot", false) and str(s_cfg.get("screen", "")) == "rom_setup":
+		if not bool(profile.get("is_demo", false)):
+			printerr(ScreenshotConfig.ERR_ROM_SETUP_NEEDS_DEMO); get_tree().quit(2); return
+		var rom_preview := open_rom_screen(AssetDB.DEFAULT_CACHE_DIR, RomImporterRef.ROM_SOURCES_CFG_PATH, false, {})
+		if rom_preview == null: printerr("[FAIL] --screen=rom_setup failed"); get_tree().quit(1); return
+		if rom_preview.has_method("apply_preview_state"): rom_preview.apply_preview_state(str(s_cfg.get("rom_stage", "empty")))
+		if rom_preview.has_method("setup_screenshot"): rom_preview.setup_screenshot(str(s_cfg.get("screenshot_path", "")), int(s_cfg.get("frames", 10)))
+		return
+
+	# Decision 102 (Item 126): ROM gate runs before opening any database
+	boot_session(profile, s_cfg, AssetDB.DEFAULT_CACHE_DIR, OS.get_environment("TENTH_SPRING_ROM_GBA").strip_edges(), OS.get_environment("TENTH_SPRING_ROM_BW").strip_edges(), RomImporterRef.ROM_SOURCES_CFG_PATH, false)
+
+
+func boot_session(profile: Dictionary, s_cfg: Dictionary, cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, gba_env: String = "", bw_env: String = "", cfg_path: String = RomImporterRef.ROM_SOURCES_CFG_PATH, allow_test_user_dir: bool = false) -> String:
+	var decision := decide_rom_boot_action(bool(s_cfg.get("no_rom", false)), bool(profile.get("is_demo", false)), bool(s_cfg.get("is_screenshot", false)), cache_dir, gba_env, bw_env, allow_test_user_dir)
+	var action := str(decision.get("action", "show_rom_screen"))
+	if action == "bypass_no_rom" or action == "proceed_cached":
+		_finish_boot_after_rom_gate(profile, s_cfg); return action
+	if action == "auto_import_env":
+		if bool(s_cfg.get("is_screenshot", false)) or bool(s_cfg.get("is_walk_bench", false)) or DisplayServer.get_name() == "headless":
+			var imp_res := RomImporterRef.import_all_roms(gba_env, bw_env, cache_dir, Callable(), allow_test_user_dir)
+			if bool(imp_res.get("ok", false)):
+				RomImporterRef.save_rom_sources(gba_env, bw_env, cfg_path)
+				_finish_boot_after_rom_gate(profile, s_cfg); return "auto_import_env"
+			decision["reason"] = "Automatic ROM import failed: %s" % str(imp_res.get("error", "Unknown error."))
+			var err_scr := open_rom_screen(cache_dir, cfg_path, allow_test_user_dir, decision)
+			if err_scr != null and err_scr.has_signal("import_completed"): err_scr.import_completed.connect(func(_r: Dictionary): _finish_boot_after_rom_gate(profile, s_cfg))
+			return "show_rom_screen"
+		var auto_scr := open_rom_screen(cache_dir, cfg_path, allow_test_user_dir, decision)
+		if auto_scr != null:
+			if auto_scr.has_signal("import_completed"): auto_scr.import_completed.connect(func(_r: Dictionary): _finish_boot_after_rom_gate(profile, s_cfg))
+			if auto_scr.has_method("start_auto_import"): auto_scr.start_auto_import(gba_env, bw_env, cache_dir, cfg_path, allow_test_user_dir)
+		return "auto_import_env"
+	var rom_scr := open_rom_screen(cache_dir, cfg_path, allow_test_user_dir, decision)
+	if rom_scr != null and rom_scr.has_signal("import_completed"): rom_scr.import_completed.connect(func(_r: Dictionary): _finish_boot_after_rom_gate(profile, s_cfg))
+	return "show_rom_screen"
+
+
+func _finish_boot_after_rom_gate(profile: Dictionary, s_cfg: Dictionary) -> void:
 	DB.configure_paths(profile.db_path, profile.db_tmp_path)
 	DB.init_db()
 	RevealEngine.apply(DB)
@@ -575,8 +631,18 @@ func clear_current_view() -> void:
 	for child in get_children():
 		if child is CanvasLayer:
 			child.queue_free()
-		elif child.name.begins_with("MapViewer") or child.name.begins_with("HomeHub") or child.name.begins_with("TownMap") or child.name.begins_with("InteriorView") or child.name.begins_with("BattleScene") or child.name.begins_with("StarterPickModal"):
+		elif child.name.begins_with("MapViewer") or child.name.begins_with("HomeHub") or child.name.begins_with("TownMap") or child.name.begins_with("InteriorView") or child.name.begins_with("BattleScene") or child.name.begins_with("StarterPickModal") or child.name.begins_with("RomScreen"):
 			child.queue_free()
+
+func open_rom_screen(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, cfg_path: String = RomImporterRef.ROM_SOURCES_CFG_PATH, allow_test_user_dir: bool = false, gate_info: Dictionary = {}) -> Node:
+	if not ResourceLoader.exists("res://scenes/rom_screen.tscn"): return null
+	clear_current_view()
+	var rom_res := load("res://scenes/rom_screen.tscn")
+	if rom_res == null: return null
+	var scr = rom_res.instantiate()
+	add_child(scr)
+	if scr.has_method("open_gate"): scr.open_gate(cache_dir, cfg_path, allow_test_user_dir, gate_info)
+	return scr
 
 func enter_interior_from_map(map_view: Node, interior_id: String, return_info: Dictionary, floor_index: int = 0, spawn_tile: Vector2i = Vector2i(-1, -1), facing_str: String = "N", host_override: Node = null) -> InteriorView:
 	if map_view == null or interior_id.is_empty():

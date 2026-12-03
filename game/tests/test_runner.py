@@ -176,6 +176,7 @@ def main():
 		"region_select_test",
 		"resume_validation_test",
 		"reveal_engine_test",
+		"rom_gate_and_import_test",
 		"rom_importer_test",
 		"screen_scaling_test",
 		"screenshot_args_test",

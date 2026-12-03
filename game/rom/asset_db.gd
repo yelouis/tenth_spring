@@ -53,15 +53,9 @@ static var _texture_lru_order: Array[String] = []
 static var _silhouette_cache: Dictionary = {}
 static var _item_placeholder_tex: ImageTexture = null
 static var _tile_atlas_cache: Dictionary = {}
-static var _auto_import_gba_attempted: bool = false
-static var _auto_import_bw_icons_attempted: Dictionary = {}
-static var _auto_import_bw_sprites_attempted: Dictionary = {}
 
 static func clear_tile_atlas_cache() -> void:
 	_tile_atlas_cache.clear()
-	_auto_import_gba_attempted = false
-	_auto_import_bw_icons_attempted.clear()
-	_auto_import_bw_sprites_attempted.clear()
 
 static func tile_atlas(cache_dir: String = DEFAULT_CACHE_DIR) -> Variant:
 	var norm := cache_dir.strip_edges().trim_suffix("/")
@@ -83,55 +77,6 @@ static func tile_atlas(cache_dir: String = DEFAULT_CACHE_DIR) -> Variant:
 	var pl_json_path := abs_dir.path_join("tiles/emerald_player_v1.json")
 	var fe_png_path := abs_dir.path_join("tiles/emerald_field_effects_v1.png")
 	var fe_json_path := abs_dir.path_join("tiles/emerald_field_effects_v1.json")
-
-	var need_import := (
-		not FileAccess.file_exists(png_path)
-		or not FileAccess.file_exists(indoor_png_path)
-		or not FileAccess.file_exists(indoor_json_path)
-		or not FileAccess.file_exists(out_fx_png_path)
-		or not FileAccess.file_exists(out_fx_json_path)
-		or not FileAccess.file_exists(ppl_png_path)
-		or not FileAccess.file_exists(ppl_json_path)
-		or not FileAccess.file_exists(pl_png_path)
-		or not FileAccess.file_exists(pl_json_path)
-		or not FileAccess.file_exists(fe_png_path)
-		or not FileAccess.file_exists(fe_json_path)
-	)
-	if not need_import:
-		var cached_main: Variant = JSON.parse_string(FileAccess.get_file_as_string(json_path)) if FileAccess.file_exists(json_path) else null
-		var cached_iparsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(indoor_json_path))
-		var cached_fx: Variant = JSON.parse_string(FileAccess.get_file_as_string(out_fx_json_path))
-		var cached_ppl: Variant = JSON.parse_string(FileAccess.get_file_as_string(ppl_json_path))
-		var cached_pl: Variant = JSON.parse_string(FileAccess.get_file_as_string(pl_json_path))
-		var cached_fe: Variant = JSON.parse_string(FileAccess.get_file_as_string(fe_json_path))
-		var expected_sha := FileAccess.get_file_as_string("res://config/emerald_tile_map.json").sha256_text()
-		if (
-			not (cached_main is Dictionary)
-			or not bool((cached_main as Dictionary).get("clean_worn_paving", false))
-			or str((cached_main as Dictionary).get("cfg_sha256", "")) != expected_sha
-			or not (cached_iparsed is Dictionary)
-			or str((cached_iparsed as Dictionary).get("format", "")) != "emerald_indoor_v2"
-			or str((cached_iparsed as Dictionary).get("cfg_sha256", "")) != expected_sha
-			or not (cached_iparsed as Dictionary).has("stamp_overrides")
-			or not (cached_fx is Dictionary)
-			or str((cached_fx as Dictionary).get("cfg_sha256", "")) != expected_sha
-			or not (cached_ppl is Dictionary)
-			or str((cached_ppl as Dictionary).get("cfg_sha256", "")) != expected_sha
-			or not (cached_pl is Dictionary)
-			or str((cached_pl as Dictionary).get("cfg_sha256", "")) != expected_sha
-			or not (cached_fe is Dictionary)
-			or str((cached_fe as Dictionary).get("cfg_sha256", "")) != expected_sha
-		):
-			need_import = true
-	if need_import:
-		var default_norm := DEFAULT_CACHE_DIR.trim_suffix("/")
-		if norm == default_norm and not _auto_import_gba_attempted:
-			var gba_env := OS.get_environment("TENTH_SPRING_ROM_GBA").strip_edges()
-			if not gba_env.is_empty():
-				_auto_import_gba_attempted = true
-				var imp_script := load("res://rom/importer.gd")
-				if imp_script != null:
-					imp_script.call("import_gba_rom", gba_env, DEFAULT_CACHE_DIR)
 
 	if not FileAccess.file_exists(png_path) or not FileAccess.file_exists(json_path):
 		return null
@@ -225,9 +170,6 @@ static func clear_memory_cache() -> void:
 	_texture_lru_map.clear()
 	_texture_lru_order.clear()
 	_tile_atlas_cache.clear()
-	_auto_import_bw_icons_attempted.clear()
-	_auto_import_bw_sprites_attempted.clear()
-	_auto_import_gba_attempted = false
 
 static func _norm_dir(cache_dir: String) -> String:
 	var s := cache_dir.strip_edges().trim_suffix("/")
@@ -737,19 +679,6 @@ static func _load_pokemon_sprite(
 	var tex := _load_or_cache_texture(p)
 	if tex != null:
 		return tex
-	var default_norm := DEFAULT_CACHE_DIR.trim_suffix("/")
-	if not no_rom and cdir == default_norm and target_id >= 1 and target_id <= 649:
-		var attempt_key := "%s:%d" % [cdir, target_id]
-		if not _auto_import_bw_sprites_attempted.has(attempt_key):
-			_auto_import_bw_sprites_attempted[attempt_key] = true
-			var bw_env := OS.get_environment("TENTH_SPRING_ROM_BW").strip_edges()
-			if not bw_env.is_empty():
-				var imp_script := load("res://rom/importer.gd")
-				if imp_script != null:
-					imp_script.call("import_bw_pokemon_sprites", bw_env, [target_id], cdir, false)
-					tex = _load_or_cache_texture(p)
-					if tex != null:
-						return tex
 	return _get_silhouette_texture(target_id)
 
 static func sprite_front(
@@ -796,24 +725,7 @@ static func pokemon_box_icon(
 		return null
 	var cdir := _norm_dir(cache_dir)
 	var p := cdir.path_join("icons/pokemon_box/%d.png" % dex)
-	var tex := _load_or_cache_texture(p)
-	if tex != null:
-		return tex
-	var default_norm := DEFAULT_CACHE_DIR.trim_suffix("/")
-	var attempt_key := "%s:%d" % [cdir, dex]
-	if not _auto_import_bw_icons_attempted.has(attempt_key):
-		var bw_env := OS.get_environment("TENTH_SPRING_ROM_BW").strip_edges()
-		if not bw_env.is_empty() and (cdir == default_norm or cdir.begins_with("user://test/")):
-			_auto_import_bw_icons_attempted[attempt_key] = true
-			var imp_script := load("res://rom/importer.gd")
-			if imp_script != null:
-				imp_script.call("import_bw_pokemon_icons", bw_env, [dex], cdir, cdir.begins_with("user://test/"))
-				tex = _load_or_cache_texture(p)
-				if tex != null:
-					return tex
-		else:
-			_auto_import_bw_icons_attempted[attempt_key] = true
-	return null
+	return _load_or_cache_texture(p)
 
 static func name(kind: String, id: int, cache_dir: String = DEFAULT_CACHE_DIR) -> String:
 	return display_name(kind, id, cache_dir)
