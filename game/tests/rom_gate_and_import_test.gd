@@ -6,6 +6,7 @@ extends Node
 
 const RomImporterRef := preload("res://rom/importer.gd")
 const EmeraldBattleUiRef := preload("res://rom/emerald_battle_ui.gd")
+const GbaM4aRendererRef := preload("res://rom/gba_m4a_renderer.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const DataPackImporterRef := preload("res://rom/data_pack.gd")
 const ScreenshotConfigRef := preload("res://scripts/screenshot_config.gd")
@@ -70,6 +71,9 @@ func _populate_complete_standin_cache(cache_dir: String) -> void:
 	_write_bytes(budir.path_join("font/font_normal.png"), tiny)
 	_write_bytes(budir.path_join("font/font_small.png"), tiny)
 	_write_json(budir.path_join("font/font_metrics.json"), {"normal": {"height": 15, "widths": []}, "small": {"height": 12, "widths": []}, "charmap": {}})
+	var audir := abs_dir.path_join("audio")
+	for bgm_f in GbaM4aRendererRef.REQUIRED_BGM_FILES: _write_bytes(audir.path_join("bgm/" + bgm_f), tiny)
+	_write_json(audir.path_join("audio_manifest.json"), {"format": "emerald_m4a_v1", "sample_rate": 22050, "bgm_count": GbaM4aRendererRef.EXPECTED_BGM_COUNT, "bgm": {}})
 	_write_json(abs_dir.path_join("rom_import.json"), {
 		"importer_version": RomImporterRef.IMPORTER_VERSION, "imported_at": "2026-12-03T00:00:00Z",
 		"sources": {"gba": {"game_code": "BPEE", "sha1": "f3ae088181bf583e55daf962a92bb46f4f1d07b7", "is_clean": true}, "bw": {"game_code": "IRBO", "sha1": "26ad0b9967aa279c4a266ee6fb952b9cae6bb812", "status": "clean"}},
@@ -77,10 +81,11 @@ func _populate_complete_standin_cache(cache_dir: String) -> void:
 			"map_tiles": {"count": 100, "indoor_count": 50, "atlases": 5, "game_code": "BPEE"},
 			"field_effects": {"count": 4, "atlases": 1, "game_code": "BPEE"},
 			"battle_ui": {"backgrounds": EmeraldBattleUiRef.EXPECTED_BACKGROUNDS, "hud_assets": EmeraldBattleUiRef.EXPECTED_HUD_ASSETS, "font_sheets": EmeraldBattleUiRef.EXPECTED_FONT_SHEETS, "anim_assets": EmeraldBattleUiRef.EXPECTED_ANIM_ASSETS, "particles": EmeraldBattleUiRef.EXPECTED_PARTICLE_ASSETS, "game_code": "BPEE"},
+			"audio": {"bgm_count": GbaM4aRendererRef.EXPECTED_BGM_COUNT, "sfx_count": 0, "cry_count": 0, "sample_rate": 22050, "game_code": "BPEE"},
 			"pokemon_sprites": {"count": 649, "variants": 4, "files": 2596, "game_code": "IRBO"},
 			"pokemon_box_icons": {"count": 649, "game_code": "IRBO"},
 		},
-		"optional_categories": {"item_icons": {"count": 0, "game_code": "IRBO"}, "audio": null},
+		"optional_categories": {"item_icons": {"count": 0, "game_code": "IRBO"}},
 	})
 
 
@@ -169,7 +174,7 @@ func _case_complete_standin_cache_skips_gate() -> String:
 	_write_json(man_abs, orig)
 
 	var tiny := PackedByteArray([0x89, 0x50, 0x4E, 0x47])
-	for rel in ["sprites/back_shiny/649.png", "icons/pokemon_box/649.png", "tiles/emerald_field_effects_v1.png"]:
+	for rel in ["sprites/back_shiny/649.png", "icons/pokemon_box/649.png", "tiles/emerald_field_effects_v1.png", "audio/bgm/wild_battle.wav"]:
 		var fp := ProjectSettings.globalize_path(COMPLETE_CACHE_DIR).path_join(rel)
 		DirAccess.remove_absolute(fp)
 		if bool(iscr.call("is_cache_complete", COMPLETE_CACHE_DIR)): return "missing %s must fail is_cache_complete" % rel
@@ -350,11 +355,12 @@ func _case_env_gated_real_unified_import() -> String:
 	if man_txt.contains("/Users/") or man_txt.contains(gba_env) or man_txt.contains(bw_env): return "privacy leak in rom_import.json"
 	var man: Dictionary = JSON.parse_string(man_txt)
 	var cats: Dictionary = man.get("categories", {})
-	var mt: Dictionary = cats.get("map_tiles", {}); var fe: Dictionary = cats.get("field_effects", {}); var bu: Dictionary = cats.get("battle_ui", {})
+	var mt: Dictionary = cats.get("map_tiles", {}); var fe: Dictionary = cats.get("field_effects", {}); var bu: Dictionary = cats.get("battle_ui", {}); var au: Dictionary = cats.get("audio", {})
 	var sp: Dictionary = cats.get("pokemon_sprites", {}); var bi: Dictionary = cats.get("pokemon_box_icons", {})
 	if int(man.get("importer_version", 0)) != int(RomImporterRef.IMPORTER_VERSION) or str(mt.get("game_code", "")) != "BPEE" or int(mt.get("count", 0)) < 100 \
 		or str(fe.get("game_code", "")) != "BPEE" or int(fe.get("count", 0)) < 4 \
 		or str(bu.get("game_code", "")) != "BPEE" or int(bu.get("backgrounds", 0)) != 11 or int(bu.get("hud_assets", 0)) < EmeraldBattleUiRef.EXPECTED_HUD_ASSETS or int(bu.get("font_sheets", 0)) != 2 or int(bu.get("anim_assets", 0)) < EmeraldBattleUiRef.EXPECTED_ANIM_ASSETS or int(bu.get("particles", 0)) < EmeraldBattleUiRef.EXPECTED_PARTICLE_ASSETS \
+		or str(au.get("game_code", "")) != "BPEE" or int(au.get("bgm_count", 0)) < GbaM4aRendererRef.EXPECTED_BGM_COUNT \
 		or int(sp.get("count", 0)) != 649 or int(sp.get("files", 0)) != 2596 or int(bi.get("count", 0)) != 649:
 		return "rom_import.json counts invalid: %s" % str(cats)
 	if not bool(iscr.call("is_cache_complete", REAL_IMPORT_CACHE)): return "real imported cache failed is_cache_complete"
@@ -364,9 +370,10 @@ func _case_env_gated_real_unified_import() -> String:
 	var sp_f := AssetDBRef.sprite_front(609, false, "", REAL_IMPORT_CACHE, false)
 	var sp_bs := AssetDBRef.sprite_back(609, true, "", REAL_IMPORT_CACHE, false)
 	var box25 := AssetDBRef.pokemon_box_icon(25, REAL_IMPORT_CACHE, false)
-	if not (atlas is Dictionary) or sp_f == null or bool(sp_f.get_meta("is_placeholder", true)) or sp_bs == null or bool(sp_bs.get_meta("is_placeholder", true)) or box25 == null or box25.get_width() != 32:
+	var bgm_wb := AssetDBRef.battle_audio_stream("wild_battle", REAL_IMPORT_CACHE, false)
+	if not (atlas is Dictionary) or sp_f == null or bool(sp_f.get_meta("is_placeholder", true)) or sp_bs == null or bool(sp_bs.get_meta("is_placeholder", true)) or box25 == null or box25.get_width() != 32 or bgm_wb == null or bgm_wb.loop_mode != AudioStreamWAV.LOOP_FORWARD:
 		return "AssetDB failed to serve real cached assets"
-	print("REAL_UNIFIED_IMPORT_OK elapsed_ms=%d map_tiles=%d field_effects=%d sprites=%d(files=%d) box_icons=%d" % [ms, int(mt["count"]), int(fe["count"]), int(sp["count"]), int(sp["files"]), int(bi["count"])])
+	print("REAL_UNIFIED_IMPORT_OK elapsed_ms=%d map_tiles=%d field_effects=%d audio_bgm=%d sprites=%d(files=%d) box_icons=%d" % [ms, int(mt["count"]), int(fe["count"]), int(au["bgm_count"]), int(sp["count"]), int(sp["files"]), int(bi["count"])])
 	return ""
 
 

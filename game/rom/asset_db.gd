@@ -5,6 +5,8 @@ extends RefCounted
 ## Contract: docs/design_rom_asset_pipeline.md §6, §10 & docs/implementation_plan_rom_importer.md §5.
 ## No module outside game/rom/ reads user://rom_cache/ directly.
 
+const GbaM4aRendererRef := preload("res://rom/gba_m4a_renderer.gd")
+
 const DEFAULT_CACHE_DIR := "user://rom_cache"
 const MIN_DATA_IMPORTER_VERSION := 5
 const DEFAULT_BATTLE_OVERRIDES_PATH := "res://config/battle_data_overrides.json"
@@ -57,6 +59,7 @@ static var _tile_atlas_cache: Dictionary = {}
 static var _battle_bg_table_cache: Dictionary = {}
 static var _battle_ui_tex_cache: Dictionary = {}
 static var _battle_ui_font_cache: Dictionary = {}
+static var _battle_audio_cache: Dictionary = {}
 
 static func clear_tile_atlas_cache() -> void:
 	_tile_atlas_cache.clear()
@@ -177,6 +180,7 @@ static func clear_memory_cache() -> void:
 	_battle_bg_table_cache.clear()
 	_battle_ui_tex_cache.clear()
 	_battle_ui_font_cache.clear()
+	_battle_audio_cache.clear()
 
 static func _norm_dir(cache_dir: String) -> String:
 	var s := cache_dir.strip_edges().trim_suffix("/")
@@ -776,6 +780,40 @@ static func battle_ui_font_data(cache_dir: String = DEFAULT_CACHE_DIR, no_rom: b
 	var out := {"metrics": parsed, "sheet_normal": img_n, "sheet_small": img_s}
 	_battle_ui_font_cache[cdir] = out
 	return out
+
+static func battle_audio_stream(key: String, cache_dir: String = DEFAULT_CACHE_DIR, no_rom: bool = false) -> AudioStreamWAV:
+	var k := key.strip_edges()
+	if no_rom or k.is_empty():
+		return null
+	var cdir := _norm_dir(cache_dir)
+	var ckey := cdir + "|" + k
+	if _battle_audio_cache.has(ckey):
+		return _battle_audio_cache[ckey] as AudioStreamWAV
+	var man := _load_cached_json(cdir, "audio/audio_manifest.json")
+	var meta: Dictionary = {}
+	var rel := ""
+	var norm_k := k.trim_suffix(".wav")
+	for sect in ["bgm", "sfx", "cries"]:
+		var grp: Variant = man.get(sect, null)
+		if not (grp is Dictionary):
+			continue
+		var d: Dictionary = grp
+		var sub_k := norm_k.trim_prefix(sect + "/")
+		if d.has(norm_k) and d[norm_k] is Dictionary:
+			meta = d[norm_k] as Dictionary
+			rel = str(meta.get("rel_path", "%s/%s.wav" % [sect, norm_k]))
+			break
+		if d.has(sub_k) and d[sub_k] is Dictionary:
+			meta = d[sub_k] as Dictionary
+			rel = str(meta.get("rel_path", "%s/%s.wav" % [sect, sub_k]))
+			break
+	if rel.is_empty():
+		rel = norm_k + ".wav" if norm_k.contains("/") else "bgm/%s.wav" % norm_k
+	var abs_p := ProjectSettings.globalize_path(cdir).path_join("audio").path_join(rel)
+	var stream := GbaM4aRendererRef.load_wav_stream(abs_p, meta)
+	if stream != null:
+		_battle_audio_cache[ckey] = stream
+	return stream
 
 static func name(kind: String, id: int, cache_dir: String = DEFAULT_CACHE_DIR) -> String:
 	return display_name(kind, id, cache_dir)
