@@ -1,0 +1,35 @@
+{
+	"format": "emerald_m4a_v1",
+	"song_table_offset": 7031280,
+	"sample_rate": 22050,
+	"channels": 2,
+	"target_peak": 0.9,
+	"bgm": {
+		"wild_battle": 474,
+		"wild_victory": 353
+	},
+	"sfx": {
+		"menu_select": 5,
+		"hit_not_effective": 12,
+		"hit_normal": 13,
+		"hit_super_effective": 14,
+		"ball_throw": 61,
+		"ball_open": 15,
+		"ball_absorb": 60,
+		"ball_bounce_1": 56,
+		"ball_bounce_2": 57,
+		"ball_bounce_3": 58,
+		"ball_bounce_4": 59,
+		"ball_shake": 23,
+		"ball_click": 254,
+		"faint": 16,
+		"flee": 17,
+		"exp_tick": 33,
+		"exp_max": 91,
+		"level_up": 367,
+		"caught_fanfare": 531,
+		"stat_up": 239,
+		"stat_down": 245,
+		"use_item": 1
+	}
+}
