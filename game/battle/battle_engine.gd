@@ -18,6 +18,7 @@ const GrowthRef := preload("res://creatures/growth.gd")
 const EvolutionRef := preload("res://creatures/evolution.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const TextTokensRef := preload("res://ui/text_tokens.gd")
+const BattleTextRef := preload("res://battle/battle_text.gd")
 
 const STATE_INIT: String = "INIT"
 const STATE_INTRO: String = "INTRO"
@@ -73,10 +74,17 @@ var _outcome_result: Dictionary = {}
 
 var opponent_ai_tier: String = BattleAIRef.TIER_WILD
 var is_ghost_encounter: bool = false
+var last_battle_seed: int = 0
 var pending_messages: Array[String] = []
 var pending_message_templates: Array[String] = []
 var pending_move_learns: Array[Dictionary] = []
 var pending_evolutions: Array[Dictionary] = []
+
+
+static func _draw_os_seed() -> int:
+	var os_rng := RandomNumberGenerator.new()
+	os_rng.randomize()
+	return int(os_rng.randi())
 
 
 func _init(random_source: RefCounted = null, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, custom_species_lookup: Callable = Callable(), custom_move_lookup: Callable = Callable(), shared_event_core: RefCounted = null) -> void:
@@ -84,8 +92,10 @@ func _init(random_source: RefCounted = null, cache_dir: String = AssetDBRef.DEFA
 	_custom_species_lookup = custom_species_lookup
 	_custom_move_lookup = custom_move_lookup
 	_shared_event_core = shared_event_core
-	rng = random_source if random_source != null else BattleRandomRef.create_seeded(1)
-	_ai_rng.seed = 1
+	var init_seed: int = _draw_os_seed()
+	last_battle_seed = init_seed
+	rng = random_source if random_source != null else BattleRandomRef.create_seeded(init_seed)
+	_ai_rng.seed = init_seed
 
 
 static func get_form_sprite_fallback_map() -> Dictionary:
@@ -186,10 +196,12 @@ func start_wild_battle(party_instances: Array, wild_instance: Object, settings: 
 	pending_messages.clear(); pending_message_templates.clear()
 	pending_move_learns.clear(); pending_evolutions.clear()
 
-	if opts.has("seed"):
-		var s_val: int = int(opts["seed"])
-		if bool(opts.get("reseed_rng", false)): rng = BattleRandomRef.create_seeded(s_val)
-		_ai_rng.seed = s_val
+	var seed_val: int = int(opts["seed"]) if (opts.has("seed") and opts["seed"] != null) else _draw_os_seed()
+	last_battle_seed = seed_val
+	var keep_scripted_rng: bool = rng != null and str(rng.get("mode")) in ["policy", "sequence"] and not bool(opts.get("reseed_rng", false))
+	if not keep_scripted_rng:
+		rng = BattleRandomRef.create_seeded(seed_val)
+	_ai_rng.seed = seed_val
 
 	_settings = settings.duplicate(true)
 	if _settings.is_empty() and _db != null and _db.has_method("get_battle_settings"):
@@ -217,11 +229,27 @@ func start_wild_battle(party_instances: Array, wild_instance: Object, settings: 
 	if battle.get("field") != null and int(battle.get("field").get("weather_id")) == FieldStateRef.WEATHER_RAIN:
 		_battle_had_rain = true
 
-	_queue_template("A wild {species:%d} appeared!" % int(_wild_instance.get("dex")))
-	if player_act != null: _queue_template("Go! %s!" % _battler_label_template(player_act, 0))
+	_queue_template(BattleTextRef.intro_wild(int(_wild_instance.get("dex"))))
+	if player_act != null: _queue_template(BattleTextRef.intro_send_out(_battler_label_template(player_act, 0)))
+	var raw_setup_events: Array = battle.get("events") as Array if battle.get("events") is Array else []
+	var lead_sw_seen: Dictionary = {0: false, 1: false}
+	var post_lead_events: Array = []
+	for sev_v in raw_setup_events:
+		if not (sev_v is Dictionary): continue
+		var sev: Dictionary = sev_v
+		if str(sev.get("k", "")) == "switch":
+			var sws: int = clampi(int(sev.get("side", 0)), 0, 1)
+			if not bool(lead_sw_seen.get(sws, false)):
+				lead_sw_seen[sws] = true
+				continue
+		post_lead_events.append(sev)
+	if not post_lead_events.is_empty():
+		var setup_ctx: Dictionary = _build_text_ctx([_battler_label_template(player_act, 0), _battler_label_template(foe_act, 1)])
+		for stpl in BattleTextRef.format_events(post_lead_events, setup_ctx):
+			_queue_template(stpl)
 	state = STATE_INTRO
 	_post_message_state = STATE_ENDED if bool(battle.get("ended")) else STATE_MENU
-	return {"ok": true, "state": state, "is_ghost_encounter": is_ghost_encounter, "opponent_ai_tier": opponent_ai_tier, "snapshot": get_ui_snapshot()}
+	return {"ok": true, "seed": seed_val, "state": state, "is_ghost_encounter": is_ghost_encounter, "opponent_ai_tier": opponent_ai_tier, "snapshot": get_ui_snapshot()}
 
 
 func start_wild_battle_from_db(db: Object, wild_instance: Object, opts: Dictionary = {}) -> Dictionary:
@@ -468,7 +496,7 @@ func get_ui_snapshot() -> Dictionary:
 	var p_act: Object = s0.call("active_battler"); var e_act: Object = s1.call("active_battler")
 	var has_ks: bool = bool(battle.call("is_mega_allowed", 0))
 	return {
-		"state": state, "post_message_state": _post_message_state, "turn": int(battle.get("turn")),
+		"state": state, "post_message_state": _post_message_state, "seed": last_battle_seed, "turn": int(battle.get("turn")),
 		"ended": bool(battle.get("ended")), "winner": int(battle.get("winner")), "end_reason": str(battle.get("end_reason")),
 		"is_wild": bool(battle.get("is_wild")), "can_flee": bool(battle.get("can_flee")),
 		"is_ghost_encounter": is_ghost_encounter, "difficulty_id": str(battle.get("difficulty_id")),
@@ -494,92 +522,32 @@ func _check_bag_choice_qty(choice_str: String) -> Dictionary:
 	return {"ok": true}
 
 
-func _status_inflict_template(target_lbl: String, st_code: int) -> String:
-	match st_code:
-		StatsRef.STATUS_PAR: return "%s is paralyzed! It may be unable to move!" % target_lbl
-		StatsRef.STATUS_SLP: return "%s fell asleep!" % target_lbl
-		StatsRef.STATUS_FRZ: return "%s was frozen solid!" % target_lbl
-		StatsRef.STATUS_BRN: return "%s was burned!" % target_lbl
-		StatsRef.STATUS_PSN: return "%s was poisoned!" % target_lbl
-		StatsRef.STATUS_TOX: return "%s was badly poisoned!" % target_lbl
-		_: return ""
+func _build_text_ctx(side_labels: Array[String], pre_party_slot_labels: Array[String] = []) -> Dictionary:
+	var by_dex: Dictionary = {}
+	for inst_v in _party_instances:
+		if inst_v is Object:
+			var inst: Object = inst_v
+			var dx: int = int(inst.get("dex"))
+			if not by_dex.has(dx):
+				by_dex[dx] = _inst_label_template(inst)
+	var slot_labels: Array[String] = pre_party_slot_labels.duplicate()
+	if slot_labels.is_empty() and battle != null and (battle.get("sides") as Array).size() > 0:
+		for bp_v in (battle.get("sides")[0].get("pokemon") as Array):
+			slot_labels.append(_battler_label_template(bp_v as Object, 0))
+	return {
+		"labels": [side_labels[0], side_labels[1]],
+		"party_slot_labels": slot_labels,
+		"party_label_by_dex": by_dex,
+		"is_wild": battle != null and bool(battle.get("is_wild")),
+		"wild_dex": int(_wild_instance.get("dex")) if _wild_instance != null else 0,
+	}
 
 
-func _translate_turn_actions(action_order: Array, pre_lbl: Array[String], pre_status: Array[int], pre_uid: Array[String], pre_types: Array) -> Array[String]:
-	var tpls: Array[String] = []
-	var cur_lbl: Array[String] = [pre_lbl[0], pre_lbl[1]]
-	var cur_types: Array = [pre_types[0], pre_types[1]]
-	var wild_dex: int = int(_wild_instance.get("dex")) if _wild_instance != null else 0
-	for rec_v in action_order:
-		if not (rec_v is Dictionary): continue
-		var rec: Dictionary = rec_v
-		var s: int = clampi(int(rec.get("side", 0)), 0, 1); var foe: int = 1 - s
-		match str(rec.get("kind", "")):
-			"mega":
-				tpls.append("%s reacted to the Walker's Keystone and Mega Evolved!" % cur_lbl[s])
-			"switch", "drag":
-				var act_n: Object = (battle.get("sides")[s] as Object).call("active_battler")
-				var sdex: int = int(rec.get("dex", 0))
-				if s == 0:
-					cur_lbl[0] = _battler_label_template(act_n, 0) if (act_n != null and int(act_n.get("species_dex")) == sdex) else "{species:%d}" % sdex
-					tpls.append("Go! %s!" % cur_lbl[0])
-				else:
-					cur_lbl[1] = "Wild {species:%d}" % sdex
-					tpls.append("%s stepped forward!" % cur_lbl[1])
-				if act_n != null: cur_types[s] = act_n.call("get_all_types")
-			"move":
-				var mid: int = int(rec.get("move_id", 0))
-				if mid == 165: tpls.append("%s has no moves left! %s used {move:165}!" % [cur_lbl[s], cur_lbl[s]])
-				elif mid > 0: tpls.append("%s used {move:%d}!" % [cur_lbl[s], mid])
-				if bool(rec.get("protected", false)): tpls.append("%s protected itself!" % cur_lbl[foe])
-				elif bool(rec.get("immune", false)): tpls.append("It doesn't affect %s..." % cur_lbl[foe])
-				elif not bool(rec.get("hit", true)): tpls.append("%s's attack missed!" % cur_lbl[s])
-				elif bool(rec.get("failed", false)): tpls.append("But it failed!")
-				else:
-					if bool(rec.get("crit", false)): tpls.append("A critical hit!")
-					var md: Dictionary = battle.call("lookup_move", mid) if mid > 0 else {}
-					if not md.is_empty() and str(md.get("damage_class", "")).to_lower() != "status" and str(md.get("target", "normal")) != "self":
-						var eff: float = AssetDBRef.type_effectiveness(str(md.get("type", "normal")), cur_types[foe])
-						if eff > 1.01: tpls.append("It's super effective!")
-						elif eff > 0.0 and eff < 0.99: tpls.append("It's not very effective...")
-					var hits: int = int(rec.get("hits", 1))
-					if hits > 1: tpls.append("Hit %d times!" % hits)
-			"cant":
-				var st_c: int = int(rec.get("status", 0)); var vc: String = str(rec.get("volatile", ""))
-				if st_c == StatsRef.STATUS_PAR: tpls.append("%s is paralyzed! It can't move!" % cur_lbl[s])
-				elif st_c == StatsRef.STATUS_SLP: tpls.append("%s is fast asleep." % cur_lbl[s])
-				elif st_c == StatsRef.STATUS_FRZ: tpls.append("%s is frozen solid!" % cur_lbl[s])
-				elif vc == "flinch": tpls.append("%s flinched and couldn't move!" % cur_lbl[s])
-				elif vc == "must_recharge": tpls.append("%s must recharge!" % cur_lbl[s])
-				else: tpls.append("%s couldn't move!" % cur_lbl[s])
-			"confusion_hit": tpls.append("It hurt itself in its confusion!")
-			"cure":
-				var cst: int = int(rec.get("status", 0))
-				tpls.append(("%s woke up!" if cst == StatsRef.STATUS_SLP else ("%s thawed out!" if cst == StatsRef.STATUS_FRZ else "%s was cured of its status!")) % cur_lbl[s])
-			"ball":
-				var bid: int = int(rec.get("item_id", 4)); var shakes: int = int(rec.get("shakes", 0))
-				tpls.append("You threw {item:%d}!" % bid)
-				if bool(rec.get("is_crit", false)): tpls.append("A critical capture!")
-				for k in range(1, mini(3, shakes) + 1): tpls.append("The ball shook (%d)..." % k)
-				if bool(rec.get("caught", false)): tpls.append("Gotcha! {species:%d} was caught!" % wild_dex)
-				else:
-					tpls.append("Oh no! {species:%d} broke free!" % wild_dex)
-					if bool(rec.get("ball_fetched", false)): tpls.append("%s retrieved {item:%d}!" % [cur_lbl[0], bid])
-			"bag":
-				var iid: int = int(rec.get("item_id", 0))
-				if iid > 0: tpls.append("You used {item:%d}!" % iid)
-				if bool(rec.get("escaped", false)): tpls.append("Got away safely!")
-			"run": tpls.append("Got away safely!" if bool(rec.get("escaped", false)) else "Can't escape!")
-			"faint": tpls.append("%s fainted!" % cur_lbl[s])
-	for s_idx in [0, 1]:
-		var act_n: Object = (battle.get("sides")[s_idx] as Object).call("active_battler")
-		if act_n != null and not bool(act_n.get("fainted")) and str(act_n.get("uid")) == pre_uid[s_idx]:
-			var pst: int = int(act_n.get("status"))
-			if pre_status[s_idx] == StatsRef.STATUS_NONE and pst >= StatsRef.STATUS_PAR and pst <= StatsRef.STATUS_TOX:
-				var st_tpl: String = _status_inflict_template(_battler_label_template(act_n, s_idx), pst)
-				if not st_tpl.is_empty(): tpls.append(st_tpl)
+func _translate_events(events: Array, pre_lbl: Array[String], pre_slot_lbls: Array[String]) -> Array[String]:
+	var ctx: Dictionary = _build_text_ctx(pre_lbl, pre_slot_lbls)
+	var tpls: Array[String] = BattleTextRef.format_events(events, ctx)
 	if bool(battle.get("ended")) and str(battle.get("end_reason")) == "ko" and int(battle.get("winner")) == 1:
-		tpls.append("You have no more Pokémon that can fight!")
+		tpls.append(BattleTextRef.battle_blackout())
 	return tpls
 
 
@@ -592,14 +560,30 @@ func submit_player_choice(choice_str: String) -> Dictionary:
 	var qty_chk: Dictionary = _check_bag_choice_qty(trimmed)
 	if not bool(qty_chk.get("ok", false)): return qty_chk
 	var val0: Dictionary = battle.call("_validate_side_choice", 0, trimmed)
-	if not bool(val0.get("ok", false)): return val0
+	if not bool(val0.get("ok", false)):
+		var err_s: String = str(val0.get("error", ""))
+		if trimmed.to_lower() == "run" and (err_s == "active pokemon is trapped" or err_s == "active pokemon is locked"):
+			var ce_tpl: String = BattleTextRef.cant_escape()
+			var ce_msg: String = _resolve_text(ce_tpl)
+			_queue_template(ce_tpl)
+			_post_message_state = STATE_MENU
+			state = STATE_MESSAGE_QUEUE
+			return {
+				"ok": false, "error": err_s,
+				"trapped": (err_s == "active pokemon is trapped"),
+				"locked": (err_s == "active pokemon is locked"),
+				"state": state, "post_message_state": _post_message_state,
+				"messages": [ce_msg], "message_templates": [ce_tpl], "events": [],
+				"snapshot": get_ui_snapshot(),
+			}
+		return val0
 
 	var s0: Object = battle.get("sides")[0]; var s1: Object = battle.get("sides")[1]
 	var p_act: Object = s0.call("active_battler"); var e_act: Object = s1.call("active_battler")
 	var pre_lbl: Array[String] = [_battler_label_template(p_act, 0), _battler_label_template(e_act, 1)]
-	var pre_st: Array[int] = [int(p_act.get("status")) if p_act != null else 0, int(e_act.get("status")) if e_act != null else 0]
-	var pre_uid: Array[String] = [str(p_act.get("uid")) if p_act != null else "", str(e_act.get("uid")) if e_act != null else ""]
-	var pre_types: Array = [p_act.call("get_all_types") if p_act != null else [], e_act.call("get_all_types") if e_act != null else []]
+	var pre_slot_lbls: Array[String] = []
+	for bp_v in (s0.get("pokemon") as Array):
+		pre_slot_lbls.append(_battler_label_template(bp_v as Object, 0))
 	var pre_cons: int = (battle.get("consumed_bag_items") as Array).size()
 
 	var opp_choice: String = ""
@@ -621,7 +605,8 @@ func submit_player_choice(choice_str: String) -> Dictionary:
 			_bag_inventory[ciid] = maxi(0, int(_bag_inventory[ciid]) - 1)
 			if int(_bag_inventory[ciid]) <= 0: _bag_inventory.erase(ciid)
 
-	var new_tpls: Array[String] = _translate_turn_actions(snap.get("action_order", []), pre_lbl, pre_st, pre_uid, pre_types)
+	var turn_events: Array = snap.get("events", []) as Array if snap.get("events") is Array else []
+	var new_tpls: Array[String] = _translate_events(turn_events, pre_lbl, pre_slot_lbls)
 	var new_msgs: Array[String] = []
 	for tpl in new_tpls:
 		_queue_template(tpl)
@@ -631,8 +616,9 @@ func submit_player_choice(choice_str: String) -> Dictionary:
 	state = STATE_MESSAGE_QUEUE if not pending_messages.is_empty() else _post_message_state
 	return {
 		"ok": true, "state": state, "post_message_state": _post_message_state, "opponent_choice": opp_choice,
-		"messages": new_msgs, "message_templates": new_tpls, "ended": bool(battle.get("ended")),
-		"winner": int(battle.get("winner")), "end_reason": str(battle.get("end_reason")), "snapshot": get_ui_snapshot(),
+		"messages": new_msgs, "message_templates": new_tpls, "events": turn_events,
+		"ended": bool(battle.get("ended")), "winner": int(battle.get("winner")),
+		"end_reason": str(battle.get("end_reason")), "snapshot": get_ui_snapshot(),
 	}
 
 
@@ -662,19 +648,19 @@ func commit_outcome_to_db(db: Object = null, ctx: Dictionary = {}) -> Dictionary
 		if not (er_v is Dictionary): continue
 		var er: Dictionary = er_v; var uid_s: String = str(er.get("uid", ""))
 		var inst: Object = inst_by_uid.get(uid_s, null); var lbl: String = _inst_label_template(inst)
-		if int(er.get("exp_gained", 0)) > 0: out_tpls.append("%s gained %d EXP!" % [lbl, int(er["exp_gained"])])
-		if int(er.get("levels_gained", 0)) > 0: out_tpls.append("%s grew to Lv. %d!" % [lbl, int(er.get("new_level", 1))])
-		for mid_v in (er.get("learned_moves", []) as Array): out_tpls.append("%s learned {move:%d}!" % [lbl, int(mid_v)])
+		if int(er.get("exp_gained", 0)) > 0: out_tpls.append(BattleTextRef.exp_gained(lbl, int(er["exp_gained"])))
+		if int(er.get("levels_gained", 0)) > 0: out_tpls.append(BattleTextRef.level_up(lbl, int(er.get("new_level", 1))))
+		for mid_v in (er.get("learned_moves", []) as Array): out_tpls.append(BattleTextRef.move_learned(lbl, int(mid_v)))
 		for pmid_v in (er.get("pending_moves", []) as Array):
 			var pmid: int = int(pmid_v)
 			pending_move_learns.append({"uid": uid_s, "dex": int(inst.get("dex")) if inst != null else 0, "move_id": pmid})
-			out_tpls.append("%s wants to learn {move:%d}, but already knows 4 moves (pending)." % [lbl, pmid])
+			out_tpls.append(BattleTextRef.move_learn_pending(lbl, pmid))
 		if int(er.get("levels_gained", 0)) > 0 and inst is PokemonRef and int(inst.get("current_hp")) > 0:
 			var evo_r: Dictionary = EvolutionRef.check_level_up_evolution(inst as PokemonRef, evo_ctx)
 			if bool(evo_r.get("can_evolve", false)):
 				checked_uids[uid_s] = true; var td: int = int(evo_r.get("to_dex", 0))
 				pending_evolutions.append({"uid": uid_s, "from_dex": int(inst.get("dex")), "to_dex": td, "trigger": "level-up", "evo_result": evo_r})
-				out_tpls.append("%s is ready to evolve into {species:%d} (pending)." % [lbl, td])
+				out_tpls.append(BattleTextRef.evolution_pending(lbl, td))
 
 	if str(battle.get("end_reason")) == "caught" or (str(battle.get("end_reason")) == "ko" and int(battle.get("winner")) == 0):
 		for inst_v in _party_instances:
@@ -690,7 +676,7 @@ func commit_outcome_to_db(db: Object = null, ctx: Dictionary = {}) -> Dictionary
 			if bool(be_evo.get("can_evolve", false)):
 				var td: int = int(be_evo.get("to_dex", 0))
 				pending_evolutions.append({"uid": uid_s, "from_dex": int(inst.get("dex")), "to_dex": td, "trigger": "battle-end", "evo_result": be_evo})
-				out_tpls.append("%s is ready to evolve into {species:%d} (pending)." % [_inst_label_template(inst), td])
+				out_tpls.append(BattleTextRef.evolution_pending(_inst_label_template(inst), td))
 
 	var out_msgs: Array[String] = []
 	for tpl in out_tpls:

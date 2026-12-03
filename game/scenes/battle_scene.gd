@@ -92,6 +92,7 @@ func _ready() -> void:
 	distortion_overlay.color = DISTORTION_OVERLAY_COLOR
 	ghost_fog_veil.color = GHOST_FOG_BASE_COLOR
 	_configure_dialogue_box()
+	_release_stale_focus()
 	if _engine != null:
 		_refresh_from_engine(true)
 
@@ -128,12 +129,39 @@ func _mk_bar(height: float, fill_col: Color) -> Array:
 func _mk_btn(txt: String, fsize: int = 13, expand_both: bool = true) -> Button:
 	var b := Button.new()
 	b.text = txt
+	b.focus_mode = Control.FOCUS_NONE
 	b.add_theme_font_size_override("font_size", fsize)
 	b.clip_text = true
 	if expand_both:
 		b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		b.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	b.mouse_entered.connect(_on_button_hovered.bind(b))
 	return b
+
+
+func _make_btn_style(selected: bool, armed: bool = false, is_disabled: bool = false) -> StyleBoxFlat:
+	var sb := StyleBoxFlat.new()
+	if is_disabled:
+		sb.bg_color = Color(0.09, 0.11, 0.16, 0.72)
+		sb.border_color = Color(0.24, 0.28, 0.36, 0.65)
+		sb.set_border_width_all(1)
+	elif selected:
+		sb.bg_color = Color(0.32, 0.25, 0.14, 1.0) if armed else Color(0.22, 0.28, 0.40, 1.0)
+		sb.border_color = Color(0.98, 0.86, 0.42, 1.0)
+		sb.set_border_width_all(2)
+	else:
+		sb.bg_color = Color(0.24, 0.19, 0.11, 0.96) if armed else Color(0.12, 0.15, 0.22, 0.96)
+		sb.border_color = Color(0.86, 0.70, 0.30, 0.92) if armed else Color(0.36, 0.42, 0.54, 0.85)
+		sb.set_border_width_all(1)
+	sb.set_corner_radius_all(5)
+	return sb
+
+
+func _release_stale_focus() -> void:
+	if is_inside_tree() and get_viewport() != null:
+		var owner := get_viewport().gui_get_focus_owner()
+		if owner != null:
+			owner.release_focus()
 
 func _mk_margin(parent_ctrl: Control, l: int, t: int, r: int, b: int) -> MarginContainer:
 	var m := MarginContainer.new()
@@ -240,7 +268,7 @@ func _build_ui_once() -> void:
 	fs.add_child(mega_b); fs.add_child(fback); fight_m.add_child(fs); dm.add_child(fight_m)
 
 	var bag_m := HBoxContainer.new(); bag_m.name = "BagMenu"; bag_m.visible = false; bag_m.add_theme_constant_override("separation", 10)
-	var bscr := ScrollContainer.new(); bscr.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bscr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	var bscr := ScrollContainer.new(); bscr.focus_mode = Control.FOCUS_NONE; bscr.size_flags_horizontal = Control.SIZE_EXPAND_FILL; bscr.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	var bg := GridContainer.new(); bg.columns = 3; bg.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	bg.add_theme_constant_override("h_separation", 6); bg.add_theme_constant_override("v_separation", 4)
 	bscr.add_child(bg); bag_m.add_child(bscr)
@@ -290,14 +318,29 @@ func get_layout_rects() -> Dictionary:
 		"bottom_dock": bottom_dock.get_rect(), "dialogue_box": bp.get_rect() if bp != null else Rect2(),
 	}
 
+func get_focus_index() -> int:
+	return _focus_index
+
+
+func get_focused_button() -> Button:
+	if _focus_index >= 0 and _focus_index < _focus_buttons.size():
+		var b := _focus_buttons[_focus_index]
+		if b != null and is_instance_valid(b):
+			return b
+	return null
+
+
 func get_submenus_state() -> Dictionary:
 	var mb: Button = _ui.get("mega_btn") as Button
+	var fb: Button = get_focused_button()
 	return {
 		"main_visible": bool((_ui.get("main_menu") as Control).visible) if _ui.has("main_menu") else false,
 		"fight_visible": bool((_ui.get("fight_menu") as Control).visible) if _ui.has("fight_menu") else false,
 		"bag_visible": bool((_ui.get("bag_menu") as Control).visible) if _ui.has("bag_menu") else false,
 		"party_visible": bool((_ui.get("party_menu") as Control).visible) if _ui.has("party_menu") else false,
 		"dialogue_open": bool(dialogue_box.call("is_open")) if dialogue_box != null else false,
+		"focus_index": _focus_index,
+		"focus_button_name": str(fb.name) if fb != null else "",
 		"mega_visible": mb.visible if mb != null else false,
 		"mega_enabled": (not mb.disabled) if mb != null else false,
 		"mega_armed": _mega_armed,
@@ -521,7 +564,7 @@ func _hide_menus() -> void:
 		(_ui[k] as Control).visible = false
 
 func _render_dock(st: String, snap: Dictionary) -> void:
-	_hide_menus(); _focus_buttons.clear()
+	_hide_menus(); _focus_buttons.clear(); _release_stale_focus()
 	if not _pending_bag.is_empty(): _render_party_menu(snap, false, true)
 	elif st == "FIGHT": _render_fight_menu(snap)
 	elif st == "BAG": _render_bag_menu(snap)
@@ -566,6 +609,7 @@ func _update_mega_btn() -> void:
 	mb.text = "Mega: ON [M]" if _mega_armed else "Mega: OFF [M]"
 	if _mega_armed: mb.add_theme_color_override("font_color", Color(0.98, 0.82, 0.36))
 	else: mb.remove_theme_color_override("font_color")
+	_update_focus_visuals()
 
 func _render_bag_menu(snap: Dictionary) -> void:
 	(_ui["bag_menu"] as Control).visible = true
@@ -617,7 +661,9 @@ func _show_ended_dock(snap: Dictionary) -> void:
 	_hide_menus(); (_ui["main_menu"] as Control).visible = true
 	var r := str(snap.get("end_reason", ""))
 	(_ui["prompt"] as Label).text = "Battle ended — Pokémon caught." if r == "caught" else ("Battle ended — got away safely." if r == "player_fled" else ("Battle ended — victory!" if int(snap.get("winner", -1)) == 0 else "Battle ended."))
+	_focus_buttons.clear(); _focus_index = -1
 	for b in _main_buttons: b.disabled = true
+	_update_focus_visuals()
 
 func _commit_if_ended() -> void:
 	if _outcome_committed or _engine == null or not bool(_get_snapshot().get("ended", false)): return
@@ -674,7 +720,8 @@ func _submit_choice(choice_str: String) -> Dictionary:
 	if _engine == null: return {"ok": false}
 	var res_v: Variant = _engine.call("submit_player_choice", choice_str)
 	var res: Dictionary = res_v as Dictionary if res_v is Dictionary else {"ok": false}
-	if bool(res.get("ok", false)): _refresh_from_engine(false)
+	if bool(res.get("ok", false)) or not (res.get("messages", []) as Array).is_empty():
+		_refresh_from_engine(false)
 	return res
 
 func _on_dialogue_panel_gui_input(event: InputEvent) -> void:
@@ -689,14 +736,44 @@ func _on_dialogue_closed() -> void:
 	if _engine != null and _engine.has_method("acknowledge_messages"): _engine.call("acknowledge_messages")
 	_refresh_from_engine(false)
 
+func _update_focus_visuals() -> void:
+	var mega_b: Button = _ui.get("mega_btn") as Button
+	var seen: Dictionary = {}
+	for i in range(_focus_buttons.size()):
+		var b := _focus_buttons[i]
+		if b == null or not is_instance_valid(b): continue
+		seen[b.get_instance_id()] = true
+		var is_sel := (i == _focus_index) and b.visible and not b.disabled
+		var is_armed := (b == mega_b and _mega_armed)
+		var st_norm := _make_btn_style(is_sel, is_armed, b.disabled)
+		var st_dis := _make_btn_style(false, false, true)
+		b.add_theme_stylebox_override("normal", st_norm)
+		b.add_theme_stylebox_override("hover", st_norm)
+		b.add_theme_stylebox_override("pressed", st_norm)
+		b.add_theme_stylebox_override("disabled", st_dis)
+	for group in [_main_buttons, _move_buttons, _party_buttons]:
+		for b in group:
+			if b != null and is_instance_valid(b) and not seen.has(b.get_instance_id()):
+				var st_dis := _make_btn_style(false, false, true)
+				b.add_theme_stylebox_override("normal", st_dis)
+				b.add_theme_stylebox_override("disabled", st_dis)
+
+func _on_button_hovered(btn: Button) -> void:
+	if _active_dialogue_open or btn == null or not is_instance_valid(btn) or btn.disabled or not btn.visible:
+		return
+	var idx := _focus_buttons.find(btn)
+	if idx >= 0 and idx != _focus_index:
+		_focus_index = idx
+		_update_focus_visuals()
+
 func _focus_first_enabled() -> void:
+	_focus_index = -1
 	for i in range(_focus_buttons.size()):
 		var b := _focus_buttons[i]
 		if b != null and is_instance_valid(b) and b.visible and not b.disabled:
 			_focus_index = i
-			if is_inside_tree(): b.grab_focus()
-			return
-	_focus_index = -1
+			break
+	_update_focus_visuals()
 
 func _move_focus(step: int) -> void:
 	if _focus_buttons.is_empty(): return
@@ -705,12 +782,16 @@ func _move_focus(step: int) -> void:
 		var idx := posmod(start + step * k, _focus_buttons.size())
 		var b := _focus_buttons[idx]
 		if b != null and is_instance_valid(b) and b.visible and not b.disabled:
-			_focus_index = idx; b.grab_focus(); return
+			_focus_index = idx; _update_focus_visuals(); return
 
 func _unhandled_input(event: InputEvent) -> void:
-	if not visible or _engine == null or _active_dialogue_open or not (event is InputEventKey): return
+	if not visible or _engine == null or not (event is InputEventKey): return
 	var ke := event as InputEventKey
 	if not ke.pressed or ke.echo: return
+	if _active_dialogue_open:
+		if ke.keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_W, KEY_A, KEY_S, KEY_D, KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z, KEY_ESCAPE, KEY_X, KEY_M, KEY_1, KEY_2, KEY_3, KEY_4]:
+			get_viewport().set_input_as_handled()
+		return
 	var party_vis := bool((_ui["party_menu"] as Control).visible)
 	var cols := 3 if (party_vis or bool((_ui["bag_menu"] as Control).visible)) else 2
 	match ke.keycode:
@@ -731,11 +812,13 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_M:
 			var mb := _ui["mega_btn"] as Button
 			if (_ui["fight_menu"] as Control).visible and mb.visible and not mb.disabled:
-				mb.button_pressed = not mb.button_pressed; get_viewport().set_input_as_handled()
+				mb.button_pressed = not mb.button_pressed; _update_focus_visuals(); get_viewport().set_input_as_handled()
 		KEY_1, KEY_2, KEY_3, KEY_4:
 			var qi := int(ke.keycode - KEY_1)
 			var btns := _main_buttons if (_ui["main_menu"] as Control).visible else (_move_buttons if (_ui["fight_menu"] as Control).visible else [])
 			if qi < btns.size() and not btns[qi].disabled:
+				var fidx := _focus_buttons.find(btns[qi])
+				if fidx >= 0: _focus_index = fidx; _update_focus_visuals()
 				btns[qi].pressed.emit(); get_viewport().set_input_as_handled()
 
 func _process(delta: float) -> void:
