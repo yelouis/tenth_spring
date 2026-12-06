@@ -89,6 +89,91 @@ const ROOF_BASE_COLORS := [
 	Color("#4a78c8"), Color("#e08a3a"), Color("#b090c8"), Color("#8a8a90")
 ]
 
+# Single-shape Distortion Field overlay (Item 146, F144(c)): deduplicates covered cells
+# across all legs so interior tint draws once per cell and the 4 px border draws only on outer edges.
+class DistortionFieldShape extends Node2D:
+	var _fill_rects: Array[Rect2] = []
+	var _border_rects: Array[Rect2] = []
+	var _covered_count: int = 0
+	var _tint_color: Color = Color(0.46, 0.22, 0.66, 0.16)
+	var _border_color: Color = Color(0.76, 0.50, 0.96, 0.48)
+
+	func clear_shape() -> void:
+		_fill_rects.clear(); _border_rects.clear(); _covered_count = 0
+		visible = false; queue_redraw()
+
+	func _push_rect(is_border: bool, r: Rect2) -> void:
+		if is_border: _border_rects.append(r)
+		else: _fill_rects.append(r)
+
+	func _emit_band(x0: float, y0: float, s: float, b: float, h: float, b_left: bool, b_mid: bool, b_right: bool) -> void:
+		if h <= 0.0: return
+		var mid := s - 2.0 * b
+		if mid <= 0.0:
+			var w0 := minf(b, s); var w1 := s - w0
+			if w0 > 0.0: _push_rect(b_left, Rect2(x0, y0, w0, h))
+			if w1 > 0.0: _push_rect(b_right, Rect2(x0 + w0, y0, w1, h))
+			return
+		if b_left == b_mid and b_mid == b_right:
+			_push_rect(b_left, Rect2(x0, y0, s, h))
+		elif b_left == b_mid:
+			_push_rect(b_left, Rect2(x0, y0, b + mid, h))
+			_push_rect(b_right, Rect2(x0 + b + mid, y0, b, h))
+		elif b_mid == b_right:
+			_push_rect(b_left, Rect2(x0, y0, b, h))
+			_push_rect(b_mid, Rect2(x0 + b, y0, mid + b, h))
+		else:
+			_push_rect(b_left, Rect2(x0, y0, b, h))
+			_push_rect(b_mid, Rect2(x0 + b, y0, mid, h))
+			_push_rect(b_right, Rect2(x0 + b + mid, y0, b, h))
+
+	func set_field_cells(cell_rects: Array[Rect2i], render_origin_sc: Vector2i, cell_size_px: float, border_width_px: float, tint_color: Color, border_color: Color) -> void:
+		_fill_rects.clear(); _border_rects.clear()
+		_tint_color = tint_color; _border_color = border_color
+		var covered: Dictionary = {}; var cells: Array[Vector2i] = []
+		var have_bounds := false; var min_scx := 0; var min_scy := 0
+		for rc in cell_rects:
+			var rw := maxi(1, rc.size.x); var rh := maxi(1, rc.size.y)
+			var scy_top := -(rc.position.y + rh)
+			for dy in range(rh):
+				var scy := scy_top + dy
+				for dx in range(rw):
+					var sc := Vector2i(rc.position.x + dx, scy)
+					if not covered.has(sc):
+						covered[sc] = true; cells.append(sc)
+						if not have_bounds: min_scx = sc.x; min_scy = sc.y; have_bounds = true
+						else:
+							if sc.x < min_scx: min_scx = sc.x
+							if sc.y < min_scy: min_scy = sc.y
+		_covered_count = cells.size()
+		if cells.is_empty():
+			visible = false; queue_redraw(); return
+		position = Vector2(float(min_scx - render_origin_sc.x) * cell_size_px, float(min_scy - render_origin_sc.y) * cell_size_px)
+		var b := clampf(border_width_px, 0.0, cell_size_px * 0.5)
+		var mid := cell_size_px - 2.0 * b
+		for sc in cells:
+			var x0 := float(sc.x - min_scx) * cell_size_px; var y0 := float(sc.y - min_scy) * cell_size_px
+			var n_cov := covered.has(Vector2i(sc.x, sc.y - 1)); var s_cov := covered.has(Vector2i(sc.x, sc.y + 1))
+			var w_cov := covered.has(Vector2i(sc.x - 1, sc.y)); var e_cov := covered.has(Vector2i(sc.x + 1, sc.y))
+			var nw_b := (not n_cov) or (not w_cov) or (not covered.has(Vector2i(sc.x - 1, sc.y - 1)))
+			var ne_b := (not n_cov) or (not e_cov) or (not covered.has(Vector2i(sc.x + 1, sc.y - 1)))
+			var sw_b := (not s_cov) or (not w_cov) or (not covered.has(Vector2i(sc.x - 1, sc.y + 1)))
+			var se_b := (not s_cov) or (not e_cov) or (not covered.has(Vector2i(sc.x + 1, sc.y + 1)))
+			if b > 0.0: _emit_band(x0, y0, cell_size_px, b, b, nw_b, not n_cov, ne_b)
+			if mid > 0.0: _emit_band(x0, y0 + b, cell_size_px, b, mid, not w_cov, false, not e_cov)
+			if b > 0.0: _emit_band(x0, y0 + cell_size_px - b, cell_size_px, b, b, sw_b, not s_cov, se_b)
+		visible = true; queue_redraw()
+
+	func _draw() -> void:
+		for fr in _fill_rects: draw_rect(fr, _tint_color, true)
+		for br in _border_rects: draw_rect(br, _border_color, true)
+
+	func get_fill_rects() -> Array[Rect2]: return _fill_rects.duplicate()
+	func get_border_rects() -> Array[Rect2]: return _border_rects.duplicate()
+	func get_covered_cell_count() -> int: return _covered_count
+	func get_tint_color() -> Color: return _tint_color
+	func get_border_color() -> Color: return _border_color
+
 # Generic LRU Cache
 class LruCache:
 	var capacity: int = 256
@@ -217,13 +302,14 @@ const OUTDOOR_BALL_ITEM_IDS: Array[int] = [
 ]
 const DISTORTION_TINT_COLOR := Color(0.46, 0.22, 0.66, 0.16)
 const DISTORTION_BORDER_COLOR := Color(0.76, 0.50, 0.96, 0.48)
+const DISTORTION_BORDER_WIDTH_PX := 4.0
 const DISTORTION_CHIP_INK := Color8(82, 42, 122, 255)
 const DISTORTION_CHIP_SHADOW := Color8(222, 210, 232, 255)
 const DISTORTION_CHIP_DIAMOND := Color8(148, 82, 206, 255)
 
 var _distortion_field_layer: Node2D = null
-var _distortion_field_rect: ColorRect = null
-var _distortion_field_extra_rects: Array[ColorRect] = []
+var _distortion_field_shape: DistortionFieldShape = null
+var _distortion_field_visible_rects: Array[Rect2] = []
 var _distortion_field_chip_panel: PanelContainer = null
 var _distortion_field_chip_tex: TextureRect = null
 var _distortion_field_chip: Label = null
@@ -463,10 +549,10 @@ func _ready() -> void:
 		_distortion_field_layer.name = "DistortionFieldLayer"
 		_distortion_field_layer.z_index = 15
 		add_child(_distortion_field_layer)
-	_distortion_field_rect = _distortion_field_layer.get_node_or_null("FieldRect") as ColorRect
-	if _distortion_field_rect == null:
-		_distortion_field_rect = _make_distortion_tint_rect("FieldRect")
-		_distortion_field_layer.add_child(_distortion_field_rect)
+	_distortion_field_shape = _distortion_field_layer.get_node_or_null("FieldShape") as DistortionFieldShape
+	if _distortion_field_shape == null:
+		_distortion_field_shape = _make_distortion_field_shape("FieldShape")
+		_distortion_field_layer.add_child(_distortion_field_shape)
 
 	var attr_ui := get_node_or_null("AttributionUI") as CanvasLayer
 	if attr_ui != null:
@@ -4678,13 +4764,11 @@ func trigger_update_map_data() -> Dictionary:
 		_update_frustum_culling()
 	return res
 
-func _make_distortion_tint_rect(node_name: String) -> ColorRect:
-	var cr := ColorRect.new(); cr.name = node_name; cr.color = DISTORTION_TINT_COLOR
-	cr.mouse_filter = Control.MOUSE_FILTER_IGNORE; cr.visible = false
-	var bdr := ReferenceRect.new(); bdr.name = "Border"; bdr.set_anchors_preset(Control.PRESET_FULL_RECT)
-	bdr.border_color = DISTORTION_BORDER_COLOR; bdr.border_width = 4.0; bdr.editor_only = false
-	bdr.mouse_filter = Control.MOUSE_FILTER_IGNORE; cr.add_child(bdr)
-	return cr
+func _make_distortion_field_shape(node_name: String) -> DistortionFieldShape:
+	var shape := DistortionFieldShape.new()
+	shape.name = node_name
+	shape.visible = false
+	return shape
 
 func _init_distortion_field_chip(attr_ui: CanvasLayer) -> void:
 	_distortion_field_chip_panel = attr_ui.get_node_or_null("DistortionFieldChipPanel") as PanelContainer
@@ -4760,6 +4844,9 @@ func _render_distortion_field_chip(txt: String) -> void:
 
 func _reposition_distortion_field_rects() -> void:
 	if _distortion_field_layer == null: return
+	if _distortion_field_shape == null:
+		_distortion_field_shape = _make_distortion_field_shape("FieldShape")
+		_distortion_field_layer.add_child(_distortion_field_shape)
 	var rects: Array[Rect2i] = []
 	var raw_cr: Variant = _active_distortion_field.get("cell_rects", null)
 	if raw_cr is Array and not (raw_cr as Array).is_empty():
@@ -4769,25 +4856,19 @@ func _reposition_distortion_field_rects() -> void:
 		var min_c: Vector2i = _active_distortion_field.get("min_cell", Vector2i.ZERO)
 		var max_c: Vector2i = _active_distortion_field.get("max_cell", Vector2i.ZERO)
 		rects.append(Rect2i(min_c.x, min_c.y, maxi(1, max_c.x - min_c.x + 1), maxi(1, max_c.y - min_c.y + 1)))
-	while _distortion_field_extra_rects.size() < maxi(0, rects.size() - 1):
-		var extra := _make_distortion_tint_rect("FieldRect_%d" % (_distortion_field_extra_rects.size() + 1))
-		_distortion_field_layer.add_child(extra); _distortion_field_extra_rects.append(extra)
-	for i in range(rects.size()):
-		var rc: Rect2i = rects[i]
-		var target: ColorRect = _distortion_field_rect if i == 0 else _distortion_field_extra_rects[i - 1]
-		if target == null: continue
-		target.position = Vector2(float(rc.position.x - _render_origin_sc.x) * CELL_SIZE_PX, float(-(rc.position.y + rc.size.y) - _render_origin_sc.y) * CELL_SIZE_PX)
-		target.size = Vector2(float(maxi(1, rc.size.x)) * CELL_SIZE_PX, float(maxi(1, rc.size.y)) * CELL_SIZE_PX)
-		target.color = DISTORTION_TINT_COLOR; target.visible = true
-	for j in range(maxi(0, rects.size() - 1), _distortion_field_extra_rects.size()):
-		_distortion_field_extra_rects[j].visible = false
+	_distortion_field_visible_rects.clear()
+	for rc in rects:
+		var pos := Vector2(float(rc.position.x - _render_origin_sc.x) * CELL_SIZE_PX, float(-(rc.position.y + rc.size.y) - _render_origin_sc.y) * CELL_SIZE_PX)
+		var sz := Vector2(float(maxi(1, rc.size.x)) * CELL_SIZE_PX, float(maxi(1, rc.size.y)) * CELL_SIZE_PX)
+		_distortion_field_visible_rects.append(Rect2(pos, sz))
+	_distortion_field_shape.set_field_cells(rects, _render_origin_sc, CELL_SIZE_PX, DISTORTION_BORDER_WIDTH_PX, DISTORTION_TINT_COLOR, DISTORTION_BORDER_COLOR)
 
 func _apply_distortion_field_internal(field_info: Dictionary) -> void:
 	_active_distortion_field = field_info.duplicate(true)
 	if not bool(field_info.get("active", false)):
-		if _distortion_field_rect != null: _distortion_field_rect.visible = false
-		for er in _distortion_field_extra_rects:
-			if er != null and is_instance_valid(er): er.visible = false
+		_distortion_field_visible_rects.clear()
+		if _distortion_field_shape != null and is_instance_valid(_distortion_field_shape):
+			_distortion_field_shape.clear_shape()
 		_render_distortion_field_chip(""); return
 	_reposition_distortion_field_rects(); _render_distortion_field_chip(str(field_info.get("chip_text", "")))
 
@@ -4809,12 +4890,13 @@ func get_active_distortion_field() -> Dictionary: return _active_distortion_fiel
 func get_distortion_field_chip_panel() -> PanelContainer: return _distortion_field_chip_panel
 func is_distortion_chip_emerald_styled() -> bool: return _distortion_field_chip_emerald
 
+func get_distortion_field_shape() -> Node2D:
+	return _distortion_field_shape
+
 func get_visible_distortion_field_rects() -> Array[Rect2]:
-	var out: Array[Rect2] = []
-	if _distortion_field_rect != null and _distortion_field_rect.visible: out.append(Rect2(_distortion_field_rect.position, _distortion_field_rect.size))
-	for er in _distortion_field_extra_rects:
-		if er != null and is_instance_valid(er) and er.visible: out.append(Rect2(er.position, er.size))
-	return out
+	if _distortion_field_shape == null or not is_instance_valid(_distortion_field_shape) or not _distortion_field_shape.visible:
+		return []
+	return _distortion_field_visible_rects.duplicate()
 
 func get_distortion_field_chip_text() -> String:
 	return _distortion_field_chip_text if (_distortion_field_chip_panel != null and _distortion_field_chip_panel.visible) else ""

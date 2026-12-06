@@ -30,6 +30,14 @@ const RECT_PARTY_PANEL := Rect2(2, 17, 76, 88); const RECT_BOX_PANEL := Rect2(80
 const RECT_SUMMARY_PANEL := Rect2(2, 106, 236, 52); const RECT_STATUS_BANNER := Rect2(4, 136, 232, 20)
 const RECT_FILTER_POPUP := Rect2(34, 24, 172, 74)
 const RECT_CONFIRM_MSG := Rect2(2, 106, 174, 52); const RECT_CONFIRM_CHOICE := Rect2(178, 106, 60, 52)
+const PARTY_SLOT_NAME_X: int = 13; const PARTY_SLOT_LEVEL_RIGHT_X: int = 69; const PARTY_SLOT_NAME_LEVEL_GAP: int = 2
+const RECT_SUMMARY_PORTRAIT := Rect2(8, 4, 32, 32); const RECT_SUMMARY_SHINY_PIP := Rect2(9, 5, 4, 4)
+const RECT_SUMMARY_PAGE_HINT := Rect2(6, 37, 37, 10) # 37 px (+1 vs 36) because ROM FONT_SMALL ':' (0xF0) is 7 px -> "M:MOVES" = 37 px exact; leaves 2 px gap before x=45
+const RECT_SUMMARY_ABILITY := Rect2(45, 25, 92, 10); const RECT_SUMMARY_ITEM := Rect2(139, 25, 90, 10)
+const RECT_SUMMARY_MEMOIR := Rect2(45, 35, 184, 10)
+const RECT_SUMMARY_MOVES: Array[Rect2] = [
+	Rect2(45, 25, 92, 10), Rect2(139, 25, 90, 10), Rect2(45, 35, 92, 10), Rect2(139, 35, 90, 10),
+]
 
 const INK_DARK := Color8(66, 66, 66, 255); const INK_MUTED := Color8(138, 138, 146, 255)
 const INK_WHITE := Color8(255, 255, 255, 255); const INK_WARN := Color8(180, 48, 24, 255)
@@ -93,7 +101,7 @@ var _held: Dictionary = {}; var _action_items: Array[Dictionary] = []; var _acti
 var _release_target: Dictionary = {}; var _confirm_idx: int = 1; var _confirm_prompt: String = ""
 var _filter_name: String = ""; var _filter_type: String = "all"; var _filter_row: int = 0; var _filter_btn_idx: int = 0
 var _filter_matches: Array[Dictionary] = []; var _match_uid_set: Dictionary = {}
-var _last_message: String = ""; var _banner_visible: bool = false; var _text_audit: Dictionary = {}
+var _last_message: String = ""; var _banner_visible: bool = false; var _text_audit: Dictionary = {}; var _summary_page: int = 0
 
 var _bg_tex: TextureRect; var _party_header: TextureRect; var _party_header_text: TextureRect
 var _box_header_bg: TextureRect; var _prev_box_btn: Button; var _next_box_btn: Button
@@ -104,7 +112,7 @@ var _summary_portrait: TextureRect; var _summary_shiny_pip: TextureRect; var _su
 var _summary_type1: TextureRect; var _summary_type2: TextureRect; var _summary_hp_bar: TextureRect
 var _summary_hp_text: TextureRect; var _summary_status: TextureRect; var _summary_stamina: TextureRect
 var _summary_nature: TextureRect; var _summary_ability: TextureRect; var _summary_item: TextureRect
-var _summary_moves: TextureRect; var _summary_memoir: TextureRect; var _summary_empty: TextureRect
+var _summary_move_trs: Array[TextureRect] = []; var _summary_memoir: TextureRect; var _summary_page_hint: TextureRect; var _summary_empty: TextureRect
 var _status_banner: NinePatchRect; var _status_banner_text: TextureRect
 var _action_popup: NinePatchRect; var _action_cursor: TextureRect; var _action_btns: Array[Button] = []
 var _filter_popup: NinePatchRect; var _filter_title: TextureRect; var _filter_cursor: TextureRect
@@ -181,6 +189,16 @@ static func compute_hp_bar_metrics(hp: int, max_hp: int, bar_w: int) -> Dictiona
 	var px := maxi(1, int((chp * bar_w) / mhp)) if chp > 0 else 0
 	var tier := "green" if (chp * 100 > mhp * 50) else ("yellow" if (chp * 100 > mhp * 20) else ("red" if chp > 0 else "empty"))
 	return {"pixels": px, "tier": tier}
+
+static func compute_party_slot_text_rects(level: int, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, no_rom: bool = false) -> Dictionary:
+	var lv_text := "%s%d" % [EmeraldFontRef.LV_TOKEN, level]
+	var lv_w := maxi(1, EmeraldFontRef.measure_text(lv_text, "small", cache_dir, no_rom))
+	var lv_x := maxi(PARTY_SLOT_NAME_X, PARTY_SLOT_LEVEL_RIGHT_X - lv_w)
+	var name_w := maxi(0, lv_x - PARTY_SLOT_NAME_LEVEL_GAP - PARTY_SLOT_NAME_X)
+	return {
+		"level_text": lv_text, "level_w": lv_w, "level_rect": Rect2(lv_x, 0, lv_w, 10),
+		"name_w": name_w, "name_rect": Rect2(PARTY_SLOT_NAME_X, 0, name_w, 10),
+	}
 
 static func compute_mon_max_hp(mon: Object, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR) -> int:
 	if mon == null: return 1
@@ -349,7 +367,7 @@ func _build_ui_once() -> void:
 	for i in range(PARTY_SLOTS):
 		var btn := _mk_btn(_party_panel, "PartySlot%d" % i, Rect2(3, 2 + i * 14, 70, 13))
 		_mk_tex(btn, "SlotBg", Rect2(0, 0, 70, 13)); _mk_tex(btn, "IconTex", Rect2(1, 0, 12, 12), true)
-		_mk_tex(btn, "NameTex", Rect2(13, 0, 39, 10), true, true); _mk_tex(btn, "LevelTex", Rect2(51, 0, 18, 10), true, true)
+		_mk_tex(btn, "NameTex", Rect2(13, 0, 36, 10), true, true); _mk_tex(btn, "LevelTex", Rect2(51, 0, 18, 10), true, true)
 		_mk_tex(btn, "HpBar", Rect2(13, 10, 39, 2)); _mk_tex(btn, "ItemPip", Rect2(55, 10, 3, 2), false, false, false)
 		_mk_tex(btn, "FaintPip", Rect2(60, 10, 7, 2), false, false, false); _mk_tex(btn, "ShinyPip", Rect2(1, 1, 2, 2), false, false, false)
 		btn.pressed.connect(_on_party_slot_clicked.bind(i)); btn.mouse_entered.connect(_on_party_slot_hovered.bind(i))
@@ -367,9 +385,12 @@ func _build_ui_once() -> void:
 	_box_lock_badge = _mk_tex(_box_panel, "LockedBadge", Rect2(104, 76, 52, 10), false, false, false)
 	_mk_tex(_box_lock_badge, "LabelTex", Rect2(1, 0, 50, 10), true, true)
 
-	_summary_panel = _mk_frame(emerald_canvas, "SummaryPanel", RECT_SUMMARY_PANEL, true); _summary_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_summary_portrait = _mk_tex(_summary_panel, "SummaryPortrait", Rect2(6, 7, 36, 36), true)
-	_summary_shiny_pip = _mk_tex(_summary_panel, "SummaryShinyPip", Rect2(7, 8, 4, 4), false, false, false)
+	_summary_panel = _mk_frame(emerald_canvas, "SummaryPanel", RECT_SUMMARY_PANEL, true)
+	_summary_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	_summary_panel.gui_input.connect(_on_summary_panel_gui_input)
+	_summary_portrait = _mk_tex(_summary_panel, "SummaryPortrait", RECT_SUMMARY_PORTRAIT, true)
+	_summary_shiny_pip = _mk_tex(_summary_panel, "SummaryShinyPip", RECT_SUMMARY_SHINY_PIP, false, false, false)
+	_summary_page_hint = _mk_tex(_summary_panel, "SummaryPageHint", RECT_SUMMARY_PAGE_HINT, true, true)
 	_summary_name = _mk_tex(_summary_panel, "SummaryName", Rect2(45, 5, 108, 10), true, true)
 	_summary_type1 = _mk_tex(_summary_panel, "SummaryType1", Rect2(155, 6, 36, 9), false, false, false)
 	_summary_type2 = _mk_tex(_summary_panel, "SummaryType2", Rect2(193, 6, 36, 9), false, false, false)
@@ -378,10 +399,12 @@ func _build_ui_once() -> void:
 	_summary_status = _mk_tex(_summary_panel, "SummaryStatus", Rect2(126, 17, 22, 7), false, false, false)
 	_summary_stamina = _mk_tex(_summary_panel, "SummaryStamina", Rect2(150, 15, 32, 10), true, true)
 	_summary_nature = _mk_tex(_summary_panel, "SummaryNature", Rect2(183, 15, 46, 10), true, true)
-	_summary_ability = _mk_tex(_summary_panel, "SummaryAbility", Rect2(45, 25, 92, 10), true, true)
-	_summary_item = _mk_tex(_summary_panel, "SummaryItem", Rect2(139, 25, 90, 10), true, true)
-	_summary_moves = _mk_tex(_summary_panel, "SummaryMoves", Rect2(45, 35, 134, 10), true, true)
-	_summary_memoir = _mk_tex(_summary_panel, "SummaryMemoir", Rect2(181, 35, 48, 10), true, true)
+	_summary_ability = _mk_tex(_summary_panel, "SummaryAbility", RECT_SUMMARY_ABILITY, true, true)
+	_summary_item = _mk_tex(_summary_panel, "SummaryItem", RECT_SUMMARY_ITEM, true, true)
+	_summary_memoir = _mk_tex(_summary_panel, "SummaryMemoir", RECT_SUMMARY_MEMOIR, true, true)
+	_summary_move_trs.clear()
+	for mi in range(RECT_SUMMARY_MOVES.size()):
+		_summary_move_trs.append(_mk_tex(_summary_panel, "SummaryMove%d" % mi, RECT_SUMMARY_MOVES[mi], true, true, false))
 	_summary_empty = _mk_tex(_summary_panel, "SummaryEmpty", Rect2(10, 18, 216, 14), true, true, false)
 
 	_status_banner = _mk_frame(emerald_canvas, "StatusBanner", RECT_STATUS_BANNER, false); _status_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -453,7 +476,7 @@ func open_for_db(db: Object, at_home: bool = true, cache_dir: String = AssetDBRe
 	_cache_dir = cache_dir if not cache_dir.strip_edges().is_empty() else AssetDBRef.DEFAULT_CACHE_DIR
 	_mode = MODE_BROWSE; _zone = "party"; _party_idx = 0; _box_idx = 0; _box_slot = 0
 	_held.clear(); _release_target.clear(); _confirm_idx = 1; _confirm_prompt = ""
-	_filter_name = ""; _filter_type = "all"; _last_message = ""; _banner_visible = false
+	_filter_name = ""; _filter_type = "all"; _last_message = ""; _banner_visible = false; _summary_page = 0
 	_build_ui_once(); _apply_chrome(); reload_from_db(); visible = true; _release_stale_focus()
 
 func reload_from_db() -> void:
@@ -586,13 +609,47 @@ func _show_message(msg: String) -> void:
 func _clear_message() -> void:
 	_banner_visible = false; _refresh_banner()
 
+func get_summary_page() -> int:
+	return _summary_page + 1
+
+func set_summary_page(page_num: int) -> void:
+	_summary_page = 1 if page_num >= 2 else 0
+	if _ui_built:
+		_refresh_summary(); _refresh_banner()
+
+func toggle_summary_page() -> void:
+	_summary_page = 1 - _summary_page
+	_banner_visible = false
+	_emit_sfx("menu_move")
+	if _ui_built:
+		_refresh_summary(); _refresh_banner()
+
+func _on_summary_panel_gui_input(event: InputEvent) -> void:
+	if not visible or _screenshot_mode or not (_mode in [MODE_BROWSE, MODE_HOLDING]): return
+	if event is InputEventMouseButton:
+		var mb := event as InputEventMouseButton
+		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
+			toggle_summary_page()
+			if get_viewport() != null: get_viewport().set_input_as_handled()
+
+func _sync_summary_page_visibility() -> void:
+	if not _ui_built: return
+	var has_mon := _get_focused_mon() != null
+	var show_b := _banner_visible and _mode in [MODE_BROWSE, MODE_HOLDING]
+	var show_rows := has_mon and not show_b
+	var on_p1 := (_summary_page == 0)
+	_summary_ability.visible = show_rows and on_p1
+	_summary_item.visible = show_rows and on_p1
+	_summary_memoir.visible = show_rows and on_p1
+	for mv_tr in _summary_move_trs:
+		mv_tr.visible = show_rows and not on_p1
+	_summary_page_hint.visible = show_rows
+
 func _refresh_banner() -> void:
 	if not _ui_built: return
 	var show_b := _banner_visible and _mode in [MODE_BROWSE, MODE_HOLDING]
 	_status_banner.visible = show_b
-	var has_mon := _get_focused_mon() != null
-	for row_n in [_summary_ability, _summary_item, _summary_moves, _summary_memoir]:
-		row_n.visible = has_mon and not show_b
+	_sync_summary_page_visibility()
 	if show_b:
 		var is_err := _last_message.contains("cannot") or _last_message.contains("sealed") or _last_message.contains("full") or _last_message.contains("must keep") or _last_message.contains("No Pokémon")
 		_set_label_tex(_status_banner_text, "status_banner", _last_message, 216, INK_WARN if is_err else INK_DARK, SHADOW_LIGHT)
@@ -634,8 +691,13 @@ func _refresh_party() -> void:
 		(btn.get_node("SlotBg") as TextureRect).texture = _solid_tex(70, 13, fill, bdr)
 		_load_mini_icon(icon_tr, mon, 12, 12, false)
 		var sh := SHADOW_FAINT if fnt else SHADOW_PARTY
-		_set_label_tex(name_tr, "party_name_%d" % i, _resolve_mon_name(mon), 39, INK_WHITE, sh)
-		_set_label_tex(lv_tr, "party_lv_%d" % i, "%s%d" % [EmeraldFontRef.LV_TOKEN, int(mon.get("level"))], 18, INK_WHITE, sh, HORIZONTAL_ALIGNMENT_RIGHT)
+		var slot_lay := compute_party_slot_text_rects(int(mon.get("level")), _cache_dir, _no_rom)
+		var name_rect: Rect2 = slot_lay["name_rect"]; var lv_rect: Rect2 = slot_lay["level_rect"]
+		# Assign new textures before resizing so STRETCH_KEEP/EXPAND_KEEP_SIZE never clamps size to a wider prior texture.
+		_set_label_tex(name_tr, "party_name_%d" % i, _resolve_mon_name(mon), int(slot_lay["name_w"]), INK_WHITE, sh)
+		_set_label_tex(lv_tr, "party_lv_%d" % i, str(slot_lay["level_text"]), int(slot_lay["level_w"]), INK_WHITE, sh, HORIZONTAL_ALIGNMENT_RIGHT)
+		name_tr.position = name_rect.position; name_tr.size = name_rect.size
+		lv_tr.position = lv_rect.position; lv_tr.size = lv_rect.size
 		hp_tr.texture = _make_hp_bar_tex(hp, mhp, 39, 2)
 		name_tr.visible = true; lv_tr.visible = true; hp_tr.visible = true
 		(btn.get_node("ItemPip") as Control).visible = int(mon.get("held_item_id")) > 0
@@ -672,23 +734,25 @@ func _format_memoir(mon: Object) -> String:
 	var cat := str(mon.get("caught_category")).strip_edges(); var place_tag := ""
 	if not aid.is_empty():
 		var a_dict := NeighbourhoodsRef.area(aid)
+		if a_dict.is_empty(): a_dict = NeighbourhoodsRef.route(aid)
 		if not a_dict.is_empty(): place_tag = str(a_dict.get("name", "")).strip_edges()
 	if place_tag.is_empty() and not cat.is_empty():
 		place_tag = cat.replace("haunted_interior:", "").replace("_", " ").capitalize()
-	return ("D%d %s" % [day, place_tag]) if (day > 0 and not place_tag.is_empty()) else (("Day %d" % day) if day > 0 else place_tag)
+	return ("Day %d, %s" % [day, place_tag]) if (day > 0 and not place_tag.is_empty()) else (("Day %d" % day) if day > 0 else place_tag)
 
 func _refresh_summary() -> void:
 	var mon := _get_focused_mon()
-	var detail_nodes: Array[Control] = [_summary_portrait, _summary_name, _summary_hp_bar, _summary_hp_text, _summary_stamina, _summary_nature, _summary_ability, _summary_item, _summary_moves, _summary_memoir]
+	var detail_nodes: Array[Control] = [_summary_portrait, _summary_name, _summary_hp_bar, _summary_hp_text, _summary_stamina, _summary_nature]
 	if mon == null:
 		for dn in detail_nodes: dn.visible = false
+		_sync_summary_page_visibility()
 		_summary_shiny_pip.visible = false; _summary_type1.visible = false; _summary_type2.visible = false; _summary_status.visible = false
 		_summary_empty.visible = true
 		var hint := ("Pick a slot to place %s. (X: cancel)" % str(_held.get("name", "Pokémon"))) if _mode == MODE_HOLDING else ("REMOTE PC: Deposit party members (X: close)" if not _at_home else ("Empty slot • Stored: %d/540 • Q/E:Box • F:Filter" % _total_boxed))
 		_set_label_tex(_summary_empty, "summary_empty", hint, 216, INK_MUTED, SHADOW_LIGHT, HORIZONTAL_ALIGNMENT_CENTER); return
 	_summary_empty.visible = false
 	for dn in detail_nodes: dn.visible = true
-	_load_mini_icon(_summary_portrait, mon, 36, 36, true); _summary_shiny_pip.visible = bool(mon.get("is_shiny"))
+	_load_mini_icon(_summary_portrait, mon, int(RECT_SUMMARY_PORTRAIT.size.x), int(RECT_SUMMARY_PORTRAIT.size.y), true); _summary_shiny_pip.visible = bool(mon.get("is_shiny"))
 	var dex := int(mon.get("dex")); var g := int(mon.get("gender"))
 	var g_sym := "♂" if g == 1 else ("♀" if g == 2 else "")
 	_set_label_tex(_summary_name, "summary_name", "%s%s %s%d" % [_resolve_mon_name(mon), g_sym, EmeraldFontRef.LV_TOKEN, int(mon.get("level"))], 108, INK_DARK, SHADOW_LIGHT, HORIZONTAL_ALIGNMENT_LEFT, true)
@@ -726,15 +790,22 @@ func _refresh_summary() -> void:
 	_set_label_tex(_summary_stamina, "summary_stamina", "ST:%d" % int(mon.get("stamina")), 32, INK_DARK, SHADOW_LIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
 	_set_label_tex(_summary_nature, "summary_nature", format_nature_label(int(mon.get("original_nature")), int(mon.get("mint_nature")), _cache_dir), 46, INK_DARK, SHADOW_LIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
 	var ab_id := int(mon.get("ability_id")); var it_id := int(mon.get("held_item_id"))
-	_set_label_tex(_summary_ability, "summary_ability", "Ab:%s" % (TextTokensRef.resolve("{ability:%d}" % ab_id, _cache_dir) if ab_id > 0 else "None"), 92, INK_DARK, SHADOW_LIGHT)
-	_set_label_tex(_summary_item, "summary_item", "It:%s" % (TextTokensRef.resolve("{item:%d}" % it_id, _cache_dir) if it_id > 0 else "None"), 90, INK_DARK, SHADOW_LIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
-	var mv_names: Array[String] = []; var moves_v: Variant = mon.get("moves")
+	_set_label_tex(_summary_ability, "summary_ability", "Ab:%s" % (TextTokensRef.resolve("{ability:%d}" % ab_id, _cache_dir) if ab_id > 0 else "None"), int(RECT_SUMMARY_ABILITY.size.x), INK_DARK, SHADOW_LIGHT)
+	_set_label_tex(_summary_item, "summary_item", "It:%s" % (TextTokensRef.resolve("{item:%d}" % it_id, _cache_dir) if it_id > 0 else "None"), int(RECT_SUMMARY_ITEM.size.x), INK_DARK, SHADOW_LIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
+	_set_label_tex(_summary_memoir, "summary_memoir", _format_memoir(mon), int(RECT_SUMMARY_MEMOIR.size.x), INK_MUTED, SHADOW_LIGHT, HORIZONTAL_ALIGNMENT_LEFT)
+	var mv_ids: Array[int] = [0, 0, 0, 0]; var moves_v: Variant = mon.get("moves")
 	if moves_v is Array:
+		var slot_i := 0
 		for mv in (moves_v as Array):
+			if slot_i >= 4: break
 			if mv is Dictionary and int((mv as Dictionary).get("move_id", 0)) > 0:
-				mv_names.append(TextTokensRef.resolve("{move:%d}" % int((mv as Dictionary)["move_id"]), _cache_dir))
-	_set_label_tex(_summary_moves, "summary_moves", "/".join(mv_names) if not mv_names.is_empty() else "No moves", 134, INK_DARK, SHADOW_LIGHT)
-	_set_label_tex(_summary_memoir, "summary_memoir", _format_memoir(mon), 48, INK_MUTED, SHADOW_LIGHT, HORIZONTAL_ALIGNMENT_RIGHT)
+				mv_ids[slot_i] = int((mv as Dictionary)["move_id"]); slot_i += 1
+	for mi in range(_summary_move_trs.size()):
+		var mlbl := TextTokensRef.resolve("{move:%d}" % mv_ids[mi], _cache_dir) if mv_ids[mi] > 0 else "-"
+		# Same ink as original single-line SummaryMoves (INK_DARK/SHADOW_LIGHT on cream window_frame.png).
+		_set_label_tex(_summary_move_trs[mi], "summary_move_%d" % mi, mlbl, int(RECT_SUMMARY_MOVES[mi].size.x), INK_DARK, SHADOW_LIGHT)
+	_set_label_tex(_summary_page_hint, "summary_page_hint", "M:MOVES" if _summary_page == 0 else "M:INFO", int(RECT_SUMMARY_PAGE_HINT.size.x), INK_MUTED, SHADOW_LIGHT, HORIZONTAL_ALIGNMENT_CENTER)
+	_sync_summary_page_visibility()
 
 func _open_action_menu() -> void:
 	var mon := _get_focused_mon()
@@ -1035,6 +1106,8 @@ func _handle_browse_key(ke: InputEventKey, is_holding: bool) -> void:
 			if not ro: _switch_box(1)
 		KEY_F:
 			if not is_holding: open_filter_popup()
+		KEY_M:
+			if not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed: toggle_summary_page()
 		KEY_TAB:
 			if not is_holding and is_filter_active(): jump_filter_match(-1 if ke.shift_pressed else 1)
 		KEY_BRACKETLEFT:
@@ -1112,21 +1185,26 @@ func get_ui_state() -> Dictionary:
 		"filter_active": is_filter_active(), "filter_name": _filter_name, "filter_type": _filter_type,
 		"filter_row": _filter_row, "filter_match_count": _filter_matches.size(),
 		"filter_matches": _filter_matches.duplicate(true), "last_message": _last_message, "banner_visible": _banner_visible,
+		"summary_page": _summary_page + 1,
 	}
 
 func get_rendered_text_audit() -> Dictionary:
 	return _text_audit.duplicate(true)
 
 func get_layout_rects() -> Dictionary:
-	var p_rects: Array[Rect2] = []; var b_rects: Array[Rect2] = []
+	var p_rects: Array[Rect2] = []; var b_rects: Array[Rect2] = []; var m_rects: Array[Rect2] = []
 	for b in _party_slot_btns: p_rects.append(b.get_rect())
 	for bb in _box_slot_btns: b_rects.append(bb.get_rect())
+	for mt in _summary_move_trs: m_rects.append(mt.get_rect())
 	return {
 		"root": Rect2(position, size), "emerald_canvas": Rect2(emerald_canvas.position, emerald_canvas.size),
 		"emerald_scale": emerald_canvas.scale, "party_header": _party_header.get_rect(),
 		"box_header": _box_header_bg.get_rect(), "filter_btn": _filter_btn.get_rect(),
 		"party_panel": _party_panel.get_rect(), "box_panel": _box_panel.get_rect(),
-		"summary_panel": _summary_panel.get_rect(), "status_banner": _status_banner.get_rect(),
+		"summary_panel": _summary_panel.get_rect(), "summary_portrait": _summary_portrait.get_rect(),
+		"summary_page_hint": _summary_page_hint.get_rect(), "summary_ability": _summary_ability.get_rect(),
+		"summary_item": _summary_item.get_rect(), "summary_memoir": _summary_memoir.get_rect(),
+		"summary_moves": m_rects, "status_banner": _status_banner.get_rect(),
 		"filter_popup": _filter_popup.get_rect(), "confirm_msg_box": _confirm_msg_box.get_rect(),
 		"confirm_choice_box": _confirm_choice_box.get_rect(), "party_slots": p_rects, "box_slots": b_rects,
 	}

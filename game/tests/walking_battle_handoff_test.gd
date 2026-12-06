@@ -3,6 +3,7 @@ extends Node
 ## game/tests/walking_battle_handoff_test.gd — Item 139 (Phase 6 Slice P6-3) End-to-End Tests
 ## Contract: docs/implementation_plan_encounters_and_catching.md §4.1–§4.8 & §7 P6-3, Decisions 98/100A/101, F136/F137.
 
+const MapViewRef := preload("res://world/map_view.gd")
 const MainScript := preload("res://scenes/main.gd")
 const HomeHubScene := preload("res://scenes/home_hub.tscn")
 const BattleAudioScript := preload("res://ui/battle_audio.gd")
@@ -344,10 +345,64 @@ func _test_repel_reuse_and_deferred_f137() -> bool:
 		_free_nodes([m]); return _fail("expected plain wore-off notice when 0 remaining")
 	_free_nodes([m]); return true
 
+func _blend_over(dst: Color, src: Color) -> Color:
+	var out_a := src.a + dst.a * (1.0 - src.a)
+	if out_a <= 0.0001: return Color(0, 0, 0, 0)
+	return Color(
+		(src.r * src.a + dst.r * dst.a * (1.0 - src.a)) / out_a,
+		(src.g * src.a + dst.g * dst.a * (1.0 - src.a)) / out_a,
+		(src.b * src.a + dst.b * dst.a * (1.0 - src.a)) / out_a,
+		out_a
+	)
+
+func _col_approx(a: Color, b: Color, eps: float = 0.005) -> bool:
+	return absf(a.r - b.r) <= eps and absf(a.g - b.g) <= eps and absf(a.b - b.b) <= eps and absf(a.a - b.a) <= eps
+
+func _sample_distortion_layer_px(layer: Node2D, world_px: Vector2) -> Color:
+	var acc := Color(0, 0, 0, 0)
+	for ch in layer.get_children():
+		if ch is CanvasItem and not (ch as CanvasItem).visible: continue
+		if ch is ColorRect:
+			var cr := ch as ColorRect
+			var r := Rect2(cr.position, cr.size)
+			if r.has_point(world_px):
+				acc = _blend_over(acc, cr.color)
+				for sub in cr.get_children():
+					if sub is ReferenceRect and (sub as ReferenceRect).visible:
+						var rr := sub as ReferenceRect; var bw := rr.border_width
+						var lx := world_px.x - r.position.x; var ly := world_px.y - r.position.y
+						if lx < bw or lx >= r.size.x - bw or ly < bw or ly >= r.size.y - bw:
+							acc = _blend_over(acc, rr.border_color)
+		elif ch.has_method("get_fill_rects") and ch.has_method("get_border_rects"):
+			var lp := world_px - (ch as Node2D).position
+			var tc: Color = ch.call("get_tint_color") as Color
+			var bc: Color = ch.call("get_border_color") as Color
+			for fr in (ch.call("get_fill_rects") as Array):
+				if (fr as Rect2).has_point(lp): acc = _blend_over(acc, tc)
+			for br in (ch.call("get_border_rects") as Array):
+				if (br as Rect2).has_point(lp): acc = _blend_over(acc, bc)
+	return acc
+
+func _check_edge_band(layer: Node2D, p_in: Vector2, inward: Vector2, tint: Color, bdr: Color, lbl: String) -> String:
+	var p_out := p_in - inward
+	if not _col_approx(_sample_distortion_layer_px(layer, p_out), Color(0, 0, 0, 0)):
+		return "%s outside px not transparent" % lbl
+	for k in range(4):
+		var c := _sample_distortion_layer_px(layer, p_in + inward * float(k))
+		if not _col_approx(c, bdr):
+			return "%s border px +%d got %s expected %s" % [lbl, k, str(c), str(bdr)]
+	var ci := _sample_distortion_layer_px(layer, p_in + inward * 4.0)
+	if not _col_approx(ci, tint):
+		return "%s interior px +4 got %s expected %s" % [lbl, str(ci), str(tint)]
+	return ""
+
 func _test_distortion_field_multileg_and_chip() -> bool:
 	_reset_db()
 	var pair := _mount_main_dc(["hood:washington-dc:national-mall", "hood:washington-dc:tidal-basin", "hood:washington-dc:lincoln-memorial"])
 	var m: Node2D = pair[0]; var mv: Node = pair[1]
+	var layer := mv.get_node("DistortionFieldLayer") as Node2D
+	var tint: Color = MapViewRef.DISTORTION_TINT_COLOR
+	var bdr: Color = MapViewRef.DISTORTION_BORDER_COLOR
 	mv.get_world_clock().set_minutes(480, true)
 	var fi: Dictionary = mv.refresh_city_distortion_field(true); var cp: PanelContainer = mv.get_distortion_field_chip_panel()
 	if not bool(fi.get("active", false)) or mv.get_distortion_field_chip_text() != "Distortion Field — 16 h left" or cp.offset_top < 0.0 or cp.offset_bottom > 50.0 or (960.0 + cp.offset_left) <= 430.0:
@@ -356,8 +411,8 @@ func _test_distortion_field_multileg_and_chip() -> bool:
 	if mv.get_distortion_field_chip_text() != "" or not (mv.get_visible_distortion_field_rects() as Array).is_empty():
 		_free_nodes([m]); return _fail("expected inactive field on Day 2")
 	for spec in [
-		["route:washington-dc:west-potomac-park", Vector2(3072, 1024), Vector2(1024, 2048)],
-		["route:washington-dc:rock-creek-trail", Vector2(5120, 1024), Vector2(1024, 2048)],
+		["route:washington-dc:west-potomac-park", Vector2(3072, 1024), Vector2(1024, 2048), 5, 49088.0, 5193792.0, "ne"],
+		["route:washington-dc:rock-creek-trail", Vector2(5120, 1024), Vector2(1024, 2048), 7, 65472.0, 7274560.0, "nw"],
 	]:
 		var rid := str(spec[0])
 		var r1 := DistortionFields._area_cell_rect(Neighbourhoods.area(rid + "#1"))
@@ -366,6 +421,83 @@ func _test_distortion_field_multileg_and_chip() -> bool:
 		var vis_r: Array[Rect2] = mv.get_visible_distortion_field_rects()
 		if vis_r.size() != 2 or vis_r[0].size != (spec[1] as Vector2) or vis_r[1].size != (spec[2] as Vector2) or not is_equal_approx(vis_r[1].end.y, vis_r[0].position.y):
 			_free_nodes([m]); return _fail("2-leg %s rect/abut mismatch: %s" % [rid, str(vis_r)])
+		var vr0 := vis_r[0]; var vr1 := vis_r[1]; var seam_y := vr0.position.y
+		var interior_leg1 := _sample_distortion_layer_px(layer, vr0.position + Vector2(512.5, 512.5))
+		var interior_leg2 := _sample_distortion_layer_px(layer, vr1.position + Vector2(512.5, 512.5))
+		if not _col_approx(interior_leg1, tint) or not _col_approx(interior_leg2, tint):
+			_free_nodes([m]); return _fail("2-leg %s interior tint mismatch" % rid)
+		# Shared-edge pixel scan: must equal interior tint (NOT DISTORTION_BORDER_COLOR)!
+		for sx in [vr1.position.x + 4.5, vr1.position.x + 256.5, vr1.position.x + 512.5, vr1.end.x - 4.5]:
+			for dy in range(-6, 6):
+				var sc := _sample_distortion_layer_px(layer, Vector2(sx, seam_y + float(dy) + 0.5))
+				if not _col_approx(sc, interior_leg1):
+					var kind := "DISTORTION_BORDER_COLOR" if sc.a > tint.a + 0.1 else "unexpected_tint"
+					_free_nodes([m]); return _fail("2-leg %s shared-edge seam at (%.1f, %.1f) showed %s (%s vs tint %s)" % [rid, sx, seam_y + float(dy), kind, str(sc), str(tint)])
+		# Exactly one custom-drawn visible node (no per-leg ColorRect/ReferenceRect borders):
+		var vis_children := 0
+		for ch in layer.get_children():
+			if ch is CanvasItem and (ch as CanvasItem).visible:
+				if ch is ColorRect: _free_nodes([m]); return _fail("2-leg %s still has visible ColorRect child" % rid)
+				vis_children += 1
+		if vis_children != 1: _free_nodes([m]); return _fail("2-leg %s expected 1 visible shape child, got %d" % [rid, vis_children])
+		# Outer 4-px borders all round (both legs + vertical wall across seam + convex & concave corners):
+		var edge_checks: Array = [
+			[Vector2(vr1.position.x + 512.5, vr1.position.y + 0.5), Vector2(0, 1), "leg2_north"],
+			[Vector2(vr1.position.x + 0.5, vr1.position.y + 512.5), Vector2(1, 0), "leg2_west"],
+			[Vector2(vr1.end.x - 0.5, vr1.position.y + 512.5), Vector2(-1, 0), "leg2_east"],
+			[Vector2(vr0.position.x + 0.5, vr0.position.y + 512.5), Vector2(1, 0), "leg1_west"],
+			[Vector2(vr0.end.x - 0.5, vr0.position.y + 512.5), Vector2(-1, 0), "leg1_east"],
+			[Vector2(vr0.position.x + 512.5, vr0.end.y - 0.5), Vector2(0, -1), "leg1_south"],
+		]
+		if str(spec[6]) == "ne":
+			edge_checks.append([Vector2(vr1.end.x + 512.5, vr0.position.y + 0.5), Vector2(0, 1), "leg1_north_east"])
+			edge_checks.append([Vector2(vr1.position.x + 0.5, seam_y - 0.5), Vector2(1, 0), "seam_west_above"])
+			edge_checks.append([Vector2(vr1.position.x + 0.5, seam_y + 0.5), Vector2(1, 0), "seam_west_below"])
+			if not _col_approx(_sample_distortion_layer_px(layer, Vector2(vr1.end.x - 2.0, seam_y + 2.0)), bdr):
+				_free_nodes([m]); return _fail("2-leg %s missing 4x4 concave NE inner corner" % rid)
+		else:
+			edge_checks.append([Vector2(vr0.position.x + 512.5, vr0.position.y + 0.5), Vector2(0, 1), "leg1_north_west"])
+			edge_checks.append([Vector2(vr1.end.x - 0.5, seam_y - 0.5), Vector2(-1, 0), "seam_east_above"])
+			edge_checks.append([Vector2(vr1.end.x - 0.5, seam_y + 0.5), Vector2(-1, 0), "seam_east_below"])
+			if not _col_approx(_sample_distortion_layer_px(layer, Vector2(vr1.position.x + 2.0, seam_y + 2.0)), bdr):
+				_free_nodes([m]); return _fail("2-leg %s missing 4x4 concave NW inner corner" % rid)
+		for ec in edge_checks:
+			var eerr := _check_edge_band(layer, ec[0] as Vector2, ec[1] as Vector2, tint, bdr, "%s:%s" % [rid, str(ec[2])])
+			if eerr != "": _free_nodes([m]); return _fail(eerr)
+		# Convex outer corner single-pass (no double-blended border):
+		if not _col_approx(_sample_distortion_layer_px(layer, vr1.position + Vector2(1.5, 1.5)), bdr):
+			_free_nodes([m]); return _fail("2-leg %s convex corner double-blended" % rid)
+		# Exact Gauss-Bonnet non-overlapping areas (P*b - 4*b^2):
+		var shape: Node2D = mv.call("get_distortion_field_shape") as Node2D
+		var fills: Array = shape.call("get_fill_rects") as Array; var bdrs: Array = shape.call("get_border_rects") as Array
+		var f_area := 0.0; var b_area := 0.0; var all_r: Array[Rect2] = []
+		for fr in fills: f_area += (fr as Rect2).get_area(); all_r.append(fr as Rect2)
+		for br in bdrs: b_area += (br as Rect2).get_area(); all_r.append(br as Rect2)
+		if int(shape.call("get_covered_cell_count")) != int(spec[3]) or not is_equal_approx(b_area, float(spec[4])) or not is_equal_approx(f_area, float(spec[5])):
+			_free_nodes([m]); return _fail("2-leg %s area mismatch: cells=%d b=%.0f f=%.0f" % [rid, int(shape.call("get_covered_cell_count")), b_area, f_area])
+		for i in range(all_r.size()):
+			for j in range(i + 1, all_r.size()):
+				if all_r[i].intersects(all_r[j], false):
+					_free_nodes([m]); return _fail("2-leg %s overlapping draw rects %s vs %s" % [rid, str(all_r[i]), str(all_r[j])])
+	# Overlapping two-leg fixture: shared tile (-9, -7) must be tinted EXACTLY ONCE (not double-blended!):
+	var ov_a := Rect2i(-10, -7, 2, 1); var ov_b := Rect2i(-9, -7, 2, 1)
+	mv.set_active_distortion_field({"active": true, "area_id": "test:overlap", "cell_rects": [ov_a, ov_b], "hours_left": 12, "chip_text": "Distortion Field — 12 h left"})
+	var ov_vr: Array[Rect2] = mv.get_visible_distortion_field_rects()
+	var ov_center := ov_vr[1].position + Vector2(512.5, 512.5) # center of double-covered cell (-9, -7)
+	var ov_px := _sample_distortion_layer_px(layer, ov_center)
+	if not _col_approx(ov_px, tint):
+		_free_nodes([m]); return _fail("overlapping tile tinted twice: got %s expected single tint %s" % [str(ov_px), str(tint)])
+	if not _col_approx(_sample_distortion_layer_px(layer, Vector2(ov_vr[1].position.x + 0.5, ov_center.y)), tint):
+		_free_nodes([m]); return _fail("overlapping tile drew internal border at left seam")
+	var sh_ov: Node2D = mv.call("get_distortion_field_shape") as Node2D
+	if int(sh_ov.call("get_covered_cell_count")) != 3:
+		_free_nodes([m]); return _fail("overlapping 2x1+2x1 expected 3 unique cells, got %d" % int(sh_ov.call("get_covered_cell_count")))
+	# Legacy single-rect min_cell/max_cell fallback + render-origin shift:
+	mv.set_active_distortion_field({"active": true, "min_cell": Vector2i(-10, -7), "max_cell": Vector2i(-9, -6), "chip_text": "Legacy"})
+	var p_before: Vector2 = sh_ov.position; var old_sc: Vector2i = mv.get_render_origin_screen_cell()
+	mv.call("_set_render_origin_from_screen_cell", old_sc + Vector2i(2, -1))
+	if int(sh_ov.call("get_covered_cell_count")) != 4 or not sh_ov.position.is_equal_approx(p_before + Vector2(-2048.0, 1024.0)):
+		_free_nodes([m]); return _fail("legacy fallback or render-origin shift failed")
 	_free_nodes([m]); return true
 
 func _test_decision_100a_blackout_and_home_rest() -> bool:
