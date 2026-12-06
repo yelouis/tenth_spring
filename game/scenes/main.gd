@@ -268,9 +268,12 @@ func _finish_boot_after_rom_gate(profile: Dictionary, s_cfg: Dictionary) -> void
 		_start_tall_grass_demo(s_cfg)
 		return
 
-	if not s_cfg.get("is_screenshot", false) and str(s_cfg.get("walk_shot", "")) in ["p6_walk_battle_video", "p6_street_pokemon_video"]:
-		if str(s_cfg.get("walk_shot", "")) == "p6_street_pokemon_video":
+	if not s_cfg.get("is_screenshot", false) and str(s_cfg.get("walk_shot", "")) in ["p6_walk_battle_video", "p6_street_pokemon_video", "p6_dexnav_video"]:
+		var ws_kind := str(s_cfg.get("walk_shot", ""))
+		if ws_kind == "p6_street_pokemon_video":
 			_start_p6_street_pokemon_video(s_cfg)
+		elif ws_kind == "p6_dexnav_video":
+			_start_p6_dexnav_video(s_cfg)
 		else:
 			_start_p6_walk_battle_video(s_cfg)
 		return
@@ -922,6 +925,8 @@ func start_walking_wild_battle(source_view: Node, payload: Dictionary, host_over
 	trans_opts["pattern"] = pat; _last_transition_pattern = pat
 	source_view.process_mode = Node.PROCESS_MODE_DISABLED
 
+	var roll_res_v: Variant = payload.get("roll_result", {})
+	var is_from_dexnav := bool(payload.get("from_dexnav", false)) or (roll_res_v is Dictionary and bool((roll_res_v as Dictionary).get("from_dexnav", false)))
 	var e_opts: Dictionary = (payload.get("engine_opts", {}) as Dictionary).duplicate(true)
 	_active_battle_ctx = {
 		"source_view": source_view, "host": host, "is_interior": is_interior,
@@ -933,6 +938,7 @@ func start_walking_wild_battle(source_view: Node, payload: Dictionary, host_over
 		"street_key": str(payload.get("street_key", "")),
 		"street_area_id": str(payload.get("street_area_id", "")),
 		"street_local_tile": payload.get("street_local_tile", Vector2i(-1, -1)),
+		"from_dexnav": is_from_dexnav,
 		"species_lookup": payload.get("species_lookup", Callable()),
 		"move_lookup": payload.get("move_lookup", Callable()),
 		"cache_dir": str(e_opts.get("cache_dir", AssetDB.DEFAULT_CACHE_DIR)),
@@ -1037,12 +1043,19 @@ func _on_walking_battle_finished(outcome: Dictionary) -> void:
 		if street_cleared and source_view != null and is_instance_valid(source_view) and source_view.has_method("clear_street_pokemon_runtime") and street_local.x >= 0 and street_local.y >= 0:
 			source_view.call("clear_street_pokemon_runtime", street_area_id, street_local)
 		street_key = canon_key
+	var from_dexnav := bool(ctx.get("from_dexnav", false))
+	var dexnav_outcome: Dictionary = {}
+	if source_view != null and is_instance_valid(source_view):
+		if from_dexnav and source_view.has_method("on_dexnav_battle_finished"):
+			dexnav_outcome = source_view.call("on_dexnav_battle_finished", {"end_reason": end_reason, "winner": winner, "blacked_out": blacked_out, "from_dexnav": true}) as Dictionary
+		elif not street_key.is_empty() and source_view.has_method("cancel_dexnav_search"):
+			source_view.call("cancel_dexnav_search", "non_target_encounter", true, "A wild encounter interrupted the search.")
 	var summary: Dictionary = {
 		"ended": true, "winner": winner, "end_reason": end_reason, "seed": battle_seed,
 		"transition_pattern": str(ctx.get("transition_pattern", "")), "blacked_out": blacked_out,
 		"caught_placement": (last_out.get("caught_placement", {}) as Dictionary).duplicate(true) if last_out.get("caught_placement") is Dictionary else {},
 		"pending_move_learns": outcome.get("pending_move_learns", []), "pending_evolutions": outcome.get("pending_evolutions", []),
-		"street_key": street_key, "street_pokemon_cleared": street_cleared, "clock_minutes_before": saved_clk_min,
+		"street_key": street_key, "street_pokemon_cleared": street_cleared, "from_dexnav": from_dexnav, "dexnav_outcome": dexnav_outcome, "clock_minutes_before": saved_clk_min,
 		"clock_minutes_after": int(clk.game_epoch_minutes) if (clk != null and "game_epoch_minutes" in clk) else saved_clk_min,
 		"catch_message": "", "recovery": {},
 	}
@@ -1177,6 +1190,8 @@ func _process(delta: float) -> void:
 	elif _p6v_active:
 		if _p6v_mode == "street":
 			_tick_p6_street_pokemon_video()
+		elif _p6v_mode == "dexnav":
+			_tick_p6_dexnav_video()
 		else:
 			_tick_p6_walk_battle_video()
 
@@ -1849,4 +1864,137 @@ func _tick_p6_street_pokemon_video() -> void:
 				print("P6_STREET_POKEMON_VIDEO_DONE frames=%d key=%s cleared=%s tile=%s dex=%d lv=%d" % [
 					_p6v_frame, sk, str(DB.is_street_pokemon_cleared(sk)), str(fin_l), int(_p6v_street_meta["dex"]), int(_p6v_street_meta["lv"])
 				])
+				get_tree().quit(0)
+
+func _bfs_path_in_area(grid: CaricatureWalkerGrid, aid: String, start_g: Vector2i, goal_g: Vector2i) -> Array[Vector2i]:
+	var q: Array[Vector2i] = [start_g]; var parent := {start_g: start_g}; var head := 0
+	var dirs: Array[Vector2i] = [Vector2i(0, -1), Vector2i(0, 1), Vector2i(-1, 0), Vector2i(1, 0)]
+	while head < q.size():
+		var cur := q[head]; head += 1
+		if cur == goal_g: break
+		for d in dirs:
+			var ev := grid.evaluate_step(cur.x, cur.y, d)
+			if str(ev.get("action", "")) == "step" and str(ev.get("to_area", "")) == aid:
+				var nxt: Vector2i = ev["to"]
+				if not parent.has(nxt): parent[nxt] = cur; q.append(nxt)
+	var waypoints: Array[Vector2i] = []
+	if not parent.has(goal_g): return waypoints
+	var p := goal_g
+	while p != start_g:
+		waypoints.push_front(p); p = parent[p] as Vector2i
+	return waypoints
+
+func _start_p6_dexnav_video(s_cfg: Dictionary) -> void:
+	var no_rom := bool(s_cfg.get("no_rom", false))
+	_p6v_snap_dir = OS.get_environment("TENTH_SPRING_P6_SNAP_DIR").strip_edges()
+	DB.set_db_meta("starter_place", "city:washington-dc")
+	if DB.get_party().is_empty():
+		var prng := RandomNumberGenerator.new(); prng.seed = 141607
+		var mon := PokemonInstanceRef.generate_wild(607, 35, prng, {"cache_dir": AssetDB.DEFAULT_CACHE_DIR})
+		mon.moves[0] = {"move_id": 52, "pp": 25, "pp_max": 25}
+		DB.save_pokemon_instance(mon); DB.set_party_slot(0, mon.uid); DB.save_battle_settings({"starter_chosen": 1, "starter_dex": 607})
+	DB.mark_pokedex_caught(43, 0, 0, "parkland", 1); DB.set_pokedex_search_level(43, 25)
+	DB.mark_pokedex_seen(396); DB.set_pokedex_search_level(396, 12)
+	DB.mark_pokedex_seen(163); DB.set_pokedex_search_level(163, 5)
+	DB.set_battle_setting_repel(79, 100) # Prove target tile bypasses active Repel!
+	var aid := "hood:washington-dc:national-mall"
+	_ensure_dc_demo_areas([aid])
+	var mv := open_map_view(no_rom)
+	if mv == null or not mv.load_place("city:washington-dc", false): get_tree().quit(1); return
+	var comp: Dictionary = mv._caricature_compiled_by_area[aid]; var grid: CaricatureWalkerGrid = mv._walker_grid
+	var cw := int(comp["w"]); var ch := int(comp["h"]); var cbuf: PackedByteArray = comp["class"]
+	var start_l := Vector2i(33, 34); var picked := false
+	for ly in range(8, ch - 8):
+		for lx in range(8, cw - 8):
+			if int(cbuf[ly * cw + lx]) != 1 or not grid.is_local_tile_walkable(aid, lx, ly, false): continue
+			var gc := 0
+			for gx in range(lx + 2, mini(cw - 4, lx + 6)):
+				for gy in range(ly - 2, ly + 2):
+					if int(cbuf[gy * cw + gx]) == 2 and grid.is_local_tile_walkable(aid, gx, gy, false): gc += 1
+			if gc >= 10: start_l = Vector2i(lx, ly); picked = true; break
+		if picked: break
+	mv.enable_walk_mode(aid, start_l, "E")
+	mv.set_walk_zoom(2.0); mv.get_world_clock().set_minutes(540, true); mv.get_world_clock().set_running(false); mv.set_time_of_day_override(540.0)
+	mv.set_active_distortion_field({"active": false})
+	var drng := RandomNumberGenerator.new()
+	var sg := CaricatureWalkerGrid.local_to_global(comp, start_l.x, start_l.y)
+	var chosen_seed := 14101
+	var dn_scr := load("res://encounters/dexnav_service.gd") as GDScript
+	for try_s in range(14101, 14180):
+		var tr := RandomNumberGenerator.new(); tr.seed = try_s
+		var pk: Dictionary = dn_scr.call("pick_target_tile", grid, aid, sg, tr)
+		if bool(pk.get("ok", false)):
+			var dt: Vector2i = (pk["tile"] as Vector2i) - sg
+			if dt.x >= 2 and dt.x <= 5 and abs(dt.y) <= 2: chosen_seed = try_s; break
+	drng.seed = chosen_seed; mv.set_dexnav_rng(drng)
+	var w: PlayerWalker = mv.get_player_walker()
+	w.live_input_enabled = false; w.set_process(false); mv.refresh_time_of_day_and_hud()
+	_p6v_street_meta = {"aid": aid, "path": [], "step_i": 0, "dex": 0, "sl_after": 0}
+	_p6v_mode = "dexnav"; _p6v_mv = mv; _p6v_stage = "warmup"; _p6v_frame = 0; _p6v_hold = 18; _p6v_active = true
+
+func _tick_p6_dexnav_video() -> void:
+	_p6v_frame += 1
+	if _p6v_frame > 2400: printerr("[FAIL] p6_dexnav_video timeout stage=%s" % _p6v_stage); get_tree().quit(3); return
+	var w: PlayerWalker = _p6v_mv.get_player_walker()
+	match _p6v_stage:
+		"warmup":
+			if _p6v_mv.pending_cell_count() > 0: return
+			_p6v_hold -= 1
+			if _p6v_hold <= 0: _send_demo_key(KEY_N); Input.flush_buffered_events(); _p6v_stage = "picker_hold"; _p6v_hold = 42
+		"picker_hold":
+			_p6v_hold -= 1
+			if _p6v_hold == 24: _save_p6_snap("141_01_picker_open.png")
+			elif _p6v_hold <= 0: _send_demo_key(KEY_RIGHT); Input.flush_buffered_events(); _p6v_stage = "unseen_hold"; _p6v_hold = 36
+		"unseen_hold":
+			_p6v_hold -= 1
+			if _p6v_hold == 18: _save_p6_snap("141_02_picker_unseen.png")
+			elif _p6v_hold <= 0: _send_demo_key(KEY_LEFT); Input.flush_buffered_events(); _p6v_stage = "start_search"; _p6v_hold = 14
+		"start_search":
+			_p6v_hold -= 1
+			if _p6v_hold <= 0:
+				_send_demo_key(KEY_ENTER); Input.flush_buffered_events()
+				var tgt: Vector2i = _p6v_mv.get_dexnav_service().get_target_tile()
+				_p6v_street_meta["path"] = _bfs_path_in_area(_p6v_mv._walker_grid, str(_p6v_street_meta["aid"]), w.grid_pos, tgt)
+				_p6v_street_meta["step_i"] = 0; _p6v_stage = "rustle_hold"; _p6v_hold = 110
+		"rustle_hold":
+			_p6v_hold -= 1
+			if _p6v_hold == 88: _save_p6_snap("141_03_tracker_and_rustle.png")
+			elif _p6v_hold <= 0: _p6v_stage = "walk_to_patch"
+		"walk_to_patch":
+			if _battle_handoff_active: _p6v_stage = "wait_battle"; _p6v_hold = 0; return
+			var path: Array = _p6v_street_meta["path"]; var si := int(_p6v_street_meta["step_i"])
+			while si < path.size() and w.grid_pos == (path[si] as Vector2i):
+				si += 1; _p6v_street_meta["step_i"] = si
+			var d := Vector2i.ZERO
+			if si < path.size() and not w.is_moving():
+				d = (path[si] as Vector2i) - w.grid_pos
+			w.step_simulation(1.0 / 60.0, d, false)
+			if _p6v_mv._camera != null: _p6v_mv._camera.position = w.get_camera_target()
+		"wait_battle":
+			if _active_battle_scene != null and is_instance_valid(_active_battle_scene):
+				var sm: Dictionary = _active_battle_scene.call("get_submenus_state") as Dictionary
+				if bool(sm.get("main_visible", false)) and not bool(_active_battle_scene.call("is_animating")):
+					_p6v_street_meta["dex"] = int(_active_battle_ctx.get("wild_dex", 0))
+					_p6v_street_meta["sl_after"] = DB.get_pokedex_search_level(43)
+					_save_p6_snap("141_04_dexnav_battle_turn1.png")
+					_p6v_stage = "ko_battle"; _p6v_hold = 24
+				elif _p6v_frame % 16 == 0: _send_demo_key(KEY_ENTER)
+		"ko_battle":
+			if not _battle_handoff_active: _p6v_stage = "post_return"; _p6v_hold = 24; return
+			if _p6v_frame % 14 == 0: _send_demo_key(KEY_ENTER)
+		"post_return":
+			_p6v_hold -= 1
+			if _p6v_hold == 14: _send_demo_key(KEY_N); Input.flush_buffered_events()
+			elif _p6v_hold == 4: _save_p6_snap("141_05_after_return_chain.png")
+			elif _p6v_hold <= 0:
+				_send_demo_key(KEY_ESCAPE); Input.flush_buffered_events()
+				_p6v_mv.place_player_in_area("camp:washington-dc", Vector2i(31, 26), "S")
+				_p6v_stage = "camp_shot"; _p6v_hold = 24
+		"camp_shot":
+			_p6v_hold -= 1
+			if _p6v_hold == 16: _send_demo_key(KEY_N); Input.flush_buffered_events()
+			elif _p6v_hold == 6: _save_p6_snap("141_06_camp_no_grass.png")
+			elif _p6v_hold <= 0:
+				_p6v_active = false
+				print("P6_DEXNAV_VIDEO_DONE frames=%d dex=%d sl_after=%d chain=%d" % [_p6v_frame, int(_p6v_street_meta["dex"]), int(_p6v_street_meta["sl_after"]), _p6v_mv.get_dexnav_service().get_chain()])
 				get_tree().quit(0)

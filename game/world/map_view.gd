@@ -32,6 +32,9 @@ const TextTokens := preload("res://ui/text_tokens.gd")
 const EmeraldFont := preload("res://ui/emerald_font.gd")
 const DialogueBoxRef := preload("res://scenes/dialogue_box.gd")
 const EmeraldYesNoPrompt := preload("res://ui/emerald_yes_no_prompt.gd")
+const PlayerSprites := preload("res://world/player_sprites.gd")
+const DexNavService := preload("res://encounters/dexnav_service.gd")
+const DexNavBarScene := preload("res://ui/dexnav_bar.tscn")
 
 signal door_entered(interior_id: String, return_info: Dictionary)
 signal wild_encounter_triggered(encounter_payload: Dictionary)
@@ -192,6 +195,17 @@ var _back_to_camp_button: Button = null
 var _waypost_board: Control = null
 var _lamp_menu: Control = null
 var _dialogue_box: Control = null
+var _dexnav_service: DexNavService = DexNavService.new()
+var _dexnav_bar: Control = null
+var _dexnav_patch_node: Node2D = null
+var _dexnav_patch_rustle: Sprite2D = null
+var _dexnav_patch_shimmer: Sprite2D = null
+var _dexnav_patch_elapsed: float = 0.0
+var _dexnav_rng: RandomNumberGenerator = null
+static var _dexnav_shimmer_tex: ImageTexture = null
+const DEXNAV_RUSTLE_SEQ: Array[int] = [1, 2, 3, 4, 0, 0]
+const DEXNAV_RUSTLE_SHAKE_X: Array[float] = [0.0, -1.0, 1.0, -1.0, 0.0, 0.0]
+const DEXNAV_RUSTLE_STEP_FRAMES: int = 8
 var _collected_hidden_keys: Dictionary = {} # "hidden:<area_id>:<lx>:<ly>" -> true
 var _person_facing_overrides: Dictionary = {} # Vector2i global -> "N"|"S"|"E"|"W"
 var _person_sprites_by_global: Dictionary = {} # Vector2i global -> Array[Dictionary]
@@ -868,6 +882,7 @@ func _set_render_origin_from_screen_cell(sc: Vector2i) -> void:
 		_player_walker.set_render_origin_tile(_render_origin_tile)
 	if bool(_active_distortion_field.get("active", false)):
 		_reposition_distortion_field_rects()
+	_reposition_dexnav_patch()
 
 func _global_to_render_tile(gt: Vector2i) -> Vector2i:
 	return gt - _render_origin_tile
@@ -896,6 +911,8 @@ func focus_on_cell(cx: int, cy: int) -> void:
 func set_data_cache_dir(dir_path: String) -> void:
 	var s := dir_path.strip_edges()
 	_data_cache_dir = AssetDB.DEFAULT_CACHE_DIR if s.is_empty() else s
+	if _dexnav_bar != null and is_instance_valid(_dexnav_bar) and _dexnav_bar.has_method("set_battle_ui_cache"):
+		_dexnav_bar.call("set_battle_ui_cache", _data_cache_dir, _force_no_rom)
 
 func set_tile_cache_dir(dir_path: String) -> void:
 	var s := dir_path.strip_edges()
@@ -1452,6 +1469,8 @@ func disable_walk_mode() -> void:
 	_street_dialogue_token += 1
 	_camera_follows_player = false
 	_world_clock.set_running(false)
+	close_dexnav_bar(true)
+	cancel_dexnav_search("walk_disabled", false)
 	if _player_walker != null:
 		_player_walker.clear_tall_grass_effects()
 		_player_walker.visible = false
@@ -1615,6 +1634,7 @@ func place_player_in_area(area_id: String, local_tile: Vector2i = Vector2i(-1, -
 	if _camera != null:
 		_camera.position = _player_walker.get_camera_target()
 	_update_return_home_visibility()
+	_dexnav_on_area_changed(area_id)
 	refresh_time_of_day_and_hud()
 	persist_player_session()
 	return true
@@ -1647,6 +1667,7 @@ func _on_walker_door_stepped(door_info: Dictionary) -> void:
 	if iid.is_empty():
 		return
 	var aid := str(door_info.get("area_id", _current_walk_area_id))
+	_dexnav_on_enter_interior()
 	var d_local: Vector2i = door_info.get("door_local", Vector2i.ZERO)
 	var ret_global := Vector2i(d_local.x, d_local.y + 1)
 	if _caricature_compiled_by_area.has(aid):
@@ -1771,6 +1792,7 @@ func _on_walker_step_completed(tile: Vector2i, info: Dictionary) -> void:
 	if _camera_follows_player and _camera != null and _player_walker != null:
 		_camera.position = _player_walker.get_camera_target()
 	_update_return_home_visibility()
+	_dexnav_after_step_moved(from_aid, to_aid, tile)
 	persist_player_session()
 	if not _screenshot_mode:
 		_evaluate_outdoor_step_encounter(tile, to_aid, info)
@@ -2086,16 +2108,21 @@ func _update_return_home_visibility() -> void:
 func _sync_modal_input_lock() -> void:
 	if _player_walker == null:
 		return
-	var modal_open := false
+	var other_modal := false
 	if _waypost_board != null and is_instance_valid(_waypost_board) and _waypost_board.visible:
-		modal_open = true
+		other_modal = true
 	if _lamp_menu != null and is_instance_valid(_lamp_menu) and _lamp_menu.visible:
-		modal_open = true
+		other_modal = true
 	if _dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible:
-		modal_open = true
+		other_modal = true
 	if _repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible:
-		modal_open = true
-	_player_walker.input_enabled = _walk_mode_active and not modal_open
+		other_modal = true
+	if _dexnav_bar != null and is_instance_valid(_dexnav_bar):
+		if other_modal and bool(_dexnav_bar.call("is_picker_open")):
+			_dexnav_bar.call("close_picker", true)
+		_dexnav_bar.call("set_tracker_suppressed", other_modal)
+	var dexnav_open := (_dexnav_bar != null and is_instance_valid(_dexnav_bar) and bool(_dexnav_bar.call("is_picker_open")))
+	_player_walker.input_enabled = _walk_mode_active and not (other_modal or dexnav_open)
 
 func get_dialogue_box() -> Control:
 	if _dialogue_box == null or not is_instance_valid(_dialogue_box):
@@ -2822,6 +2849,7 @@ func _process(delta: float) -> void:
 	_poll_unmapped_cells(delta)
 	_update_sign_tooltip()
 	_update_return_home_visibility()
+	_advance_dexnav_patch(delta)
 	var elapsed_ms := float(Time.get_ticks_usec() - t0) / 1000.0
 	var sample_ms := delta * 1000.0 if delta > 0.0 else elapsed_ms
 	_frame_times.append(sample_ms)
@@ -2978,6 +3006,11 @@ func _unhandled_input(event: InputEvent) -> void:
 		var ke := event as InputEventKey
 		if ke.pressed and ke.keycode == KEY_F9:
 			print_p95_frame_time()
+		elif ke.pressed and not ke.echo and ke.keycode == KEY_N and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
+			if _walk_mode_active and _player_walker != null and not _has_non_dexnav_modal_open():
+				toggle_dexnav_bar()
+				if get_viewport() != null:
+					get_viewport().set_input_as_handled()
 
 func _step_zoom(direction: int) -> void:
 	var steps: Array = WALK_ZOOM_STEPS if _walk_mode_active else ZOOM_STEPS
@@ -4825,6 +4858,8 @@ func _evaluate_outdoor_step_encounter(tile: Vector2i, to_aid: String, info: Dict
 			if bool(tick["expired"]): show_repel_expiry_prompt(tick)
 		else:
 			_last_step_encounter_result = {"triggered": false, "repelled": false, "skipped_party": true}
+		if _dexnav_service.is_active() and tile != _dexnav_service.get_target_tile():
+			on_dexnav_step_encounter_resolved(tile, to_aid, {})
 		return
 	var zone := str(_area_meta(to_aid).get("zone", "wilds")).strip_edges().to_lower()
 	if zone.is_empty(): zone = "wilds"
@@ -4841,10 +4876,12 @@ func _evaluate_outdoor_step_encounter(tile: Vector2i, to_aid: String, info: Dict
 		"time_band": time_band, "haunt_stage": 0, "familiarity_tier": "known",
 		"in_distortion_field": in_dist, "anchors_held": 0,
 		"lead_pokemon": party[0], "player_tile": tile, "cache_dir": _data_cache_dir,
+		"dexnav": get_dexnav_step_ctx_payload(to_aid),
 	}
 	if _encounter_species_lookup.is_valid(): step_ctx["species_lookup"] = _encounter_species_lookup
 	if _encounter_move_lookup.is_valid(): step_ctx["move_lookup"] = _encounter_move_lookup
 	var res := _repel.step_with_encounter_roller(step_ctx, bag, _encounter_rng)
+	res["dexnav_transition"] = on_dexnav_step_encounter_resolved(tile, to_aid, res)
 	_last_step_encounter_result = res; persist_repel_state()
 	var expiry := {"expired": true, "prompt_reuse": bool(res.get("prompt_reuse", false)), "reuse_item_id": int(res.get("reuse_item_id", 0))} if bool(res.get("repel_expired", false)) else {}
 	if not bool(res.get("triggered", false)):
@@ -4859,7 +4896,7 @@ func _evaluate_outdoor_step_encounter(tile: Vector2i, to_aid: String, info: Dict
 		"commit_ctx": {"caught_area_id": to_aid, "caught_cell_x": tile.x, "caught_cell_y": tile.y, "caught_category": zone, "caught_game_day": _world_clock.day_number()},
 		"transition_opts": {"zone": zone, "enemy_level": int(wild_inst.get("level")), "player_level": EmeraldYesNoPrompt.first_able_level(party), "is_water": false, "is_cave": false, "is_flash": false, "cache_dir": _data_cache_dir, "no_rom": _force_no_rom},
 		"deferred_repel_expiry": expiry if bool(res.get("defer_repel_expiry", false)) else {},
-		"street_key": "", "roll_result": res, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup, "no_rom": _force_no_rom,
+		"street_key": "", "from_dexnav": bool(res.get("from_dexnav", false)), "roll_result": res, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup, "no_rom": _force_no_rom,
 		"return_snapshot": {"source": "map", "area_id": to_aid, "local_tile": lpos, "global_tile": tile, "interior_id": "", "floor_index": 0, "facing": _player_walker.facing if _player_walker != null else "S", "clock_minutes": _world_clock.game_epoch_minutes},
 	})
 
@@ -4971,6 +5008,178 @@ func _launch_street_pokemon_encounter(area_id: String, sp: Dictionary, standing_
 		"roll_result": res, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup, "no_rom": _force_no_rom,
 		"return_snapshot": {"source": "map", "area_id": stand_aid, "local_tile": stand_local, "global_tile": standing_tile, "interior_id": "", "floor_index": 0, "facing": facing_dir, "clock_minutes": _world_clock.game_epoch_minutes},
 	})
+
+# --- DexNav Search Bar & Rustling Patch (Item 141 / Phase 6 Slice P6-5, Decision 97A) ---
+
+func _has_non_dexnav_modal_open() -> bool:
+	return (_waypost_board != null and is_instance_valid(_waypost_board) and _waypost_board.visible) \
+		or (_lamp_menu != null and is_instance_valid(_lamp_menu) and _lamp_menu.visible) \
+		or (_dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible) \
+		or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible)
+
+func get_dexnav_service() -> DexNavService: return _dexnav_service
+func set_dexnav_rng(rng: RandomNumberGenerator) -> void: _dexnav_rng = rng
+func get_dexnav_patch_node() -> Node2D: return _dexnav_patch_node
+
+func get_dexnav_bar() -> Control:
+	if _dexnav_bar == null or not is_instance_valid(_dexnav_bar):
+		_dexnav_bar = DexNavBarScene.instantiate() as Control
+		_dexnav_bar.name = "DexNavBar"
+		var attr_ui := get_node_or_null("AttributionUI")
+		if attr_ui != null: attr_ui.add_child(_dexnav_bar)
+		else: add_child(_dexnav_bar)
+		_dexnav_bar.call("set_battle_ui_cache", _data_cache_dir, _force_no_rom)
+		_dexnav_bar.connect("search_requested", Callable(self, "_on_dexnav_search_requested"))
+		_dexnav_bar.connect("cancel_requested", Callable(self, "_on_dexnav_cancel_requested"))
+		_dexnav_bar.connect("picker_opened", Callable(self, "_sync_modal_input_lock"))
+		_dexnav_bar.connect("picker_closed", Callable(self, "_sync_modal_input_lock"))
+	return _dexnav_bar
+
+func _build_dexnav_area_ctx(area_id: String) -> Dictionary:
+	var meta := _area_meta(area_id)
+	var pid := _active_place_id if not _active_place_id.is_empty() else str(meta.get("place_id", "city:washington-dc"))
+	var reg := str(CellClassifier.resolve_region_and_place(0, 0, pid).get("region", "South Atlantic"))
+	var tb := _world_clock.time_band() if _time_of_day_override_min < 0.0 else WorldClock.time_band_for_minute(int(round(_time_of_day_override_min)))
+	return {"area_id": area_id, "area_kind": _area_kind(area_id), "zone": str(meta.get("zone", "")), "biome": CellClassifier.place_baseline_biome(pid), "region": reg, "time_band": tb, "haunt_stage": 0, "in_haunted_interior": false, "starter_place_id": pid}
+
+func _sync_dexnav_bar_state() -> void:
+	if _dexnav_bar != null and is_instance_valid(_dexnav_bar):
+		_dexnav_bar.call("sync_search_state", _dexnav_service.get_state_snapshot(_player_walker.grid_pos if _player_walker != null else Vector2i(-1, -1)))
+
+func refresh_dexnav_bar() -> void:
+	var bar := get_dexnav_bar(); var aid := _current_walk_area_id; var ctx := _build_dexnav_area_ctx(aid)
+	var entries := DexNavService.build_area_species_list(ctx, _get_db())
+	var has_grass := false
+	if _walker_grid != null and _player_walker != null and not aid.is_empty():
+		var pr := RandomNumberGenerator.new(); pr.seed = 1
+		has_grass = bool(DexNavService.pick_target_tile(_walker_grid, aid, _player_walker.grid_pos, pr).get("ok", false))
+	bar.call("set_area_data", aid, entries, str(ctx["time_band"]), has_grass, _dexnav_service.get_chain())
+	_sync_dexnav_bar_state()
+
+func open_dexnav_bar() -> void:
+	if not _walk_mode_active or _player_walker == null or _has_non_dexnav_modal_open(): return
+	refresh_dexnav_bar(); get_dexnav_bar().call("open_picker"); _sync_modal_input_lock()
+
+func close_dexnav_bar(silent: bool = false) -> void:
+	if _dexnav_bar != null and is_instance_valid(_dexnav_bar): _dexnav_bar.call("close_picker", silent)
+	_sync_modal_input_lock()
+
+func toggle_dexnav_bar() -> bool:
+	var bar := get_dexnav_bar()
+	if bool(bar.call("is_picker_open")): close_dexnav_bar(); return false
+	open_dexnav_bar(); return bool(bar.call("is_picker_open"))
+
+func start_dexnav_search(target_dex: int, opts: Dictionary = {}) -> Dictionary:
+	if _walker_grid == null or _player_walker == null or _current_walk_area_id.is_empty():
+		return {"ok": false, "reason": "no_tall_grass", "message": DexNavService.MSG_NO_TALL_GRASS}
+	var res := _dexnav_service.start_search(target_dex, _current_walk_area_id, _player_walker.grid_pos, _walker_grid, _build_dexnav_area_ctx(_current_walk_area_id), _get_db(), _dexnav_rng, opts)
+	_dexnav_patch_elapsed = 0.0; _sync_dexnav_patch_visual()
+	if _dexnav_bar != null and is_instance_valid(_dexnav_bar):
+		if bool(res.get("ok", false)):
+			_dexnav_bar.call("clear_status_message"); _sync_dexnav_bar_state(); _dexnav_bar.call("close_picker", true)
+		else:
+			_dexnav_bar.call("set_status_message", str(res.get("message", DexNavService.MSG_NO_TALL_GRASS)), true); _sync_dexnav_bar_state()
+	_sync_modal_input_lock()
+	return res
+
+func cancel_dexnav_search(reason: String = "cancelled", reset_chain: bool = false, msg: String = "") -> Dictionary:
+	var res := _dexnav_service.cancel_search(reason, reset_chain, msg)
+	_sync_dexnav_patch_visual(); _sync_dexnav_bar_state(); return res
+
+func _on_dexnav_search_requested(dex: int) -> void: start_dexnav_search(dex)
+
+func _on_dexnav_cancel_requested() -> void:
+	if bool(cancel_dexnav_search("cancelled", false, DexNavService.MSG_CANCELLED).get("was_active", false)):
+		show_toast(DexNavService.MSG_CANCELLED, 2.0)
+
+func _dexnav_on_area_changed(new_area_id: String) -> void:
+	var res := _dexnav_service.on_area_changed(new_area_id); _sync_dexnav_patch_visual()
+	if _dexnav_bar != null and is_instance_valid(_dexnav_bar):
+		if bool(_dexnav_bar.call("is_picker_open")): refresh_dexnav_bar()
+		else: _sync_dexnav_bar_state()
+	if bool(res.get("was_active", false)): show_toast(str(res.get("message", DexNavService.MSG_LEFT_AREA)), 2.5)
+
+func _dexnav_on_enter_interior() -> void:
+	close_dexnav_bar(true); _dexnav_service.on_enter_interior(); _sync_dexnav_patch_visual(); _sync_dexnav_bar_state()
+
+func _dexnav_after_step_moved(from_aid: String, to_aid: String, tile: Vector2i) -> void:
+	if to_aid != from_aid: _dexnav_on_area_changed(to_aid); return
+	if _screenshot_mode and _dexnav_service.is_active() and tile != _dexnav_service.get_target_tile():
+		on_dexnav_step_encounter_resolved(tile, to_aid, {})
+
+func get_dexnav_step_ctx_payload(area_id: String = "") -> Dictionary:
+	return _dexnav_service.build_step_ctx_payload(area_id if not area_id.is_empty() else _current_walk_area_id)
+
+func on_dexnav_step_encounter_resolved(tile: Vector2i, area_id: String, encounter_result: Dictionary) -> Dictionary:
+	var st := _dexnav_service.on_step_resolved(tile, area_id, encounter_result, _get_db())
+	_sync_dexnav_patch_visual(); _sync_dexnav_bar_state()
+	var ev := str(st.get("event", ""))
+	if ev == "timeout" or ev == "interrupted": show_toast(str(st.get("message", "")), 2.5)
+	return st
+
+func evaluate_dexnav_step(tile: Vector2i, area_id: String = "", extra_ctx: Dictionary = {}, rng: RandomNumberGenerator = null) -> Dictionary:
+	var aid := area_id if not area_id.is_empty() else _current_walk_area_id
+	var ctx := _build_dexnav_area_ctx(aid)
+	ctx["player_tile"] = tile; ctx["tile_class"] = _query_walker_tile_class(tile)
+	ctx["cache_dir"] = _data_cache_dir; ctx["dexnav"] = get_dexnav_step_ctx_payload(aid)
+	for k in extra_ctx.keys(): ctx[k] = extra_ctx[k]
+	var res := EncounterRoller.on_player_step(ctx, rng)
+	res["dexnav_transition"] = on_dexnav_step_encounter_resolved(tile, aid, res)
+	return res
+
+func on_dexnav_battle_finished(outcome: Variant) -> Dictionary:
+	var res := _dexnav_service.on_battle_finished(outcome); _sync_dexnav_patch_visual(); _sync_dexnav_bar_state(); return res
+
+static func _get_dexnav_shimmer_tex() -> ImageTexture:
+	if _dexnav_shimmer_tex != null: return _dexnav_shimmer_tex
+	var img := Image.create(TILE_SIZE_PX, TILE_SIZE_PX, false, Image.FORMAT_RGBA8); img.fill(Color(0, 0, 0, 0))
+	var gold := Color8(255, 240, 148, 220); var gleam := Color8(255, 255, 240, 240)
+	for i in range(6):
+		img.set_pixel(2 + i, 2, gold); img.set_pixel(2, 2 + i, gold); img.set_pixel(29 - i, 2, gold); img.set_pixel(29, 2 + i, gold)
+		img.set_pixel(2 + i, 29, gold); img.set_pixel(2, 29 - i, gold); img.set_pixel(29 - i, 29, gold); img.set_pixel(29, 29 - i, gold)
+	for pt in [Vector2i(2, 2), Vector2i(29, 2), Vector2i(2, 29), Vector2i(29, 29), Vector2i(16, 4), Vector2i(15, 5), Vector2i(17, 5), Vector2i(16, 6)]:
+		img.set_pixel(pt.x, pt.y, gleam)
+	_dexnav_shimmer_tex = ImageTexture.create_from_image(img); return _dexnav_shimmer_tex
+
+func _ensure_dexnav_patch_node() -> void:
+	if _dexnav_patch_node != null and is_instance_valid(_dexnav_patch_node): return
+	_dexnav_patch_node = Node2D.new(); _dexnav_patch_node.name = "DexNavPatchNode"
+	_dexnav_patch_node.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; _dexnav_patch_node.visible = false
+	_dexnav_patch_shimmer = Sprite2D.new(); _dexnav_patch_shimmer.name = "ShimmerOutline"; _dexnav_patch_shimmer.centered = false
+	_dexnav_patch_shimmer.offset = Vector2(0.0, -float(TILE_SIZE_PX)); _dexnav_patch_shimmer.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_dexnav_patch_shimmer.texture = _get_dexnav_shimmer_tex(); _dexnav_patch_node.add_child(_dexnav_patch_shimmer)
+	_dexnav_patch_rustle = Sprite2D.new(); _dexnav_patch_rustle.name = "RustleSprite"; _dexnav_patch_rustle.centered = false
+	_dexnav_patch_rustle.offset = Vector2(0.0, -float(TILE_SIZE_PX)); _dexnav_patch_rustle.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	_dexnav_patch_node.add_child(_dexnav_patch_rustle)
+	if _stamp_base_layer != null: _stamp_base_layer.add_child(_dexnav_patch_node)
+	else: add_child(_dexnav_patch_node)
+
+func _reposition_dexnav_patch() -> void:
+	if _dexnav_patch_node != null and is_instance_valid(_dexnav_patch_node) and _dexnav_service.is_active():
+		var gt := _dexnav_service.get_target_tile()
+		_dexnav_patch_node.position = Vector2(float(gt.x - _render_origin_tile.x) * float(TILE_SIZE_PX), float(gt.y - _render_origin_tile.y + 1) * float(TILE_SIZE_PX))
+
+func _sync_dexnav_patch_visual() -> void:
+	if not _dexnav_service.is_active():
+		if _dexnav_patch_node != null and is_instance_valid(_dexnav_patch_node): _dexnav_patch_node.visible = false
+		return
+	_ensure_dexnav_patch_node(); _dexnav_patch_node.visible = true; _reposition_dexnav_patch(); _apply_dexnav_patch_frame()
+
+func _apply_dexnav_patch_frame() -> void:
+	if _dexnav_patch_rustle == null or _dexnav_patch_shimmer == null: return
+	var n := DEXNAV_RUSTLE_SEQ.size()
+	var si := posmod(floori(_dexnav_patch_elapsed * 60.0 / float(DEXNAV_RUSTLE_STEP_FRAMES) + 1e-6), n)
+	_dexnav_patch_rustle.texture = PlayerSprites.resolve_tall_grass_rustle_texture(DEXNAV_RUSTLE_SEQ[si], _tile_cache_dir, _force_no_rom)
+	_dexnav_patch_rustle.position.x = DEXNAV_RUSTLE_SHAKE_X[si]
+	var phase := fmod(_dexnav_patch_elapsed * 60.0, float(n * DEXNAV_RUSTLE_STEP_FRAMES)) / float(n * DEXNAV_RUSTLE_STEP_FRAMES)
+	_dexnav_patch_shimmer.modulate.a = 0.45 + 0.50 * (0.5 - 0.5 * cos(phase * TAU))
+
+func step_dexnav_patch_anim(delta: float) -> void:
+	if _dexnav_service.is_active(): _dexnav_patch_elapsed += maxf(0.0, delta); _apply_dexnav_patch_frame()
+
+func _advance_dexnav_patch(delta: float) -> void:
+	if _dexnav_patch_node != null and is_instance_valid(_dexnav_patch_node) and _dexnav_patch_node.visible and _dexnav_service.is_active():
+		step_dexnav_patch_anim(delta)
 
 func _exit_tree() -> void:
 	_street_dialogue_token += 1

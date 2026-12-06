@@ -1,0 +1,37 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://ui/dexnav_bar.gd" id="1_dexnav_bar"]
+
+[node name="DexNavBar" type="Control"]
+texture_filter = 1
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+focus_mode = 0
+mouse_filter = 2
+script = ExtResource("1_dexnav_bar")
+
+[node name="PickerRoot" type="Control" parent="."]
+visible = false
+texture_filter = 1
+offset_left = 10.0
+offset_top = 422.0
+offset_right = 194.0
+offset_bottom = 526.0
+scale = Vector2(2, 2)
+focus_mode = 0
+mouse_filter = 1
+
+[node name="TrackerRoot" type="Control" parent="."]
+visible = false
+texture_filter = 1
+offset_left = 10.0
+offset_top = 562.0
+offset_right = 158.0
+offset_bottom = 596.0
+scale = Vector2(2, 2)
+focus_mode = 0
+mouse_filter = 2

@@ -156,6 +156,7 @@ def main():
 		"db_legacy_import_test",
 		"db_migration_test",
 		"db_test",
+		"dexnav_test",
 		"distort_and_resume_test",
 		"emerald_audio_render_test",
 		"emerald_battle_anim_test",

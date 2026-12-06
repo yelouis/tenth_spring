@@ -58,7 +58,7 @@ const SUPPORTED_WALK_SHOTS: Array = [
 	"tall_grass_outside", "tall_grass_rustle", "tall_grass_idle", "tall_grass_park_spot2",
 	"tall_grass_walk_video", "tall_grass_play",
 	"p6_distortion_field", "p6_distortion_2leg", "p6_repel_prompt", "p6_home_rest", "p6_haunted_interior",
-	"p6_walk_battle_video", "p6_street_pokemon_video"
+	"p6_walk_battle_video", "p6_street_pokemon_video", "p6_dexnav_video"
 ]
 const WALK_BENCH_MAX_P95_MS: float = 16.7
 const WALK_BENCH_MAX_TRANSITION_MS: float = 33.4
