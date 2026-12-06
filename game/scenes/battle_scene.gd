@@ -761,6 +761,8 @@ func _enqueue_timeline(timeline: Array, snap: Dictionary) -> void:
 					if rem_px > 0: _animator.call("enqueue_step", {"type": "exp_fill", "from_px": 0, "to_px": rem_px})
 				elif not msgs.is_empty():
 					_animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
+			"pending_move_learn", "pending_evolution":
+				pass # Handled interactively by PostBattleFlow right after battle_finished.
 			_:
 				for mv in msgs: _animator.call("enqueue_step", {"type": "message", "text": str(mv), "is_last": false})
 
@@ -983,7 +985,14 @@ func _commit_if_ended() -> void:
 func _emit_finished_once(snap: Dictionary) -> void:
 	if _finish_emitted: return
 	_finish_emitted = true
-	battle_finished.emit({"ended": true, "winner": int(snap.get("winner", -1)), "end_reason": str(snap.get("end_reason", "")), "pending_move_learns": snap.get("pending_move_learns", []), "pending_evolutions": snap.get("pending_evolutions", [])})
+	var fd: Dictionary = snap.get("field", {}) if snap.get("field") is Dictionary else {}
+	battle_finished.emit({
+		"ended": true, "winner": int(snap.get("winner", -1)), "end_reason": str(snap.get("end_reason", "")),
+		"pending_move_learns": snap.get("pending_move_learns", []), "pending_evolutions": snap.get("pending_evolutions", []),
+		"zone": str(fd.get("zone", snap.get("zone", "plain"))),
+		"is_haunted_interior": bool(fd.get("is_haunted_interior", snap.get("is_haunted_interior", false))),
+		"in_distortion_field": bool(fd.get("in_distortion_field", snap.get("in_distortion_field", false))),
+	})
 
 func _open_menu(m: String) -> void:
 	if _engine != null and not _active_dialogue_open and not is_animating():

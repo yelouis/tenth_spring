@@ -275,8 +275,8 @@ func _case_battle_engine_e2e_ko_pending_move_evo_and_seeded() -> String:
 		return "expected pending 5th move #188, got %s" % str(pmoves)
 	if pevos.size() != 1 or int((pevos[0] as Dictionary).get("to_dex", 0)) != 93:
 		return "expected pending evolution #92->#93, got %s" % str(pevos)
-	if not ctpls.has("{species:92} wants to learn {move:188}, but already knows 4 moves (pending).") \
-		or not ctpls.has("{species:92} is ready to evolve into {species:93} (pending)."):
+	if not ctpls.has("{species:92} wants to learn {move:188}, but already knows 4 moves.") \
+		or not ctpls.has("What? {species:92} is evolving!") or str(ctpls).contains("(pending)"):
 		return "missing pending move/evolution notice lines: %s" % str(ctpls)
 
 	if _open_isolated_db(KO_DB_PATH, false) != "": return "reopen after KO battle failed"

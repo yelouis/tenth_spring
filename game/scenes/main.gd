@@ -23,7 +23,7 @@ signal walking_battle_completed(summary: Dictionary)
 var _warm_map_view: Node = null
 var _battle_handoff_active: bool = false; var _active_battle_overlay: CanvasLayer = null; var _active_battle_scene: Node = null
 var _active_battle_engine: RefCounted = null; var _active_battle_ctx: Dictionary = {}; var _last_battle_summary: Dictionary = {}
-var _last_transition_pattern: String = ""
+var _active_post_battle_flow: Node = null; var _last_transition_pattern: String = ""
 var _p6v_active: bool = false; var _p6v_mode: String = "walk"; var _p6v_mv: Node = null; var _p6v_stage: String = ""; var _p6v_frame: int = 0; var _p6v_hold: int = 0; var _p6v_snap_dir: String = ""
 var _p6v_street_meta: Dictionary = {}
 
@@ -268,7 +268,7 @@ func _finish_boot_after_rom_gate(profile: Dictionary, s_cfg: Dictionary) -> void
 		_start_tall_grass_demo(s_cfg)
 		return
 
-	if not s_cfg.get("is_screenshot", false) and str(s_cfg.get("walk_shot", "")) in ["p6_walk_battle_video", "p6_street_pokemon_video", "p6_dexnav_video", "p6_pc_box_video"]:
+	if not s_cfg.get("is_screenshot", false) and str(s_cfg.get("walk_shot", "")) in ["p6_walk_battle_video", "p6_street_pokemon_video", "p6_dexnav_video", "p6_pc_box_video", "p6_post_battle_video"]:
 		var ws_kind := str(s_cfg.get("walk_shot", ""))
 		if ws_kind == "p6_street_pokemon_video":
 			_start_p6_street_pokemon_video(s_cfg)
@@ -276,6 +276,8 @@ func _finish_boot_after_rom_gate(profile: Dictionary, s_cfg: Dictionary) -> void
 			_start_p6_dexnav_video(s_cfg)
 		elif ws_kind == "p6_pc_box_video":
 			_start_p6_pc_box_video(s_cfg)
+		elif ws_kind == "p6_post_battle_video":
+			_start_p6_post_battle_video(s_cfg)
 		else:
 			_start_p6_walk_battle_video(s_cfg)
 		return
@@ -678,7 +680,7 @@ func _ensure_main_battle_audio(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, no
 
 func clear_current_view(keep_battle_audio: bool = false) -> void:
 	_warm_map_view = null
-	_battle_handoff_active = false; _active_battle_overlay = null; _active_battle_scene = null; _active_battle_engine = null; _active_battle_ctx.clear()
+	_battle_handoff_active = false; _active_battle_overlay = null; _active_battle_scene = null; _active_battle_engine = null; _active_post_battle_flow = null; _active_battle_ctx.clear()
 	if not keep_battle_audio and _battle_audio != null and is_instance_valid(_battle_audio):
 		_battle_audio.call("stop_all")
 	for child in get_children():
@@ -860,6 +862,7 @@ func start_battle_with_transition(capture_img: Image, on_ready_cb: Callable, tra
 func is_battle_handoff_active() -> bool: return _battle_handoff_active
 func get_active_battle_scene() -> Node: return _active_battle_scene
 func get_active_battle_engine() -> RefCounted: return _active_battle_engine
+func get_active_post_battle_flow() -> Node: return _active_post_battle_flow
 func get_last_battle_summary() -> Dictionary: return _last_battle_summary.duplicate(true)
 func get_last_transition_pattern() -> String: return _last_transition_pattern
 
@@ -1095,6 +1098,28 @@ func _on_walking_battle_finished(outcome: Dictionary) -> void:
 		summary["returned_area_id"] = camp_id; summary["returned_facing"] = Phase6InterimRecovery.DEFAULT_CAMP_FACING
 		_last_battle_summary = summary; walking_battle_completed.emit(summary); return
 
+	var has_pb: bool = (outcome.get("pending_move_learns", []) is Array and not (outcome.get("pending_move_learns", []) as Array).is_empty()) or (outcome.get("pending_evolutions", []) is Array and not (outcome.get("pending_evolutions", []) as Array).is_empty())
+	if has_pb:
+		var commit_d: Dictionary = ctx.get("commit_ctx", {}) as Dictionary
+		var pb_opts: Dictionary = {"cache_dir": c_dir, "no_rom": no_rom}
+		for k in ["species_lookup", "move_lookup", "learnset_lookup", "auto_tick"]:
+			if ctx.has(k): pb_opts[k] = ctx[k]
+			elif commit_d.has(k): pb_opts[k] = commit_d[k]
+		if clk != null and clk.has_method("day_number"): pb_opts["game_day"] = int(clk.day_number())
+		_battle_handoff_active = true
+		var resumed: Array[bool] = [false]
+		var pbf := open_post_battle_flow_overlay(outcome, func(ps: Dictionary):
+			resumed[0] = true; _finish_walking_battle_resume(ctx, summary, ps)
+		, null, pb_opts)
+		if pbf != null and not resumed[0]: _active_post_battle_flow = pbf; return
+		if resumed[0]: return
+	_finish_walking_battle_resume(ctx, summary)
+
+func _finish_walking_battle_resume(ctx: Dictionary, summary: Dictionary, pb_summary: Dictionary = {}) -> void:
+	_active_post_battle_flow = null; _battle_handoff_active = false; summary["post_battle"] = pb_summary
+	var source_view: Node = ctx.get("source_view", null) as Node; var clk = ctx.get("clock", null)
+	var was_clk_running := bool(ctx.get("was_clk_running", false)); var end_reason := str(summary.get("end_reason", ""))
+	if clk != null and "game_epoch_minutes" in clk: summary["clock_minutes_after"] = int(clk.game_epoch_minutes)
 	if source_view != null and is_instance_valid(source_view):
 		source_view.visible = true
 		if source_view.has_method("set_overlays_visible"): source_view.call("set_overlays_visible", true)
@@ -1183,7 +1208,7 @@ func _open_first_partner_overlay(underlying_view: Node = null, force_no_rom: boo
 	return modal
 
 func open_pc_box_overlay(underlying_view: Node = null, at_home: bool = true, opts: Dictionary = {}) -> Node:
-	if _active_battle_overlay != null and is_instance_valid(_active_battle_overlay):
+	if (_active_battle_overlay != null and is_instance_valid(_active_battle_overlay)) or (_active_post_battle_flow != null and is_instance_valid(_active_post_battle_flow)):
 		return null
 	if not ResourceLoader.exists("res://scenes/pc_box_screen.gd"):
 		return null
@@ -1196,6 +1221,20 @@ func open_pc_box_overlay(underlying_view: Node = null, at_home: bool = true, opt
 	if not call_opts.has("battle_audio") and has_method("_ensure_main_battle_audio"):
 		call_opts["battle_audio"] = _ensure_main_battle_audio(cdir, no_rom)
 	return pc_script.call("open_overlay", self, DB, at_home, underlying_view, call_opts) as Node
+
+func open_post_battle_flow_overlay(outcome: Dictionary, on_done: Callable = Callable(), underlying_view: Node = null, opts: Dictionary = {}) -> Node:
+	if not ResourceLoader.exists("res://scenes/post_battle_flow.gd"):
+		if on_done.is_valid(): on_done.call({})
+		return null
+	var flow_script := load("res://scenes/post_battle_flow.gd") as GDScript
+	if flow_script == null:
+		if on_done.is_valid(): on_done.call({})
+		return null
+	var call_opts := opts.duplicate()
+	var cdir := str(call_opts.get("cache_dir", AssetDB.DEFAULT_CACHE_DIR)); var no_rom := bool(call_opts.get("no_rom", false))
+	if not call_opts.has("battle_audio") and has_method("_ensure_main_battle_audio"):
+		call_opts["battle_audio"] = _ensure_main_battle_audio(cdir, no_rom)
+	return flow_script.call("open_overlay", self, DB, outcome, on_done, underlying_view, call_opts) as Node
 
 func _process(delta: float) -> void:
 	if _wb_active:
@@ -2085,6 +2124,52 @@ func _tick_p6_pc_box_video() -> void:
 		mv.get_world_clock().set_minutes(540, true); mv.get_world_clock().set_running(false); mv.set_time_of_day_override(540.0)
 		mv.set_active_distortion_field({"active": false}); mv.refresh_time_of_day_and_hud(); _p6v_mv = mv
 	elif op == "done":
-		_p6v_active = false; print("P6_PC_BOX_VIDEO_DONE frames=%d party=%d" % [_p6v_frame, DB.get_party().size()]); get_tree().quit(0); return
+		_p6v_active = false
+		if str(_p6v_street_meta.get("tag", "")) == "post_battle":
+			print("P6_POST_BATTLE_VIDEO_DONE frames=%d party=%d ball4=%d d92=%d d290=%d d856=%d" % [_p6v_frame, DB.get_party().size(), DB.get_inventory_qty(4), int(DB.load_pokemon_instance("p6_pb_92").get("dex")), int(DB.load_pokemon_instance("p6_pb_290").get("dex")), int(DB.load_pokemon_instance("p6_pb_856").get("dex"))])
+		else: print("P6_PC_BOX_VIDEO_DONE frames=%d party=%d" % [_p6v_frame, DB.get_party().size()])
+		get_tree().quit(0); return
 	idx += 1; _p6v_street_meta["idx"] = idx
 	if idx < steps.size(): _p6v_hold = int((steps[idx] as Array)[0])
+
+func _start_p6_post_battle_video(s_cfg: Dictionary) -> void:
+	var no_rom := bool(s_cfg.get("no_rom", false))
+	_p6v_snap_dir = OS.get_environment("TENTH_SPRING_P6_SNAP_DIR").strip_edges()
+	DB.set_db_meta("starter_place", "city:washington-dc"); DB.set_world_clock_minutes(2 * WorldClock.MINUTES_PER_DAY + 540)
+	var aid := "hood:washington-dc:national-mall"; _ensure_dc_demo_areas([aid])
+	var prng := RandomNumberGenerator.new(); prng.seed = 143001
+	for s in [[0, "p6_pb_92", 92, 25, [122, 109, 101, 247]], [1, "p6_pb_290", 290, 20, [10, 104, 103, 189]], [2, "p6_pb_856", 856, 32, [93, 574]]]:
+		var m := PokemonInstanceRef.generate_wild(int(s[2]), int(s[3]), prng, {"uid": str(s[1]), "cache_dir": AssetDB.DEFAULT_CACHE_DIR, "caught_category": "cemetery", "caught_game_day": 1})
+		var mvs: Array[Dictionary] = []
+		for mid in (s[4] as Array):
+			var pp := maxi(1, int(AssetDB.move(int(mid)).get("pp", 15))); mvs.append({"move_id": int(mid), "pp": pp, "pp_max": pp})
+		m.moves = mvs; DB.save_pokemon_instance(m); DB.set_party_slot(int(s[0]), m.uid)
+	DB.set_inventory_item(1, 4, 2); DB.save_battle_settings({"starter_chosen": 1, "starter_dex": 328})
+	var mv := open_map_view(no_rom)
+	if mv == null or not mv.load_place("city:washington-dc", false): get_tree().quit(1); return
+	mv.enable_walk_mode(aid, Vector2i(32, 32), "S"); mv.set_walk_zoom(2.0); var d3m: int = 2 * WorldClock.MINUTES_PER_DAY + 540
+	mv.get_world_clock().set_minutes(d3m, true); mv.get_world_clock().set_running(false)
+	mv.set_time_of_day_override(540.0); mv.set_active_distortion_field({"active": false}); mv.refresh_time_of_day_and_hud(); mv.visible = false; mv.process_mode = Node.PROCESS_MODE_DISABLED
+	if mv.has_method("set_overlays_visible"): mv.call("set_overlays_visible", false)
+	var out: Dictionary = {
+		"ended": true, "winner": 0, "end_reason": "ko", "zone": "cemetery",
+		"pending_move_learns": [{"uid": "p6_pb_92", "dex": 92, "move_id": 188}],
+		"pending_evolutions": [
+			{"uid": "p6_pb_290", "from_dex": 290, "to_dex": 291, "trigger": "level-up", "evo_result": {"can_evolve": true, "to_dex": 291}},
+			{"uid": "p6_pb_92", "from_dex": 92, "to_dex": 93, "trigger": "level-up", "evo_result": {"can_evolve": true, "to_dex": 93}},
+			{"uid": "p6_pb_856", "from_dex": 856, "to_dex": 857, "trigger": "level-up", "evo_result": {"can_evolve": true, "to_dex": 857}},
+		],
+	}
+	_active_battle_ctx = {"source_view": mv, "is_interior": false, "place_id": "city:washington-dc", "cache_dir": AssetDB.DEFAULT_CACHE_DIR, "no_rom": no_rom, "clock": mv.get_world_clock(), "saved_clk_min": d3m, "was_clk_running": false, "deferred_repel_expiry": {}}
+	_on_walking_battle_finished(out)
+	var steps: Array = [
+		[18, "snap", "143_01_move_ask.png"], [16, "key", KEY_ENTER], [10, "key", KEY_DOWN], [18, "snap", "143_02_move_compare.png"],
+		[16, "key", KEY_ESCAPE], [18, "snap", "143_03_move_skip_confirm.png"], [14, "key", KEY_ENTER], [10, "key", KEY_Z],
+		[22, "snap", "143_04_move_replaced.png"], [22, "key", KEY_Z],
+		[22, "snap", "143_05_evo_intro.png"], [12, "key", KEY_Z], [52, "snap", "143_06_evo_pulse.png"],
+		[136, "snap", "143_07_evo_done.png"], [44, "key", KEY_Z], [20, "snap", "143_08_evo_shed292.png"], [24, "key", KEY_Z],
+		[16, "key", KEY_ESCAPE], [10, "key", KEY_UP], [10, "key", KEY_Z], [18, "key", KEY_Z],
+		[22, "key", KEY_Z], [44, "key", KEY_X], [22, "snap", "143_09_evo_cancelled.png"], [28, "key", KEY_Z],
+		[20, "key", KEY_Z], [188, "snap", "143_10_evo_gen8_done.png"], [46, "key", KEY_Z], [24, "key", KEY_Z], [24, "done", ""],
+	]
+	_p6v_street_meta = {"steps": steps, "idx": 0, "tag": "post_battle"}; _p6v_mode = "pc_box"; _p6v_mv = null; _p6v_stage = "run"; _p6v_frame = 0; _p6v_hold = int((steps[0] as Array)[0]); _p6v_active = true

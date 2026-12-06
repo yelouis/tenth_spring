@@ -775,14 +775,14 @@ func commit_outcome_to_db(db: Object = null, ctx: Dictionary = {}) -> Dictionary
 			var pmid: int = int(pmid_v)
 			pending_move_learns.append({"uid": uid_s, "dex": int(inst.get("dex")) if inst != null else 0, "move_id": pmid})
 			var ptpl := BattleTextRef.move_learn_pending(lbl, pmid)
-			out_tpls.append(ptpl); out_tl.append({"ev": {"k": "post_msg"}, "messages": [_resolve_text(ptpl)]})
+			out_tpls.append(ptpl); out_tl.append({"ev": {"k": "pending_move_learn", "uid": uid_s, "move_id": pmid}, "messages": [_resolve_text(ptpl)]})
 		if int(er.get("levels_gained", 0)) > 0 and inst is PokemonRef and int(inst.get("current_hp")) > 0:
 			var evo_r: Dictionary = EvolutionRef.check_level_up_evolution(inst as PokemonRef, evo_ctx)
 			if bool(evo_r.get("can_evolve", false)):
 				checked_uids[uid_s] = true; var td: int = int(evo_r.get("to_dex", 0))
 				pending_evolutions.append({"uid": uid_s, "from_dex": int(inst.get("dex")), "to_dex": td, "trigger": "level-up", "evo_result": evo_r})
 				var evtpl := BattleTextRef.evolution_pending(lbl, td)
-				out_tpls.append(evtpl); out_tl.append({"ev": {"k": "post_msg"}, "messages": [_resolve_text(evtpl)]})
+				out_tpls.append(evtpl); out_tl.append({"ev": {"k": "pending_evolution", "uid": uid_s, "to_dex": td, "trigger": "level-up"}, "messages": [_resolve_text(evtpl)]})
 
 	if str(battle.get("end_reason")) == "caught" or (str(battle.get("end_reason")) == "ko" and int(battle.get("winner")) == 0):
 		for inst_v in _party_instances:
@@ -799,7 +799,7 @@ func commit_outcome_to_db(db: Object = null, ctx: Dictionary = {}) -> Dictionary
 				var td: int = int(be_evo.get("to_dex", 0))
 				pending_evolutions.append({"uid": uid_s, "from_dex": int(inst.get("dex")), "to_dex": td, "trigger": "battle-end", "evo_result": be_evo})
 				var bvtpl := BattleTextRef.evolution_pending(_inst_label_template(inst), td)
-				out_tpls.append(bvtpl); out_tl.append({"ev": {"k": "post_msg"}, "messages": [_resolve_text(bvtpl)]})
+				out_tpls.append(bvtpl); out_tl.append({"ev": {"k": "pending_evolution", "uid": uid_s, "to_dex": td, "trigger": "battle-end"}, "messages": [_resolve_text(bvtpl)]})
 
 	var out_msgs: Array[String] = []
 	for tpl in out_tpls:

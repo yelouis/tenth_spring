@@ -65,11 +65,25 @@ static func move_learned(label: String, move_id: int) -> String:
 
 
 static func move_learn_pending(label: String, move_id: int) -> String:
-	return "%s wants to learn {move:%d}, but already knows 4 moves (pending)." % [label, move_id]
-
-
-static func evolution_pending(label: String, to_dex: int) -> String:
-	return "%s is ready to evolve into {species:%d} (pending)." % [label, to_dex]
+	return "%s wants to learn {move:%d}, but already knows 4 moves." % [label, move_id]
+static func evolution_pending(label: String, _to_dex: int = 0) -> String:
+	return "What? %s is evolving!" % label
+static func move_learn_prompt_ask(label: String, move_id: int) -> String:
+	return "%s wants to learn {move:%d}. But it already knows 4 moves. Forget a move?" % [label, move_id]
+static func move_learn_replaced(label: String, old_move_id: int, new_move_id: int) -> String:
+	return "%s forgot {move:%d} and learned {move:%d}!" % [label, old_move_id, new_move_id]
+static func move_learn_skip_ask(move_id: int) -> String:
+	return "Stop trying to learn {move:%d}?" % move_id
+static func move_learn_skipped(label: String, move_id: int) -> String:
+	return "%s did not learn {move:%d}." % [label, move_id]
+static func evolution_started(label: String) -> String:
+	return "What? %s is evolving!" % label
+static func evolution_completed(old_label: String, to_dex: int) -> String:
+	return "Congratulations! Your %s evolved into {species:%d}!" % [old_label, to_dex]
+static func evolution_cancelled(label: String) -> String:
+	return "Huh? %s stopped evolving!" % label
+static func evolution_shed_appeared(shed_dex: int = 292) -> String:
+	return "{species:%d} appeared in your party!" % shed_dex
 
 
 static func _parse_prefixed_id(src: String, prefix: String) -> int:

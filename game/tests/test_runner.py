@@ -177,6 +177,7 @@ def main():
 		"pc_box_ui_test",
 		"phase6_encounters_sim_test",
 		"player_walker_test",
+		"post_battle_flow_test",
 		"profile_paths_test",
 		"real_save_untouched",
 		"region_import_pause_test",
