@@ -25,6 +25,8 @@ const TEST_ROOT := "user://test/item130b_audio_test"
 const EMPTY_CACHE_DIR := TEST_ROOT + "/empty_cache"
 const SYNTH_CRY_DIR := TEST_ROOT + "/synth_cries"
 const SYNTH_AUDIO_DIR := TEST_ROOT + "/synth_audio"
+const SYNTH_OGG_DIR := TEST_ROOT + "/synth_ogg"
+const SYNTH_REIMPORT_DIR := TEST_ROOT + "/synth_reimport"
 const REAL_ROMS_DIR := TEST_ROOT + "/real_roms"
 
 const ALL_22_SFX := [
@@ -45,6 +47,10 @@ func _adb_scr() -> GDScript:
 
 func _m4a_scr() -> GDScript:
 	return GbaM4aRendererRef
+
+
+func _imp_scr() -> GDScript:
+	return RomImporterRef
 
 
 func _cleanup() -> void:
@@ -79,6 +85,165 @@ func _write_tiny_wav(abs_path: String, sample_rate: int = 22050, channels: int =
 	var fh := FileAccess.open(abs_path, FileAccess.WRITE)
 	if fh != null:
 		fh.store_buffer(wav); fh.close()
+
+
+func _bw_write_bits(state: Dictionary, val: int, count: int) -> void:
+	var buf: PackedByteArray = state["buf"]
+	var acc := int(state["acc"])
+	var nbits := int(state["nbits"])
+	for i in range(count):
+		if ((val >> i) & 1) != 0:
+			acc |= (1 << nbits)
+		nbits += 1
+		if nbits == 8:
+			buf.append(acc & 0xFF)
+			acc = 0
+			nbits = 0
+	state["buf"] = buf
+	state["acc"] = acc
+	state["nbits"] = nbits
+
+
+func _bw_write_bytes(state: Dictionary, raw: PackedByteArray) -> void:
+	for b in raw:
+		_bw_write_bits(state, int(b), 8)
+
+
+func _test_ogg_crc32(page: PackedByteArray) -> int:
+	var crc: int = 0
+	for idx in range(page.size()):
+		var bv: int = 0 if (idx >= 22 and idx < 26) else int(page[idx])
+		crc ^= (bv << 24)
+		for _b in range(8):
+			if (crc & 0x80000000) != 0:
+				crc = ((crc << 1) ^ 0x04C11DB7) & 0xFFFFFFFF
+			else:
+				crc = (crc << 1) & 0xFFFFFFFF
+	return crc
+
+
+func _make_ogg_page(hdr_type: int, granule: int, serial: int, seq: int, packets: Array) -> PackedByteArray:
+	var segs := PackedByteArray()
+	var body := PackedByteArray()
+	for pkt_v in packets:
+		var pkt: PackedByteArray = pkt_v as PackedByteArray
+		var rem := pkt.size()
+		var off := 0
+		while rem >= 255:
+			segs.append(255)
+			body.append_array(pkt.slice(off, off + 255))
+			off += 255
+			rem -= 255
+		segs.append(rem)
+		if rem > 0:
+			body.append_array(pkt.slice(off, off + rem))
+	var page := PackedByteArray()
+	page.resize(27)
+	page.fill(0)
+	_put_ascii(page, 0, "OggS")
+	page[4] = 0
+	page[5] = hdr_type & 0xFF
+	page.encode_s64(6, granule)
+	page.encode_u32(14, serial)
+	page.encode_u32(18, seq)
+	page.encode_u32(22, 0)
+	page[26] = segs.size() & 0xFF
+	page.append_array(segs)
+	page.append_array(body)
+	page.encode_u32(22, _test_ogg_crc32(page))
+	return page
+
+
+func _build_synthetic_ogg_vorbis(sample_rate: int = 22050, audio_packets: int = 36, granule: int = 1103) -> PackedByteArray:
+	# Minimal Xiph Vorbis I bitstream (zero real game audio): 1ch, blocksize 64/64 (0x66).
+	var ident := PackedByteArray()
+	ident.resize(30)
+	ident.fill(0)
+	ident[0] = 1
+	_put_ascii(ident, 1, "vorbis")
+	ident.encode_u32(7, 0)
+	ident[11] = 1
+	ident.encode_u32(12, sample_rate)
+	ident[28] = 0x66
+	ident[29] = 1
+
+	var vendor := "synthetic".to_ascii_buffer()
+	var comment := PackedByteArray()
+	comment.resize(16 + vendor.size())
+	comment.fill(0)
+	comment[0] = 3
+	_put_ascii(comment, 1, "vorbis")
+	comment.encode_u32(7, vendor.size())
+	for i in range(vendor.size()):
+		comment[11 + i] = vendor[i]
+	comment.encode_u32(11 + vendor.size(), 0)
+	comment[15 + vendor.size()] = 1
+
+	var bw := {"buf": PackedByteArray(), "acc": 0, "nbits": 0}
+	var setup_tag := PackedByteArray([5])
+	setup_tag.append_array("vorbis".to_ascii_buffer())
+	_bw_write_bytes(bw, setup_tag)
+	_bw_write_bits(bw, 0, 8)          # 1 codebook
+	_bw_write_bits(bw, 0x564342, 24)  # sync pattern
+	_bw_write_bits(bw, 1, 16)         # dimensions = 1
+	_bw_write_bits(bw, 2, 24)         # entries = 2
+	_bw_write_bits(bw, 1, 1)          # ordered = 1
+	_bw_write_bits(bw, 0, 5)          # length 1
+	_bw_write_bits(bw, 2, 2)          # count 2 -> complete Huffman tree [1, 1]
+	_bw_write_bits(bw, 0, 4)          # lookup_type = 0
+	_bw_write_bits(bw, 0, 6)          # 1 time domain
+	_bw_write_bits(bw, 0, 16)
+	_bw_write_bits(bw, 0, 6)          # 1 floor
+	_bw_write_bits(bw, 1, 16)         # floor_type = 1
+	_bw_write_bits(bw, 0, 5)          # partitions = 0
+	_bw_write_bits(bw, 0, 2)          # multiplier = 1
+	_bw_write_bits(bw, 1, 4)          # rangebits = 1
+	_bw_write_bits(bw, 0, 6)          # 1 residue
+	_bw_write_bits(bw, 0, 16)         # residue_type = 0
+	_bw_write_bits(bw, 0, 24)         # begin = 0
+	_bw_write_bits(bw, 32, 24)        # end = 32
+	_bw_write_bits(bw, 0, 24)         # partition_size = 1
+	_bw_write_bits(bw, 0, 6)          # classifications = 1
+	_bw_write_bits(bw, 0, 8)          # classbook = 0
+	_bw_write_bits(bw, 0, 3)          # cascade low = 0
+	_bw_write_bits(bw, 0, 1)          # cascade flag = 0
+	_bw_write_bits(bw, 0, 6)          # 1 mapping
+	_bw_write_bits(bw, 0, 16)         # mapping_type = 0
+	_bw_write_bits(bw, 0, 1)          # 1 submap
+	_bw_write_bits(bw, 0, 1)          # 0 coupling steps
+	_bw_write_bits(bw, 0, 2)          # reserved
+	_bw_write_bits(bw, 0, 8)          # time_submap
+	_bw_write_bits(bw, 0, 8)          # floor_submap
+	_bw_write_bits(bw, 0, 8)          # residue_submap
+	_bw_write_bits(bw, 0, 6)          # 1 mode
+	_bw_write_bits(bw, 0, 1)          # blockflag = 0
+	_bw_write_bits(bw, 0, 16)         # windowtype = 0
+	_bw_write_bits(bw, 0, 16)         # transformtype = 0
+	_bw_write_bits(bw, 0, 8)          # mapping = 0
+	_bw_write_bits(bw, 1, 1)          # framing_flag = 1
+	var setup: PackedByteArray = bw["buf"]
+	if int(bw["nbits"]) > 0:
+		setup.append(int(bw["acc"]) & 0xFF)
+
+	var apkts: Array[PackedByteArray] = []
+	for _i in range(audio_packets):
+		apkts.append(PackedByteArray([0]))
+
+	var out := PackedByteArray()
+	out.append_array(_make_ogg_page(0x02, 0, 138, 0, [ident]))
+	out.append_array(_make_ogg_page(0x00, 0, 138, 1, [comment, setup]))
+	out.append_array(_make_ogg_page(0x04, granule, 138, 2, apkts))
+	return out
+
+
+func _write_raw_bytes(abs_path: String, raw: PackedByteArray) -> void:
+	var dir_p := abs_path.get_base_dir()
+	if not DirAccess.dir_exists_absolute(dir_p):
+		DirAccess.make_dir_recursive_absolute(dir_p)
+	var fh := FileAccess.open(abs_path, FileAccess.WRITE)
+	if fh != null:
+		fh.store_buffer(raw)
+		fh.close()
 
 
 func _inspect_wav(wav_path: String) -> Dictionary:
@@ -430,7 +595,7 @@ func _case_live_battle_scene_wiring_and_transition_handoff() -> String:
 
 	_sp_ovr = {607: {"hp": 120, "spa": 120, "spe": 95, "types": ["fire"]}, 1: {"hp": 55, "spa": 40, "spe": 20, "types": ["grass"]}}
 	var pol := BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "secondary": 0})
-	var eng: RefCounted = (load(ENGINE_PATH) as GDScript).new(pol, EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+	var eng: RefCounted = (load(ENGINE_PATH) as GDScript).new(pol, SYNTH_AUDIO_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
 	eng.call("start_wild_battle", [_make_mon("p607", 607, 25, [71, 33, 52])], _make_mon("w1", 1, 14, [150]), {"field_effects_enabled": 0}, {"seed": 13021, "read_only_preview": true})
 
 	var scene := (load(BATTLE_SCENE_PATH) as PackedScene).instantiate() as Control
@@ -539,6 +704,274 @@ func _case_real_roms_22_sfx_and_649_cries() -> String:
 	return ""
 
 
+func _case_ogg_cry_loading_precedence_and_corrupt_guard() -> String:
+	var abs_dir := ProjectSettings.globalize_path(SYNTH_OGG_DIR)
+	DataPackImporterRef._remove_dir_recursive(abs_dir)
+	var cries_dir := abs_dir.path_join("audio/cries")
+	DirAccess.make_dir_recursive_absolute(cries_dir)
+	AssetDBRef.clear_memory_cache()
+
+	# Missing #650-905 return null gracefully.
+	for md in [650, 856, 905]:
+		if _adb_scr().call("pokemon_cry_stream", md, SYNTH_OGG_DIR, false) != null:
+			return "missing #%d.ogg must return null" % md
+
+	var synth_ogg := _build_synthetic_ogg_vorbis(22050, 36, 1103)
+	for od in [650, 856, 905, 25, 26]:
+		_write_raw_bytes(cries_dir.path_join("%d.ogg" % od), synth_ogg)
+	# Precedence: #25 also has a .wav (BW cry takes precedence over .ogg).
+	_write_tiny_wav(cries_dir.path_join("25.wav"), 10512, 1, 64)
+
+	# Corrupt / wrong-codec variants must return null cleanly with zero errors.
+	_write_raw_bytes(cries_dir.path_join("700.ogg"), PackedByteArray())
+	_write_raw_bytes(cries_dir.path_join("701.ogg"), "not an ogg vorbis file at all".to_ascii_buffer())
+	var fake_mp3 := PackedByteArray()
+	fake_mp3.resize(128)
+	fake_mp3.fill(0)
+	fake_mp3[0] = 0xFF; fake_mp3[1] = 0xFB; fake_mp3[2] = 0x94; fake_mp3[3] = 0xC4
+	_put_ascii(fake_mp3, 21, "Xing")
+	_write_raw_bytes(cries_dir.path_join("702.ogg"), fake_mp3)
+	_write_raw_bytes(cries_dir.path_join("703.ogg"), synth_ogg.slice(0, 40))
+	var bad_crc := synth_ogg.duplicate()
+	bad_crc[bad_crc.size() - 1] = bad_crc[bad_crc.size() - 1] ^ 0x01
+	_write_raw_bytes(cries_dir.path_join("704.ogg"), bad_crc)
+	var opus_pkt := PackedByteArray()
+	opus_pkt.resize(19); opus_pkt.fill(0)
+	_put_ascii(opus_pkt, 0, "OpusHead")
+	var fake_opus := PackedByteArray()
+	fake_opus.append_array(_make_ogg_page(0x02, 0, 77, 0, [opus_pkt]))
+	fake_opus.append_array(_make_ogg_page(0x00, 0, 77, 1, ["OpusTags".to_ascii_buffer(), PackedByteArray([1, 2, 3])]))
+	fake_opus.append_array(_make_ogg_page(0x04, 960, 77, 2, [PackedByteArray([0])]))
+	_write_raw_bytes(cries_dir.path_join("705.ogg"), fake_opus)
+
+	AssetDBRef.clear_memory_cache()
+	var exp_len := 1103.0 / 22050.0
+	for od in [650, 856, 905, 26]:
+		var st: Variant = _adb_scr().call("pokemon_cry_stream", od, SYNTH_OGG_DIR, false)
+		if st == null or not (st is AudioStreamOggVorbis):
+			return "expected AudioStreamOggVorbis for #%d, got %s" % [od, str(st)]
+		var ost := st as AudioStreamOggVorbis
+		if ost.packet_sequence == null or ost.loop or absf(ost.get_length() - exp_len) > 0.005:
+			return "invalid Ogg stream props for #%d: loop=%s len=%f" % [od, str(ost.loop), ost.get_length()]
+		if ost.instantiate_playback() == null:
+			return "AudioStreamOggVorbis.instantiate_playback() failed for #%d" % od
+
+	if _adb_scr().call("pokemon_cry_stream", 856, SYNTH_OGG_DIR, true) != null:
+		return "pokemon_cry_stream(856) must return null when no_rom == true"
+
+	var st25: Variant = _adb_scr().call("pokemon_cry_stream", 25, SYNTH_OGG_DIR, false)
+	if st25 == null or not (st25 is AudioStreamWAV):
+		return "expected .wav precedence over .ogg for #25, got %s" % str(st25)
+
+	for bad_d in [0, -5, 906, 9999, 99999]:
+		if _adb_scr().call("pokemon_cry_stream", bad_d, SYNTH_OGG_DIR, false) != null:
+			return "out-of-range dex %d must return null" % bad_d
+
+	for cor_d in [700, 701, 702, 703, 704, 705]:
+		if bool(_adb_scr().call("_is_valid_ogg_vorbis_bytes", FileAccess.get_file_as_bytes(cries_dir.path_join("%d.ogg" % cor_d)))):
+			return "_is_valid_ogg_vorbis_bytes must reject corrupt #%d.ogg before Godot load" % cor_d
+		if _adb_scr().call("pokemon_cry_stream", cor_d, SYNTH_OGG_DIR, false) != null:
+			return "corrupt #%d.ogg must return null silently" % cor_d
+
+	var ba: Node = (load(BATTLE_AUDIO_SCRIPT_PATH) as GDScript).new() as Node
+	add_child(ba)
+	ba.call("set_cache", SYNTH_OGG_DIR, false)
+	ba.call("handle_cue", "cry", {"side": 0, "dex": 856})
+	ba.call("handle_cue", "cry", {"side": 1, "dex": 25})
+	ba.call("handle_cue", "cry", {"side": 1, "dex": 708})
+	for cor_d in [700, 701, 702, 703, 704, 705]:
+		ba.call("handle_cue", "cry", {"side": 1, "dex": cor_d})
+	var cues: Array = ba.call("get_played_cues") as Array
+	var play_calls := int(ba.call("get_actual_play_calls"))
+	ba.free()
+
+	if cues.size() != 2:
+		return "expected exactly 2 played cry cues (#856 ogg + #25 wav), got %d: %s" % [cues.size(), str(cues)]
+	var c0: Dictionary = cues[0] as Dictionary
+	var c1: Dictionary = cues[1] as Dictionary
+	if str(c0.get("key", "")) != "cry:856" or str(c0.get("format", "")) != "ogg":
+		return "expected first cue cry:856 (ogg), got %s" % str(c0)
+	if str(c1.get("key", "")) != "cry:25" or str(c1.get("format", "")) != "wav":
+		return "expected second cue cry:25 (wav), got %s" % str(c1)
+	if DisplayServer.get_name() == "headless" and play_calls != 0:
+		return "headless silence violated on ogg cry: play_calls=%d" % play_calls
+	return ""
+
+
+func _case_battle_form_base_species_cries() -> String:
+	var has_res_fn := _adb_scr().get_script_method_list().any(func(m: Dictionary) -> bool: return str(m.get("name", "")) == "resolve_cry_base_dex")
+	if not has_res_fn:
+		return "AssetDB missing resolve_cry_base_dex()"
+	var abs_dir := ProjectSettings.globalize_path(SYNTH_OGG_DIR)
+	DataPackImporterRef._remove_dir_recursive(abs_dir)
+	var cries_dir := abs_dir.path_join("audio/cries")
+	DirAccess.make_dir_recursive_absolute(cries_dir)
+	var synth_ogg := _build_synthetic_ogg_vorbis(22050, 36, 1103)
+	_write_tiny_wav(cries_dir.path_join("6.wav"), 10512, 1, 64)
+	for base_d in [658, 718, 719, 856, 876, 888]:
+		_write_raw_bytes(cries_dir.path_join("%d.ogg" % base_d), synth_ogg)
+	# Also verify dynamic lookup via cached data/battle_forms.json.
+	_write_raw_bytes(abs_dir.path_join("data/battle_forms.json"), "{\"10999\": {\"pokemon_id\": 10999, \"species_dex\": 856}}\n".to_utf8_buffer())
+	AssetDBRef.clear_memory_cache()
+
+	# Verify offline resolution across all 48 Megas, 20 battle forms, 3 female forms, and cached JSON.
+	var cred: Variant = JSON.parse_string(FileAccess.get_file_as_string(AssetDBRef.FAN_SPRITE_CREDITS_PATH))
+	if not (cred is Dictionary):
+		return "failed to parse fan_sprite_credits.json"
+	var mega_map: Dictionary = (cred as Dictionary).get("mega_form_credits", {}) as Dictionary
+	if mega_map.size() != 48:
+		return "expected 48 mega forms in credits, got %d" % mega_map.size()
+	for pid_s in mega_map.keys():
+		var pid := int(pid_s)
+		var exp_b := int((mega_map[pid_s] as Dictionary).get("species_dex", 0))
+		var got_b := int(_adb_scr().call("resolve_cry_base_dex", pid, SYNTH_OGG_DIR))
+		if got_b != exp_b:
+			return "mega form %d expected base %d, got %d" % [pid, exp_b, got_b]
+	var eng_scr: GDScript = load(ENGINE_PATH) as GDScript
+	var form_map: Dictionary = eng_scr.call("get_form_sprite_fallback_map") as Dictionary
+	if form_map.size() != 23:
+		return "expected 23 non-mega form fallbacks (20 battle + 3 female), got %d" % form_map.size()
+	for f_pid in form_map.keys():
+		var exp_fb := int(form_map[f_pid])
+		var got_fb := int(_adb_scr().call("resolve_cry_base_dex", int(f_pid), SYNTH_OGG_DIR))
+		if got_fb != exp_fb:
+			return "form %d expected base %d, got %d" % [int(f_pid), exp_fb, got_fb]
+	if int(_adb_scr().call("resolve_cry_base_dex", 10999, SYNTH_OGG_DIR)) != 856:
+		return "cached data/battle_forms.json form 10999 expected base 856"
+
+	# Spot checks: form stream matches base species cached instance and format.
+	var st6: Variant = _adb_scr().call("pokemon_cry_stream", 6, SYNTH_OGG_DIR, false)
+	var st_m6x: Variant = _adb_scr().call("pokemon_cry_stream", 10034, SYNTH_OGG_DIR, false)
+	var st_m6y: Variant = _adb_scr().call("pokemon_cry_stream", 10035, SYNTH_OGG_DIR, false)
+	if not (st6 is AudioStreamWAV) or st_m6x != st6 or st_m6y != st6:
+		return "Mega #6 forms (10034/10035) must resolve to cached 6.wav stream"
+	for pair in [[10075, 719], [10117, 658], [10120, 718], [10186, 876], [10188, 888], [10999, 856]]:
+		var pid := int(pair[0]); var bd := int(pair[1])
+		var sb: Variant = _adb_scr().call("pokemon_cry_stream", bd, SYNTH_OGG_DIR, false)
+		var sf: Variant = _adb_scr().call("pokemon_cry_stream", pid, SYNTH_OGG_DIR, false)
+		if not (sb is AudioStreamOggVorbis) or sf != sb:
+			return "form %d must resolve to cached %d.ogg stream" % [pid, bd]
+
+	# BattleAudio cue resolution & playback mapping for forms (cry, faint, breakout).
+	var ba_scr: GDScript = load(BATTLE_AUDIO_SCRIPT_PATH) as GDScript
+	if str(ba_scr.call("resolve_cue_audio_key", "cry", {"dex": 10117})) != "cry:658":
+		return "resolve_cue_audio_key failed for form 10117"
+	if str(ba_scr.call("resolve_cue_audio_key", "cry", {"pokemon_id": 10075})) != "cry:719":
+		return "resolve_cue_audio_key failed for Mega 10075"
+	if str(ba_scr.call("resolve_cue_audio_key", "cry", {"dex": 10034})) != "cry:6":
+		return "resolve_cue_audio_key failed for Mega 10034"
+	var ba: Node = ba_scr.new() as Node
+	add_child(ba)
+	ba.call("set_cache", SYNTH_OGG_DIR, false)
+	ba.call("handle_cue", "cry", {"side": 1, "dex": 10117})
+	ba.call("handle_cue", "faint", {"side": 1, "pokemon_id": 10120})
+	ba.call("handle_cue", "ball_breakout", {"side": 1, "base_species_dex": 719, "pokemon_id": 10075})
+	ba.call("handle_cue", "cry", {"side": 0, "dex": 10034})
+	var cried: Array[String] = []
+	for cv in (ba.call("get_played_cues") as Array):
+		var cd: Dictionary = cv as Dictionary
+		if str(cd.get("kind", "")) == "cry":
+			cried.append("%s:%s" % [str(cd.get("key", "")), str(cd.get("format", ""))])
+	ba.free()
+	var exp_cried: Array[String] = ["cry:658:ogg", "cry:718:ogg", "cry:719:ogg", "cry:6:wav"]
+	if cried != exp_cried:
+		return "battle form cried cues mismatch: expected %s, got %s" % [str(exp_cried), str(cried)]
+	return ""
+
+
+func _run_gen6_8_battle_cry_check(with_ogg: bool) -> Dictionary:
+	_populate_synth_audio_cache(SYNTH_AUDIO_DIR)
+	if with_ogg:
+		var synth_ogg := _build_synthetic_ogg_vorbis(22050, 36, 1103)
+		var cdir := ProjectSettings.globalize_path(SYNTH_AUDIO_DIR).path_join("audio/cries")
+		_write_raw_bytes(cdir.path_join("856.ogg"), synth_ogg)
+		_write_raw_bytes(cdir.path_join("658.ogg"), synth_ogg)
+	AssetDBRef.clear_memory_cache()
+
+	var ba: Node = (load(BATTLE_AUDIO_SCRIPT_PATH) as GDScript).new() as Node
+	add_child(ba)
+	ba.call("set_cache", SYNTH_AUDIO_DIR, false)
+	_sp_ovr = {
+		856: {"hp": 120, "spa": 160, "spe": 110, "types": ["psychic"]},
+		658: {"hp": 30, "spa": 40, "spe": 20, "types": ["grass"]},
+	}
+	var pol := BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "secondary": 0})
+	var eng: RefCounted = (load(ENGINE_PATH) as GDScript).new(pol, SYNTH_AUDIO_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+	eng.call("start_wild_battle", [_make_mon("p856", 856, 30, [52])], _make_mon("w658", 658, 10, [150]), {"field_effects_enabled": 0}, {"seed": 13801, "read_only_preview": true})
+	var scene := (load(BATTLE_SCENE_PATH) as PackedScene).instantiate() as Control
+	add_child(scene)
+	scene.call("set_battle_cache_dir", SYNTH_AUDIO_DIR, false)
+	scene.call("set_battle_audio", ba)
+	scene.call("set_animations_enabled", true)
+	scene.call("start_with_engine", eng, null, true, false)
+	var anim: RefCounted = scene.call("get_animator") as RefCounted
+	var drain := func():
+		for _i in range(600):
+			if not bool(scene.call("is_animating")): break
+			scene.call("step_anim_frame")
+			if bool(anim.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+	drain.call()
+	scene.call("_submit_choice", "move 1")
+	drain.call()
+	var cries: Array[String] = []
+	for cv in (ba.call("get_played_cues") as Array):
+		var cd: Dictionary = cv as Dictionary
+		if str(cd.get("kind", "")) == "cry":
+			cries.append("%s:%s:%s" % [str(cd.get("cue", "")), str(cd.get("key", "")), str(cd.get("format", ""))])
+	var play_calls := int(ba.call("get_actual_play_calls"))
+	scene.free(); ba.free()
+	return {"cries": cries, "play_calls": play_calls}
+
+
+func _case_live_battle_scene_ogg_cry_present_and_absent() -> String:
+	var r_abs := _run_gen6_8_battle_cry_check(false)
+	var cries_abs: Array = r_abs["cries"] as Array
+	if not cries_abs.is_empty():
+		return "#658/#856 battle without .ogg must stay silent, got %s" % str(cries_abs)
+	var r_pre := _run_gen6_8_battle_cry_check(true)
+	var cries_pre: Array = r_pre["cries"] as Array
+	for req in ["cry:cry:658:ogg", "cry:cry:856:ogg", "faint_cry:cry:658:ogg"]:
+		if not cries_pre.has(req):
+			return "#658/#856 battle with .ogg missing '%s' in %s" % [req, str(cries_pre)]
+	if DisplayServer.get_name() == "headless" and int(r_pre["play_calls"]) != 0:
+		return "headless silence violated in live #856 Ogg battle"
+	return ""
+
+
+func _case_ogg_reimport_staging_preservation() -> String:
+	var synth_ogg := _build_synthetic_ogg_vorbis(22050, 36, 1103)
+	# (a) Re-import over an existing cache with rom_import.json preserves all *.ogg cries byte-for-byte.
+	var with_man := SYNTH_REIMPORT_DIR + "/with_manifest"
+	var with_abs := ProjectSettings.globalize_path(with_man)
+	DataPackImporterRef._remove_dir_recursive(with_abs)
+	_write_raw_bytes(with_abs.path_join("rom_import.json"), "{\"importer_version\": 12}\n".to_utf8_buffer())
+	for dex in [650, 856, 905]:
+		_write_raw_bytes(with_abs.path_join("audio/cries/%d.ogg" % dex), synth_ogg)
+	var stg_a := str(_imp_scr().call("_prepare_staging_dir", with_man))
+	_write_tiny_wav(stg_a.path_join("audio/cries/1.wav"), 10512, 1, 64)
+	if not bool(_imp_scr().call("_promote_staging_dir", stg_a, with_man)):
+		return "promote failed for with_manifest staging test"
+	if not FileAccess.file_exists(with_abs.path_join("audio/cries/1.wav")):
+		return "new 1.wav missing after with_manifest promote"
+	for dex in [650, 856, 905]:
+		var got := FileAccess.get_file_as_bytes(with_abs.path_join("audio/cries/%d.ogg" % dex))
+		if got != synth_ogg:
+			return "re-import with manifest lost or altered audio/cries/%d.ogg" % dex
+
+	# (b) First-time import BEFORE any manifest exists still preserves pre-placed *.ogg cries.
+	var no_man := SYNTH_REIMPORT_DIR + "/no_manifest"
+	var no_abs := ProjectSettings.globalize_path(no_man)
+	DataPackImporterRef._remove_dir_recursive(no_abs)
+	_write_raw_bytes(no_abs.path_join("audio/cries/856.ogg"), synth_ogg)
+	var stg_b := str(_imp_scr().call("_prepare_staging_dir", no_man))
+	_write_tiny_wav(stg_b.path_join("audio/cries/1.wav"), 10512, 1, 64)
+	if not bool(_imp_scr().call("_promote_staging_dir", stg_b, no_man)):
+		return "promote failed for no_manifest staging test"
+	if FileAccess.get_file_as_bytes(no_abs.path_join("audio/cries/856.ogg")) != synth_ogg:
+		return "first-time import without manifest wiped pre-placed audio/cries/856.ogg"
+	return ""
+
+
 func run_test() -> bool:
 	var ok := true
 	for row in [
@@ -546,6 +979,10 @@ func run_test() -> bool:
 		["synthetic_sdat_cries_decode", Callable(self, "_case_synthetic_sdat_cries_decode")],
 		["event_coverage_volume_and_headless_silence", Callable(self, "_case_event_coverage_volume_and_headless_silence")],
 		["live_battle_scene_wiring_and_transition_handoff", Callable(self, "_case_live_battle_scene_wiring_and_transition_handoff")],
+		["ogg_cry_loading_precedence_and_corrupt_guard", Callable(self, "_case_ogg_cry_loading_precedence_and_corrupt_guard")],
+		["battle_form_base_species_cries", Callable(self, "_case_battle_form_base_species_cries")],
+		["live_battle_scene_ogg_cry_present_and_absent", Callable(self, "_case_live_battle_scene_ogg_cry_present_and_absent")],
+		["ogg_reimport_staging_preservation", Callable(self, "_case_ogg_reimport_staging_preservation")],
 		["real_roms_22_sfx_and_649_cries", Callable(self, "_case_real_roms_22_sfx_and_649_cries")],
 	]:
 		var err := str((row[1] as Callable).call())

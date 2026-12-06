@@ -7,10 +7,10 @@
     "status": "measured"
   },
   "godot_selftest": {
-    "budget_gib": 0.5,
-    "peak_gib": 0.35,
-    "date": "2026-10-10",
-    "machine": "ubuntu-latest x86_64",
+    "budget_gib": 1.0,
+    "peak_gib": 0.785,
+    "date": "2026-12-06",
+    "machine": "darwin arm64",
     "status": "measured"
   },
   "godot_tests": {

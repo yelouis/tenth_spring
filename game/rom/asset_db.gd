@@ -9,6 +9,14 @@ const GbaM4aRendererRef := preload("res://rom/gba_m4a_renderer.gd")
 
 const DEFAULT_CACHE_DIR := "user://rom_cache"
 const MIN_DATA_IMPORTER_VERSION := 5
+const MAX_SPECIES_DEX := 905
+const BATTLE_FORM_BASE_DEX := {
+	421: 421, 716: 716, 10013: 351, 10014: 351, 10015: 351,
+	10017: 555, 10018: 648, 10026: 681, 10117: 658, 10120: 718,
+	10127: 746, 10136: 774, 10143: 778, 10178: 555, 10182: 845,
+	10183: 845, 10185: 875, 10187: 877, 10188: 888, 10189: 889,
+}
+const FEMALE_FORM_BASE_DEX := {10025: 678, 10186: 876, 10248: 902}
 const DEFAULT_BATTLE_OVERRIDES_PATH := "res://config/battle_data_overrides.json"
 const BATTLE_MOVE_META_PATH := "res://config/battle_move_meta_gen8.json"
 const BATTLE_ABILITY_META_PATH := "res://config/battle_ability_meta_gen8.json"
@@ -60,6 +68,7 @@ static var _battle_bg_table_cache: Dictionary = {}
 static var _battle_ui_tex_cache: Dictionary = {}
 static var _battle_ui_font_cache: Dictionary = {}
 static var _battle_audio_cache: Dictionary = {}
+static var _ogg_crc_table: PackedInt64Array = PackedInt64Array()
 
 static func clear_tile_atlas_cache() -> void:
 	_tile_atlas_cache.clear()
@@ -819,15 +828,171 @@ static func battle_audio_stream(key: String, cache_dir: String = DEFAULT_CACHE_D
 		_battle_audio_cache[ckey] = stream
 	return stream
 
-static func pokemon_cry_stream(dex_id: int, cache_dir: String = DEFAULT_CACHE_DIR, no_rom: bool = false) -> AudioStreamWAV:
-	if no_rom or dex_id < 1 or dex_id > 649:
+static func resolve_cry_base_dex(dex_or_pid: int, cache_dir: String = DEFAULT_CACHE_DIR) -> int:
+	if dex_or_pid >= 1 and dex_or_pid <= MAX_SPECIES_DEX:
+		return dex_or_pid
+	if dex_or_pid < 10000:
+		return 0
+	var cdir := _norm_dir(cache_dir)
+	var key := str(dex_or_pid)
+	var bf_doc := _load_cached_json(cdir, "data/battle_forms.json")
+	var bf_entry: Variant = bf_doc.get(key, null)
+	if bf_entry is Dictionary:
+		var bf_base := int((bf_entry as Dictionary).get("species_dex", 0))
+		if bf_base >= 1 and bf_base <= MAX_SPECIES_DEX:
+			return bf_base
+	var sp_doc := _load_cached_json(cdir, "data/species.json")
+	var mega_map: Variant = sp_doc.get("mega_forms", null)
+	if mega_map is Dictionary and (mega_map as Dictionary).has(key):
+		var me: Variant = (mega_map as Dictionary)[key]
+		if me is Dictionary:
+			var m_base := int((me as Dictionary).get("species_dex", 0))
+			if m_base >= 1 and m_base <= MAX_SPECIES_DEX:
+				return m_base
+	var gender_map: Variant = sp_doc.get("gender_forms", null)
+	if gender_map is Dictionary:
+		for gk in (gender_map as Dictionary).keys():
+			var ge: Variant = (gender_map as Dictionary)[gk]
+			if ge is Dictionary and int((ge as Dictionary).get("pokemon_id", 0)) == dex_or_pid:
+				var g_base := int((ge as Dictionary).get("species_dex", int(gk)))
+				if g_base >= 1 and g_base <= MAX_SPECIES_DEX:
+					return g_base
+	var cred := _ensure_credits_loaded()
+	var cred_mega: Variant = cred.get("mega_form_credits", null)
+	if cred_mega is Dictionary and (cred_mega as Dictionary).has(key):
+		var cm: Variant = (cred_mega as Dictionary)[key]
+		if cm is Dictionary:
+			var cm_base := int((cm as Dictionary).get("species_dex", 0))
+			if cm_base >= 1 and cm_base <= MAX_SPECIES_DEX:
+				return cm_base
+	if FEMALE_FORM_BASE_DEX.has(dex_or_pid):
+		return int(FEMALE_FORM_BASE_DEX[dex_or_pid])
+	if BATTLE_FORM_BASE_DEX.has(dex_or_pid):
+		return int(BATTLE_FORM_BASE_DEX[dex_or_pid])
+	return 0
+
+static func _ogg_crc32_page(raw: PackedByteArray, page_start: int, page_end: int) -> int:
+	if _ogg_crc_table.size() != 256:
+		_ogg_crc_table.resize(256)
+		for i in range(256):
+			var r: int = i << 24
+			for _b in range(8):
+				if (r & 0x80000000) != 0:
+					r = ((r << 1) ^ 0x04C11DB7) & 0xFFFFFFFF
+				else:
+					r = (r << 1) & 0xFFFFFFFF
+			_ogg_crc_table[i] = r
+	var crc: int = 0
+	var crc_off0 := page_start + 22
+	var crc_off1 := page_start + 26
+	for idx in range(page_start, page_end):
+		var bv: int = 0 if (idx >= crc_off0 and idx < crc_off1) else int(raw[idx])
+		var tidx: int = ((crc >> 24) ^ bv) & 0xFF
+		crc = ((crc << 8) ^ (_ogg_crc_table[tidx] & 0xFFFFFFFF)) & 0xFFFFFFFF
+	return crc
+
+static func _has_vorbis_tag(pkt: PackedByteArray, pkt_type: int) -> bool:
+	return pkt.size() >= 7 and pkt[0] == pkt_type and pkt[1] == 0x76 and pkt[2] == 0x6F \
+		and pkt[3] == 0x72 and pkt[4] == 0x62 and pkt[5] == 0x69 and pkt[6] == 0x73
+
+static func _is_valid_ogg_vorbis_bytes(raw: PackedByteArray) -> bool:
+	var n := raw.size()
+	if n < 58:
+		return false
+	var pos := 0
+	var pages := 0
+	var saw_bos := false
+	var saw_eos := false
+	var last_granule := 0
+	var packets: Array[PackedByteArray] = []
+	var cur_pkt := PackedByteArray()
+	while pos < n:
+		if pos + 27 > n:
+			return false
+		if raw[pos] != 0x4F or raw[pos + 1] != 0x67 or raw[pos + 2] != 0x67 or raw[pos + 3] != 0x53:
+			return false
+		if raw[pos + 4] != 0:
+			return false
+		var hdr_type := int(raw[pos + 5])
+		var granule := raw.decode_s64(pos + 6)
+		var stored_crc := raw.decode_u32(pos + 22) & 0xFFFFFFFF
+		var n_segs := int(raw[pos + 26])
+		var seg_end := pos + 27 + n_segs
+		if seg_end > n:
+			return false
+		var body_len := 0
+		for si in range(n_segs):
+			body_len += int(raw[pos + 27 + si])
+		var page_end := seg_end + body_len
+		if page_end > n:
+			return false
+		if _ogg_crc32_page(raw, pos, page_end) != stored_crc:
+			return false
+		if pages == 0:
+			if (hdr_type & 0x02) == 0:
+				return false
+			saw_bos = true
+		if (hdr_type & 0x04) != 0:
+			saw_eos = true
+		if granule >= 0:
+			last_granule = granule
+		if packets.size() < 3:
+			var bpos := seg_end
+			for si in range(n_segs):
+				var sl := int(raw[pos + 27 + si])
+				if sl > 0:
+					cur_pkt.append_array(raw.slice(bpos, bpos + sl))
+					bpos += sl
+				if sl < 255:
+					packets.append(cur_pkt)
+					cur_pkt = PackedByteArray()
+					if packets.size() >= 3:
+						break
+		pages += 1
+		pos = page_end
+	if not saw_bos or not saw_eos or packets.size() < 3 or last_granule <= 0:
+		return false
+	var ident := packets[0]
+	if ident.size() != 30 or not _has_vorbis_tag(ident, 1):
+		return false
+	var v_ver := ident.decode_u32(7)
+	var channels := int(ident[11])
+	var sample_rate := ident.decode_u32(12)
+	if v_ver != 0 or channels < 1 or channels > 8 or sample_rate <= 0 or (int(ident[29]) & 1) == 0:
+		return false
+	return _has_vorbis_tag(packets[1], 3) and _has_vorbis_tag(packets[2], 5)
+
+static func _load_ogg_cry_stream(abs_path: String) -> AudioStreamOggVorbis:
+	if not FileAccess.file_exists(abs_path):
+		return null
+	var raw := FileAccess.get_file_as_bytes(abs_path)
+	if not _is_valid_ogg_vorbis_bytes(raw):
+		return null
+	var stream := AudioStreamOggVorbis.load_from_file(abs_path)
+	if stream == null or stream.packet_sequence == null or stream.get_length() <= 0.0:
+		return null
+	stream.loop = false
+	return stream
+
+static func pokemon_cry_stream(dex_id: int, cache_dir: String = DEFAULT_CACHE_DIR, no_rom: bool = false) -> AudioStream:
+	if no_rom:
 		return null
 	var cdir := _norm_dir(cache_dir)
-	var ckey := cdir + "|cry|" + str(dex_id)
+	var base_dex := resolve_cry_base_dex(dex_id, cdir)
+	if base_dex < 1 or base_dex > MAX_SPECIES_DEX:
+		return null
+	var ckey := cdir + "|cry|" + str(base_dex)
 	if _battle_audio_cache.has(ckey):
-		return _battle_audio_cache[ckey] as AudioStreamWAV
-	var abs_p := ProjectSettings.globalize_path(cdir).path_join("audio/cries/%d.wav" % dex_id)
-	var stream := GbaM4aRendererRef.load_wav_stream(abs_p, {"loop_enabled": false})
+		return _battle_audio_cache[ckey] as AudioStream
+	var cries_abs := ProjectSettings.globalize_path(cdir).path_join("audio/cries")
+	var stream: AudioStream = null
+	var wav_p := cries_abs.path_join("%d.wav" % base_dex)
+	if FileAccess.file_exists(wav_p):
+		stream = GbaM4aRendererRef.load_wav_stream(wav_p, {"loop_enabled": false})
+	if stream == null:
+		var ogg_p := cries_abs.path_join("%d.ogg" % base_dex)
+		if FileAccess.file_exists(ogg_p):
+			stream = _load_ogg_cry_stream(ogg_p)
 	if stream != null:
 		_battle_audio_cache[ckey] = stream
 	return stream

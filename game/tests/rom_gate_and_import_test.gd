@@ -212,6 +212,9 @@ func _case_complete_standin_cache_skips_gate() -> String:
 		if bool(iscr.call("is_cache_complete", COMPLETE_CACHE_DIR)): return "missing %s must fail is_cache_complete" % rel
 		_write_bytes(fp, tiny)
 	if not bool(iscr.call("is_cache_complete", COMPLETE_CACHE_DIR)): return "restored complete cache failed is_cache_complete"
+	var opt_ogg := ProjectSettings.globalize_path(COMPLETE_CACHE_DIR).path_join("audio/cries/856.ogg")
+	_write_bytes(opt_ogg, PackedByteArray([0x4F, 0x67, 0x67, 0x53]))
+	if not bool(iscr.call("is_cache_complete", COMPLETE_CACHE_DIR)): return "optional 856.ogg must not break is_cache_complete"
 
 	DB.close()
 	var comp_db_abs := ProjectSettings.globalize_path(COMPLETE_DB_PATH)
@@ -393,6 +396,9 @@ func _case_env_gated_real_unified_import() -> String:
 		return "expected auto_import_env when both valid ROM envs set"
 
 	DataPackImporterRef._remove_dir_recursive(ProjectSettings.globalize_path(REAL_IMPORT_CACHE))
+	var ogg_canary := PackedByteArray([0x4F, 0x67, 0x67, 0x53, 0x00, 0x02, 0x38, 0x35, 0x36])
+	var ogg_canary_p := ProjectSettings.globalize_path(REAL_IMPORT_CACHE).path_join("audio/cries/856.ogg")
+	_write_bytes(ogg_canary_p, ogg_canary)
 	var pvals: Array[float] = []
 	var t0 := Time.get_ticks_msec()
 	var res: Dictionary = iscr.call("import_all_roms", gba_env, bw_env, REAL_IMPORT_CACHE, func(pct: float, _s: String): pvals.append(pct), false)
@@ -431,9 +437,11 @@ func _case_env_gated_real_unified_import() -> String:
 	var box25 := AssetDBRef.pokemon_box_icon(25, REAL_IMPORT_CACHE, false)
 	var bgm_wb := AssetDBRef.battle_audio_stream("wild_battle", REAL_IMPORT_CACHE, false)
 	var sfx_se := AssetDBRef.battle_audio_stream("hit_super_effective", REAL_IMPORT_CACHE, false)
-	var cry25 := AssetDBRef.pokemon_cry_stream(25, REAL_IMPORT_CACHE, false)
+	var cry25 := AssetDBRef.pokemon_cry_stream(25, REAL_IMPORT_CACHE, false) as AudioStreamWAV
 	if not (atlas is Dictionary) or fe_tex == null or fe_tex.get_width() != 288 or fe_tex.get_height() != 32 or tg_frames.size() != 5 or tg0 == null or sp_f == null or bool(sp_f.get_meta("is_placeholder", true)) or sp_bs == null or bool(sp_bs.get_meta("is_placeholder", true)) or box25 == null or box25.get_width() != 32 or bgm_wb == null or bgm_wb.loop_mode != AudioStreamWAV.LOOP_FORWARD or sfx_se == null or cry25 == null or cry25.stereo:
 		return "AssetDB failed to serve real cached assets"
+	if FileAccess.get_file_as_bytes(ogg_canary_p) != ogg_canary:
+		return "unified ROM import failed to preserve existing audio/cries/856.ogg"
 	print("REAL_UNIFIED_IMPORT_OK elapsed_ms=%d map_tiles=%d field_effects=%d audio_bgm=%d audio_sfx=%d audio_cries=%d sprites=%d(files=%d) box_icons=%d" % [ms, int(mt["count"]), int(fe["count"]), int(au["bgm_count"]), int(au["sfx_count"]), int(au["cries_count"]), int(sp["count"]), int(sp["files"]), int(bi["count"])])
 	return ""
 

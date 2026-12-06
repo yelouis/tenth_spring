@@ -75,6 +75,29 @@ static func _copy_dir_recursive(src_dir: String, dst_dir: String) -> void:
 		entry = da.get_next()
 	da.list_dir_end()
 
+static func _copy_dir_matching_ext(src_dir: String, dst_dir: String, ext: String) -> void:
+	if not DirAccess.dir_exists_absolute(src_dir):
+		return
+	var da := DirAccess.open(src_dir)
+	if da == null:
+		return
+	var created := false
+	da.list_dir_begin()
+	var entry := da.get_next()
+	while entry != "":
+		if not da.current_is_dir() and entry.to_lower().ends_with(ext):
+			if not created:
+				if not DirAccess.dir_exists_absolute(dst_dir):
+					DirAccess.make_dir_recursive_absolute(dst_dir)
+				created = true
+			var bytes := FileAccess.get_file_as_bytes(src_dir.path_join(entry))
+			var fh := FileAccess.open(dst_dir.path_join(entry), FileAccess.WRITE)
+			if fh != null:
+				fh.store_buffer(bytes)
+				fh.close()
+		entry = da.get_next()
+	da.list_dir_end()
+
 static func _prepare_staging_dir(cache_dir: String) -> String:
 	var clean_cache := ProjectSettings.globalize_path(cache_dir.trim_suffix("/"))
 	var staging_dir := clean_cache + ".tmp"
@@ -85,6 +108,8 @@ static func _prepare_staging_dir(cache_dir: String) -> String:
 		or FileAccess.file_exists(clean_cache.path_join(ROM_IMPORT_MANIFEST_NAME))
 	):
 		_copy_dir_recursive(clean_cache, staging_dir)
+	elif DirAccess.dir_exists_absolute(clean_cache.path_join("audio/cries")):
+		_copy_dir_matching_ext(clean_cache.path_join("audio/cries"), staging_dir.path_join("audio/cries"), ".ogg")
 	return staging_dir
 
 static func _promote_staging_dir(staging_dir: String, cache_dir: String) -> bool:

@@ -1,8 +1,8 @@
 class_name BattleAudio
 extends Node
 
-## Emerald Battle Music, 22 Battle SFX, and BW #1-649 Cry Playback Controller (Item 130b).
-## Reads cached WAV streams strictly via AssetDB (zero ROM reads).
+## Emerald Battle Music, 22 Battle SFX, and #1-905 Cry Playback Controller (Item 130b / Item 138).
+## Reads cached WAV and Ogg Vorbis streams strictly via AssetDB (zero ROM reads).
 ## Enforces Config.battle_volume (default 0.8) and strict headless silence (§3.6:399).
 
 const AssetDBRef := preload("res://rom/asset_db.gd")
@@ -138,7 +138,7 @@ func get_current_bgm() -> String:
 	return _current_bgm
 
 
-func _play_on_node(player: AudioStreamPlayer, stream: AudioStreamWAV) -> void:
+func _play_on_node(player: AudioStreamPlayer, stream: AudioStream) -> void:
 	if player == null or stream == null or is_silent_mode():
 		return
 	player.stream = stream
@@ -188,15 +188,27 @@ func play_sfx(sfx_key: String, cue_name: String = "", payload: Dictionary = {}) 
 	_play_on_node(chosen, st)
 
 
+static func _extract_cry_dex(payload: Dictionary) -> int:
+	var bdx := int(payload.get("base_species_dex", 0))
+	if bdx > 0:
+		return bdx
+	var dx := int(payload.get("dex", 0))
+	if dx > 0:
+		return dx
+	return int(payload.get("pokemon_id", 0))
+
+
 func play_cry(dex_id: int, cue_name: String = "cry", payload: Dictionary = {}) -> void:
 	_ensure_players()
-	# #650-905 have no ROM source: silent no-op with zero errors/warnings.
-	if dex_id < 1 or dex_id > 649:
+	var base_dex := AssetDBRef.resolve_cry_base_dex(dex_id, _cache_dir)
+	if base_dex < 1 or base_dex > AssetDBRef.MAX_SPECIES_DEX:
 		return
-	_record_cue(cue_name, "cry", "cry:%d" % dex_id, {"dex": dex_id, "payload": payload.duplicate(true)})
-	var st := AssetDBRef.pokemon_cry_stream(dex_id, _cache_dir, _no_rom)
-	if st != null:
-		_play_on_node(_cry_player, st)
+	var st := AssetDBRef.pokemon_cry_stream(base_dex, _cache_dir, _no_rom)
+	if st == null:
+		return
+	var fmt := "ogg" if (st is AudioStreamOggVorbis) else "wav"
+	_record_cue(cue_name, "cry", "cry:%d" % base_dex, {"dex": base_dex, "format": fmt, "payload": payload.duplicate(true)})
+	_play_on_node(_cry_player, st)
 
 
 func play_victory(is_catch: bool = false) -> void:
@@ -248,8 +260,8 @@ static func resolve_cue_audio_key(cue_name: String, payload: Dictionary = {}) ->
 		"victory_music":
 			return str(CUE_TO_SFX.get("caught_fanfare", "")) if bool(payload.get("caught", false)) else "wild_victory"
 		"cry":
-			var dx := int(payload.get("dex", 0))
-			return ("cry:%d" % dx) if (dx >= 1 and dx <= 649) else ""
+			var dx := AssetDBRef.resolve_cry_base_dex(_extract_cry_dex(payload))
+			return ("cry:%d" % dx) if (dx >= 1 and dx <= AssetDBRef.MAX_SPECIES_DEX) else ""
 		"hit":
 			var eff := str(payload.get("effectiveness", "normal")).strip_edges().to_lower()
 			if eff == "super":
@@ -271,9 +283,9 @@ func handle_cue(cue_name: String, payload: Dictionary = {}) -> void:
 		"victory_music":
 			play_victory(bool(payload.get("caught", false)))
 		"cry":
-			play_cry(int(payload.get("dex", 0)), "cry", payload)
+			play_cry(_extract_cry_dex(payload), "cry", payload)
 		"faint":
-			var f_dex := int(payload.get("dex", 0))
+			var f_dex := _extract_cry_dex(payload)
 			if f_dex > 0:
 				play_cry(f_dex, "faint_cry", payload)
 			var f_key := str(CUE_TO_SFX.get("faint", ""))
@@ -283,7 +295,7 @@ func handle_cue(cue_name: String, payload: Dictionary = {}) -> void:
 			var bo_key := str(CUE_TO_SFX.get("ball_breakout", ""))
 			if not bo_key.is_empty():
 				play_sfx(bo_key, "ball_breakout", payload)
-			var bo_dex := int(payload.get("dex", 0))
+			var bo_dex := _extract_cry_dex(payload)
 			if bo_dex > 0:
 				play_cry(bo_dex, "breakout_cry", payload)
 		"run":
