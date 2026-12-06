@@ -16,6 +16,12 @@ const PeopleSprites := preload("res://world/people_sprites.gd")
 const PlayerWalker := preload("res://world/player_walker.gd")
 const WorldClock := preload("res://world/world_clock.gd")
 const TextTokens := preload("res://ui/text_tokens.gd")
+const Neighbourhoods := preload("res://world/neighbourhoods.gd")
+const CellClassifier := preload("res://world/cell_classifier.gd")
+const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
+const RepelService := preload("res://encounters/repel_service.gd")
+const PcBoxService := preload("res://home/pc_box_service.gd")
+const EmeraldYesNoPrompt := preload("res://ui/emerald_yes_no_prompt.gd")
 
 const TILE_PX: int = 32
 const STAMP_SCALE: float = 2.0
@@ -25,6 +31,7 @@ signal exit_requested(return_info: Dictionary)
 signal floor_changed(new_floor_index: int, spawn_tile: Vector2i)
 signal session_changed(interior_id: String, floor_index: int, tile: Vector2i, facing: String)
 signal switch_toggled(switch_id: String, opened_gates: Array)
+signal wild_encounter_triggered(encounter_payload: Dictionary)
 
 static var _shared_stamp_tex_cache: Dictionary = {}
 
@@ -57,6 +64,14 @@ var _toast_label: Label = null
 var _toast_timer: float = 0.0
 var _last_toast_text: String = ""
 var _dialogue_box: Control = null
+var _repel: RepelService = RepelService.new()
+var _repel_prompt: Control = null
+var _pending_repel_reuse_item_id: int = 0
+var _encounter_rng: RandomNumberGenerator = null
+var _encounter_species_lookup: Callable = Callable()
+var _encounter_move_lookup: Callable = Callable()
+var _last_step_encounter_result: Dictionary = {}
+var _ui_audio: Node = null
 
 var _backdrop: ColorRect = null
 var _tile_layer: TileMapLayer = null
@@ -859,6 +874,7 @@ func enable_walking(spawn_tile: Vector2i = Vector2i(-1, -1), facing_str: String 
 			])
 
 	_spawn_or_place_walker(target_pos, resolved_facing)
+	reload_repel_from_db()
 	if _camera != null:
 		_camera.zoom = Vector2(_zoom_step, _zoom_step)
 		_camera.position = _player_walker.get_camera_target()
@@ -1025,6 +1041,121 @@ func _on_interior_step_completed(tile: Vector2i, info: Dictionary) -> void:
 				return
 
 	persist_indoor_session()
+	var on_door_mat := (tile.x >= 0 and tile.x < w and tile.y >= 0 and tile.y < h and int(tiles[tile.y * w + tile.x]) == InteriorTiles.TILE_INT_DOOR_MAT)
+	if not _screenshot_active and not on_door_mat:
+		_evaluate_indoor_step_encounter(tile)
+
+func set_overlays_visible(show: bool) -> void:
+	if _hud_canvas != null and is_instance_valid(_hud_canvas): _hud_canvas.visible = show
+
+func set_ui_audio(audio_node: Node) -> void:
+	_ui_audio = audio_node
+	if _repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.has_method("set_battle_audio"):
+		_repel_prompt.call("set_battle_audio", audio_node)
+
+func set_encounter_rng_for_test(rng: RandomNumberGenerator, species_lookup: Callable = Callable(), move_lookup: Callable = Callable()) -> void:
+	_encounter_rng = rng; _encounter_species_lookup = species_lookup; _encounter_move_lookup = move_lookup
+
+func get_last_step_encounter_result() -> Dictionary: return _last_step_encounter_result.duplicate(false)
+func get_repel_service() -> RepelService: return _repel
+
+func reload_repel_from_db() -> void: EmeraldYesNoPrompt.sync_repel_from_db(_get_db(), _repel)
+func persist_repel_state() -> void: EmeraldYesNoPrompt.save_repel_to_db(_get_db(), _repel)
+
+func _sync_modal_input_lock() -> void:
+	if _player_walker == null: return
+	var modal_open := (_dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible) or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible)
+	_player_walker.input_enabled = _walk_mode and not modal_open
+
+func get_repel_prompt() -> Control:
+	if _repel_prompt == null or not is_instance_valid(_repel_prompt):
+		_repel_prompt = EmeraldYesNoPrompt.new(); _repel_prompt.name = "RepelYesNoPrompt"
+		(_hud_canvas if _hud_canvas != null else self).add_child(_repel_prompt)
+		_repel_prompt.set_battle_ui_cache(_cache_dir, _force_fallback)
+		if _ui_audio != null and is_instance_valid(_ui_audio): _repel_prompt.set_battle_audio(_ui_audio)
+		_repel_prompt.decided.connect(_on_repel_prompt_decided); _repel_prompt.closed.connect(_sync_modal_input_lock)
+	return _repel_prompt
+
+func show_repel_expiry_prompt(expiry_info: Dictionary) -> Control:
+	if not bool(expiry_info.get("expired", false)): return null
+	var reuse_id := int(expiry_info.get("reuse_item_id", 0))
+	if bool(expiry_info.get("prompt_reuse", false)) and reuse_id > 0 and int(EmeraldYesNoPrompt.load_bag_counts(_get_db()).get(reuse_id, 0)) > 0:
+		_pending_repel_reuse_item_id = reuse_id; var pr := get_repel_prompt()
+		pr.call("set_battle_ui_cache", _cache_dir, _force_fallback)
+		pr.call("open_prompt", "Repel's effect wore off! Use another {item:%d}?" % reuse_id, true)
+		_sync_modal_input_lock(); return pr
+	_pending_repel_reuse_item_id = 0; return open_dialogue(["Repel's effect wore off."])
+
+func _on_repel_prompt_decided(accepted: bool) -> void:
+	var reuse_id := _pending_repel_reuse_item_id; _pending_repel_reuse_item_id = 0
+	if accepted:
+		var msg := EmeraldYesNoPrompt.apply_repel_reuse(_get_db(), _repel, reuse_id, _ui_audio, _cache_dir)
+		if not msg.is_empty(): show_toast(msg)
+	_sync_modal_input_lock()
+
+func _resolve_parent_door_global_tile(parent_aid: String) -> Vector2i:
+	if _return_info.has("return_global_x") and _return_info.has("return_global_y"):
+		return Vector2i(int(_return_info["return_global_x"]), int(_return_info["return_global_y"]))
+	var rx := int(_return_info.get("return_x", 0)); var ry := int(_return_info.get("return_y", 0))
+	var adict := Neighbourhoods.area(parent_aid)
+	if not adict.is_empty():
+		var orig := Neighbourhoods.block_origin(adict); var cells_v: Variant = adict.get("cells", [1, 1])
+		var rows := maxi(1, int((cells_v as Array)[1])) if (cells_v is Array and (cells_v as Array).size() >= 2) else 1
+		return Vector2i(orig.x * 32 + rx, (-(orig.y + rows - 1) - 1) * 32 + ry)
+	return Vector2i(rx, ry)
+
+func _evaluate_indoor_step_encounter(tile: Vector2i) -> void:
+	var db = _get_db()
+	if db == null or not db.is_open(): _last_step_encounter_result = {}; return
+	var is_haunted := str(_compiled.get("atmosphere", "normal")).strip_edges().to_lower() == "haunted"
+	var bag := EmeraldYesNoPrompt.load_bag_counts(db); var party: Array = db.get_party()
+	if not is_haunted or party.is_empty() or PcBoxService.count_able_in_party(party) <= 0:
+		if _repel.is_active():
+			var tick := _repel.on_step(bag); persist_repel_state()
+			_last_step_encounter_result = {"triggered": false, "repelled": false, "in_haunted_interior": is_haunted, "repel_steps_remaining": int(tick["steps_remaining"]), "repel_expired": bool(tick["expired"]), "prompt_reuse": bool(tick["prompt_reuse"]), "reuse_item_id": int(tick["reuse_item_id"]), "defer_repel_expiry": false}
+			if bool(tick["expired"]): show_repel_expiry_prompt(tick)
+		else:
+			_last_step_encounter_result = {"triggered": false, "repelled": false, "in_haunted_interior": is_haunted}
+		return
+	var interior_id := str(_compiled.get("id", ""))
+	var parent_aid := str(_compiled.get("area_id", _return_info.get("return_area_id", ""))).strip_edges()
+	var parent_dict := Neighbourhoods.area(parent_aid)
+	var haunt_site := str(parent_dict.get("haunt_site", "")).strip_edges().to_lower()
+	if haunt_site.is_empty(): haunt_site = "ruins"
+	var place_id := str(_return_info.get("place_id", parent_dict.get("place_id", "city:washington-dc"))).strip_edges()
+	if place_id.is_empty(): place_id = "city:washington-dc"
+	var starter_pid := str(db.get_db_meta("starter_place", place_id)).strip_edges()
+	if starter_pid.is_empty(): starter_pid = place_id
+	var time_band := _world_clock.time_band() if _world_clock != null else "day"
+	var step_ctx: Dictionary = {
+		"tile_class": TileSynth2.TILE_GRASS, "in_haunted_interior": true, "in_home_porch": false, "intrusion_active": false,
+		"area_id": parent_aid, "starter_place_id": starter_pid, "zone": haunt_site,
+		"biome": CellClassifier.place_baseline_biome(place_id),
+		"region": str(CellClassifier.resolve_region_and_place(0, 0, place_id).get("region", "South Atlantic")),
+		"time_band": time_band, "haunt_stage": 0, "familiarity_tier": "known",
+		"in_distortion_field": false, "anchors_held": 0,
+		"lead_pokemon": party[0], "cache_dir": _cache_dir,
+	}
+	if _encounter_species_lookup.is_valid(): step_ctx["species_lookup"] = _encounter_species_lookup
+	if _encounter_move_lookup.is_valid(): step_ctx["move_lookup"] = _encounter_move_lookup
+	var res := _repel.step_with_encounter_roller(step_ctx, bag, _encounter_rng)
+	_last_step_encounter_result = res; persist_repel_state()
+	var expiry := {"expired": true, "prompt_reuse": bool(res.get("prompt_reuse", false)), "reuse_item_id": int(res.get("reuse_item_id", 0))} if bool(res.get("repel_expired", false)) else {}
+	if not bool(res.get("triggered", false)):
+		if not expiry.is_empty(): show_repel_expiry_prompt(expiry)
+		return
+	var wild_inst: Object = res.get("wild_instance", null) as Object
+	if wild_inst == null: return
+	var door_g := _resolve_parent_door_global_tile(parent_aid)
+	wild_encounter_triggered.emit({
+		"source": "interior", "place_id": place_id, "wild_instance": wild_inst,
+		"engine_opts": {"encounter_zone": haunt_site, "zone": haunt_site, "place_field_id": haunt_site, "in_distortion_field": false, "is_night": time_band == "night", "is_haunted_interior": true, "is_water_encounter": false, "is_fishing": false, "cache_dir": _cache_dir},
+		"commit_ctx": {"caught_area_id": interior_id, "caught_cell_x": door_g.x, "caught_cell_y": door_g.y, "caught_category": "haunted_interior:" + haunt_site, "caught_game_day": _world_clock.day_number() if _world_clock != null else 1},
+		"transition_opts": {"zone": haunt_site, "enemy_level": int(wild_inst.get("level")), "player_level": EmeraldYesNoPrompt.first_able_level(party), "is_water": false, "is_cave": haunt_site == "ruins", "is_flash": false, "cache_dir": _cache_dir, "no_rom": _force_fallback},
+		"deferred_repel_expiry": expiry if bool(res.get("defer_repel_expiry", false)) else {},
+		"street_key": "", "roll_result": res, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup, "no_rom": _force_fallback,
+		"return_snapshot": {"source": "interior", "area_id": parent_aid, "local_tile": tile, "global_tile": tile, "interior_id": interior_id, "floor_index": _floor_index, "facing": _player_walker.facing if _player_walker != null else "S", "clock_minutes": _world_clock.game_epoch_minutes if _world_clock != null else 0},
+	})
 
 func get_dialogue_box() -> Control:
 	if _dialogue_box == null or not is_instance_valid(_dialogue_box):
@@ -1039,6 +1170,8 @@ func get_dialogue_box() -> Control:
 			add_child(_dialogue_box)
 		if _dialogue_box.has_signal("closed"):
 			_dialogue_box.connect("closed", Callable(self, "_on_interior_dialogue_closed"))
+		if _dialogue_box.has_method("set_battle_ui_cache"):
+			_dialogue_box.call("set_battle_ui_cache", _cache_dir, _force_fallback)
 	return _dialogue_box
 
 func open_dialogue(lines: Array, speaker: String = "") -> Control:
@@ -1052,8 +1185,7 @@ func open_dialogue(lines: Array, speaker: String = "") -> Control:
 	return dlg
 
 func _on_interior_dialogue_closed() -> void:
-	if _player_walker != null:
-		_player_walker.input_enabled = _walk_mode
+	_sync_modal_input_lock()
 
 static func _opposite_facing(dir_str: String) -> String:
 	match dir_str.strip_edges().to_upper():

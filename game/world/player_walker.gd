@@ -80,6 +80,7 @@ var _grass_tile: Vector2i = Vector2i.ZERO
 var _grass_spawn_rem: float = -1.0
 var _step_dt_total: float = 0.0
 var _trailing_rustles: Array[Dictionary] = []
+var _require_dir_release: bool = false
 
 func _init() -> void:
 	# Run PlayerWalker._process before MapViewer._process so camera and sprite always lock to the same frame (F89)
@@ -398,6 +399,19 @@ func _unhandled_input(event: InputEvent) -> void:
 				if get_viewport() != null:
 					get_viewport().set_input_as_handled()
 
+func clear_movement_input_state(require_release_if_held: bool = true) -> void:
+	_state = State.IDLE; _move_kind = "walk"; _move_from = grid_pos; _move_to = grid_pos; _move_info = {}
+	_move_elapsed = 0.0; _turn_elapsed = 0.0; _turn_held_released = false; _bump_elapsed = 0.0; _hop_offset_px = 0.0
+	_cur_mode = "walk"; _cur_pose = "stand"
+	_visual_world_pos = tile_to_foot_render_pos(grid_pos)
+	position = Vector2(round(_visual_world_pos.x), round(_visual_world_pos.y))
+	if _shadow_sprite != null: _shadow_sprite.visible = false
+	_clear_trailing_rustles(); _sync_tall_grass_resting_at(grid_pos); _apply_sprite_visual()
+	_require_dir_release = require_release_if_held and (_read_live_dir() != Vector2i.ZERO)
+
+func is_waiting_for_dir_release() -> bool: return _require_dir_release
+
+
 func _process(delta: float) -> void:
 	if not visible:
 		return
@@ -405,7 +419,13 @@ func _process(delta: float) -> void:
 		if _state != State.IDLE or _dust_active or _grass_animating or not _trailing_rustles.is_empty():
 			step_simulation(delta, Vector2i.ZERO, false)
 		return
-	step_simulation(delta, _read_live_dir(), _is_live_running())
+	var live_dir := _read_live_dir()
+	if _require_dir_release:
+		if live_dir == Vector2i.ZERO:
+			_require_dir_release = false
+		else:
+			live_dir = Vector2i.ZERO
+	step_simulation(delta, live_dir, _is_live_running())
 
 func _is_tall_grass_tile(tile: Vector2i, info: Dictionary = {}, key: String = "to_class") -> bool:
 	if info.has(key):

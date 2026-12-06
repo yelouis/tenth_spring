@@ -19,6 +19,12 @@ const EvolutionRef := preload("res://creatures/evolution.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const TextTokensRef := preload("res://ui/text_tokens.gd")
 const BattleTextRef := preload("res://battle/battle_text.gd")
+const PcBoxServiceRef := preload("res://home/pc_box_service.gd")
+
+const ERR_STORAGE_FULL: String = "Party and PC Boxes are full"
+const MSG_STORAGE_FULL: String = "Party and PC Boxes are full! You can't catch any more Pokémon."
+
+static var _os_seed_counter: int = 0
 
 const STATE_INIT: String = "INIT"
 const STATE_INTRO: String = "INTRO"
@@ -88,9 +94,25 @@ var pending_evolutions: Array[Dictionary] = []
 
 
 static func _draw_os_seed() -> int:
+	_os_seed_counter += 1
 	var os_rng := RandomNumberGenerator.new()
 	os_rng.randomize()
-	return int(os_rng.randi())
+	var mixed := int(os_rng.randi()) ^ (_os_seed_counter * 2654435761) ^ int(Time.get_ticks_usec())
+	var out := mixed & 0x7FFFFFFF
+	return out if out != 0 else _os_seed_counter
+
+
+func _has_catch_storage_space() -> bool:
+	if _read_only_preview or _db == null or not _db.has_method("is_open") or not bool(_db.call("is_open")): return true
+	return bool(PcBoxServiceRef.has_storage_space(_db).get("ok", false))
+
+
+static func _parse_ball_choice_id(choice_str: String) -> int:
+	var parts: PackedStringArray = choice_str.strip_edges().split(" ", false)
+	if parts.size() >= 2 and parts[1].is_valid_int():
+		var head := parts[0].to_lower(); var iid := int(parts[1])
+		if head == "ball" or (head == "bag" and CatchRef.is_ball_item(iid)): return iid
+	return 0
 
 
 func _init(random_source: RefCounted = null, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, custom_species_lookup: Callable = Callable(), custom_move_lookup: Callable = Callable(), shared_event_core: RefCounted = null) -> void:
@@ -380,6 +402,7 @@ func get_available_bag_items() -> Array[Dictionary]:
 	if battle == null: return balls
 	var ids: Array = _bag_inventory.keys(); ids.sort()
 	var p_count: int = (battle.get("sides")[0].get("pokemon") as Array).size()
+	var has_space: bool = _has_catch_storage_space()
 	for iid_v in ids:
 		var iid: int = int(iid_v); var qty: int = int(_bag_inventory.get(iid_v, 0))
 		if qty <= 0 or not BagActionsRef.is_supported_item(iid): continue
@@ -394,6 +417,9 @@ func get_available_bag_items() -> Array[Dictionary]:
 		else:
 			var chk: Dictionary = BagActionsRef.can_use_item(battle, 0, iid, 0, -1)
 			usable = bool(chk.get("ok", false)); reason = "" if usable else str(chk.get("error", ""))
+			if is_ball and usable and not has_space:
+				usable = false
+				reason = ERR_STORAGE_FULL
 		var tpl: String = "{item:%d}" % iid
 		var entry: Dictionary = {
 			"item_id": iid, "name": _resolve_text(tpl), "name_template": tpl, "qty": qty,
@@ -629,6 +655,11 @@ func submit_player_choice(choice_str: String) -> Dictionary:
 	var trimmed: String = choice_str.strip_edges()
 	var qty_chk: Dictionary = _check_bag_choice_qty(trimmed)
 	if not bool(qty_chk.get("ok", false)): return qty_chk
+	if _parse_ball_choice_id(trimmed) > 0 and not _has_catch_storage_space():
+		var sf_msg: String = _resolve_text(MSG_STORAGE_FULL); _queue_template(MSG_STORAGE_FULL)
+		_last_events = []; _last_timeline = [{"ev": {"k": "post_msg"}, "messages": [sf_msg]}]
+		_post_message_state = STATE_MENU; state = STATE_MESSAGE_QUEUE
+		return {"ok": false, "error": ERR_STORAGE_FULL, "storage_full": true, "state": state, "post_message_state": _post_message_state, "messages": [sf_msg], "message_templates": [MSG_STORAGE_FULL], "events": [], "snapshot": get_ui_snapshot()}
 	var val0: Dictionary = battle.call("_validate_side_choice", 0, trimmed)
 	if not bool(val0.get("ok", false)):
 		var err_s: String = str(val0.get("error", ""))

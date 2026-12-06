@@ -285,8 +285,9 @@ func run_test() -> bool:
 		_cleanup()
 		return false
 
-	if hub.rest_button == null or not hub.rest_button.disabled or hub.rest_button.tooltip_text != "Not open yet.":
-		push_error("FAIL [F101]: Rest button should be disabled with 'Not open yet.' tooltip, got '%s'" % (hub.rest_button.tooltip_text if hub.rest_button != null else "<null>"))
+	# Decision 100 Option A (Item 139): Rest button is temporarily enabled in Phase 6 via Phase6InterimRecovery.
+	if hub.rest_button == null or hub.rest_button.disabled or hub.rest_button.tooltip_text == "Not open yet.":
+		push_error("FAIL [Decision 100A]: Rest button should be enabled in Phase 6, got disabled=%s tooltip='%s'" % [str(hub.rest_button.disabled if hub.rest_button != null else true), (hub.rest_button.tooltip_text if hub.rest_button != null else "<null>")])
 		hub.queue_free()
 		city_store.close()
 		site_store.close()

@@ -12,8 +12,19 @@ const InteriorView := preload("res://world/interior/interior_view.gd")
 const WorldClock := preload("res://world/world_clock.gd")
 const PlayerWalker := preload("res://world/player_walker.gd")
 const CaricatureWalkerGrid := preload("res://world/caricature/caricature_walker_grid.gd")
+const PcBoxService := preload("res://home/pc_box_service.gd")
+const Phase6InterimRecovery := preload("res://encounters/phase6_interim_recovery.gd")
+const BattleTransitionRef := preload("res://scenes/battle_transition.gd")
+const PokemonInstanceRef := preload("res://creatures/pokemon.gd")
+const DistortionFieldsRef := preload("res://world/distortion_fields.gd")
+
+signal walking_battle_completed(summary: Dictionary)
 
 var _warm_map_view: Node = null
+var _battle_handoff_active: bool = false; var _active_battle_overlay: CanvasLayer = null; var _active_battle_scene: Node = null
+var _active_battle_engine: RefCounted = null; var _active_battle_ctx: Dictionary = {}; var _last_battle_summary: Dictionary = {}
+var _last_transition_pattern: String = ""
+var _p6v_active: bool = false; var _p6v_mv: Node = null; var _p6v_stage: String = ""; var _p6v_frame: int = 0; var _p6v_hold: int = 0; var _p6v_snap_dir: String = ""
 
 # Demo-only Item 74 --walk-bench & --walk-shot harness state (standing constraint 22)
 var _wb_active: bool = false
@@ -256,6 +267,10 @@ func _finish_boot_after_rom_gate(profile: Dictionary, s_cfg: Dictionary) -> void
 		_start_tall_grass_demo(s_cfg)
 		return
 
+	if not s_cfg.get("is_screenshot", false) and str(s_cfg.get("walk_shot", "")) == "p6_walk_battle_video":
+		_start_p6_walk_battle_video(s_cfg)
+		return
+
 	if s_cfg.get("is_screenshot", false):
 		var req_screen := str(s_cfg.get("screen", "map"))
 		if req_screen == "battle" or req_screen == "starter":
@@ -491,6 +506,7 @@ func distort_to_place(place_id: String, force_no_rom: bool = false, host_overrid
 	var pname := _resolve_place_name(place_id)
 	if map_view.has_method("show_banner"):
 		map_view.show_banner(map_view.format_arrival_banner(pname))
+	_connect_encounter_source(map_view, force_no_rom)
 	return map_view
 
 func _is_outdoor_resume_tile_standable(map_view: Node, area_id: String, local_tile: Vector2i) -> bool:
@@ -564,6 +580,7 @@ func resume_from_session(force_no_rom: bool = false, host_override: Node = null)
 	host.add_child(map_view)
 	if not map_view.load_place(resume_place_id, false):
 		return null
+	_connect_encounter_source(map_view, force_no_rom)
 
 	var pname := _resolve_place_name(resume_place_id)
 	var sess_place := str(sess.get("place_id", ""))
@@ -652,6 +669,7 @@ func _ensure_main_battle_audio(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, no
 
 func clear_current_view(keep_battle_audio: bool = false) -> void:
 	_warm_map_view = null
+	_battle_handoff_active = false; _active_battle_overlay = null; _active_battle_scene = null; _active_battle_engine = null; _active_battle_ctx.clear()
 	if not keep_battle_audio and _battle_audio != null and is_instance_valid(_battle_audio):
 		_battle_audio.call("stop_all")
 	for child in get_children():
@@ -697,6 +715,7 @@ func enter_interior_from_map(map_view: Node, interior_id: String, return_info: D
 	var clk = map_view.get_world_clock() if map_view.has_method("get_world_clock") else null
 	iv.enable_walking(spawn_tile, facing_str, return_info, clk, DB)
 	iv.exit_requested.connect(func(ret_dict: Dictionary): exit_interior_to_map(iv, ret_dict))
+	_connect_encounter_source(iv, use_fallback)
 	return iv
 
 func exit_interior_to_map(iv: InteriorView, return_info: Dictionary) -> Node:
@@ -722,6 +741,7 @@ func open_interior_view(interior_id: String, floor_index: int = 0, force_fallbac
 	if not iv.load_interior(interior_id, floor_index, AssetDB.DEFAULT_CACHE_DIR, force_fallback):
 		iv.queue_free()
 		return null
+	_connect_encounter_source(iv, force_fallback)
 	return iv
 
 func open_map_view(force_no_rom: bool = false, has_tile: bool = false, tile_pos: Vector2i = Vector2i(-1, -1)) -> Node:
@@ -732,6 +752,7 @@ func open_map_view(force_no_rom: bool = false, has_tile: bool = false, tile_pos:
 		if map_view.has_method("set_screenshot_options"):
 			map_view.set_screenshot_options(force_no_rom, has_tile, tile_pos)
 		add_child(map_view)
+		_connect_encounter_source(map_view, force_no_rom)
 		return map_view
 	return null
 
@@ -745,6 +766,7 @@ func open_map_view_for_place(place_id: String) -> Node:
 		add_child(map_view)
 		if map_view.has_method("load_place"):
 			map_view.load_place(place_id)
+		_connect_encounter_source(map_view, false)
 		return map_view
 	return null
 
@@ -754,6 +776,8 @@ func open_home_hub() -> Node:
 	if hub_scene != null:
 		var hub = hub_scene.instantiate()
 		add_child(hub)
+		if hub.has_method("set_battle_audio"):
+			hub.call("set_battle_audio", _ensure_main_battle_audio(AssetDB.DEFAULT_CACHE_DIR, false))
 		if hub.has_method("_sync_to_viewport"):
 			hub._sync_to_viewport()
 		return hub
@@ -824,6 +848,236 @@ func start_battle_with_transition(capture_img: Image, on_ready_cb: Callable, tra
 	tr.start_transition(cap_tex, pat)
 	return tr
 
+func is_battle_handoff_active() -> bool: return _battle_handoff_active
+func get_active_battle_scene() -> Node: return _active_battle_scene
+func get_active_battle_engine() -> RefCounted: return _active_battle_engine
+func get_last_battle_summary() -> Dictionary: return _last_battle_summary.duplicate(true)
+func get_last_transition_pattern() -> String: return _last_transition_pattern
+
+func _connect_encounter_source(view: Node, force_no_rom: bool = false) -> void:
+	if view == null or not is_instance_valid(view): return
+	if view.has_method("set_ui_audio") and is_inside_tree():
+		view.call("set_ui_audio", _ensure_main_battle_audio(AssetDB.DEFAULT_CACHE_DIR, force_no_rom))
+	if view.has_signal("wild_encounter_triggered"):
+		var cb := Callable(self, "_on_source_wild_encounter_triggered").bind(view)
+		if not view.is_connected("wild_encounter_triggered", cb):
+			view.connect("wild_encounter_triggered", cb)
+
+func _on_source_wild_encounter_triggered(payload: Dictionary, source_view: Node) -> void:
+	if _wb_active or _tgv_active or _battle_handoff_active: return
+	start_walking_wild_battle(source_view, payload)
+
+func start_walking_wild_battle(source_view: Node, payload: Dictionary, host_override: Node = null) -> Dictionary:
+	if _battle_handoff_active: return {"ok": false, "reason": "battle_already_active"}
+	if source_view == null or not is_instance_valid(source_view): return {"ok": false, "reason": "invalid_source_view"}
+	if not DB.is_open(): return {"ok": false, "reason": "database_not_open"}
+	var party: Array = DB.get_party()
+	if party.is_empty():
+		if should_open_first_partner_pick_for_db(DB) and not _ws_active:
+			_open_first_partner_overlay(source_view)
+			return {"ok": false, "reason": "starter_required"}
+		return {"ok": false, "reason": "empty_party"}
+	if PcBoxService.count_able_in_party(party) <= 0:
+		if source_view.has_method("open_dialogue"):
+			source_view.call("open_dialogue", [Phase6InterimRecovery.ZERO_ABLE_NOTICE])
+		return {"ok": false, "reason": "zero_able_party"}
+	var wild_inst: Object = payload.get("wild_instance", null) as Object
+	if wild_inst == null: return {"ok": false, "reason": "missing_wild_instance"}
+
+	_battle_handoff_active = true
+	var is_interior := (source_view is InteriorView)
+	var walker: PlayerWalker = source_view.get_player_walker() if source_view.has_method("get_player_walker") else null
+	if walker != null:
+		walker.input_enabled = false; walker.clear_movement_input_state(true)
+	var clk = source_view.get_world_clock() if source_view.has_method("get_world_clock") else null
+	var was_clk_running := bool(clk.is_running()) if (clk != null and clk.has_method("is_running")) else false
+	var saved_clk_min := int(clk.game_epoch_minutes) if (clk != null and "game_epoch_minutes" in clk) else 0
+	if clk != null and clk.has_method("set_running"):
+		clk.set_running(false)
+		if clk.has_method("save_to_db"): clk.save_to_db()
+	if is_interior and source_view.has_method("persist_indoor_session"): source_view.call("persist_indoor_session")
+	elif source_view.has_method("persist_player_session"): source_view.call("persist_player_session")
+	if source_view.has_method("persist_repel_state"): source_view.call("persist_repel_state")
+	var wild_dex := int(wild_inst.get("dex"))
+	if wild_dex >= 1 and wild_dex <= 905: DB.mark_pokedex_seen(wild_dex)
+
+	var host: Node = host_override if host_override != null else (self if is_inside_tree() else source_view.get_parent())
+	var trans_opts: Dictionary = (payload.get("transition_opts", {}) as Dictionary).duplicate(true)
+	var pat := str(trans_opts.get("pattern", ""))
+	if pat.is_empty():
+		pat = BattleTransitionRef.select_wild_transition(str(trans_opts.get("zone", "parkland")), int(trans_opts.get("enemy_level", int(wild_inst.get("level")))), int(trans_opts.get("player_level", int((party[0] as Object).get("level")))), bool(trans_opts.get("is_water", false)), bool(trans_opts.get("is_cave", false)), bool(trans_opts.get("is_flash", false)))
+	trans_opts["pattern"] = pat; _last_transition_pattern = pat
+	source_view.process_mode = Node.PROCESS_MODE_DISABLED
+
+	var e_opts: Dictionary = (payload.get("engine_opts", {}) as Dictionary).duplicate(true)
+	_active_battle_ctx = {
+		"source_view": source_view, "host": host, "is_interior": is_interior,
+		"place_id": str(payload.get("place_id", "city:washington-dc")),
+		"wild_dex": wild_dex, "wild_inst": wild_inst, "engine_opts": e_opts,
+		"commit_ctx": (payload.get("commit_ctx", {}) as Dictionary).duplicate(true),
+		"deferred_repel_expiry": (payload.get("deferred_repel_expiry", {}) as Dictionary).duplicate(true),
+		"return_snapshot": (payload.get("return_snapshot", {}) as Dictionary).duplicate(true),
+		"street_key": str(payload.get("street_key", "")),
+		"species_lookup": payload.get("species_lookup", Callable()),
+		"move_lookup": payload.get("move_lookup", Callable()),
+		"cache_dir": str(e_opts.get("cache_dir", AssetDB.DEFAULT_CACHE_DIR)),
+		"no_rom": bool(payload.get("no_rom", false)),
+		"clock": clk, "was_clk_running": was_clk_running, "saved_clk_min": saved_clk_min,
+		"transition_pattern": pat,
+		"saved_tile": walker.grid_pos if walker != null else Vector2i.ZERO,
+		"saved_facing": walker.facing if walker != null else "S",
+	}
+	if bool(payload.get("skip_transition", false)) or DisplayServer.get_name() == "headless" or _ws_active:
+		return _mount_wild_battle_overlay()
+	var vp := host.get_viewport() if (host != null and host.is_inside_tree()) else get_viewport()
+	var cap: Image = vp.get_texture().get_image() if (vp != null and vp.get_texture() != null) else null
+	start_battle_with_transition(cap, Callable(self, "_mount_wild_battle_overlay"), trans_opts)
+	return {"ok": true, "transition_started": true, "pattern": pat}
+
+func _mount_wild_battle_overlay() -> Dictionary:
+	var ctx := _active_battle_ctx
+	var source_view: Node = ctx.get("source_view", null) as Node
+	var host: Node = ctx.get("host", self) as Node
+	if host == null or not is_instance_valid(host):
+		_abort_battle_handoff("invalid_host"); return {"ok": false, "reason": "invalid_host"}
+	var c_dir := str(ctx.get("cache_dir", AssetDB.DEFAULT_CACHE_DIR))
+	var no_rom := bool(ctx.get("no_rom", false))
+	var eng_scr := load("res://battle/battle_engine.gd") as GDScript
+	var bs_packed := load("res://scenes/battle_scene.tscn") as PackedScene
+	if eng_scr == null or bs_packed == null:
+		_abort_battle_handoff("missing_battle_scene"); return {"ok": false, "reason": "missing_battle_scene"}
+	var eng: RefCounted = eng_scr.new(null, c_dir, ctx.get("species_lookup", Callable()), ctx.get("move_lookup", Callable()))
+	# F136: never inject a constant seed in live play; only explicit test seeds pass through engine_opts.
+	var start_res: Dictionary = eng.call("start_wild_battle_from_db", DB, ctx["wild_inst"], (ctx.get("engine_opts", {}) as Dictionary).duplicate(true)) as Dictionary
+	if not bool(start_res.get("ok", false)):
+		_abort_battle_handoff(str(start_res.get("error", "start_wild_failed"))); return start_res
+	if source_view != null and is_instance_valid(source_view) and source_view.has_method("set_overlays_visible"):
+		source_view.call("set_overlays_visible", false)
+	var layer := CanvasLayer.new(); layer.name = "BattleOverlayLayer"; layer.layer = 55
+	host.add_child(layer)
+	var bs: Control = bs_packed.instantiate() as Control
+	layer.add_child(bs)
+	if is_inside_tree():
+		var ba := _ensure_main_battle_audio(c_dir, no_rom)
+		if ba != null and bs.has_method("set_battle_audio"): bs.call("set_battle_audio", ba)
+	_active_battle_overlay = layer; _active_battle_scene = bs; _active_battle_engine = eng
+	bs.battle_finished.connect(_on_walking_battle_finished, CONNECT_ONE_SHOT)
+	bs.call("start_with_engine", eng, DB, false, no_rom, ctx.get("commit_ctx", {}) as Dictionary)
+	return {"ok": true, "seed": int(start_res.get("seed", 0)), "pattern": str(ctx.get("transition_pattern", "")), "engine": eng, "battle_scene": bs}
+
+func _abort_battle_handoff(reason: String) -> void:
+	var ctx := _active_battle_ctx.duplicate(false); _active_battle_ctx.clear(); _battle_handoff_active = false
+	if _active_battle_overlay != null and is_instance_valid(_active_battle_overlay):
+		if _active_battle_overlay.get_parent() != null: _active_battle_overlay.get_parent().remove_child(_active_battle_overlay)
+		_active_battle_overlay.queue_free()
+	_active_battle_overlay = null; _active_battle_scene = null; _active_battle_engine = null
+	var sv: Node = ctx.get("source_view", null) as Node
+	if sv != null and is_instance_valid(sv):
+		sv.visible = true
+		if sv.has_method("set_overlays_visible"): sv.call("set_overlays_visible", true)
+		sv.process_mode = Node.PROCESS_MODE_INHERIT
+		if sv.has_method("_sync_modal_input_lock"): sv.call("_sync_modal_input_lock")
+	var clk = ctx.get("clock", null)
+	if clk != null and clk.has_method("set_running"): clk.set_running(bool(ctx.get("was_clk_running", false)))
+	push_warning("Walking wild battle aborted: %s" % reason)
+
+func _on_walking_battle_finished(outcome: Dictionary) -> void:
+	var ctx := _active_battle_ctx.duplicate(false); var eng := _active_battle_engine
+	var last_out: Dictionary = {}; var battle_seed := 0
+	if eng != null and eng.has_method("get_ui_snapshot"):
+		var snap: Dictionary = eng.call("get_ui_snapshot") as Dictionary
+		last_out = snap.get("last_outcome", {}) as Dictionary if snap.get("last_outcome") is Dictionary else {}
+		battle_seed = int(snap.get("seed", 0))
+	if _battle_audio != null and is_instance_valid(_battle_audio): _battle_audio.call("stop_bgm")
+	if _active_battle_overlay != null and is_instance_valid(_active_battle_overlay):
+		if _active_battle_overlay.get_parent() != null: _active_battle_overlay.get_parent().remove_child(_active_battle_overlay)
+		_active_battle_overlay.queue_free()
+	_active_battle_overlay = null; _active_battle_scene = null; _active_battle_engine = null
+	_active_battle_ctx.clear(); _battle_handoff_active = false
+
+	var source_view: Node = ctx.get("source_view", null) as Node
+	var is_interior := bool(ctx.get("is_interior", false))
+	var place_id := str(ctx.get("place_id", "city:washington-dc"))
+	var c_dir := str(ctx.get("cache_dir", AssetDB.DEFAULT_CACHE_DIR))
+	var no_rom := bool(ctx.get("no_rom", false))
+	var clk = ctx.get("clock", null)
+	var saved_clk_min := int(ctx.get("saved_clk_min", 0))
+	var was_clk_running := bool(ctx.get("was_clk_running", false))
+	var end_reason := str(outcome.get("end_reason", "")); var winner := int(outcome.get("winner", -1))
+	var blacked_out := (winner == 1) or Phase6InterimRecovery.is_party_blacked_out(DB)
+	var summary: Dictionary = {
+		"ended": true, "winner": winner, "end_reason": end_reason, "seed": battle_seed,
+		"transition_pattern": str(ctx.get("transition_pattern", "")), "blacked_out": blacked_out,
+		"caught_placement": (last_out.get("caught_placement", {}) as Dictionary).duplicate(true) if last_out.get("caught_placement") is Dictionary else {},
+		"pending_move_learns": outcome.get("pending_move_learns", []), "pending_evolutions": outcome.get("pending_evolutions", []),
+		"street_key": str(ctx.get("street_key", "")), "clock_minutes_before": saved_clk_min,
+		"clock_minutes_after": int(clk.game_epoch_minutes) if (clk != null and "game_epoch_minutes" in clk) else saved_clk_min,
+		"catch_message": "", "recovery": {},
+	}
+	if blacked_out:
+		# TEMPORARY Phase 6 interim recovery (Decision 100 Option A; TODO(Phase 7): replace with blackout + BagCache).
+		var rec := Phase6InterimRecovery.recover_from_blackout(DB, place_id, c_dir, ctx.get("species_lookup", Callable()))
+		summary["recovery"] = rec
+		var camp_id := str(rec.get("camp_area_id", Phase6InterimRecovery.DEFAULT_CAMP_AREA_ID))
+		var target_mv: Node = null
+		if is_interior:
+			var iv := source_view as InteriorView
+			if _warm_map_view != null and is_instance_valid(_warm_map_view): target_mv = exit_interior_to_map(iv, {})
+			else:
+				if iv != null and is_instance_valid(iv):
+					if iv.get_parent() != null: iv.get_parent().remove_child(iv)
+					iv.queue_free()
+				var host: Node = ctx.get("host", self) as Node
+				target_mv = distort_to_place(place_id, no_rom, host if (host != null and is_instance_valid(host)) else self)
+		else:
+			target_mv = source_view
+			if target_mv != null and is_instance_valid(target_mv):
+				target_mv.visible = true
+				if target_mv.has_method("set_overlays_visible"): target_mv.call("set_overlays_visible", true)
+				target_mv.process_mode = Node.PROCESS_MODE_INHERIT
+		if target_mv != null and is_instance_valid(target_mv):
+			var mv_clk = target_mv.get_world_clock() if target_mv.has_method("get_world_clock") else clk
+			if mv_clk != null: mv_clk.set_minutes(saved_clk_min, true); mv_clk.set_running(was_clk_running)
+			if target_mv.has_method("reload_repel_from_db"): target_mv.call("reload_repel_from_db")
+			if target_mv.has_method("place_player_in_area"):
+				target_mv.call("place_player_in_area", camp_id, Vector2i(-1, -1), Phase6InterimRecovery.DEFAULT_CAMP_FACING, false)
+			var mv_w: PlayerWalker = target_mv.get_player_walker() if target_mv.has_method("get_player_walker") else null
+			if mv_w != null: mv_w.clear_movement_input_state(true)
+			if "_camera" in target_mv and target_mv._camera != null: target_mv._camera.make_current()
+			if target_mv.has_method("open_dialogue"): target_mv.call("open_dialogue", [Phase6InterimRecovery.BLACKOUT_MESSAGE])
+		summary["returned_area_id"] = camp_id; summary["returned_facing"] = Phase6InterimRecovery.DEFAULT_CAMP_FACING
+		_last_battle_summary = summary; walking_battle_completed.emit(summary); return
+
+	if source_view != null and is_instance_valid(source_view):
+		source_view.visible = true
+		if source_view.has_method("set_overlays_visible"): source_view.call("set_overlays_visible", true)
+		source_view.process_mode = Node.PROCESS_MODE_INHERIT
+		var w: PlayerWalker = source_view.get_player_walker() if source_view.has_method("get_player_walker") else null
+		if w != null:
+			w.clear_movement_input_state(true)
+			if "_camera" in source_view and source_view._camera != null:
+				source_view._camera.position = w.get_camera_target(); source_view._camera.make_current()
+			summary["returned_tile"] = w.grid_pos; summary["returned_facing"] = w.facing
+		if clk != null and clk.has_method("set_running"): clk.set_running(was_clk_running)
+		if source_view.has_method("reload_repel_from_db"): source_view.call("reload_repel_from_db")
+		if source_view.has_method("_sync_modal_input_lock"): source_view.call("_sync_modal_input_lock")
+		var catch_msg := ""; var cp: Dictionary = summary["caught_placement"]
+		if end_reason == "caught" and bool(cp.get("ok", false)):
+			var wd := int(ctx.get("wild_dex", 0))
+			catch_msg = ("{species:%d} was sent to Box %d!" % [wd, int(cp.get("box_index", 0)) + 1]) if str(cp.get("location", "party")) == "pc_box" else ("{species:%d} joined your party!" % wd)
+			summary["catch_message"] = catch_msg
+		var def_repel: Dictionary = ctx.get("deferred_repel_expiry", {}) as Dictionary
+		if not catch_msg.is_empty() and source_view.has_method("open_dialogue"):
+			var dlg: Control = source_view.call("open_dialogue", [catch_msg]) as Control
+			if bool(def_repel.get("expired", false)) and dlg != null and dlg.has_signal("closed"):
+				dlg.closed.connect(func():
+					if is_instance_valid(source_view) and source_view.has_method("show_repel_expiry_prompt"):
+						source_view.call("show_repel_expiry_prompt", def_repel)
+				, CONNECT_ONE_SHOT)
+		elif bool(def_repel.get("expired", false)) and source_view.has_method("show_repel_expiry_prompt"):
+			source_view.call("show_repel_expiry_prompt", def_repel)
+	_last_battle_summary = summary; walking_battle_completed.emit(summary)
+
 
 func _open_battle_demo_from_hub_with_transition(b_cfg: Dictionary, open_demo_cb: Callable) -> void:
 	open_home_hub()
@@ -888,6 +1142,8 @@ func _process(delta: float) -> void:
 		_tick_walk_shot(delta)
 	elif _tgv_active:
 		_tick_tall_grass_video()
+	elif _p6v_active:
+		_tick_p6_walk_battle_video()
 
 func _ensure_dc_demo_areas(areas: Array[String]) -> void:
 	NeighbourhoodProgress.ensure_camp(DB, "city:washington-dc")
@@ -1216,6 +1472,42 @@ func _start_walk_shot(s_cfg: Dictionary) -> void:
 			mv.place_player_in_area("hood:washington-dc:dupont-circle", Vector2i(10, 53), "E", false)
 			walker.step_simulation(16.0 / 60.0, Vector2i(1, 0), false)
 			walker.step_simulation(12.0 / 60.0, Vector2i(1, 0), false)
+		"p6_distortion_field":
+			mv.get_world_clock().set_minutes(480, false); mv.set_time_of_day_override(480.0)
+			var nm_rc := DistortionFieldsRef._area_cell_rect(Neighbourhoods.area("hood:washington-dc:national-mall"))
+			mv.set_active_distortion_field({"active": true, "area_id": "hood:washington-dc:national-mall", "leg_area_ids": ["hood:washington-dc:national-mall"], "cell_rects": [nm_rc], "min_cell": nm_rc.position, "max_cell": nm_rc.position + nm_rc.size - Vector2i.ONE, "hours_left": 16, "chip_text": DistortionFieldsRef.format_chip_text(16), "place_id": "city:washington-dc"})
+			mv.place_player_in_area("hood:washington-dc:national-mall", Vector2i(106, 54), "S", false)
+		"p6_distortion_2leg":
+			_ensure_dc_demo_areas(["hood:washington-dc:tidal-basin", "hood:washington-dc:lincoln-memorial"])
+			mv.get_world_clock().set_minutes(480, false); mv.set_time_of_day_override(480.0)
+			var l1 := DistortionFieldsRef._area_cell_rect(Neighbourhoods.area("route:washington-dc:west-potomac-park#1"))
+			var l2 := DistortionFieldsRef._area_cell_rect(Neighbourhoods.area("route:washington-dc:west-potomac-park#2"))
+			mv.set_active_distortion_field({"active": true, "area_id": "route:washington-dc:west-potomac-park", "leg_area_ids": ["route:washington-dc:west-potomac-park#1", "route:washington-dc:west-potomac-park#2"], "cell_rects": [l1, l2], "min_cell": l1.position, "max_cell": l2.position + l2.size - Vector2i.ONE, "hours_left": 16, "chip_text": DistortionFieldsRef.format_chip_text(16), "place_id": "city:washington-dc"})
+			mv.place_player_in_area("route:washington-dc:west-potomac-park#1", Vector2i(16, 16), "S", false)
+			mv.set_walk_zoom(0.25)
+		"p6_repel_prompt":
+			mv.set_active_distortion_field({"active": false})
+			mv.place_player_in_area("hood:washington-dc:national-mall", Vector2i(106, 54), "E", false)
+			DB.add_inventory_item(0, 79, 3)
+			mv.show_repel_expiry_prompt({"expired": true, "prompt_reuse": true, "reuse_item_id": 79})
+		"p6_home_rest":
+			DB.set_db_meta("starter_place", "city:washington-dc")
+			if DB.get_party().is_empty():
+				var st_rng := RandomNumberGenerator.new(); st_rng.seed = 13901
+				var st_mon := PokemonInstanceRef.generate_wild(607, 8, st_rng, {"cache_dir": AssetDB.DEFAULT_CACHE_DIR})
+				st_mon.current_hp = 2; DB.save_pokemon_instance(st_mon); DB.set_party_slot(0, st_mon.uid)
+			var hub := open_home_hub()
+			if hub != null:
+				hub._focus_index = mini(2, hub._focus_buttons.size() - 1); hub._refresh_focus_visuals(); hub.call("rest_party", true)
+			_ws_mv = null; _ws_iv = null
+		"p6_haunted_interior":
+			mv.place_player_in_area("hood:washington-dc:georgetown", Vector2i(40, 52), "N", false)
+			var hiv := enter_interior_from_map(mv, "dc:georgetown-ruins", {"place_id": "city:washington-dc", "return_area_id": "hood:washington-dc:georgetown", "return_x": 40, "return_y": 52}, 0, Vector2i(9, 10), "N")
+			if hiv != null:
+				hiv.set_walk_zoom(_ws_zoom)
+				var hw := hiv.get_player_walker()
+				if hw != null: hw.live_input_enabled = false; hw.set_process(false)
+				_ws_iv = hiv
 
 	if _ws_iv == null and _ws_mv != null:
 		if _ws_mv._camera != null and walker != null:
@@ -1339,3 +1631,82 @@ func _tick_tall_grass_video() -> void:
 		_tgv_active = false
 		print("TALL_GRASS_VIDEO_DONE frames=%d final_pos=%s" % [_tgv_frame, str(walker.grid_pos)])
 		get_tree().quit(0)
+
+func _start_p6_walk_battle_video(s_cfg: Dictionary) -> void:
+	var no_rom := bool(s_cfg.get("no_rom", false))
+	_p6v_snap_dir = OS.get_environment("TENTH_SPRING_P6_SNAP_DIR").strip_edges()
+	DB.set_db_meta("starter_place", "city:washington-dc")
+	if DB.get_party().is_empty():
+		var prng := RandomNumberGenerator.new(); prng.seed = 139607
+		var mon := PokemonInstanceRef.generate_wild(607, 25, prng, {"cache_dir": AssetDB.DEFAULT_CACHE_DIR})
+		DB.save_pokemon_instance(mon); DB.set_party_slot(0, mon.uid); DB.save_battle_settings({"starter_chosen": 1, "starter_dex": 607})
+	_ensure_dc_demo_areas(["hood:washington-dc:national-mall"])
+	var mv := open_map_view(no_rom)
+	if mv == null or not mv.load_place("city:washington-dc", false): get_tree().quit(1); return
+	mv.enable_walk_mode("hood:washington-dc:national-mall", Vector2i(104, 54), "E")
+	mv.set_walk_zoom(2.0); mv.get_world_clock().set_minutes(480, true); mv.get_world_clock().set_running(false); mv.set_time_of_day_override(480.0)
+	mv.set_active_distortion_field({"active": false})
+	var erng := RandomNumberGenerator.new()
+	for cand in range(1, 500):
+		erng.seed = cand
+		if erng.randf() < 0.08: erng.seed = cand; break
+	mv.set_encounter_rng_for_test(erng)
+	var w: PlayerWalker = mv.get_player_walker()
+	w.live_input_enabled = false; w.set_process(false); mv.refresh_time_of_day_and_hud()
+	_p6v_mv = mv; _p6v_stage = "warmup"; _p6v_frame = 0; _p6v_hold = 10; _p6v_active = true
+
+func _send_demo_key(kc: Key) -> void:
+	var ev := InputEventKey.new(); ev.keycode = kc; ev.physical_keycode = kc; ev.pressed = true; Input.parse_input_event(ev)
+	var rel := InputEventKey.new(); rel.keycode = kc; rel.physical_keycode = kc; rel.pressed = false; Input.parse_input_event(rel)
+
+func _save_p6_snap(fname: String) -> void:
+	if _p6v_snap_dir.is_empty(): return
+	var img := get_viewport().get_texture().get_image()
+	if img != null and not img.is_empty():
+		DirAccess.make_dir_recursive_absolute(_p6v_snap_dir); img.save_png(_p6v_snap_dir.path_join(fname))
+
+func _tick_p6_walk_battle_video() -> void:
+	_p6v_frame += 1
+	if _p6v_frame > 1800: printerr("[FAIL] p6_walk_battle_video timeout"); get_tree().quit(3); return
+	match _p6v_stage:
+		"warmup":
+			if _p6v_mv.pending_cell_count() > 0: return
+			_p6v_hold -= 1
+			if _p6v_hold <= 0: _p6v_stage = "walk"; _p6v_hold = 20
+		"walk":
+			if _battle_handoff_active: _p6v_stage = "transition"; _p6v_hold = 56; return
+			if _p6v_hold > 0: _p6v_hold -= 1; return
+			var w: PlayerWalker = _p6v_mv.get_player_walker()
+			w.step_simulation(1.0 / 60.0, Vector2i(1, 0), false)
+			if _p6v_mv._camera != null: _p6v_mv._camera.position = w.get_camera_target()
+		"transition":
+			_p6v_hold -= 1
+			if _p6v_hold == 0: _save_p6_snap("139_01_transition.png")
+			if _active_battle_scene != null and is_instance_valid(_active_battle_scene): _p6v_stage = "battle_intro"; _p6v_hold = 0
+		"battle_intro":
+			var bs := _active_battle_scene
+			if bs == null or not is_instance_valid(bs): _p6v_stage = "returned"; _p6v_hold = 45; return
+			var sm: Dictionary = bs.call("get_submenus_state") as Dictionary
+			if bool(sm.get("main_visible", false)) and not bool(bs.call("is_animating")):
+				_save_p6_snap("139_01b_battle_turn1.png"); _p6v_stage = "select_run"; _p6v_hold = 24
+			elif _p6v_frame % 18 == 0: _send_demo_key(KEY_ENTER)
+		"select_run":
+			_p6v_hold -= 1
+			if _p6v_hold == 16: _send_demo_key(KEY_RIGHT)
+			elif _p6v_hold == 8: _send_demo_key(KEY_DOWN)
+			elif _p6v_hold == 0: _send_demo_key(KEY_ENTER); _p6v_stage = "fleeing"
+		"fleeing":
+			if not _battle_handoff_active: _p6v_stage = "returned"; _p6v_hold = 45; return
+			if _active_battle_scene != null and is_instance_valid(_active_battle_scene):
+				var smf: Dictionary = _active_battle_scene.call("get_submenus_state") as Dictionary
+				if bool(smf.get("main_visible", false)) and not bool(_active_battle_scene.call("is_animating")):
+					_send_demo_key(KEY_ENTER); return
+			if _p6v_frame % 18 == 0: _send_demo_key(KEY_ENTER)
+		"returned":
+			_p6v_hold -= 1
+			if _p6v_hold == 20: _save_p6_snap("139_01c_returned_exact_tile.png")
+			if _p6v_hold <= 0:
+				_p6v_active = false
+				var w: PlayerWalker = _p6v_mv.get_player_walker()
+				print("P6_WALK_BATTLE_VIDEO_DONE frames=%d tile=%s facing=%s clk=%d" % [_p6v_frame, str(w.grid_pos), w.facing, int(_p6v_mv.get_world_clock().game_epoch_minutes)])
+				get_tree().quit(0)

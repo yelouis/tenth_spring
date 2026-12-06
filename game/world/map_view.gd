@@ -21,11 +21,19 @@ const PlayerWalker := preload("res://world/player_walker.gd")
 const CaricatureWalkerGrid := preload("res://world/caricature/caricature_walker_grid.gd")
 const MapConstants := preload("res://world/map_constants.gd")
 const SpawnDirector := preload("res://encounters/spawn_director.gd")
+const RepelService := preload("res://encounters/repel_service.gd")
+const DistortionFields := preload("res://world/distortion_fields.gd")
+const CellClassifier := preload("res://world/cell_classifier.gd")
+const PcBoxService := preload("res://home/pc_box_service.gd")
 const TimeOfDayShader := preload("res://world/shaders/time_of_day.gdshader")
 const InteriorTiles := preload("res://world/interior/interior_tiles.gd")
 const TextTokens := preload("res://ui/text_tokens.gd")
+const EmeraldFont := preload("res://ui/emerald_font.gd")
+const DialogueBoxRef := preload("res://scenes/dialogue_box.gd")
+const EmeraldYesNoPrompt := preload("res://ui/emerald_yes_no_prompt.gd")
 
 signal door_entered(interior_id: String, return_info: Dictionary)
+signal wild_encounter_triggered(encounter_payload: Dictionary)
 
 const CELL_SIZE_PX := 1024.0
 const TILE_SIZE_PX := 32
@@ -187,10 +195,33 @@ const OUTDOOR_BALL_ITEM_IDS: Array[int] = [
 	17, 26, 4, 3,
 	18, 78, 79, 28,
 ]
+const DISTORTION_TINT_COLOR := Color(0.46, 0.22, 0.66, 0.16)
+const DISTORTION_BORDER_COLOR := Color(0.76, 0.50, 0.96, 0.48)
+const DISTORTION_CHIP_INK := Color8(82, 42, 122, 255)
+const DISTORTION_CHIP_SHADOW := Color8(222, 210, 232, 255)
+const DISTORTION_CHIP_DIAMOND := Color8(148, 82, 206, 255)
+
 var _distortion_field_layer: Node2D = null
 var _distortion_field_rect: ColorRect = null
+var _distortion_field_extra_rects: Array[ColorRect] = []
+var _distortion_field_chip_panel: PanelContainer = null
+var _distortion_field_chip_tex: TextureRect = null
 var _distortion_field_chip: Label = null
+var _distortion_field_chip_text: String = ""
+var _distortion_field_chip_emerald: bool = false
 var _active_distortion_field: Dictionary = {}
+var _distortion_field_manual: bool = false
+var _last_dist_day: int = -1
+var _last_dist_hour_left: int = -1
+var _last_dist_ns_rev: int = -1
+var _repel: RepelService = RepelService.new()
+var _repel_prompt: Control = null
+var _pending_repel_reuse_item_id: int = 0
+var _encounter_rng: RandomNumberGenerator = null
+var _encounter_species_lookup: Callable = Callable()
+var _encounter_move_lookup: Callable = Callable()
+var _last_step_encounter_result: Dictionary = {}
+var _ui_audio: Node = null
 var _active_place_id: String = ""
 var _render_origin_sc: Vector2i = Vector2i.ZERO # Top-left screen-cell (scx=cx, scy=-cy-1) of loaded place (Item 75 / F88-F89)
 var _render_origin_tile: Vector2i = Vector2i.ZERO # _render_origin_sc * 32 in whole tiles
@@ -414,24 +445,14 @@ func _ready() -> void:
 		add_child(_distortion_field_layer)
 	_distortion_field_rect = _distortion_field_layer.get_node_or_null("FieldRect") as ColorRect
 	if _distortion_field_rect == null:
-		_distortion_field_rect = ColorRect.new()
-		_distortion_field_rect.name = "FieldRect"
-		_distortion_field_rect.color = Color(0.68, 0.22, 0.85, 0.22)
-		_distortion_field_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_distortion_field_rect.visible = false
+		_distortion_field_rect = _make_distortion_tint_rect("FieldRect")
 		_distortion_field_layer.add_child(_distortion_field_rect)
 
 	var attr_ui := get_node_or_null("AttributionUI") as CanvasLayer
 	if attr_ui != null:
 		if attr_ui.layer < 10:
 			attr_ui.layer = 10
-		_distortion_field_chip = attr_ui.get_node_or_null("DistortionFieldChip") as Label
-		if _distortion_field_chip == null:
-			_distortion_field_chip = Label.new()
-			_distortion_field_chip.name = "DistortionFieldChip"
-			_distortion_field_chip.position = Vector2(16.0, 52.0)
-			_distortion_field_chip.visible = false
-			attr_ui.add_child(_distortion_field_chip)
+		_init_distortion_field_chip(attr_ui)
 		_init_walk_banners(attr_ui)
 		_init_walk_hud(attr_ui)
 	_init_time_of_day_overlay()
@@ -838,6 +859,8 @@ func _set_render_origin_from_screen_cell(sc: Vector2i) -> void:
 	_render_origin_tile = Vector2i(sc.x * CELL_TILES, sc.y * CELL_TILES)
 	if _player_walker != null:
 		_player_walker.set_render_origin_tile(_render_origin_tile)
+	if bool(_active_distortion_field.get("active", false)):
+		_reposition_distortion_field_rects()
 
 func _global_to_render_tile(gt: Vector2i) -> Vector2i:
 	return gt - _render_origin_tile
@@ -1228,6 +1251,15 @@ func refresh_time_of_day_and_hud() -> void:
 				var band_vec: Vector2i = SpawnDirector.compute_area_level_band(_current_walk_area_id, starter_pid, false, band_str, 0)
 				hud_line += " · Wild Lv. %d–%d" % [band_vec.x, band_vec.y]
 			_walk_hud_label.text = hud_line
+	if _is_caricature_place and not _distortion_field_manual:
+		var eff_epoch: int = _world_clock.game_epoch_minutes
+		var cur_day: int = floori(float(maxi(0, eff_epoch)) / float(DistortionFields.DURATION_MINUTES))
+		var cur_hl: int = DistortionFields.hours_left_in_field(eff_epoch)
+		var db_c = _get_db()
+		var cur_rev: int = int(db_c.neighbourhood_state_revision) if (db_c != null and "neighbourhood_state_revision" in db_c) else -1
+		if cur_day != _last_dist_day or cur_hl != _last_dist_hour_left or cur_rev != _last_dist_ns_rev:
+			refresh_city_distortion_field(false)
+	_position_distortion_field_chip()
 
 func show_toast(msg: String, duration: float = 4.0) -> void:
 	_last_toast_text = msg
@@ -1384,10 +1416,13 @@ func enable_walk_mode(area_id: String = "", local_tile: Vector2i = Vector2i(-1, 
 
 	_world_clock.load_from_db(db)
 	_world_clock.set_running(not _screenshot_mode)
+	reload_repel_from_db()
 
 	_walk_mode_active = true
 	_camera_follows_player = true
 	invalidate_neighbourhood_state_cache()
+	if not _distortion_field_manual:
+		refresh_city_distortion_field(false)
 	# Pre-warm static indoor atlas & TileSet once at walk start so first door entry (incl. --no-rom) stays <= 16.7 ms
 	var ibundle: Dictionary = InteriorTiles.resolve_atlas_bundle(AssetDB.DEFAULT_CACHE_DIR, _force_no_rom)
 	InteriorTiles.resolve_tileset(ibundle.get("texture", null) as Texture2D, int(ibundle.get("cols", InteriorTiles.CLASS_COUNT)), int(ibundle.get("rows", 1)))
@@ -1596,11 +1631,16 @@ func _on_walker_door_stepped(door_info: Dictionary) -> void:
 		return
 	var aid := str(door_info.get("area_id", _current_walk_area_id))
 	var d_local: Vector2i = door_info.get("door_local", Vector2i.ZERO)
+	var ret_global := Vector2i(d_local.x, d_local.y + 1)
+	if _caricature_compiled_by_area.has(aid):
+		ret_global = CaricatureWalkerGrid.local_to_global(_caricature_compiled_by_area[aid] as Dictionary, d_local.x, d_local.y + 1)
 	var return_info := {
 		"place_id": _active_place_id,
 		"return_area_id": aid,
 		"return_x": d_local.x,
 		"return_y": d_local.y + 1,
+		"return_global_x": ret_global.x,
+		"return_global_y": ret_global.y,
 		"door_name": str(d_entry.get("name", "")),
 	}
 	door_entered.emit(iid, return_info)
@@ -1623,6 +1663,9 @@ func resume_from_interior(return_info: Dictionary) -> void:
 	var db = _get_db()
 	_world_clock.load_from_db(db)
 	_world_clock.set_running(not _screenshot_mode)
+	reload_repel_from_db()
+	if not _distortion_field_manual:
+		refresh_city_distortion_field(false)
 	if _player_walker != null and db != null and db.is_open():
 		_player_walker.load_auto_run_from_db(db)
 	var ret_aid := str(return_info.get("return_area_id", _current_walk_area_id))
@@ -1692,6 +1735,8 @@ func _on_walker_step_completed(tile: Vector2i, info: Dictionary) -> void:
 					_fog_dirty = true
 					_sync_fog_field()
 					_update_frustum_culling()
+					if not _distortion_field_manual:
+						refresh_city_distortion_field(false)
 					var hood_name := _area_name(to_aid)
 					if prev_state < 2:
 						show_banner("Arrived in %s — lamp lit for fast travel." % hood_name)
@@ -1710,6 +1755,8 @@ func _on_walker_step_completed(tile: Vector2i, info: Dictionary) -> void:
 		_camera.position = _player_walker.get_camera_target()
 	_update_return_home_visibility()
 	persist_player_session()
+	if not _screenshot_mode:
+		_evaluate_outdoor_step_encounter(tile, to_aid, info)
 
 func force_caricature_area(area_id: String) -> void:
 	_forced_caricature_area_id = area_id
@@ -1931,6 +1978,8 @@ func load_place(place_id: String, center_waypost: bool = true) -> bool:
 			if center_waypost and not camp_id.is_empty():
 				focus_on_area(camp_id, false)
 		_update_return_home_visibility()
+		if not _distortion_field_manual:
+			refresh_city_distortion_field(false)
 		return true
 
 	if _is_caricature_place:
@@ -2025,6 +2074,8 @@ func _sync_modal_input_lock() -> void:
 	if _lamp_menu != null and is_instance_valid(_lamp_menu) and _lamp_menu.visible:
 		modal_open = true
 	if _dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible:
+		modal_open = true
+	if _repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible:
 		modal_open = true
 	_player_walker.input_enabled = _walk_mode_active and not modal_open
 
@@ -2206,6 +2257,8 @@ func _on_board_state_changed(_place_id: String) -> void:
 	_fog_dirty = true
 	_sync_fog_field()
 	_update_frustum_culling()
+	if not _distortion_field_manual:
+		refresh_city_distortion_field(false)
 
 func _on_board_pressed() -> void:
 	open_board()
@@ -4530,39 +4583,236 @@ func trigger_update_map_data() -> Dictionary:
 		_update_frustum_culling()
 	return res
 
-func set_active_distortion_field(field_info: Dictionary) -> void:
+func _make_distortion_tint_rect(node_name: String) -> ColorRect:
+	var cr := ColorRect.new(); cr.name = node_name; cr.color = DISTORTION_TINT_COLOR
+	cr.mouse_filter = Control.MOUSE_FILTER_IGNORE; cr.visible = false
+	var bdr := ReferenceRect.new(); bdr.name = "Border"; bdr.set_anchors_preset(Control.PRESET_FULL_RECT)
+	bdr.border_color = DISTORTION_BORDER_COLOR; bdr.border_width = 4.0; bdr.editor_only = false
+	bdr.mouse_filter = Control.MOUSE_FILTER_IGNORE; cr.add_child(bdr)
+	return cr
+
+func _init_distortion_field_chip(attr_ui: CanvasLayer) -> void:
+	_distortion_field_chip_panel = attr_ui.get_node_or_null("DistortionFieldChipPanel") as PanelContainer
+	if _distortion_field_chip_panel == null:
+		_distortion_field_chip_panel = PanelContainer.new(); _distortion_field_chip_panel.name = "DistortionFieldChipPanel"
+		_distortion_field_chip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_distortion_field_chip_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_distortion_field_chip_panel.anchor_left = 1.0; _distortion_field_chip_panel.anchor_right = 1.0
+		_distortion_field_chip_panel.anchor_top = 0.0; _distortion_field_chip_panel.anchor_bottom = 0.0
+		_distortion_field_chip_panel.visible = false
+		var m := MarginContainer.new(); m.name = "Margin"; m.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_distortion_field_chip_panel.add_child(m)
+		_distortion_field_chip_tex = TextureRect.new(); _distortion_field_chip_tex.name = "EmeraldChipTex"
+		_distortion_field_chip_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		_distortion_field_chip_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_distortion_field_chip_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		_distortion_field_chip_tex.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
+		m.add_child(_distortion_field_chip_tex)
+		_distortion_field_chip = Label.new(); _distortion_field_chip.name = "DistortionFieldChip"
+		_distortion_field_chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_distortion_field_chip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		_distortion_field_chip.add_theme_font_size_override("font_size", 12)
+		_distortion_field_chip.add_theme_color_override("font_color", Color(0.95, 0.89, 1.0, 1.0))
+		m.add_child(_distortion_field_chip); attr_ui.add_child(_distortion_field_chip_panel)
+	else:
+		_distortion_field_chip = _distortion_field_chip_panel.find_child("DistortionFieldChip", true, false) as Label
+		_distortion_field_chip_tex = _distortion_field_chip_panel.find_child("EmeraldChipTex", true, false) as TextureRect
+
+func _position_distortion_field_chip() -> void:
+	if _distortion_field_chip_panel == null: return
+	var top_y := 36.0 if (_demo_badge != null and _demo_badge.visible) else 8.0
+	var tw: int = EmeraldFont.measure_text(_distortion_field_chip_text, "small", _data_cache_dir, _force_no_rom)
+	var w := clampf(float(tw * 2 + 56), 232.0, 360.0)
+	_distortion_field_chip_panel.offset_right = -10.0; _distortion_field_chip_panel.offset_left = -10.0 - w
+	_distortion_field_chip_panel.offset_top = top_y; _distortion_field_chip_panel.offset_bottom = top_y + 36.0
+
+func _render_distortion_field_chip(txt: String) -> void:
+	_distortion_field_chip_text = txt
+	if _distortion_field_chip != null: _distortion_field_chip.text = txt
+	if _distortion_field_chip_panel == null: return
+	if txt.is_empty():
+		_distortion_field_chip_panel.visible = false; _distortion_field_chip_emerald = false; return
+	var frame_sb: StyleBoxTexture = null if _force_no_rom else DialogueBoxRef._get_scaled_frame_style(_data_cache_dir, 2)
+	_distortion_field_chip_emerald = (frame_sb != null and EmeraldFont.has_rom_font(_data_cache_dir, _force_no_rom))
+	var m := _distortion_field_chip_panel.get_node_or_null("Margin") as MarginContainer
+	if _distortion_field_chip_emerald and _distortion_field_chip_tex != null:
+		_distortion_field_chip_panel.add_theme_stylebox_override("panel", frame_sb)
+		if m != null:
+			for k in ["margin_left", "margin_right"]: m.add_theme_constant_override(k, 14)
+			for k in ["margin_top", "margin_bottom"]: m.add_theme_constant_override(k, 8)
+		var tw: int = maxi(16, EmeraldFont.measure_text(txt, "small", _data_cache_dir, false))
+		var cw := tw + 12; var ch := 12
+		var img := Image.create(cw, ch, false, Image.FORMAT_RGBA8); img.fill(Color(0, 0, 0, 0))
+		for dy in range(-3, 4):
+			var span := 3 - absi(dy)
+			for dx in range(-span, span + 1): img.set_pixel(3 + dx, 5 + dy, DISTORTION_CHIP_DIAMOND)
+		var t_img := EmeraldFont.render_text_image(txt, DISTORTION_CHIP_INK, DISTORTION_CHIP_SHADOW, "small", tw + 4, 12, HORIZONTAL_ALIGNMENT_LEFT, _data_cache_dir, false)
+		img.blend_rect(t_img, Rect2i(0, 0, mini(tw + 2, t_img.get_width()), mini(ch, t_img.get_height())), Vector2i(10, 0))
+		img.resize(cw * 2, ch * 2, Image.INTERPOLATE_NEAREST)
+		_distortion_field_chip_tex.texture = ImageTexture.create_from_image(img); _distortion_field_chip_tex.visible = true
+		if _distortion_field_chip != null: _distortion_field_chip.visible = false
+	else:
+		var fb := StyleBoxFlat.new(); fb.bg_color = Color(0.18, 0.10, 0.28, 0.90); fb.border_color = Color(0.76, 0.50, 0.96, 0.92)
+		for k in ["border_width_left", "border_width_top", "border_width_right", "border_width_bottom"]: fb.set(k, 2)
+		for k in ["corner_radius_top_left", "corner_radius_top_right", "corner_radius_bottom_left", "corner_radius_bottom_right"]: fb.set(k, 5)
+		_distortion_field_chip_panel.add_theme_stylebox_override("panel", fb)
+		if m != null:
+			for k in ["margin_left", "margin_right"]: m.add_theme_constant_override(k, 10)
+			for k in ["margin_top", "margin_bottom"]: m.add_theme_constant_override(k, 4)
+		if _distortion_field_chip_tex != null: _distortion_field_chip_tex.visible = false
+		if _distortion_field_chip != null: _distortion_field_chip.visible = true
+	_position_distortion_field_chip(); _distortion_field_chip_panel.visible = true
+
+func _reposition_distortion_field_rects() -> void:
+	if _distortion_field_layer == null: return
+	var rects: Array[Rect2i] = []
+	var raw_cr: Variant = _active_distortion_field.get("cell_rects", null)
+	if raw_cr is Array and not (raw_cr as Array).is_empty():
+		for rv in (raw_cr as Array):
+			if rv is Rect2i: rects.append(rv as Rect2i)
+	else:
+		var min_c: Vector2i = _active_distortion_field.get("min_cell", Vector2i.ZERO)
+		var max_c: Vector2i = _active_distortion_field.get("max_cell", Vector2i.ZERO)
+		rects.append(Rect2i(min_c.x, min_c.y, maxi(1, max_c.x - min_c.x + 1), maxi(1, max_c.y - min_c.y + 1)))
+	while _distortion_field_extra_rects.size() < maxi(0, rects.size() - 1):
+		var extra := _make_distortion_tint_rect("FieldRect_%d" % (_distortion_field_extra_rects.size() + 1))
+		_distortion_field_layer.add_child(extra); _distortion_field_extra_rects.append(extra)
+	for i in range(rects.size()):
+		var rc: Rect2i = rects[i]
+		var target: ColorRect = _distortion_field_rect if i == 0 else _distortion_field_extra_rects[i - 1]
+		if target == null: continue
+		target.position = Vector2(float(rc.position.x - _render_origin_sc.x) * CELL_SIZE_PX, float(-(rc.position.y + rc.size.y) - _render_origin_sc.y) * CELL_SIZE_PX)
+		target.size = Vector2(float(maxi(1, rc.size.x)) * CELL_SIZE_PX, float(maxi(1, rc.size.y)) * CELL_SIZE_PX)
+		target.color = DISTORTION_TINT_COLOR; target.visible = true
+	for j in range(maxi(0, rects.size() - 1), _distortion_field_extra_rects.size()):
+		_distortion_field_extra_rects[j].visible = false
+
+func _apply_distortion_field_internal(field_info: Dictionary) -> void:
 	_active_distortion_field = field_info.duplicate(true)
 	if not bool(field_info.get("active", false)):
-		if _distortion_field_rect != null:
-			_distortion_field_rect.visible = false
-		if _distortion_field_chip != null:
-			_distortion_field_chip.visible = false
-			_distortion_field_chip.text = ""
-		return
+		if _distortion_field_rect != null: _distortion_field_rect.visible = false
+		for er in _distortion_field_extra_rects:
+			if er != null and is_instance_valid(er): er.visible = false
+		_render_distortion_field_chip(""); return
+	_reposition_distortion_field_rects(); _render_distortion_field_chip(str(field_info.get("chip_text", "")))
 
-	var min_cell: Vector2i = field_info.get("min_cell", Vector2i.ZERO)
-	var max_cell: Vector2i = field_info.get("max_cell", Vector2i.ZERO)
-	var width_cells: int = maxi(1, max_cell.x - min_cell.x + 1)
-	var height_cells: int = maxi(1, max_cell.y - min_cell.y + 1)
-	if _distortion_field_rect != null:
-		# Screen Y grows south, so northmost cell max_cell.y has top Y = (-max_cell.y - 1) * CELL_SIZE_PX
-		_distortion_field_rect.position = Vector2(
-			float(min_cell.x - _render_origin_sc.x) * CELL_SIZE_PX,
-			float((-max_cell.y - 1) - _render_origin_sc.y) * CELL_SIZE_PX
-		)
-		_distortion_field_rect.size = Vector2(
-			float(width_cells) * CELL_SIZE_PX,
-			float(height_cells) * CELL_SIZE_PX
-		)
-		_distortion_field_rect.visible = true
-	if _distortion_field_chip != null:
-		_distortion_field_chip.text = str(field_info.get("chip_text", ""))
-		_distortion_field_chip.visible = not _distortion_field_chip.text.is_empty()
+func set_active_distortion_field(field_info: Dictionary) -> void:
+	_distortion_field_manual = true; _apply_distortion_field_internal(field_info)
+
+func refresh_city_distortion_field(clear_manual: bool = true) -> Dictionary:
+	if clear_manual: _distortion_field_manual = false
+	if not _is_caricature_place or _active_place_id.is_empty():
+		_apply_distortion_field_internal({"active": false}); return _active_distortion_field
+	var db = _get_db(); var eff_epoch: int = _world_clock.game_epoch_minutes
+	_last_dist_day = floori(float(maxi(0, eff_epoch)) / float(DistortionFields.DURATION_MINUTES))
+	_last_dist_hour_left = DistortionFields.hours_left_in_field(eff_epoch)
+	_last_dist_ns_rev = int(db.neighbourhood_state_revision) if (db != null and "neighbourhood_state_revision" in db) else -1
+	_apply_distortion_field_internal(DistortionFields.get_active_city_field(MapConstants.MAP_SEED, eff_epoch, _active_place_id, db, 0))
+	return _active_distortion_field
+
+func get_active_distortion_field() -> Dictionary: return _active_distortion_field.duplicate(true)
+func get_distortion_field_chip_panel() -> PanelContainer: return _distortion_field_chip_panel
+func is_distortion_chip_emerald_styled() -> bool: return _distortion_field_chip_emerald
+
+func get_visible_distortion_field_rects() -> Array[Rect2]:
+	var out: Array[Rect2] = []
+	if _distortion_field_rect != null and _distortion_field_rect.visible: out.append(Rect2(_distortion_field_rect.position, _distortion_field_rect.size))
+	for er in _distortion_field_extra_rects:
+		if er != null and is_instance_valid(er) and er.visible: out.append(Rect2(er.position, er.size))
+	return out
 
 func get_distortion_field_chip_text() -> String:
-	if _distortion_field_chip != null and _distortion_field_chip.visible:
-		return _distortion_field_chip.text
-	return ""
+	return _distortion_field_chip_text if (_distortion_field_chip_panel != null and _distortion_field_chip_panel.visible) else ""
+
+func set_ui_audio(audio_node: Node) -> void:
+	_ui_audio = audio_node
+	if _repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.has_method("set_battle_audio"):
+		_repel_prompt.call("set_battle_audio", audio_node)
+
+func set_encounter_rng_for_test(rng: RandomNumberGenerator, species_lookup: Callable = Callable(), move_lookup: Callable = Callable()) -> void:
+	_encounter_rng = rng; _encounter_species_lookup = species_lookup; _encounter_move_lookup = move_lookup
+
+func get_last_step_encounter_result() -> Dictionary: return _last_step_encounter_result.duplicate(false)
+func get_repel_service() -> RepelService: return _repel
+
+func reload_repel_from_db() -> void: EmeraldYesNoPrompt.sync_repel_from_db(_get_db(), _repel)
+func persist_repel_state() -> void: EmeraldYesNoPrompt.save_repel_to_db(_get_db(), _repel)
+
+func get_repel_prompt() -> Control:
+	if _repel_prompt == null or not is_instance_valid(_repel_prompt):
+		_repel_prompt = EmeraldYesNoPrompt.new(); _repel_prompt.name = "RepelYesNoPrompt"
+		var attr_ui := get_node_or_null("AttributionUI")
+		(attr_ui if attr_ui != null else self).add_child(_repel_prompt)
+		_repel_prompt.set_battle_ui_cache(_data_cache_dir, _force_no_rom)
+		if _ui_audio != null and is_instance_valid(_ui_audio): _repel_prompt.set_battle_audio(_ui_audio)
+		_repel_prompt.decided.connect(_on_repel_prompt_decided); _repel_prompt.closed.connect(_on_modal_overlay_closed)
+	return _repel_prompt
+
+func show_repel_expiry_prompt(expiry_info: Dictionary) -> Control:
+	if not bool(expiry_info.get("expired", false)): return null
+	var reuse_id := int(expiry_info.get("reuse_item_id", 0))
+	if bool(expiry_info.get("prompt_reuse", false)) and reuse_id > 0 and int(EmeraldYesNoPrompt.load_bag_counts(_get_db()).get(reuse_id, 0)) > 0:
+		_pending_repel_reuse_item_id = reuse_id; var pr := get_repel_prompt()
+		pr.call("set_battle_ui_cache", _data_cache_dir, _force_no_rom)
+		pr.call("open_prompt", "Repel's effect wore off! Use another {item:%d}?" % reuse_id, true)
+		_sync_modal_input_lock(); return pr
+	_pending_repel_reuse_item_id = 0; return open_dialogue(["Repel's effect wore off."])
+
+func _on_repel_prompt_decided(accepted: bool) -> void:
+	var reuse_id := _pending_repel_reuse_item_id; _pending_repel_reuse_item_id = 0
+	if accepted:
+		var msg := EmeraldYesNoPrompt.apply_repel_reuse(_get_db(), _repel, reuse_id, _ui_audio, _data_cache_dir)
+		if not msg.is_empty(): show_toast(msg)
+	_sync_modal_input_lock()
+
+func _evaluate_outdoor_step_encounter(tile: Vector2i, to_aid: String, info: Dictionary) -> void:
+	var db = _get_db()
+	if db == null or not db.is_open(): _last_step_encounter_result = {}; return
+	var bag := EmeraldYesNoPrompt.load_bag_counts(db); var party: Array = db.get_party()
+	if party.is_empty() or PcBoxService.count_able_in_party(party) <= 0:
+		if _repel.is_active():
+			var tick := _repel.on_step(bag); persist_repel_state()
+			_last_step_encounter_result = {"triggered": false, "repelled": false, "skipped_party": true, "repel_steps_remaining": int(tick["steps_remaining"]), "repel_expired": bool(tick["expired"]), "prompt_reuse": bool(tick["prompt_reuse"]), "reuse_item_id": int(tick["reuse_item_id"]), "defer_repel_expiry": false}
+			if bool(tick["expired"]): show_repel_expiry_prompt(tick)
+		else:
+			_last_step_encounter_result = {"triggered": false, "repelled": false, "skipped_party": true}
+		return
+	var zone := str(_area_meta(to_aid).get("zone", "wilds")).strip_edges().to_lower()
+	if zone.is_empty(): zone = "wilds"
+	var starter_pid := str(db.get_db_meta("starter_place", _active_place_id)).strip_edges()
+	if starter_pid.is_empty(): starter_pid = _active_place_id
+	var time_band := _world_clock.time_band() if _time_of_day_override_min < 0.0 else WorldClock.time_band_for_minute(int(round(_time_of_day_override_min)))
+	var in_dist := DistortionFields.is_area_in_city_field(_active_distortion_field, to_aid)
+	var step_ctx: Dictionary = {
+		"tile_class": int(info.get("to_class", _query_walker_tile_class(tile))),
+		"in_haunted_interior": false, "in_home_porch": false, "intrusion_active": false,
+		"area_id": to_aid, "starter_place_id": starter_pid, "zone": zone,
+		"biome": CellClassifier.place_baseline_biome(_active_place_id),
+		"region": str(CellClassifier.resolve_region_and_place(0, 0, _active_place_id).get("region", "South Atlantic")),
+		"time_band": time_band, "haunt_stage": 0, "familiarity_tier": "known",
+		"in_distortion_field": in_dist, "anchors_held": 0,
+		"lead_pokemon": party[0], "player_tile": tile, "cache_dir": _data_cache_dir,
+	}
+	if _encounter_species_lookup.is_valid(): step_ctx["species_lookup"] = _encounter_species_lookup
+	if _encounter_move_lookup.is_valid(): step_ctx["move_lookup"] = _encounter_move_lookup
+	var res := _repel.step_with_encounter_roller(step_ctx, bag, _encounter_rng)
+	_last_step_encounter_result = res; persist_repel_state()
+	var expiry := {"expired": true, "prompt_reuse": bool(res.get("prompt_reuse", false)), "reuse_item_id": int(res.get("reuse_item_id", 0))} if bool(res.get("repel_expired", false)) else {}
+	if not bool(res.get("triggered", false)):
+		if not expiry.is_empty(): show_repel_expiry_prompt(expiry)
+		return
+	var wild_inst: Object = res.get("wild_instance", null) as Object
+	if wild_inst == null: return
+	var lpos := CaricatureWalkerGrid.global_to_local(_caricature_compiled_by_area[to_aid] as Dictionary, tile.x, tile.y) if _caricature_compiled_by_area.has(to_aid) else tile
+	wild_encounter_triggered.emit({
+		"source": "map", "place_id": _active_place_id, "wild_instance": wild_inst,
+		"engine_opts": {"encounter_zone": zone, "zone": zone, "place_field_id": zone, "in_distortion_field": in_dist, "is_night": time_band == "night", "is_haunted_interior": false, "is_water_encounter": false, "is_fishing": false, "cache_dir": _data_cache_dir},
+		"commit_ctx": {"caught_area_id": to_aid, "caught_cell_x": tile.x, "caught_cell_y": tile.y, "caught_category": zone, "caught_game_day": _world_clock.day_number()},
+		"transition_opts": {"zone": zone, "enemy_level": int(wild_inst.get("level")), "player_level": EmeraldYesNoPrompt.first_able_level(party), "is_water": false, "is_cave": false, "is_flash": false, "cache_dir": _data_cache_dir, "no_rom": _force_no_rom},
+		"deferred_repel_expiry": expiry if bool(res.get("defer_repel_expiry", false)) else {},
+		"street_key": "", "roll_result": res, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup, "no_rom": _force_no_rom,
+		"return_snapshot": {"source": "map", "area_id": to_aid, "local_tile": lpos, "global_tile": tile, "interior_id": "", "floor_index": 0, "facing": _player_walker.facing if _player_walker != null else "S", "clock_minutes": _world_clock.game_epoch_minutes},
+	})
 
 func _exit_tree() -> void:
 	if _synth_worker != null:

@@ -204,8 +204,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		var ke := event as InputEventKey
 		if ke.pressed and not ke.echo:
 			if ke.keycode == KEY_ENTER or ke.keycode == KEY_KP_ENTER or ke.keycode == KEY_SPACE or ke.keycode == KEY_Z:
+				var vp := get_viewport()
+				if vp != null: vp.set_input_as_handled()
 				advance_or_close()
-				get_viewport().set_input_as_handled()
 			elif ke.keycode == KEY_ESCAPE or ke.keycode == KEY_X:
+				var vp := get_viewport()
+				if vp != null: vp.set_input_as_handled()
 				close()
-				get_viewport().set_input_as_handled()
