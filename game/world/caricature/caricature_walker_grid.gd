@@ -17,8 +17,10 @@ var _area_meta_by_id: Dictionary = {} # area_id -> area Dictionary
 var _reveal_fn: Callable = Callable()
 var _opening_masks: Dictionary = {} # area_id -> PackedByteArray
 var _street_pokemon_by_area: Dictionary = {} # area_id -> Dictionary(Vector2i local -> Dictionary)
+var _street_pokemon_overlap_solid: Dictionary = {} # area_id -> Dictionary(Vector2i local -> true)
 var _doors_by_area: Dictionary = {} # area_id -> Dictionary(Vector2i local -> Dictionary)
 var _collected_ball_keys: Dictionary = {} # "ball:<area_id>:<lx>:<ly>" -> true
+var _cleared_street_keys: Dictionary = {} # "<area_id>@<lx>,<ly>" -> true (Decision 103)
 var _seams_by_step: Dictionary = {} # "gx,gy|dx,dy" -> seam Dictionary
 var _seam_list: Array[Dictionary] = [] # 1 representative entry per directed link (44 for DC's 22 links)
 var _seam_link_count: int = 0
@@ -40,18 +42,30 @@ static func global_tile_to_cell(gx: int, gy: int) -> Vector2i:
 static func ball_item_key(area_id: String, lx: int, ly: int) -> String:
 	return "ball:%s:%d:%d" % [area_id, lx, ly]
 
+static func street_pokemon_key(area_id: String, lx: int, ly: int) -> String:
+	var clean_area := area_id.strip_edges()
+	if clean_area.is_empty() or lx < 0 or ly < 0:
+		return ""
+	return "%s@%d,%d" % [clean_area, lx, ly]
+
 static func _seam_step_key(gx: int, gy: int, dir: Vector2i) -> String:
 	return "%d,%d|%d,%d" % [gx, gy, dir.x, dir.y]
 
-func setup(compiled_by_area: Dictionary, cells_map: Dictionary, reveal_fn: Callable = Callable(), collected_keys: Dictionary = {}, place_id: String = "") -> void:
+func setup(compiled_by_area: Dictionary, cells_map: Dictionary, reveal_fn: Callable = Callable(), collected_keys: Dictionary = {}, place_id: String = "", cleared_street_keys: Dictionary = {}) -> void:
 	_place_id = place_id
 	_compiled_by_area = compiled_by_area
 	_cells_map = cells_map
 	_reveal_fn = reveal_fn
 	_collected_ball_keys = collected_keys.duplicate()
+	_cleared_street_keys.clear()
+	for sk_v in cleared_street_keys.keys():
+		var sk := str(sk_v).strip_edges()
+		if not sk.is_empty() and bool(cleared_street_keys[sk_v]):
+			_cleared_street_keys[sk] = true
 	_area_meta_by_id.clear()
 	_opening_masks.clear()
 	_street_pokemon_by_area.clear()
+	_street_pokemon_overlap_solid.clear()
 	_doors_by_area.clear()
 	_seams_by_step.clear()
 	_seam_list.clear()
@@ -83,11 +97,40 @@ func setup(compiled_by_area: Dictionary, cells_map: Dictionary, reveal_fn: Calla
 		_street_pokemon_by_area[aid] = sp_map
 
 		var door_map := {}
+		var protected_doors := {}
 		for d_v in comp.get("doors", []):
 			if d_v is Dictionary:
 				var d: Dictionary = d_v
-				door_map[Vector2i(int(d["x"]), int(d["y"]))] = d
+				var dpos := Vector2i(int(d["x"]), int(d["y"]))
+				door_map[dpos] = d
+				protected_doors[dpos] = true
+				protected_doors[Vector2i(dpos.x, dpos.y + 1)] = true
 		_doors_by_area[aid] = door_map
+
+		var overlap_map := {}
+		if not sp_map.is_empty():
+			for fix_v in comp.get("fixtures", []):
+				if not (fix_v is Dictionary):
+					continue
+				var fix: Dictionary = fix_v
+				if not bool(fix.get("solid", true)):
+					continue
+				var fx0 := int(fix.get("x", 0))
+				var fy0 := int(fix.get("y", 0))
+				var fw2 := int(fix.get("w", 1))
+				var fh2 := int(fix.get("h", 1))
+				var fbr2 := mini(fh2, maxi(0, int(fix.get("base_rows", 1))))
+				for sy in range(fy0 + (fh2 - fbr2), fy0 + fh2):
+					for sx in range(fx0, fx0 + fw2):
+						var fp := Vector2i(sx, sy)
+						if sp_map.has(fp) and not protected_doors.has(fp):
+							overlap_map[fp] = true
+			for pe_v in comp.get("people", []):
+				if pe_v is Dictionary:
+					var pp := Vector2i(int((pe_v as Dictionary).get("x", -1)), int((pe_v as Dictionary).get("y", -1)))
+					if sp_map.has(pp) and not protected_doors.has(pp):
+						overlap_map[pp] = true
+		_street_pokemon_overlap_solid[aid] = overlap_map
 
 	_build_seam_index()
 
@@ -290,6 +333,42 @@ func mark_ball_collected(area_id: String, lx: int, ly: int) -> void:
 func is_ball_collected(area_id: String, lx: int, ly: int) -> bool:
 	return _collected_ball_keys.has(ball_item_key(area_id, lx, ly))
 
+func mark_street_pokemon_cleared(area_id: String, lx: int, ly: int) -> String:
+	var key := street_pokemon_key(area_id, lx, ly)
+	if not key.is_empty():
+		_cleared_street_keys[key] = true
+	return key
+
+func is_street_key_cleared(street_key: String) -> bool:
+	var clean := street_key.strip_edges()
+	return (not clean.is_empty()) and _cleared_street_keys.has(clean)
+
+func is_street_pokemon_cleared(area_id: String, lx: int, ly: int) -> bool:
+	return is_street_key_cleared(street_pokemon_key(area_id, lx, ly))
+
+func get_active_street_pokemon(area_id: String, lx: int, ly: int) -> Dictionary:
+	var sp_map: Dictionary = _street_pokemon_by_area.get(area_id, {})
+	var lpos := Vector2i(lx, ly)
+	if not sp_map.has(lpos) or is_street_pokemon_cleared(area_id, lx, ly):
+		return {}
+	return sp_map[lpos] as Dictionary
+
+func _is_entity_solid_at(area_id: String, comp: Dictionary, lx: int, ly: int, idx: int, total: int) -> bool:
+	var lpos := Vector2i(lx, ly)
+	var sp_map: Dictionary = _street_pokemon_by_area.get(area_id, {})
+	var has_sp: bool = sp_map.has(lpos)
+	var sp_cleared: bool = has_sp and is_street_pokemon_cleared(area_id, lx, ly)
+	if has_sp and not sp_cleared:
+		return true
+	var solid_mask: PackedByteArray = comp.get("solid_mask", PackedByteArray())
+	if solid_mask.size() == total and solid_mask[idx] == 1:
+		if not sp_cleared:
+			return true
+		var ov_map: Dictionary = _street_pokemon_overlap_solid.get(area_id, {})
+		if ov_map.has(lpos):
+			return true
+	return false
+
 func area_at_global(gx: int, gy: int) -> String:
 	var cell := global_tile_to_cell(gx, gy)
 	if not _cells_map.has(cell):
@@ -332,11 +411,7 @@ func is_local_tile_walkable(area_id: String, lx: int, ly: int, treat_hm_as_passa
 	if not CaricatureCheck._in_play_bounds(lx, ly, w, h, opening_mask):
 		return false
 	var idx := ly * w + lx
-	var solid_mask: PackedByteArray = comp.get("solid_mask", PackedByteArray())
-	if solid_mask.size() == w * h and solid_mask[idx] == 1:
-		return false
-	var sp_map: Dictionary = _street_pokemon_by_area.get(area_id, {})
-	if sp_map.has(Vector2i(lx, ly)):
+	if _is_entity_solid_at(area_id, comp, lx, ly, idx, w * h):
 		return false
 	var cls_buf: PackedByteArray = comp["class"]
 	var var_buf: PackedByteArray = comp["variant"]
@@ -448,9 +523,7 @@ func evaluate_step(from_gx: int, from_gy: int, dir: Vector2i) -> Dictionary:
 
 	# 5. Classify exact block reason for interact / bump feedback
 	var reason := "wall"
-	var solid_mask: PackedByteArray = comp.get("solid_mask", PackedByteArray())
-	var sp_map: Dictionary = _street_pokemon_by_area.get(to_aid, {})
-	if (solid_mask.size() == w * h and solid_mask[idx] == 1) or sp_map.has(Vector2i(lx, ly)):
+	if _is_entity_solid_at(to_aid, comp, lx, ly, idx, w * h):
 		reason = "entity"
 	elif cls == TileSynth2.TILE_WATER:
 		reason = "water"

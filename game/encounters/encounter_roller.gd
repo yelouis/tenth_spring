@@ -165,6 +165,42 @@ static func _roll_dexnav_encounter(
 	}
 
 
+static func build_street_pokemon_encounter(dex: int, step_ctx: Dictionary, rng: RandomNumberGenerator = null) -> Dictionary:
+	var r := rng if rng != null else RandomNumberGenerator.new()
+	if rng == null:
+		r.randomize()
+	var target_dex := clampi(dex, 1, 905)
+	var zone := str(step_ctx.get("zone", "wilds")).strip_edges().to_lower()
+	if zone.is_empty():
+		zone = "wilds"
+	var time_band := str(step_ctx.get("time_band", "day"))
+	var haunt_stage := int(step_ctx.get("haunt_stage", 0))
+	var is_haunted_pool := bool(step_ctx.get("is_haunted_pool", false))
+	var dist_mi := SpawnDirector.resolve_distance_miles(step_ctx)
+	var band := SpawnDirector.compute_level_band(dist_mi, is_haunted_pool, time_band, haunt_stage)
+	var level := clampi(band.x + floori(r.randf() * float(band.y - band.x + 1)), band.x, band.y)
+	var lead_ctx := OverworldAbilitiesRef.extract_lead_context(step_ctx)
+	var wild_inst := _build_wild_instance(target_dex, level, lead_ctx, step_ctx, r)
+	return {
+		"dex": target_dex,
+		"level": level,
+		"level_band": band,
+		"pool": "street_pokemon",
+		"ghost_share": SpawnDirector.compute_ghost_share(zone, time_band, haunt_stage),
+		"from_street_pokemon": true,
+		"from_dexnav": false,
+		"from_distortion_field": false,
+		"is_ultra_beast": false,
+		"in_haunted_interior": false,
+		"is_haunted_interior": false,
+		"place_field_id": zone,
+		"triggered": true,
+		"repelled": false,
+		"effective_rate": 1.0,
+		"wild_instance": wild_inst,
+	}
+
+
 static func on_player_step(step_ctx: Dictionary, rng: RandomNumberGenerator = null) -> Dictionary:
 	if rng == null:
 		rng = RandomNumberGenerator.new()

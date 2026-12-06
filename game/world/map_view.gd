@@ -21,6 +21,7 @@ const PlayerWalker := preload("res://world/player_walker.gd")
 const CaricatureWalkerGrid := preload("res://world/caricature/caricature_walker_grid.gd")
 const MapConstants := preload("res://world/map_constants.gd")
 const SpawnDirector := preload("res://encounters/spawn_director.gd")
+const EncounterRoller := preload("res://encounters/encounter_roller.gd")
 const RepelService := preload("res://encounters/repel_service.gd")
 const DistortionFields := preload("res://world/distortion_fields.gd")
 const CellClassifier := preload("res://world/cell_classifier.gd")
@@ -159,6 +160,10 @@ var _stamp_overhang_layer: Node2D = null
 var _cell_stamp_sprites: Dictionary = {} # Vector2i -> Array[Sprite2D]
 var _ball_sprites_by_global: Dictionary = {} # Vector2i global -> Sprite2D
 var _cell_ball_globals: Dictionary = {} # Vector2i cell -> Array[Vector2i]
+var _street_pokemon_sprites_by_key: Dictionary = {} # "<area_id>@<lx>,<ly>" -> Array[Sprite2D]
+var _cell_street_pokemon_keys: Dictionary = {} # Vector2i cell -> Array[String]
+var _cleared_street_keys: Dictionary = {} # "<area_id>@<lx>,<ly>" -> true (Decision 103)
+var _street_dialogue_token: int = 0
 var _using_rom_atlas: bool = false
 var _fallback_sign_texture: ImageTexture = null
 var _outdoor_ball_sprite_info: Dictionary = {} # {texture, scale, tex_h}
@@ -573,6 +578,8 @@ func _clear_rendered_layers() -> void:
 	_cell_stamp_sprites.clear()
 	_ball_sprites_by_global.clear()
 	_cell_ball_globals.clear()
+	_street_pokemon_sprites_by_key.clear()
+	_cell_street_pokemon_keys.clear()
 	for s in _overview_sprites.values():
 		if is_instance_valid(s):
 			s.queue_free()
@@ -1339,25 +1346,34 @@ func persist_player_session() -> void:
 func _rebuild_walker_grid() -> void:
 	var collected := {}
 	_collected_hidden_keys.clear()
+	_cleared_street_keys.clear()
 	var db = _get_db()
-	if db != null and db.is_open() and db.has_method("get_collected_items_in_area"):
-		for aid_v in _caricature_compiled_by_area.keys():
-			var aid := str(aid_v)
-			for row_v in db.get_collected_items_in_area(aid):
-				if row_v is Dictionary:
-					var rk := str((row_v as Dictionary).get("kind", ""))
-					var rkey := str((row_v as Dictionary).get("item_key", ""))
-					if rk == "ball":
-						collected[rkey] = true
-					elif rk == "hidden":
-						_collected_hidden_keys[rkey] = true
+	if db != null and db.is_open():
+		if db.has_method("get_collected_items_in_area"):
+			for aid_v in _caricature_compiled_by_area.keys():
+				var aid := str(aid_v)
+				for row_v in db.get_collected_items_in_area(aid):
+					if row_v is Dictionary:
+						var rk := str((row_v as Dictionary).get("kind", ""))
+						var rkey := str((row_v as Dictionary).get("item_key", ""))
+						if rk == "ball":
+							collected[rkey] = true
+						elif rk == "hidden":
+							_collected_hidden_keys[rkey] = true
+		if db.has_method("get_cleared_street_pokemon_for_area"):
+			for aid_v2 in _caricature_compiled_by_area.keys():
+				for sk_v in db.get_cleared_street_pokemon_for_area(str(aid_v2)):
+					var sk := str(sk_v).strip_edges()
+					if not sk.is_empty():
+						_cleared_street_keys[sk] = true
 	_walker_grid = CaricatureWalkerGrid.new()
 	_walker_grid.setup(
 		_caricature_compiled_by_area,
 		_caricature_cells,
 		Callable(self, "_caricature_reveal_state"),
 		collected,
-		_active_place_id
+		_active_place_id,
+		_cleared_street_keys
 	)
 
 func enable_walk_mode(area_id: String = "", local_tile: Vector2i = Vector2i(-1, -1), facing_str: String = "S") -> bool:
@@ -1433,6 +1449,7 @@ func enable_walk_mode(area_id: String = "", local_tile: Vector2i = Vector2i(-1, 
 
 func disable_walk_mode() -> void:
 	_walk_mode_active = false
+	_street_dialogue_token += 1
 	_camera_follows_player = false
 	_world_clock.set_running(false)
 	if _player_walker != null:
@@ -1969,6 +1986,7 @@ func load_place(place_id: String, center_waypost: bool = true) -> bool:
 		_active_waypost_wm = camp_wm
 		_has_active_waypost = true
 		_synth_cache.clear()
+		_street_dialogue_token += 1
 		_clear_rendered_layers()
 		_rebuild_walker_grid()
 		if not _screenshot_mode and center_waypost and not camp_id.is_empty():
@@ -2098,6 +2116,7 @@ func get_dialogue_box() -> Control:
 	return _dialogue_box
 
 func open_dialogue(lines: Array, speaker: String = "", extra_line: String = "", extra_color: Color = Color.WHITE) -> Control:
+	_street_dialogue_token += 1
 	var dlg := get_dialogue_box()
 	if dlg == null:
 		return null
@@ -2488,13 +2507,21 @@ func _dispatch_walker_interact(facing_tile: Vector2i, standing_tile: Vector2i, f
 				_erase_collected_ball_visual(facing_tile)
 				open_dialogue(["Found %s!" % bname])
 				return true
-		# 6. Street Pokemon (155 outdoor; 1 line via AssetDB.display_name from PokéAPI data pack)
-		for sp_v in comp.get("street_pokemon", []):
-			if sp_v is Dictionary and int((sp_v as Dictionary).get("x", -1)) == f_local.x and int((sp_v as Dictionary).get("y", -1)) == f_local.y:
-				var dex := int((sp_v as Dictionary).get("dex", 0))
-				var sname := AssetDB.display_name("species", dex, _data_cache_dir)
-				open_dialogue(["A wild %s watches you quietly." % sname])
-				return true
+		# 6. Street Pokemon (155 outdoor; Decisions 96B & 103 — brief cry + Emerald line, then wild battle)
+		var active_sp: Dictionary = _walker_grid.get_active_street_pokemon(aid, f_local.x, f_local.y)
+		if not active_sp.is_empty():
+			var dex := int(active_sp.get("dex", 0))
+			if _ui_audio != null and is_instance_valid(_ui_audio) and _ui_audio.has_method("play_cry"):
+				_ui_audio.call("play_cry", dex)
+			var sname := AssetDB.display_name("species", dex, _data_cache_dir)
+			var sp_copy: Dictionary = active_sp.duplicate(true)
+			var dlg := open_dialogue(["A wild %s watches you quietly." % sname])
+			var sp_token := _street_dialogue_token
+			if dlg != null and dlg.has_signal("closed"):
+				dlg.closed.connect(_launch_street_pokemon_encounter.bind(aid, sp_copy, standing_tile, facing_dir, sp_token), CONNECT_ONE_SHOT)
+			else:
+				_launch_street_pokemon_encounter(aid, sp_copy, standing_tile, facing_dir, sp_token)
+			return true
 		# 7. Hidden Item at facing tile (219 outdoor)
 		if _try_collect_hidden_item_at(facing_tile):
 			return true
@@ -3895,6 +3922,10 @@ func _clear_cell_stamps(cell: Vector2i) -> void:
 		for bg in (_cell_ball_globals[cell] as Array):
 			_ball_sprites_by_global.erase(bg)
 		_cell_ball_globals.erase(cell)
+	if _cell_street_pokemon_keys.has(cell):
+		for sk in (_cell_street_pokemon_keys[cell] as Array):
+			_street_pokemon_sprites_by_key.erase(sk)
+		_cell_street_pokemon_keys.erase(cell)
 	if not _cell_stamp_sprites.has(cell):
 		return
 	var sprites: Array = _cell_stamp_sprites[cell]
@@ -4104,13 +4135,24 @@ func _render_cell_stamps(cx: int, cy: int, item: Dictionary) -> void:
 
 	# BW /a/0/0/7 street Pokemon box icons at full 2x2 tiles (32x32 icon scaled 2x -> 64x64 px,
 	# 1 icon px per Emerald px), standing on their tile and depth-sorted with people; omitted under --no-rom
+	var cell_sp_keys: Array[String] = []
+	var sp_cell_aid := _caricature_area_id_for_cell(cell)
 	for kv in street_pokemon:
 		var k: Dictionary = kv
-		var pkm_tex := AssetDB.pokemon_box_icon(int(k.get("dex", 0)), AssetDB.DEFAULT_CACHE_DIR, _force_no_rom)
-		if pkm_tex == null:
-			continue
 		var agx := int(k.get("anchor_gx", 0))
 		var agy := int(k.get("anchor_gy", 0))
+		var sp_aid := sp_cell_aid
+		if sp_aid.is_empty() and _walker_grid != null:
+			sp_aid = _walker_grid.area_at_global(agx, agy)
+		var kx := int(k.get("x", -1))
+		var ky := int(k.get("y", -1))
+		var sp_key := CaricatureWalkerGrid.street_pokemon_key(sp_aid, kx, ky)
+		if not sp_key.is_empty() and is_street_pokemon_cleared_at(sp_aid, kx, ky):
+			continue
+		var pkm_tex := AssetDB.pokemon_box_icon(int(k.get("dex", 0)), _tile_cache_dir, _force_no_rom)
+		if pkm_tex == null:
+			continue
+		var sp_nodes: Array[Sprite2D] = []
 		var base_pos := Vector2(
 			float((agx - _render_origin_tile.x) * 32 - 16),
 			float((agy - _render_origin_tile.y + 1) * 32)
@@ -4128,6 +4170,7 @@ func _render_cell_stamps(cx: int, cy: int, item: Dictionary) -> void:
 			o_sp.material = known_mat
 			_stamp_overhang_layer.add_child(o_sp)
 			created.append(o_sp)
+			sp_nodes.append(o_sp)
 		var b_sp := Sprite2D.new()
 		b_sp.centered = false
 		b_sp.texture = pkm_tex
@@ -4140,6 +4183,12 @@ func _render_cell_stamps(cx: int, cy: int, item: Dictionary) -> void:
 		b_sp.material = known_mat
 		_stamp_base_layer.add_child(b_sp)
 		created.append(b_sp)
+		sp_nodes.append(b_sp)
+		if not sp_key.is_empty():
+			_street_pokemon_sprites_by_key[sp_key] = sp_nodes
+			cell_sp_keys.append(sp_key)
+	if not cell_sp_keys.is_empty():
+		_cell_street_pokemon_keys[cell] = cell_sp_keys
 
 	# Decision 83 (Item 83 / F108): In caricature places, draw every uncollected item ball (stamp 110)
 	# and every sign (Emerald em_wood_sign with ROM, original_v1 cutout without ROM) on _stamp_base_layer
@@ -4814,7 +4863,117 @@ func _evaluate_outdoor_step_encounter(tile: Vector2i, to_aid: String, info: Dict
 		"return_snapshot": {"source": "map", "area_id": to_aid, "local_tile": lpos, "global_tile": tile, "interior_id": "", "floor_index": 0, "facing": _player_walker.facing if _player_walker != null else "S", "clock_minutes": _world_clock.game_epoch_minutes},
 	})
 
+func _caricature_area_id_for_cell(cell: Vector2i) -> String:
+	if not _caricature_cells.has(cell):
+		return ""
+	var entry: Dictionary = _caricature_cells[cell] as Dictionary
+	var area_d: Variant = entry.get("area", {})
+	return str((area_d as Dictionary).get("id", "")) if area_d is Dictionary else ""
+
+func is_street_pokemon_cleared_at(area_id: String, lx: int, ly: int) -> bool:
+	var key := CaricatureWalkerGrid.street_pokemon_key(area_id, lx, ly)
+	if key.is_empty():
+		return false
+	if _walker_grid != null and _walker_grid.is_street_key_cleared(key):
+		return true
+	if _cleared_street_keys.has(key):
+		return true
+	var db = _get_db()
+	if db != null and db.is_open() and db.has_method("is_street_pokemon_cleared") and bool(db.is_street_pokemon_cleared(key)):
+		_cleared_street_keys[key] = true
+		return true
+	return false
+
+func get_street_pokemon_sprite_nodes(street_key: String) -> Array[Sprite2D]:
+	var out: Array[Sprite2D] = []
+	if not _street_pokemon_sprites_by_key.has(street_key):
+		return out
+	for n_v in (_street_pokemon_sprites_by_key[street_key] as Array):
+		if n_v is Sprite2D and is_instance_valid(n_v):
+			out.append(n_v as Sprite2D)
+	return out
+
+func _erase_cleared_street_pokemon_visual(street_key: String) -> void:
+	if not _street_pokemon_sprites_by_key.has(street_key):
+		return
+	for n_v in (_street_pokemon_sprites_by_key[street_key] as Array):
+		if n_v is Sprite2D and is_instance_valid(n_v):
+			var sp := n_v as Sprite2D
+			sp.visible = false
+			if sp.get_parent() != null:
+				sp.get_parent().remove_child(sp)
+			sp.queue_free()
+	_street_pokemon_sprites_by_key.erase(street_key)
+
+func clear_street_pokemon_runtime(area_id: String, local_tile: Vector2i) -> String:
+	var db = _get_db()
+	var key := str(db.make_street_key(area_id, local_tile.x, local_tile.y)) if (db != null and db.has_method("make_street_key")) else CaricatureWalkerGrid.street_pokemon_key(area_id, local_tile.x, local_tile.y)
+	if key.is_empty():
+		return ""
+	_cleared_street_keys[key] = true
+	if _walker_grid != null:
+		_walker_grid.mark_street_pokemon_cleared(area_id, local_tile.x, local_tile.y)
+	_erase_cleared_street_pokemon_visual(key)
+	return key
+
+func _launch_street_pokemon_encounter(area_id: String, sp: Dictionary, standing_tile: Vector2i, facing_dir: String, token: int) -> void:
+	if not _walk_mode_active or _walker_grid == null or token != _street_dialogue_token:
+		return
+	var lx := int(sp.get("x", -1))
+	var ly := int(sp.get("y", -1))
+	var dex := int(sp.get("dex", 0))
+	if dex < 1 or dex > 905 or lx < 0 or ly < 0 or is_street_pokemon_cleared_at(area_id, lx, ly):
+		return
+	var db = _get_db()
+	if db == null or not db.is_open():
+		return
+	var street_key := str(db.make_street_key(area_id, lx, ly)) if db.has_method("make_street_key") else CaricatureWalkerGrid.street_pokemon_key(area_id, lx, ly)
+	if street_key.is_empty():
+		return
+	var zone := str(_area_meta(area_id).get("zone", "")).strip_edges().to_lower()
+	if zone.is_empty():
+		zone = str(sp.get("zone", "wilds")).strip_edges().to_lower()
+	if zone.is_empty():
+		zone = "wilds"
+	var starter_pid := str(db.get_db_meta("starter_place", _active_place_id)).strip_edges()
+	if starter_pid.is_empty():
+		starter_pid = _active_place_id
+	var time_band := _world_clock.time_band() if _time_of_day_override_min < 0.0 else WorldClock.time_band_for_minute(int(round(_time_of_day_override_min)))
+	var in_dist := DistortionFields.is_area_in_city_field(_active_distortion_field, area_id)
+	var party: Array = db.get_party()
+	var step_ctx: Dictionary = {
+		"area_id": area_id, "starter_place_id": starter_pid, "zone": zone,
+		"time_band": time_band, "haunt_stage": 0, "is_haunted_pool": false,
+		"cache_dir": _data_cache_dir,
+	}
+	if not party.is_empty():
+		step_ctx["lead_pokemon"] = party[0]
+	if _encounter_species_lookup.is_valid():
+		step_ctx["species_lookup"] = _encounter_species_lookup
+	if _encounter_move_lookup.is_valid():
+		step_ctx["move_lookup"] = _encounter_move_lookup
+	var res := EncounterRoller.build_street_pokemon_encounter(dex, step_ctx, _encounter_rng)
+	var wild_inst: Object = res.get("wild_instance", null) as Object
+	if wild_inst == null:
+		return
+	var stand_aid := _walker_grid.area_at_global(standing_tile.x, standing_tile.y)
+	if stand_aid.is_empty():
+		stand_aid = area_id
+	var stand_local := CaricatureWalkerGrid.global_to_local(_caricature_compiled_by_area[stand_aid] as Dictionary, standing_tile.x, standing_tile.y) if _caricature_compiled_by_area.has(stand_aid) else standing_tile
+	var player_lv := EmeraldYesNoPrompt.first_able_level(party) if not party.is_empty() else 5
+	wild_encounter_triggered.emit({
+		"source": "map", "place_id": _active_place_id, "wild_instance": wild_inst,
+		"engine_opts": {"encounter_zone": zone, "zone": zone, "place_field_id": zone, "in_distortion_field": in_dist, "is_night": time_band == "night", "is_haunted_interior": false, "is_water_encounter": false, "is_fishing": false, "cache_dir": _data_cache_dir},
+		"commit_ctx": {"caught_area_id": area_id, "caught_cell_x": standing_tile.x, "caught_cell_y": standing_tile.y, "caught_category": zone, "caught_game_day": _world_clock.day_number()},
+		"transition_opts": {"zone": zone, "enemy_level": int(wild_inst.get("level")), "player_level": player_lv, "is_water": false, "is_cave": false, "is_flash": false, "cache_dir": _data_cache_dir, "no_rom": _force_no_rom},
+		"deferred_repel_expiry": {},
+		"street_key": street_key, "street_area_id": area_id, "street_local_tile": Vector2i(lx, ly),
+		"roll_result": res, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup, "no_rom": _force_no_rom,
+		"return_snapshot": {"source": "map", "area_id": stand_aid, "local_tile": stand_local, "global_tile": standing_tile, "interior_id": "", "floor_index": 0, "facing": facing_dir, "clock_minutes": _world_clock.game_epoch_minutes},
+	})
+
 func _exit_tree() -> void:
+	_street_dialogue_token += 1
 	if _synth_worker != null:
 		_synth_worker.stop()
 		_synth_worker = null
