@@ -1,10 +1,10 @@
 extends Node
 
-# Parity Test Runner for Slices 1–11b, Interactions, and Fixes (Items 94, 99, 101–117):
-# - Validates slice1.json through slice11b.json, interactions.json, fixes.json & fixes130.json headers, schemas, roll names, and move/ability/item coverage (always, incl. CI)
+# Parity Test Runner for Slices 1–11b, Interactions, and Fixes (Items 94, 99, 101–117, 134):
+# - Validates slice1.json through slice11b.json, interactions.json, fixes.json, fixes130.json & fixes134.json headers, schemas, roll names, and move/ability/item coverage (always, incl. CI)
 # - Runs synthetic parity, unforced-draw, sequence-mode, 261/261 item-sweep, 254/254 ability-sweep, and 778/778 move-sweep checks (always, incl. CI)
 # - Executes all pokemon-showdown@0.11.11 parity scenarios against AssetDB
-#   cache when present (local Mac), printing `parity slice1..slice11b`, `parity interactions`, `parity fixes`, `parity fixes130`, and all 3 final sweeps.
+#   cache when present (local Mac), printing `parity slice1..slice11b`, `parity interactions`, `parity fixes`, `parity fixes130`, `parity fixes134`, and all 3 final sweeps.
 
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const BattleStateRef := preload("res://battle/state/battle_state.gd")
@@ -31,6 +31,7 @@ const SLICE10B_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/s
 const SLICE11A_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice11a.json"
 const SLICE11B_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice11b.json"
 const INTERACTIONS_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/interactions.json"
+const FIXES134_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/fixes134.json"
 const MOVE_META_PATH: String = "res://config/battle_move_meta_gen8.json"
 const ABILITY_META_PATH: String = "res://config/battle_ability_meta_gen8.json"
 const ITEM_META_PATH: String = "res://config/battle_item_meta_gen8.json"
@@ -179,6 +180,8 @@ func run_test() -> bool:
 	if not run_fixture_path(SLICE11B_FIXTURE_PATH, 100, "slice11b"):
 		return false
 	if not run_fixture_path(INTERACTIONS_FIXTURE_PATH, 220, "interactions"):
+		return false
+	if not run_fixture_path(FIXES134_FIXTURE_PATH, 24, "fixes134"):
 		return false
 	if not _test_item_coverage_sweep():
 		return false
@@ -470,7 +473,7 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 	elif label == "slice11b":
 		target_moves = _slice11b_target_move_ids()
 		target_items = _slice11b_target_item_ids()
-	if (label == "fixes130" or label == "slice10a" or label == "slice10b" or label == "slice11a" or label == "slice11b" or label == "interactions") and not (doc.get("oracle_patches", null) is Array and not (doc["oracle_patches"] as Array).is_empty()):
+	if (label == "fixes130" or label == "fixes134" or label == "slice10a" or label == "slice10b" or label == "slice11a" or label == "slice11b" or label == "interactions") and not (doc.get("oracle_patches", null) is Array and not (doc["oracle_patches"] as Array).is_empty()):
 		push_error("battle_parity_test: %s missing oracle_patches header" % label)
 		return false
 	if check_coverage:
@@ -636,7 +639,7 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 		if covered_in_run.size() != target_moves.size():
 			push_error("battle_parity_test: %s runtime coverage %d/%d incomplete" % [label, covered_in_run.size(), target_moves.size()])
 			return false
-	elif seq_mode and (label == "fixes" or label == "fixes130" or label == "interactions"):
+	elif seq_mode and (label == "fixes" or label == "fixes130" or label == "fixes134" or label == "interactions"):
 		print("parity %s %d/%d (rolls %d, ties %d)" % [label, passed, scenarios.size(), total_rolls, total_ties])
 	elif seq_mode:
 		print("parity %s %d/%d (rolls %d, ties %d, decisions=%d, %.3f ms/decision)" % [label, passed, scenarios.size(), total_rolls, total_ties, total_turns, ms_per_turn])

@@ -309,8 +309,11 @@ func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 			var mhp: int = int(pkmn.get("max_hp"))
 			if start_hp > 0 and start_hp < mhp:
 				pkmn.set("hp", start_hp)
+		# F140 (sim/battle.ts:2996, sim/pokemon.ts:1276-1386): Showdown does not call updateSpeed()
+		# after start's turnLoop(), so a battle-start #150 copy retains its prior speed until Turn 1.
+		# Keep the refresh only for non-copied from_saved battlers whose entry item cured status.
 		var act: Object = sides[s_idx].call("active_battler")
-		if act != null:
+		if act != null and bool(act.get("from_saved")) and not bool(act.get("transformed")):
 			act.call("update_speed")
 	_suppress_events = false
 	if not ended and request_state == "move":
@@ -609,9 +612,22 @@ func get_random_target(pokemon: Object, move: Dictionary) -> Object:
 	return f_side.call("active_battler") if f_side != null else null
 
 
-func get_target(pokemon: Object, move: Dictionary, _target_loc: int = 0, original_target: Object = null) -> Object:
-	if bool(move.get("tracks_target", false)) and original_target != null and bool(original_target.get("is_active")):
+func get_target(pokemon: Object, move: Dictionary, target_loc: int = 0, original_target: Object = null) -> Object:
+	# sim/battle.ts:2434-2484 (F141: #239/#242 track originalTarget; smart_target & selfLoc checks)
+	var tracks_target: bool = bool(move.get("tracks_target", false))
+	if bool(pokemon.call("has_ability", 242)) or bool(pokemon.call("has_ability", 239)):
+		tracks_target = true
+	if tracks_target and original_target != null and bool(original_target.get("is_active")):
 		return original_target
+	if bool(move.get("smart_target", false)) and target_loc != 0:
+		var cur_t: Variant = pokemon.call("get_at_loc", target_loc)
+		return cur_t if (cur_t is Object and not bool((cur_t as Object).get("fainted"))) else get_random_target(pokemon, move)
+	var self_loc: int = int(pokemon.call("get_loc_of", pokemon))
+	var mt: String = str(move.get("target", "normal"))
+	var p_vols: Dictionary = pokemon.get("volatiles")
+	if mt in ["adjacentAlly", "any", "normal"] and target_loc == self_loc \
+		and not p_vols.has("two_turn_move") and not p_vols.has("cond_301") and not p_vols.has("cond_205"):
+		return pokemon if BattleActionsRef._has_flag(move, "future_move") else null
 	return get_random_target(pokemon, move)
 
 
@@ -912,7 +928,12 @@ func _validate_side_choice(side_idx: int, raw_choice: String) -> Dictionary:
 				if int((moves_arr[mi] as Dictionary).get("move_id", 0)) == lmid:
 					lslot = mi
 					break
-			return {"ok": true, "actions": [{"choice": "move", "pokemon": pkmn, "side_idx": side_idx, "move_slot": lslot, "move": lookup_move(lmid)}]}
+			var locked_target_loc: int = int(pkmn.get("last_move_target_loc")) # sim/side.ts:677-681 (F141)
+			var l_vols: Dictionary = pkmn.get("volatiles")
+			var l_ckey: String = "cond_%d" % lmid
+			if l_vols.has(l_ckey) and l_vols[l_ckey] is Dictionary and int((l_vols[l_ckey] as Dictionary).get("target_loc", 0)) != 0:
+				locked_target_loc = int((l_vols[l_ckey] as Dictionary)["target_loc"])
+			return {"ok": true, "actions": [{"choice": "move", "pokemon": pkmn, "side_idx": side_idx, "move_slot": lslot, "target_loc": locked_target_loc, "move": lookup_move(lmid)}]}
 		if not moves_arr.any(func(m): return int((m as Dictionary).get("pp", 0)) > 0 and not bool((m as Dictionary).get("disabled", false))):
 			if want_mega:
 				return {"ok": false, "error": "cannot mega evolve without usable moves"}
@@ -1263,6 +1284,7 @@ func run_action(action: Dictionary) -> bool:
 				return false
 			BattleActionsRef.run_move(self, action.get("move", {}), act_pkmn, null, {
 				"move_slot": int(action.get("move_slot", -1)),
+				"target_loc": int(action.get("target_loc", 0)),
 				"source_effect": action.get("source_effect", null),
 				"original_target": action.get("original_target", null),
 			})

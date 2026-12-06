@@ -708,6 +708,8 @@ static func _cond117_on_before_move(ctx: Dictionary) -> Variant:
 	var pokemon: Object = ctx["effect_holder"]
 	var st: Dictionary = ctx["state"]
 	if int(st.get("duration", 0)) == 1:
+		# data/moves.ts:1294 (F139): clear last move record so #117 unleash flags never taint the preceding action.
+		battle.set("_last_move_record", {})
 		var tgt: Object = _resolve_ref(st.get("last_damage_source_ref"))
 		var tot: int = int(st.get("total_damage", 0))
 		if tgt == null or tot <= 0:

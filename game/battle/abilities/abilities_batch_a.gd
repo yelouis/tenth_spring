@@ -1,21 +1,23 @@
 # Translated from Pokémon Showdown (MIT); see CREDITS.md.
 extends RefCounted
 
-# Gen 8 Batch A abilities (Item 111 / Slice 7: 92 active + 14 singles no-ops)
+# Gen 8 Batch A abilities (Item 111 / Slice 7; Item 134 activated #57/#58/#217/#239/#242/#249)
 # translated from pokemon-showdown@0.11.11 data/abilities.ts and
 # data/mods/gen8/abilities.ts (Gen 8 overrides win on #85, #168, #236, #262,
 # #25 flags, and #35 handler removal).
-#   Attacker (29): 37, 55, 65, 66, 67, 68, 74, 79, 89, 101, 120, 125, 129, 137,
-#     138, 148, 173, 178, 181, 186, 187, 188, 198, 200, 244, 252, 255, 262, 263
+#   Attacker (33): 37, 55, 57, 58, 65, 66, 67, 68, 74, 79, 89, 101, 120, 125,
+#     129, 137, 138, 148, 173, 178, 181, 186, 187, 188, 198, 200, 217, 244,
+#     249, 252, 255, 262, 263
 #   Post-formula/crit/hits (9): 4, 75, 91, 92, 97, 105, 110, 185, 196
-#   Type & flags (14): 1, 32, 51, 96, 113, 151, 168, 174, 182, 184, 203, 204, 236, 260
+#   Type & flags (16): 1, 32, 51, 96, 113, 151, 168, 174, 182, 184, 203, 204,
+#     236, 239, 242, 260
 #   Accuracy/evasion/boosts (6): 14, 77, 99, 109, 147, 162
 #   Weight (2): 134, 135
 #   Defender (12): 47, 63, 85, 111, 116, 136, 169, 199, 218, 231, 232, 246
 #   Immunities & absorbing (20): 5, 6, 10, 11, 18, 25, 26 (in is_grounded),
 #     31, 43, 69, 78, 87, 98, 114, 142, 156, 157, 171, 214, 219
-#   Singles no-ops (14): 35, 50, 57, 58, 118, 131, 132, 140, 217, 222, 237,
-#     239, 242, 249 (#57/#58/#131/#132 carry no-op stubs for speed_sort ties).
+#   Singles no-ops (8): 35, 50, 118, 131, 132, 140, 222, 237
+#     (#131/#132 carry no-op stubs for speed_sort ties).
 # Doubles-only redirect (#31/#114), Z/Max, Dynamax, and Tera branches omitted.
 
 const StatsRef := preload("res://creatures/stats.gd")
@@ -64,11 +66,13 @@ static func register_all(event_core: Object) -> void:
 	_reg_ab(event_core, 188, {"onAnyTryPrimaryHit": Callable(scr, "_ab188_on_any_try_primary_hit")}) # :297
 	var ab198_cb := Callable(scr, "_ab198_on_mod_off")
 	_reg_ab(event_core, 198, {"onModifyAtk": ab198_cb, "onModifySpA": ab198_cb}, {"onModifyAtk": 5, "onModifySpA": 5}) # :4468
+	_reg_ab(event_core, 217, {"onAllyBasePower": Callable(scr, "_ab217_on_ally_bp")}, {"onAllyBasePower": 22}) # data/abilities.ts:332-344 (F138)
 	_reg_ab(event_core, 244, { # :3579
 		"onBasePower": Callable(scr, "_chain_by_flag").bind("sound", 5325.0, 4096.0),
 		"onSourceModifyDamage": Callable(scr, "_chain_by_flag").bind("sound", 0.5, 1.0),
 	}, {"onBasePower": 7})
-	_reg_ab(event_core, 252, {"onAllyBasePower": Callable(scr, "_chain_by_types").bind(["steel"], false, 1.5)}, {"onAllyBasePower": 22}) # :4581
+	_reg_ab(event_core, 249, {"onAllyBasePower": Callable(scr, "_ab249_on_ally_bp")}, {"onAllyBasePower": 22}) # data/abilities.ts:3402-3414 (F138)
+	_reg_ab(event_core, 252, {"onAllyBasePower": Callable(scr, "_chain_by_types").bind(["steel"], false, 1.5)}, {"onAllyBasePower": 22}) # :4581-4593
 	_reg_ab(event_core, 255, { # :1644
 		"onStart": Callable(scr, "_ab255_clear_lock"), "onBeforeMove": Callable(scr, "_ab255_on_before_move"),
 		"onModifyMove": Callable(scr, "_ab255_on_modify_move"), "onModifyAtk": Callable(scr, "_chain_const").bind(1.5, 1.0),
@@ -100,6 +104,8 @@ static func register_all(event_core: Object) -> void:
 		_reg_ab(event_core, aid, {"onPrepareHit": Callable(scr, "_ab168_236_on_prepare_hit")})
 	_reg_ab(event_core, 203, {"onModifyMove": Callable(scr, "_ab203_on_modify_move")}) # :2418
 	_reg_ab(event_core, 204, {"onModifyType": Callable(scr, "_ab204_on_modify_type")}, {"onModifyType": -1}) # :2406
+	for aid in [239, 242]: # data/abilities.ts:3476-3486, :4495-4505 (F141)
+		_reg_ab(event_core, aid, {"onModifyMove": Callable(scr, "_ab239_242_on_mod_move")}, {"onModifyMove": 1})
 	_reg_ab(event_core, 260, {"onModifyMove": Callable(scr, "_ab260_on_modify_move")}) # :5268
 
 	# --- Accuracy, evasion & boosts (6) ---
@@ -168,10 +174,13 @@ static func register_all(event_core: Object) -> void:
 	for aid in [214, 219]: # :3706, :854
 		_reg_ab(event_core, aid, {"onFoeTryMove": Callable(scr, "_ab214_219_on_foe_try_move")})
 
-	# Singles no-ops with cross-side speed_sort tie participation (#57/#58/#131/#132)
+	# #57 (data/abilities.ts:3307-3320) & #58 (data/abilities.ts:2633-2646): literal pokemon.allies() check
+	# (in Gen 8 singles benched users are suppressed by ignoring_ability() per sim/pokemon.ts:865).
+	var ab57_58_cb := Callable(scr, "_ab57_58_on_mod_spa")
+	for aid in [57, 58]:
+		_reg_ab(event_core, aid, {"onModifySpA": ab57_58_cb}, {"onModifySpA": 5})
+	# Singles no-ops with cross-side speed_sort tie participation (#131/#132)
 	var noop_cb := Callable(scr, "_noop")
-	for aid in [57, 58]: # :3307, :2633
-		_reg_ab(event_core, aid, {"onModifySpA": noop_cb}, {"onModifySpA": 5})
 	event_core.register_effect("ability:131", { # :1807
 		"id": "ability:131", "effect_type": "Ability", "residual_order": 5, "residual_sub_order": 3,
 		"callbacks": {"onResidual": noop_cb},
@@ -237,6 +246,38 @@ static func _ab55_on_modify_atk(ctx: Dictionary) -> Variant:
 static func _ab55_on_src_acc(ctx: Dictionary) -> Variant:
 	if _move_cat(ctx) == "physical" and (ctx["relay_var"] is int or ctx["relay_var"] is float):
 		ctx["event_core"].chain_modify(ctx["battle"], 3277, 4096)
+	return EventCoreRef.NO_CHANGE
+
+static func _ab57_58_on_mod_spa(ctx: Dictionary) -> Variant:
+	# #57 (data/abilities.ts:3309-3315) & #58 (data/abilities.ts:2635-2641)
+	var pkmn: Variant = ctx["target"]
+	if pkmn is Object:
+		var p_side: Variant = (pkmn as Object).get("side")
+		if p_side is Object:
+			for ally in (p_side as Object).get("active"):
+				if ally is Object and ally != pkmn and int((ally as Object).get("hp")) > 0 \
+					and (bool((ally as Object).call("has_ability", 57)) or bool((ally as Object).call("has_ability", 58))):
+					ctx["event_core"].chain_modify(ctx["battle"], 1.5)
+					break
+	return EventCoreRef.NO_CHANGE
+
+static func _ab217_on_ally_bp(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:334-339 (F138)
+	if ctx["target"] != ctx["effect_holder"] and _move_cat(ctx) == "special":
+		ctx["event_core"].chain_modify(ctx["battle"], 5325, 4096)
+	return EventCoreRef.NO_CHANGE
+
+static func _ab249_on_ally_bp(ctx: Dictionary) -> Variant:
+	# data/abilities.ts:3404-3409 (F138)
+	if ctx["target"] != ctx["effect_holder"]:
+		ctx["event_core"].chain_modify(ctx["battle"], 5325, 4096)
+	return EventCoreRef.NO_CHANGE
+
+static func _ab239_242_on_mod_move(ctx: Dictionary) -> Variant:
+	# #239 (data/abilities.ts:3478-3481) & #242 (data/abilities.ts:4497-4500) (F141)
+	if ctx["relay_var"] is Dictionary:
+		var mv: Dictionary = ctx["relay_var"]
+		mv["tracks_target"] = str(mv.get("target", "")) != "scripted"
 	return EventCoreRef.NO_CHANGE
 
 static func _ab79_on_bp(ctx: Dictionary) -> Variant:

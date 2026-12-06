@@ -50,6 +50,7 @@ const PARITY_FIXTURES: Array[Array] = [
 	["slice11a", "res://tests/fixtures/battle_parity_gen8/slice11a.json"],
 	["slice11b", "res://tests/fixtures/battle_parity_gen8/slice11b.json"],
 	["interactions", "res://tests/fixtures/battle_parity_gen8/interactions.json"],
+	["fixes134", "res://tests/fixtures/battle_parity_gen8/fixes134.json"],
 ]
 
 var _shared_ec: RefCounted = null

@@ -554,8 +554,26 @@ static func _two_turn_move_on_start(ctx: Dictionary) -> Variant:
 	st["cond_key"] = cond_key
 	attacker.call("add_volatile", cond_key, defender, eff)
 	var avols: Dictionary = attacker.get("volatiles")
+	var move_target_loc: int = int(attacker.get("last_move_target_loc"))
+	# data/conditions.ts:298-309 (F141): called non-self two-turn moves lock onto defender's slot.
+	if eff is Dictionary:
+		var se_v: Variant = (eff as Dictionary).get("source_effect", null)
+		var has_se: bool = se_v != null and str(se_v) != "" and not (se_v is int and int(se_v) == 0)
+		if has_se:
+			var base_mv: Dictionary = ctx["battle"].call("lookup_move", mid)
+			if str(base_mv.get("target", "normal")) != "self":
+				var tgt_obj: Variant = defender
+				if not (tgt_obj is Object) or bool((tgt_obj as Object).get("fainted")):
+					var a_side: Variant = attacker.get("side")
+					var f_side: Variant = (a_side as Object).call("foe_side") if a_side is Object else null
+					if f_side is Object:
+						var f_act: Array = (f_side as Object).get("active")
+						if not f_act.is_empty() and f_act[0] is Object:
+							tgt_obj = f_act[0]
+				if tgt_obj is Object:
+					move_target_loc = int(attacker.call("get_loc_of", tgt_obj))
 	if avols.has(cond_key) and avols[cond_key] is Dictionary:
-		(avols[cond_key] as Dictionary)["target_loc"] = int(attacker.get("last_move_target_loc"))
+		(avols[cond_key] as Dictionary)["target_loc"] = move_target_loc
 	ctx["event_core"].run_event(ctx["battle"], "PrepareHit", attacker, defender, eff)
 	return EventCoreRef.NO_CHANGE
 

@@ -123,8 +123,15 @@ func resolve_actions(battle: Object, action: Dictionary, mid_turn: bool = false)
 						out["source_effect"] = sf
 				pkmn.set("switch_flag", false)
 	if out.has("move") and out["move"] is Dictionary and pkmn is Object and battle != null:
+		# sim/battle-queue.ts:253-262 (F141): populate target_loc when 0, then resolve original_target via get_at_loc.
+		var t_loc: int = int(out.get("target_loc", 0))
+		if t_loc == 0:
+			var r_tgt: Object = battle.call("get_random_target", pkmn, out["move"])
+			if r_tgt != null:
+				t_loc = int(pkmn.call("get_loc_of", r_tgt))
+				out["target_loc"] = t_loc
 		if not out.has("original_target"):
-			out["original_target"] = battle.call("get_random_target", pkmn, out["move"])
+			out["original_target"] = pkmn.call("get_at_loc", t_loc) if t_loc != 0 else null
 	if not out.has("sub_order"):
 		out["sub_order"] = 0
 	if not out.has("effect_order"):

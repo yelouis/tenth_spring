@@ -132,8 +132,9 @@ static func run_move(battle: Object, move_data: Dictionary, pokemon: Object, tar
 	var external_move: bool = bool(options.get("external_move", false))
 	var source_effect: Variant = options.get("source_effect", null)
 	var move_slot: int = int(options.get("move_slot", -1))
+	var target_loc: int = int(options.get("target_loc", 0))
 	var base_move: Dictionary = _prep_move(move_data)
-	var target: Object = target_arg if target_arg != null else battle.call("get_target", pokemon, base_move, 0, options.get("original_target", null))
+	var target: Object = target_arg if target_arg != null else battle.call("get_target", pokemon, base_move, target_loc, options.get("original_target", null))
 	var priority: int = int(base_move.get("priority", 0))
 	var ab158_boosted: bool = bool(base_move.get("ability_158_boosted", false))
 	if int(base_move.get("id", 0)) != 165 and not external_move:
@@ -177,7 +178,7 @@ static func run_move(battle: Object, move_data: Dictionary, pokemon: Object, tar
 				return
 		else:
 			source_effect = ec.get_effect("locked_move")
-		pokemon.call("move_used", move, 0)
+		pokemon.call("move_used", move, target_loc) # sim/battle-actions.ts:291 (F141)
 
 	var no_lock: bool = external_move and not (pokemon.get("volatiles") as Dictionary).has("locked_move")
 	var did_smth: Variant = use_move(battle, base_move, pokemon, {"target": target, "source_effect": source_effect})

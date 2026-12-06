@@ -380,6 +380,40 @@ func is_adjacent(other: Object) -> bool:
 	return abs(slot + int(other.get("slot")) + 1 - act_len) <= 1
 
 
+func get_at_loc(target_loc: int) -> Object:
+	# sim/pokemon.ts:770-778 (F141)
+	if target_loc == 0 or side == null:
+		return null
+	var b := _get_battle()
+	if b == null:
+		return null
+	var b_sides: Array = b.get("sides")
+	var s_id: int = int(side.get("id"))
+	var t_idx: int = (s_id % 2) if target_loc < 0 else ((s_id + 1) % 2)
+	if t_idx < 0 or t_idx >= b_sides.size():
+		return null
+	var t_side: Object = b_sides[t_idx]
+	var loc: int = absi(target_loc)
+	var act: Array = t_side.get("active")
+	if loc <= 0 or loc > act.size():
+		return null
+	return act[loc - 1]
+
+
+func get_loc_of(target: Object) -> int:
+	# sim/pokemon.ts:784-789 (F141): positive for foe, negative for ally/self.
+	if target == null:
+		return 0
+	var t_side: Variant = target.get("side")
+	var s_id: int = int(side.get("id")) if side != null else 0
+	var t_id: int = int((t_side as Object).get("id")) if t_side is Object else 0
+	var act_len: int = ((t_side as Object).get("active") as Array).size() if t_side is Object else 1
+	var pos_off: int = (t_id >> 1) * act_len
+	var pos: int = int(target.get("slot")) + pos_off + 1
+	var same_half: bool = (s_id % 2) == (t_id % 2)
+	return -pos if same_half else pos
+
+
 func try_trap(is_hidden: bool = false) -> bool:
 	# sim/pokemon.ts:1613-1618
 	if not run_status_immunity("trapped"):
