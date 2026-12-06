@@ -41,21 +41,67 @@ func run_test() -> bool:
 		return false
 
 	var version = DB.get_schema_version()
-	if version != 8:
-		push_error("FAIL: Expected schema_version 8, got %d" % version)
+	if version != 9:
+		push_error("FAIL: Expected schema_version 9, got %d" % version)
 		_cleanup_test_files()
 		return false
 
-	# 2. Verify sqlite_master lists exactly the twenty v8 tables
+	# 2. Verify sqlite_master lists exactly the twenty-one v9 tables
 	var master_rows = DB._rows("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';")
 	var table_names = []
 	for r in master_rows:
 		table_names.append(r.get("name", ""))
 	table_names.sort()
-	var expected_tables = ["area_reveal", "base_state", "battle_settings", "collected_item", "distort_list", "inventory_item", "map_cell", "meta", "neighbourhood_state", "opened_gate", "osm_cache", "party_slot", "place_node", "player_profile", "player_session", "pokedex_entry", "pokemon_instance", "sync_peer", "visit_log", "world_clock"]
+	var expected_tables = ["area_reveal", "base_state", "battle_settings", "cleared_street_pokemon", "collected_item", "distort_list", "inventory_item", "map_cell", "meta", "neighbourhood_state", "opened_gate", "osm_cache", "party_slot", "place_node", "player_profile", "player_session", "pokedex_entry", "pokemon_instance", "sync_peer", "visit_log", "world_clock"]
 	expected_tables.sort()
 	if table_names != expected_tables:
-		push_error("FAIL: Tables in sqlite_master do not match expected 20 tables: " + str(table_names))
+		push_error("FAIL: Tables in sqlite_master do not match expected 21 tables: " + str(table_names))
+		_cleanup_test_files()
+		return false
+
+	# 2b. Verify v9 schema columns on cleared_street_pokemon & pokedex_entry (zero REAL cols)
+	var csp_cols = DB._rows("PRAGMA table_info(cleared_street_pokemon);")
+	if csp_cols.size() != 3:
+		push_error("FAIL: cleared_street_pokemon expected 3 columns, got %d" % csp_cols.size())
+		_cleanup_test_files()
+		return false
+	for col in csp_cols:
+		if str((col as Dictionary).get("type", "")).to_upper().contains("REAL"):
+			push_error("FAIL: Golden Invariant 2 violated — REAL column in cleared_street_pokemon: %s" % str(col))
+			_cleanup_test_files()
+			return false
+	var px_cols = DB._rows("PRAGMA table_info(pokedex_entry);")
+	var has_search_level := false
+	for col in px_cols:
+		if str((col as Dictionary).get("name", "")) == "search_level":
+			has_search_level = true
+		if str((col as Dictionary).get("type", "")).to_upper().contains("REAL"):
+			push_error("FAIL: Golden Invariant 2 violated — REAL column in pokedex_entry: %s" % str(col))
+			_cleanup_test_files()
+			return false
+	if px_cols.size() != 9 or not has_search_level:
+		push_error("FAIL: pokedex_entry expected 9 columns including search_level, got %d (has_search_level=%s)" % [px_cols.size(), str(has_search_level)])
+		_cleanup_test_files()
+		return false
+
+	# 2c. Verify tile-keyed make_street_key ("<area_id>@<x>,<y>", Decision 103) and round-trip
+	var sk_mall := str(DB.call("make_street_key", "hood:washington-dc:national-mall", 14, 27))
+	var sk_route := str(DB.call("make_street_key", "route:washington-dc:monument-grounds#1", 12, 8))
+	if sk_mall != "hood:washington-dc:national-mall@14,27" or sk_route != "route:washington-dc:monument-grounds#1@12,8":
+		push_error("FAIL: make_street_key tile format mismatch: mall=%s route=%s" % [sk_mall, sk_route])
+		_cleanup_test_files()
+		return false
+	if str(DB.call("make_street_key", "", 14, 27)) != "" or str(DB.call("make_street_key", "hood:x", -1, 5)) != "" or str(DB.call("make_street_key", "hood:x", 5, -1)) != "":
+		push_error("FAIL: make_street_key did not reject empty area or negative tile coord")
+		_cleanup_test_files()
+		return false
+	var sk_mall_early := str(DB.call("make_street_key", "hood:washington-dc:national-mall", 11, 10))
+	if not bool(DB.call("mark_street_pokemon_cleared", sk_mall, "hood:washington-dc:national-mall", 2)) or not bool(DB.call("mark_street_pokemon_cleared", sk_mall_early, "hood:washington-dc:national-mall", 4)):
+		push_error("FAIL: mark_street_pokemon_cleared failed for tile keys")
+		_cleanup_test_files()
+		return false
+	if not bool(DB.call("is_street_pokemon_cleared", sk_mall)) or (DB.call("get_cleared_street_pokemon_for_area", "hood:washington-dc:national-mall") as Array) != [sk_mall_early, sk_mall]:
+		push_error("FAIL: cleared_street_pokemon tile-key lookup/sort mismatch")
 		_cleanup_test_files()
 		return false
 

@@ -11,6 +11,8 @@ const RevealEngine := preload("res://world/reveal_engine.gd")
 
 const TEST_DB_PATH: String = "user://test/tenth_spring_test.db"
 const TEST_TMP_PATH: String = "user://test/tenth_spring_test.db.tmp"
+const V8_TEST_DB_PATH: String = "user://test/migration9_v8_raw/v8.db"
+const V8_TEST_TMP_PATH: String = "user://test/migration9_v8_raw/v8.db.tmp"
 
 func _cleanup_test_files() -> void:
 	DB.close()
@@ -22,13 +24,248 @@ func _cleanup_test_files() -> void:
 		TEST_DB_PATH + ".jsonbak",
 		TEST_DB_PATH + ".jsonbak.tmp",
 		TEST_DB_PATH + ".jsonbak.1",
-		TEST_DB_PATH + ".jsonbak.2"
+		TEST_DB_PATH + ".jsonbak.2",
+		V8_TEST_DB_PATH,
+		V8_TEST_DB_PATH + "-wal",
+		V8_TEST_DB_PATH + "-shm",
+		V8_TEST_TMP_PATH,
 	]
 	for p in to_clean:
 		if FileAccess.file_exists(p):
 			DirAccess.remove_absolute(p)
 	PlacesPack.reset_active_pack_path()
 	DB.configure_paths(DB.DEFAULT_DB_PATH, DB.DEFAULT_DB_TMP_PATH)
+
+func _seed_raw_v8_db(db_path: String) -> String:
+	for suf in ["", "-wal", "-shm", ".tmp"]:
+		var p: String = db_path + suf
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	var base_dir: String = db_path.get_base_dir()
+	if base_dir != "" and not DirAccess.dir_exists_absolute(base_dir):
+		DirAccess.make_dir_recursive_absolute(base_dir)
+	var raw: Object = ClassDB.instantiate("SQLite")
+	raw.path = db_path
+	if not raw.open_db():
+		return "cannot open raw v8 SQLite db"
+	var stmts: Array[String] = [
+		"CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);",
+		"CREATE TABLE world_clock (id INTEGER PRIMARY KEY CHECK (id = 1), game_epoch_minutes INTEGER NOT NULL DEFAULT 0, last_wall_sync INTEGER NOT NULL DEFAULT 0);",
+		"CREATE TABLE map_cell (cell_x INTEGER NOT NULL, cell_y INTEGER NOT NULL, reveal_state INTEGER NOT NULL DEFAULT 0, tile_blob BLOB, first_revealed_at INTEGER, cell_seed INTEGER NOT NULL, zone TEXT NOT NULL DEFAULT 'wilds', biome TEXT NOT NULL DEFAULT 'plains', region TEXT NOT NULL DEFAULT 'South Atlantic', haunt_stage INTEGER NOT NULL DEFAULT 0, PRIMARY KEY (cell_x, cell_y));",
+		"CREATE TABLE place_node (id TEXT PRIMARY KEY, name TEXT, category INTEGER NOT NULL, cell_x INTEGER, cell_y INTEGER, tile_x INTEGER, tile_y INTEGER, reveal_state INTEGER NOT NULL DEFAULT 1, visit_count INTEGER NOT NULL DEFAULT 0, last_real_visit_at INTEGER, loot_state INTEGER NOT NULL DEFAULT 0, danger_tier INTEGER NOT NULL DEFAULT 1);",
+		"CREATE TABLE visit_log (seq INTEGER NOT NULL, peer_id TEXT NOT NULL, place_id TEXT, lat REAL, lon REAL, started_at INTEGER, dwell_seconds INTEGER, kind TEXT NOT NULL, PRIMARY KEY (peer_id, seq));",
+		"CREATE TABLE sync_peer (peer_id TEXT PRIMARY KEY, device_token_hash BLOB, last_applied_seq INTEGER NOT NULL DEFAULT 0, last_body_lat REAL, last_body_lon REAL, last_body_ts INTEGER);",
+		"CREATE TABLE player_profile (id INTEGER PRIMARY KEY CHECK (id = 1), trainer_name TEXT, sprite_index INTEGER DEFAULT 0, pos_tile_x INTEGER, pos_tile_y INTEGER);",
+		"CREATE TABLE base_state (id INTEGER PRIMARY KEY CHECK (id = 1), home_cell_x INTEGER, home_cell_y INTEGER);",
+		"CREATE TABLE osm_cache (cell_x INTEGER, cell_y INTEGER, fetched_at INTEGER, payload BLOB, PRIMARY KEY (cell_x, cell_y));",
+		"CREATE TABLE area_reveal (area_key TEXT PRIMARY KEY, kind TEXT NOT NULL, unlocked_at INTEGER NOT NULL);",
+		"CREATE TABLE distort_list (place_id TEXT PRIMARY KEY, unlocked_at INTEGER NOT NULL, reason TEXT NOT NULL);",
+		"CREATE TABLE neighbourhood_state (area_id TEXT PRIMARY KEY, place_id TEXT NOT NULL, state INTEGER NOT NULL, opened_at INTEGER NOT NULL, opened_by TEXT NOT NULL, entered_at INTEGER, finished_at INTEGER);",
+		"CREATE TABLE player_session (id INTEGER PRIMARY KEY CHECK (id = 1), place_id TEXT NOT NULL DEFAULT '', area_id TEXT NOT NULL DEFAULT '', tile_x INTEGER NOT NULL DEFAULT 0, tile_y INTEGER NOT NULL DEFAULT 0, facing TEXT NOT NULL DEFAULT 'S', interior_id TEXT NOT NULL DEFAULT '', interior_floor INTEGER NOT NULL DEFAULT 0, interior_x INTEGER NOT NULL DEFAULT 0, interior_y INTEGER NOT NULL DEFAULT 0, return_area_id TEXT NOT NULL DEFAULT '', return_x INTEGER NOT NULL DEFAULT 0, return_y INTEGER NOT NULL DEFAULT 0, route_origin_area_id TEXT NOT NULL DEFAULT '', active_route_id TEXT NOT NULL DEFAULT '', route_time_accum_milli INTEGER NOT NULL DEFAULT 0, route_time_charged_min INTEGER NOT NULL DEFAULT 0);",
+		"CREATE TABLE collected_item (item_key TEXT PRIMARY KEY, area_id TEXT NOT NULL, kind TEXT NOT NULL, item_name TEXT NOT NULL, collected_at INTEGER NOT NULL);",
+		"CREATE TABLE opened_gate (interior_id TEXT NOT NULL, gate_id TEXT NOT NULL, opened_at INTEGER NOT NULL, PRIMARY KEY (interior_id, gate_id));",
+		"CREATE TABLE pokemon_instance (uid TEXT PRIMARY KEY, dex INTEGER NOT NULL, nickname TEXT NOT NULL DEFAULT '', level INTEGER NOT NULL DEFAULT 1, exp INTEGER NOT NULL DEFAULT 0, iv_hp INTEGER NOT NULL DEFAULT 0, iv_atk INTEGER NOT NULL DEFAULT 0, iv_def INTEGER NOT NULL DEFAULT 0, iv_spa INTEGER NOT NULL DEFAULT 0, iv_spd INTEGER NOT NULL DEFAULT 0, iv_spe INTEGER NOT NULL DEFAULT 0, ev_hp INTEGER NOT NULL DEFAULT 0, ev_atk INTEGER NOT NULL DEFAULT 0, ev_def INTEGER NOT NULL DEFAULT 0, ev_spa INTEGER NOT NULL DEFAULT 0, ev_spd INTEGER NOT NULL DEFAULT 0, ev_spe INTEGER NOT NULL DEFAULT 0, original_nature INTEGER NOT NULL DEFAULT 0, mint_nature INTEGER NOT NULL DEFAULT -1, ability_id INTEGER NOT NULL DEFAULT 0, ability_slot INTEGER NOT NULL DEFAULT 0, gender INTEGER NOT NULL DEFAULT 0, is_shiny INTEGER NOT NULL DEFAULT 0, personality_bit INTEGER NOT NULL DEFAULT 0, moves_json TEXT NOT NULL DEFAULT '[]', current_hp INTEGER NOT NULL DEFAULT 1, status INTEGER NOT NULL DEFAULT 0, sleep_turns INTEGER NOT NULL DEFAULT 0, stamina INTEGER NOT NULL DEFAULT 100, friendship INTEGER NOT NULL DEFAULT 70, held_item_id INTEGER NOT NULL DEFAULT 0, recoil_damage_taken INTEGER NOT NULL DEFAULT 0, used_move_counts_json TEXT NOT NULL DEFAULT '{}', ball_item_id INTEGER NOT NULL DEFAULT 4, location TEXT NOT NULL DEFAULT 'party', box_index INTEGER NOT NULL DEFAULT -1, box_slot INTEGER NOT NULL DEFAULT -1, caught_area_id TEXT NOT NULL DEFAULT '', caught_cell_x INTEGER NOT NULL DEFAULT 0, caught_cell_y INTEGER NOT NULL DEFAULT 0, caught_category TEXT NOT NULL DEFAULT '', caught_game_day INTEGER NOT NULL DEFAULT 0);",
+		"CREATE TABLE party_slot (slot INTEGER PRIMARY KEY CHECK (slot >= 0 AND slot <= 5), pokemon_uid TEXT NOT NULL UNIQUE REFERENCES pokemon_instance(uid) ON DELETE CASCADE);",
+		"CREATE TABLE inventory_item (pocket INTEGER NOT NULL, item_id INTEGER NOT NULL, qty INTEGER NOT NULL DEFAULT 0 CHECK (qty >= 0), PRIMARY KEY (pocket, item_id));",
+		"CREATE TABLE pokedex_entry (dex INTEGER PRIMARY KEY CHECK (dex >= 1 AND dex <= 905), seen INTEGER NOT NULL DEFAULT 0, caught INTEGER NOT NULL DEFAULT 0, defeated_legendary INTEGER NOT NULL DEFAULT 0, first_caught_cell_x INTEGER, first_caught_cell_y INTEGER, first_caught_category TEXT NOT NULL DEFAULT '', first_caught_game_day INTEGER NOT NULL DEFAULT 0);",
+		"CREATE TABLE battle_settings (id INTEGER PRIMARY KEY CHECK (id = 1), difficulty TEXT NOT NULL DEFAULT 'standard', auto_run INTEGER NOT NULL DEFAULT 0, has_keystone INTEGER NOT NULL DEFAULT 0, field_effects_enabled INTEGER NOT NULL DEFAULT 1, starter_chosen INTEGER NOT NULL DEFAULT 0, starter_dex INTEGER NOT NULL DEFAULT 0, last_repel_item_id INTEGER NOT NULL DEFAULT 0, repel_steps_remaining INTEGER NOT NULL DEFAULT 0);",
+		"INSERT INTO meta (key, value) VALUES ('schema_version', '8');",
+		"INSERT INTO world_clock (id, game_epoch_minutes, last_wall_sync) VALUES (1, 900, 123456);",
+		"INSERT INTO player_profile (id, trainer_name, sprite_index, pos_tile_x, pos_tile_y) VALUES (1, 'Walker', 1, 20, 30);",
+		"INSERT INTO base_state (id, home_cell_x, home_cell_y) VALUES (1, NULL, NULL);",
+		"INSERT INTO map_cell (cell_x, cell_y, reveal_state, first_revealed_at, cell_seed, zone, biome, region, haunt_stage) VALUES (4, 4, 2, 1000, 555, 'downtown', 'city', 'South Atlantic', 1);",
+		"INSERT INTO area_reveal (area_key, kind, unlocked_at) VALUES ('osm:n9104', 'neighbourhood', 1000);",
+		"INSERT INTO distort_list (place_id, unlocked_at, reason) VALUES ('city:washington-dc', 900, 'starter');",
+		"INSERT INTO neighbourhood_state (area_id, place_id, state, opened_at, opened_by, entered_at, finished_at) VALUES ('hood:washington-dc:georgetown', 'city:washington-dc', 2, 1000, 'first_pick', 2000, NULL);",
+		"INSERT INTO player_session (id, place_id, area_id, tile_x, tile_y, facing, interior_id, interior_floor, interior_x, interior_y, return_area_id, return_x, return_y, route_origin_area_id, active_route_id, route_time_accum_milli, route_time_charged_min) VALUES (1, 'city:washington-dc', 'hood:washington-dc:georgetown', 12, 14, 'N', '', 0, 0, 0, '', 0, 0, '', '', 0, 0);",
+		"INSERT INTO collected_item (item_key, area_id, kind, item_name, collected_at) VALUES ('ball:dc:1', 'hood:washington-dc:georgetown', 'ball', 'item_17', 5000);",
+		"INSERT INTO opened_gate (interior_id, gate_id, opened_at) VALUES ('dc:georgetown-ruins', 'gate_1', 6000);",
+		"INSERT INTO pokemon_instance (uid, dex, nickname, level, exp, current_hp) VALUES ('uid_v8_1', 607, 'Lantern', 15, 1200, 38);",
+		"INSERT INTO party_slot (slot, pokemon_uid) VALUES (0, 'uid_v8_1');",
+		"INSERT INTO inventory_item (pocket, item_id, qty) VALUES (3, 2, 7);",
+		"INSERT INTO battle_settings (id, difficulty, auto_run, has_keystone, field_effects_enabled, starter_chosen, starter_dex, last_repel_item_id, repel_steps_remaining) VALUES (1, 'challenging', 1, 1, 1, 1, 607, 76, 120);",
+		"INSERT INTO pokedex_entry (dex, seen, caught, defeated_legendary, first_caught_cell_x, first_caught_cell_y, first_caught_category, first_caught_game_day) VALUES (92, 1, 1, 0, 0, 0, 'cemetery', 3);",
+		"INSERT INTO pokedex_entry (dex, seen, caught, defeated_legendary, first_caught_cell_x, first_caught_cell_y, first_caught_category, first_caught_game_day) VALUES (487, 1, 0, 1, NULL, NULL, '', 0);",
+		"INSERT INTO pokedex_entry (dex, seen, caught, defeated_legendary, first_caught_cell_x, first_caught_cell_y, first_caught_category, first_caught_game_day) VALUES (607, 1, 0, 0, NULL, NULL, '', 0);",
+	]
+	for s in stmts:
+		if not raw.query(s):
+			var em: String = str(raw.error_message)
+			raw.close_db()
+			return "v8 seed SQL failed: %s" % em
+	raw.close_db()
+	return ""
+
+func _test_migration_v8_to_v9() -> String:
+	DB.close()
+	var serr: String = _seed_raw_v8_db(V8_TEST_DB_PATH)
+	if serr != "":
+		return serr
+	DB.configure_paths(V8_TEST_DB_PATH, V8_TEST_TMP_PATH)
+	if not DB.assert_test_safe():
+		return "assert_test_safe failed for v8 raw migration db"
+	DB.init_db()
+	if not DB.is_open():
+		return "DB failed to open raw v8 db for v8->v9 migration"
+	# Check cleared_street_pokemon table and columns (naming table explicitly on failure).
+	var csp_cols: Array = DB._rows("PRAGMA table_info(cleared_street_pokemon);")
+	if csp_cols.size() != 3:
+		return "cleared_street_pokemon table missing or wrong columns after v8->v9 migration (got %d cols)" % csp_cols.size()
+	var csp_names: Array[String] = []
+	for col in csp_cols:
+		var ctype: String = str((col as Dictionary).get("type", "")).to_upper()
+		if ctype.contains("REAL"):
+			return "Golden Invariant 2 violated — REAL column in cleared_street_pokemon: %s" % str(col)
+		csp_names.append(str((col as Dictionary).get("name", "")))
+	if csp_names != ["street_key", "area_id", "cleared_game_day"]:
+		return "cleared_street_pokemon columns mismatch: %s" % str(csp_names)
+	var csp_init_cnt := DB._rows("SELECT COUNT(*) AS c FROM cleared_street_pokemon;")
+	if csp_init_cnt.is_empty() or int(csp_init_cnt[0].get("c", -1)) != 0:
+		return "cleared_street_pokemon must start empty after v8->v9 migration"
+	# Check pokedex_entry.search_level column (naming search_level explicitly on failure).
+	var px_cols: Array = DB._rows("PRAGMA table_info(pokedex_entry);")
+	var found_search_level := false
+	for col in px_cols:
+		var cname: String = str((col as Dictionary).get("name", ""))
+		var ctype: String = str((col as Dictionary).get("type", "")).to_upper()
+		if ctype.contains("REAL"):
+			return "Golden Invariant 2 violated — REAL column in pokedex_entry: %s" % str(col)
+		if cname == "search_level":
+			found_search_level = true
+			if not ctype.contains("INT"):
+				return "pokedex_entry.search_level expected INTEGER, got %s" % ctype
+	if not found_search_level or px_cols.size() != 9:
+		return "pokedex_entry missing search_level column after v8->v9 migration (cols=%d)" % px_cols.size()
+	if DB.get_schema_version() != 9 or DB.CURRENT_SCHEMA_VERSION != 9:
+		return "expected schema_version 9 after v8->v9 migration, got ver=%d const=%d" % [DB.get_schema_version(), DB.CURRENT_SCHEMA_VERSION]
+	# Verify 21 tables, integrity_check == ok, non_null_real_count == 0.
+	var tbls: Array = DB._rows("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';")
+	if tbls.size() != 21:
+		return "expected 21 tables after v8->v9 migration, got %d" % tbls.size()
+	var ic: Array = DB._rows("PRAGMA integrity_check;")
+	if ic.is_empty() or str((ic[0] as Dictionary).get("integrity_check", "")) != "ok":
+		return "PRAGMA integrity_check failed after v8->v9 migration: %s" % str(ic)
+	for t in tbls:
+		var tn: String = str((t as Dictionary).get("name", ""))
+		for col in DB._rows("PRAGMA table_info(" + tn + ");"):
+			if str((col as Dictionary).get("type", "")).to_upper().contains("REAL"):
+				var cn: String = str((col as Dictionary).get("name", ""))
+				var cr: Array = DB._rows("SELECT COUNT(*) AS c FROM " + tn + " WHERE " + cn + " IS NOT NULL;")
+				if not cr.is_empty() and int(cr[0].get("c", 0)) != 0:
+					return "non-NULL REAL value in %s.%s" % [tn, cn]
+	# Verify every pre-existing v8 row is intact and all 3 pokedex rows default search_level == 0.
+	var wc := DB.get_world_clock()
+	var mc := DB.get_map_cell(4, 4)
+	var ps := DB.get_player_session()
+	var bs := DB.get_battle_settings()
+	if int(wc.get("game_epoch_minutes", 0)) != 900 or int(mc.get("cell_seed", 0)) != 555 or str(ps.get("facing", "")) != "N" or str(bs.get("difficulty", "")) != "challenging" or int(DB.get_inventory_qty(2, 3)) != 7 or DB.get_party_uids() != ["uid_v8_1"]:
+		return "pre-existing v8 rows altered during v8->v9 migration"
+	var px92 := DB.get_pokedex_entry(92)
+	var px487 := DB.get_pokedex_entry(487)
+	var px607 := DB.get_pokedex_entry(607)
+	if int(px92.get("seen", 0)) != 1 or int(px92.get("caught", 0)) != 1 or int(px92.get("first_caught_cell_x", -1)) != 0 or int(px92.get("first_caught_cell_y", -1)) != 0 or str(px92.get("first_caught_category", "")) != "cemetery" or int(px92.get("first_caught_game_day", 0)) != 3 or int(px92.get("search_level", -1)) != 0:
+		return "v8->v9 pokedex #92 mismatch: %s" % str(px92)
+	if int(px487.get("defeated_legendary", 0)) != 1 or int(px487.get("search_level", -1)) != 0 or int(px607.get("seen", 0)) != 1 or int(px607.get("search_level", -1)) != 0:
+		return "v8->v9 pokedex #487/#607 mismatch: %s / %s" % [str(px487), str(px607)]
+	var all_px := DB.get_all_pokedex_entries()
+	if all_px.size() != 3 or not (all_px[0] as Dictionary).has("search_level"):
+		return "get_all_pokedex_entries missing search_level or row count mismatch: %s" % str(all_px)
+	# Verify double-open idempotency.
+	DB.close()
+	DB.init_db()
+	DB._run_migrations(DB.MIGRATIONS)
+	if DB.get_schema_version() != 9 or DB.get_all_pokedex_entries().size() != 3:
+		return "v8->v9 double-open not idempotent"
+	# Verify all 7 Migration 9 helper methods exist.
+	for mname in ["make_street_key", "mark_street_pokemon_cleared", "is_street_pokemon_cleared", "get_cleared_street_pokemon_for_area", "get_pokedex_search_level", "set_pokedex_search_level", "increment_pokedex_search_level"]:
+		if not DB.has_method(mname):
+			return "DB missing Migration 9 helper method %s" % mname
+	# V-Key vectors (tile-keyed "<area_id>@<x>,<y>", Decision 103).
+	var vk_mall := str(DB.call("make_street_key", "hood:washington-dc:national-mall", 14, 27))
+	if vk_mall != "hood:washington-dc:national-mall@14,27":
+		return "V-Key national-mall@14,27 mismatch: got %s" % vk_mall
+	var vk_zero := str(DB.call("make_street_key", "hood:washington-dc:national-mall", 0, 0))
+	if vk_zero != "hood:washington-dc:national-mall@0,0":
+		return "V-Key national-mall@0,0 mismatch: got %s" % vk_zero
+	var vk_trim := str(DB.call("make_street_key", "  hood:dc:a  ", 3, 5))
+	if vk_trim != "hood:dc:a@3,5":
+		return "V-Key whitespace trim mismatch: got %s" % vk_trim
+	var vk_route := str(DB.call("make_street_key", "route:washington-dc:monument-grounds#1", 12, 8))
+	if vk_route != "route:washington-dc:monument-grounds#1@12,8":
+		return "V-Key route#1@12,8 mismatch: got %s" % vk_route
+	if str(DB.call("make_street_key", "", 0, 0)) != "" or str(DB.call("make_street_key", "   ", 14, 27)) != "" or str(DB.call("make_street_key", "hood:x", -1, 0)) != "" or str(DB.call("make_street_key", "hood:x", 0, -1)) != "" or str(DB.call("make_street_key", "hood:x", -3, -4)) != "":
+		return "V-Key invalid input guard failed"
+	# V-Street vectors (tile keys, idempotent earliest day, negative clamp, sorted per-area isolation, SQLi).
+	var k_a2 := str(DB.call("make_street_key", "hood:dc:a", 14, 27))
+	var k_a1 := str(DB.call("make_street_key", "hood:dc:a", 11, 10))
+	var k_a3 := str(DB.call("make_street_key", "hood:dc:a", 14, 20))
+	var k_b1 := str(DB.call("make_street_key", "hood:dc:b", 12, 15))
+	if bool(DB.call("is_street_pokemon_cleared", k_a2)):
+		return "V-Street uncleared key reported cleared"
+	if bool(DB.call("mark_street_pokemon_cleared", "", "hood:dc:a", 1)) or bool(DB.call("mark_street_pokemon_cleared", k_a1, "", 1)):
+		return "V-Street accepted empty key or area_id"
+	if not bool(DB.call("mark_street_pokemon_cleared", k_a2, "hood:dc:a", 3)) or not bool(DB.call("mark_street_pokemon_cleared", k_a2, "hood:dc:a", 9)):
+		return "V-Street mark_street_pokemon_cleared failed"
+	var day_rows := DB._rows("SELECT cleared_game_day FROM cleared_street_pokemon WHERE street_key = ?;", [k_a2])
+	if day_rows.is_empty() or int(day_rows[0].get("cleared_game_day", -1)) != 3:
+		return "V-Street re-mark did not preserve earliest cleared_game_day=3: %s" % str(day_rows)
+	if not bool(DB.call("mark_street_pokemon_cleared", k_a1, "hood:dc:a", -5)):
+		return "V-Street negative day mark failed"
+	var neg_rows := DB._rows("SELECT cleared_game_day FROM cleared_street_pokemon WHERE street_key = ?;", [k_a1])
+	if neg_rows.is_empty() or int(neg_rows[0].get("cleared_game_day", -1)) != 0:
+		return "V-Street negative cleared_game_day not clamped to 0: %s" % str(neg_rows)
+	if not bool(DB.call("mark_street_pokemon_cleared", k_a3, "hood:dc:a", 5)):
+		return "V-Street second same-x tile mark failed"
+	DB.call("mark_street_pokemon_cleared", k_b1, "hood:dc:b", 4)
+	if not bool(DB.call("is_street_pokemon_cleared", k_a2)) or not bool(DB.call("is_street_pokemon_cleared", k_a1)) or not bool(DB.call("is_street_pokemon_cleared", k_a3)):
+		return "V-Street is_street_pokemon_cleared mismatch"
+	if bool(DB.call("is_street_pokemon_cleared", "hood:dc:a:0")) or bool(DB.call("is_street_pokemon_cleared", "hood:dc:a:14,27")):
+		return "V-Street matched legacy colon key unexpectedly"
+	var area_a: Array = DB.call("get_cleared_street_pokemon_for_area", "hood:dc:a")
+	if area_a != ["hood:dc:a@11,10", "hood:dc:a@14,20", "hood:dc:a@14,27"]:
+		return "V-Street get_cleared_street_pokemon_for_area mismatch: %s" % str(area_a)
+	var inj_key := "inj'); DROP TABLE pokedex_entry;--"
+	if not bool(DB.call("mark_street_pokemon_cleared", inj_key, "hood:dc:inj", 1)) or not bool(DB.call("is_street_pokemon_cleared", inj_key)):
+		return "V-Street SQLi literal round-trip failed"
+	if DB._rows("SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'pokedex_entry';").is_empty():
+		return "V-Street SQLi dropped pokedex_entry"
+	# V-Search vectors (absent, upsert without inflating seen/caught, preservation on mark_pokedex_*, clamp 0..999, bounds 1..905).
+	if int(DB.call("get_pokedex_search_level", 396)) != 0:
+		return "V-Search absent #396 expected 0"
+	if int(DB.call("increment_pokedex_search_level", 396, 1)) != 1:
+		return "V-Search inc(396, 1) expected 1"
+	var px396 := DB.get_pokedex_entry(396)
+	if int(px396.get("seen", -1)) != 0 or int(px396.get("caught", -1)) != 0 or int(px396.get("search_level", -1)) != 1 or DB.get_pokedex_seen_count() != 3 or DB.get_pokedex_caught_count() != 1:
+		return "V-Search upsert inflated seen/caught counts: %s" % str(px396)
+	if int(DB.call("increment_pokedex_search_level", 396, 4)) != 5:
+		return "V-Search inc(396, 4) expected 5"
+	DB.mark_pokedex_caught(396, 1, 2, "parkland", 4)
+	px396 = DB.get_pokedex_entry(396)
+	if int(px396.get("search_level", -1)) != 5 or int(px396.get("caught", 0)) != 1 or int(px396.get("first_caught_cell_x", -1)) != 1 or int(px396.get("first_caught_cell_y", -1)) != 2:
+		return "V-Search mark_pokedex_caught did not preserve search_level=5: %s" % str(px396)
+	DB.call("set_pokedex_search_level", 487, 7)
+	DB.mark_pokedex_seen(487)
+	DB.mark_pokedex_defeated_legendary(487)
+	if int(DB.call("get_pokedex_search_level", 487)) != 7:
+		return "V-Search mark_pokedex_seen/defeated_legendary altered search_level"
+	if int(DB.call("increment_pokedex_search_level", 396, -10)) != 0 or int(DB.get_pokedex_entry(396).get("caught", 0)) != 1:
+		return "V-Search negative delta clamp or caught preservation failed"
+	if not bool(DB.call("set_pokedex_search_level", 396, 1500)) or int(DB.call("get_pokedex_search_level", 396)) != 999:
+		return "V-Search upper clamp 999 failed"
+	if not bool(DB.call("set_pokedex_search_level", 396, -3)) or int(DB.call("get_pokedex_search_level", 396)) != 0:
+		return "V-Search lower clamp 0 failed"
+	if int(DB.call("get_pokedex_search_level", 0)) != 0 or int(DB.call("increment_pokedex_search_level", 0, 1)) != 0 or bool(DB.call("set_pokedex_search_level", 0, 5)) or int(DB.call("get_pokedex_search_level", 906)) != 0 or int(DB.call("increment_pokedex_search_level", 906, 1)) != 0 or bool(DB.call("set_pokedex_search_level", 906, 5)):
+		return "V-Search out-of-range dex guard (0 / 906) failed"
+	# Persist across close -> closed-DB guards -> reopen.
+	DB.call("set_pokedex_search_level", 396, 42)
+	DB.close()
+	if bool(DB.call("is_street_pokemon_cleared", k_a2)) or bool(DB.call("mark_street_pokemon_cleared", "hood:dc:c@10,10", "hood:dc:c", 1)) or not (DB.call("get_cleared_street_pokemon_for_area", "hood:dc:a") as Array).is_empty() or int(DB.call("get_pokedex_search_level", 396)) != 0 or bool(DB.call("set_pokedex_search_level", 396, 5)) or int(DB.call("increment_pokedex_search_level", 396, 1)) != 0:
+		return "Migration 9 helpers did not guard closed DB safely"
+	DB.init_db()
+	if not bool(DB.call("is_street_pokemon_cleared", k_a2)) or (DB.call("get_cleared_street_pokemon_for_area", "hood:dc:a") as Array) != ["hood:dc:a@11,10", "hood:dc:a@14,20", "hood:dc:a@14,27"] or int(DB.call("get_pokedex_search_level", 396)) != 42 or int(DB.call("get_pokedex_search_level", 487)) != 7 or int(DB.get_pokedex_entry(396).get("search_level", -1)) != 42:
+		return "Migration 9 close/reopen persistence check failed"
+	DB.close()
+	return ""
 
 func run_test() -> bool:
 	DB.configure_paths(TEST_DB_PATH, TEST_TMP_PATH)
@@ -41,8 +278,8 @@ func run_test() -> bool:
 	PlacesPack.set_active_pack_path(PlacesPack.FIXTURE_PACK_PATH)
 	DB.init_db()
 
-	if DB.get_schema_version() != 8:
-		push_error("FAIL: Expected initial schema_version 8 on fresh DB, got %d" % DB.get_schema_version())
+	if DB.get_schema_version() != 9:
+		push_error("FAIL: Expected initial schema_version 9 on fresh DB, got %d" % DB.get_schema_version())
 		_cleanup_test_files()
 		return false
 
@@ -126,8 +363,8 @@ func run_test() -> bool:
 	# -------------------------------------------------------------
 	DB._run_migrations(DB.MIGRATIONS)
 
-	if DB.get_schema_version() != 8:
-		push_error("FAIL: Expected schema_version 8 after migration, got %d" % DB.get_schema_version())
+	if DB.get_schema_version() != 9:
+		push_error("FAIL: Expected schema_version 9 after migration, got %d" % DB.get_schema_version())
 		_cleanup_test_files()
 		return false
 
@@ -234,8 +471,8 @@ func run_test() -> bool:
 	var v4_mc := DB.get_map_cell(4, 4)
 
 	DB._run_migrations(DB.MIGRATIONS)
-	if DB.get_schema_version() != 8:
-		push_error("FAIL: Expected schema_version 8 after v4 -> v5 -> v6 -> v7 -> v8 migration, got %d" % DB.get_schema_version())
+	if DB.get_schema_version() != 9:
+		push_error("FAIL: Expected schema_version 9 after v4 -> v5 -> v6 -> v7 -> v8 -> v9 migration, got %d" % DB.get_schema_version())
 		_cleanup_test_files()
 		return false
 	var v5_tbl := DB._rows("SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'neighbourhood_state';")
@@ -285,8 +522,8 @@ func run_test() -> bool:
 	DB.execute_query("UPDATE world_clock SET game_epoch_minutes = 0, last_wall_sync = 0 WHERE id = 1;")
 	DB.execute_query("UPDATE meta SET value = '5' WHERE key = 'schema_version';")
 	DB._run_migrations(DB.MIGRATIONS)
-	if DB.get_schema_version() != 8:
-		push_error("FAIL: Expected schema_version 8 after v5 -> v6 -> v7 -> v8 fresh migration, got %d" % DB.get_schema_version())
+	if DB.get_schema_version() != 9:
+		push_error("FAIL: Expected schema_version 9 after v5 -> v6 -> v7 -> v8 -> v9 fresh migration, got %d" % DB.get_schema_version())
 		_cleanup_test_files()
 		return false
 	var wc_fresh := DB.get_world_clock()
@@ -396,8 +633,8 @@ func run_test() -> bool:
 	DB.execute_query("DROP TABLE IF EXISTS opened_gate;")
 	DB.execute_query("UPDATE meta SET value = '6' WHERE key = 'schema_version';")
 	DB._run_migrations(DB.MIGRATIONS)
-	if DB.get_schema_version() != 8:
-		push_error("FAIL: Expected schema_version 8 after v6 -> v7 -> v8 migration, got %d" % DB.get_schema_version())
+	if DB.get_schema_version() != 9:
+		push_error("FAIL: Expected schema_version 9 after v6 -> v7 -> v8 -> v9 migration, got %d" % DB.get_schema_version())
 		_cleanup_test_files()
 		return false
 	var og_cols := DB._rows("PRAGMA table_info(opened_gate);")
@@ -428,17 +665,30 @@ func run_test() -> bool:
 		_cleanup_test_files()
 		return false
 
-	# 3. Re-running migration v8 is a no-op (idempotent)
+	# 2e. Explicit v8 -> v9 migration check (Item 133 / Decisions 96 & 97)
+	var m9_err := _test_migration_v8_to_v9()
+	if m9_err != "":
+		push_error("FAIL: Migration 9 test failed: %s" % m9_err)
+		_cleanup_test_files()
+		return false
+	DB.configure_paths(TEST_DB_PATH, TEST_TMP_PATH)
+	if not DB.assert_test_safe():
+		push_error("FAIL: DB.assert_test_safe failed restoring TEST_DB_PATH")
+		_cleanup_test_files()
+		return false
+	DB.init_db()
+
+	# 3. Re-running migration v9 is a no-op (idempotent)
 	DB._run_migrations(DB.MIGRATIONS)
-	if DB.get_schema_version() != 8 or DB.get_neighbourhood_states("city:fixture-city").size() != 1:
-		push_error("FAIL: Expected schema_version to remain 8 with rows intact on idempotent re-run")
+	if DB.get_schema_version() != 9 or DB.get_neighbourhood_states("city:fixture-city").size() != 1:
+		push_error("FAIL: Expected schema_version to remain 9 with rows intact on idempotent re-run")
 		_cleanup_test_files()
 		return false
 
-	# 4. Failing migration statement rolls back and leaves version at 8
+	# 4. Failing migration statement rolls back and leaves version at 9
 	var mig_fail = [
 		{
-			"version": 9,
+			"version": 10,
 			"statements": [
 				"ALTER TABLE map_cell ADD COLUMN valid_col INTEGER;",
 				"SYNTAX ERROR INVALID SQL STATEMENT;"
@@ -448,8 +698,8 @@ func run_test() -> bool:
 	DB._run_migrations(mig_fail)
 	DB.init_db()
 
-	if DB.get_schema_version() != 8:
-		push_error("FAIL: Expected schema_version to remain 8 after failed migration, got %d" % DB.get_schema_version())
+	if DB.get_schema_version() != 9:
+		push_error("FAIL: Expected schema_version to remain 9 after failed migration, got %d" % DB.get_schema_version())
 		_cleanup_test_files()
 		return false
 

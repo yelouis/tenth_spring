@@ -24,8 +24,9 @@ const NEW_TABLES_COL_COUNTS: Dictionary = {
 	"pokemon_instance": 42,
 	"party_slot": 2,
 	"inventory_item": 3,
-	"pokedex_entry": 8,
+	"pokedex_entry": 9,
 	"battle_settings": 9,
+	"cleared_street_pokemon": 3,
 }
 
 var _sp_ovr: Dictionary = {}
@@ -185,8 +186,8 @@ func _case_migration_v7_to_v8_and_gi2() -> String:
 	var oerr: String = _open_isolated_db(MIG_DB_PATH, false)
 	if oerr != "":
 		return oerr
-	if DB.get_schema_version() != 8 or DB.CURRENT_SCHEMA_VERSION != 8:
-		return "expected schema_version 8 after v7->v8 migration, got ver=%d const=%d" % [DB.get_schema_version(), DB.CURRENT_SCHEMA_VERSION]
+	if DB.get_schema_version() != 9 or DB.CURRENT_SCHEMA_VERSION != 9:
+		return "expected schema_version 9 after v7->v8->v9 migration, got ver=%d const=%d" % [DB.get_schema_version(), DB.CURRENT_SCHEMA_VERSION]
 	# Pre-existing v7 rows must be 100% preserved.
 	var prof: Array = DB.query_rows("SELECT trainer_name, sprite_index, pos_tile_x, pos_tile_y FROM player_profile WHERE id = 1;")
 	var wc: Dictionary = DB.get_world_clock()
@@ -218,8 +219,8 @@ func _case_migration_v7_to_v8_and_gi2() -> String:
 				return "Golden Invariant 2 violation: REAL column %s.%s" % [str(t_name), cname]
 	# Verify non_null_real_count == 0 across ALL tables in the migrated DB.
 	var all_tbls: Array = DB.query_rows("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';")
-	if all_tbls.size() != 20:
-		return "expected 20 tables in v8 schema, got %d" % all_tbls.size()
+	if all_tbls.size() != 21:
+		return "expected 21 tables in v9 schema, got %d" % all_tbls.size()
 	for tr in all_tbls:
 		var tn: String = str((tr as Dictionary).get("name", ""))
 		for col in DB.query_rows("PRAGMA table_info(" + tn + ");"):
@@ -236,7 +237,7 @@ func _case_migration_v7_to_v8_and_gi2() -> String:
 	if str(bs.get("difficulty", "")) != "standard" or int(bs.get("auto_run", -1)) != 0 or int(bs.get("has_keystone", -1)) != 0 or int(bs.get("field_effects_enabled", -1)) != 1 or int(bs.get("starter_chosen", -1)) != 0 or int(bs.get("starter_dex", -1)) != 0 or int(bs.get("last_repel_item_id", -1)) != 0 or int(bs.get("repel_steps_remaining", -1)) != 0:
 		return "battle_settings default row mismatch: %s" % str(bs)
 	DB._run_migrations(DB.MIGRATIONS)
-	return "" if DB.get_schema_version() == 8 else "migration 8 not idempotent"
+	return "" if DB.get_schema_version() == 9 else "migration 9 not idempotent"
 
 
 func _case_crud_save_close_reopen_reload() -> String:
@@ -300,6 +301,12 @@ func _case_crud_save_close_reopen_reload() -> String:
 		return "save_battle_settings full failed"
 	if not bool(DB.call("save_battle_settings", {"repel_steps_remaining": 170})):
 		return "save_battle_settings partial merge failed"
+	# 5. cleared_street_pokemon tile-key round-trip (Decision 103).
+	var st_key := str(DB.call("make_street_key", "hood:washington-dc:national-mall", 14, 27))
+	if st_key != "hood:washington-dc:national-mall@14,27":
+		return "make_street_key expected hood:washington-dc:national-mall@14,27, got %s" % st_key
+	if not bool(DB.call("mark_street_pokemon_cleared", st_key, "hood:washington-dc:national-mall", 5)):
+		return "mark_street_pokemon_cleared failed for %s" % st_key
 	# CLOSE -> REOPEN -> RELOAD & VERIFY EVERYTHING.
 	var rerr: String = _reopen_isolated_db(CRUD_DB_PATH)
 	if rerr != "":
@@ -324,13 +331,15 @@ func _case_crud_save_close_reopen_reload() -> String:
 		return "inventory reload mismatch"
 	var px92: Dictionary = DB.call("get_pokedex_entry", 92)
 	var px487: Dictionary = DB.call("get_pokedex_entry", 487)
-	if int(px92.get("seen", 0)) != 1 or int(px92.get("caught", 0)) != 1 or int(px92.get("first_caught_cell_x", -1)) != 0 or int(px92.get("first_caught_cell_y", -1)) != 0 or str(px92.get("first_caught_category", "")) != "cemetery" or int(px92.get("first_caught_game_day", 0)) != 3:
-		return "pokedex #92 first_caught mismatch after reload: %s" % str(px92)
-	if int(px487.get("seen", 0)) != 1 or int(px487.get("caught", -1)) != 0 or int(px487.get("defeated_legendary", 0)) != 1 or int(DB.call("get_pokedex_seen_count")) != 2 or int(DB.call("get_pokedex_caught_count")) != 1:
+	if int(px92.get("seen", 0)) != 1 or int(px92.get("caught", 0)) != 1 or int(px92.get("first_caught_cell_x", -1)) != 0 or int(px92.get("first_caught_cell_y", -1)) != 0 or str(px92.get("first_caught_category", "")) != "cemetery" or int(px92.get("first_caught_game_day", 0)) != 3 or int(px92.get("search_level", -1)) != 0:
+		return "pokedex #92 first_caught/search_level mismatch after reload: %s" % str(px92)
+	if int(px487.get("seen", 0)) != 1 or int(px487.get("caught", -1)) != 0 or int(px487.get("defeated_legendary", 0)) != 1 or int(px487.get("search_level", -1)) != 0 or int(DB.call("get_pokedex_seen_count")) != 2 or int(DB.call("get_pokedex_caught_count")) != 1:
 		return "pokedex #487/counts mismatch after reload"
 	var bs: Dictionary = DB.call("get_battle_settings")
 	if str(bs.get("difficulty", "")) != "challenging" or int(bs.get("auto_run", 0)) != 1 or int(bs.get("has_keystone", 0)) != 1 or int(bs.get("field_effects_enabled", 1)) != 0 or int(bs.get("starter_chosen", 0)) != 1 or int(bs.get("starter_dex", 0)) != 607 or int(bs.get("last_repel_item_id", 0)) != 76 or int(bs.get("repel_steps_remaining", 0)) != 170:
 		return "battle_settings reload mismatch: %s" % str(bs)
+	if not bool(DB.call("is_street_pokemon_cleared", st_key)) or (DB.call("get_cleared_street_pokemon_for_area", "hood:washington-dc:national-mall") as Array) != ["hood:washington-dc:national-mall@14,27"]:
+		return "cleared_street_pokemon tile-key reload mismatch"
 	# Verify add_to_party_or_box fills party slots 2..5 then overflows 7th into box 0 slot 0.
 	for i in range(4):
 		var d_p: Dictionary = DB.call("add_to_party_or_box", _make_mon("uid_fill_%d" % i, 607, 10, [33]))

@@ -706,6 +706,7 @@ def main():
 		"inventory_item", "base_state", "item_id", "qty",
 		"neighbourhood_state", "collected_item", "opened_gate", "player_session",
 		"pokemon_instance", "party_slot", "pokedex_entry", "battle_settings",
+		"cleared_street_pokemon",
 		"grant_pokemon", "add_pokemon", "upsert_pokemon",
 		"save_pokemon_instance", "add_to_party_or_box",
 	]
