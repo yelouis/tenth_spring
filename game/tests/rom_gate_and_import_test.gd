@@ -384,6 +384,34 @@ func _case_env_gated_real_unified_import() -> String:
 	return ""
 
 
+func _case_f142_rom_screen_updated_asset_descriptions() -> String:
+	if not ResourceLoader.exists(ROM_SCREEN_SCENE_PATH): return "missing %s" % ROM_SCREEN_SCENE_PATH
+	var scr: Control = (load(ROM_SCREEN_SCENE_PATH) as PackedScene).instantiate() as Control
+	add_child(scr)
+	var sub_l := scr.get_node_or_null("MainPanel/SubtitleLabel") as Label
+	var gba_l := scr.get_node_or_null("MainPanel/GbaRowPanel/GbaDescLabel") as Label
+	var bw_l := scr.get_node_or_null("MainPanel/BwRowPanel/BwDescLabel") as Label
+	if sub_l == null or gba_l == null or bw_l == null:
+		scr.free(); return "F142(4): missing SubtitleLabel/GbaDescLabel/BwDescLabel"
+	var sub_t := sub_l.text.to_lower()
+	var gba_t := gba_l.text.to_lower()
+	var bw_t := bw_l.text.to_lower()
+	for req in ["map", "battle screen", "music", "sound effects"]:
+		if not gba_t.contains(req):
+			scr.free(); return "F142(4): GbaDescLabel missing '%s': '%s'" % [req, gba_t]
+	for req in ["pictures", "box icons", "cries"]:
+		if not bw_t.contains(req):
+			scr.free(); return "F142(4): BwDescLabel missing '%s': '%s'" % [req, bw_t]
+	for req in ["map", "battle screen", "music", "sound effects", "pictures", "box icons", "cries"]:
+		if not sub_t.contains(req):
+			scr.free(); return "F142(4): SubtitleLabel missing '%s': '%s'" % [req, sub_t]
+	for raw_t in [sub_l.text, gba_l.text, bw_l.text]:
+		if raw_t.contains("/Users/") or raw_t.contains("/home/") or raw_t.contains("C:\\"):
+			scr.free(); return "F142(4): ROM screen leaked path in '%s'" % raw_t
+	scr.free()
+	return ""
+
+
 func run_test() -> bool:
 	var ok := true
 	for row in [
@@ -392,6 +420,7 @@ func run_test() -> bool:
 		["wrong_file_refusal_and_privacy", Callable(self, "_case_wrong_file_refusal_and_privacy")],
 		["zero_on_demand_reads_in_asset_db", Callable(self, "_case_zero_on_demand_reads_in_asset_db")],
 		["rom_screen_layout_and_f137_keyboard", Callable(self, "_case_rom_screen_layout_and_f137_keyboard")],
+		["f142_rom_screen_updated_asset_descriptions", Callable(self, "_case_f142_rom_screen_updated_asset_descriptions")],
 		["env_gated_real_unified_import", Callable(self, "_case_env_gated_real_unified_import")],
 	]:
 		var err := str((row[1] as Callable).call())

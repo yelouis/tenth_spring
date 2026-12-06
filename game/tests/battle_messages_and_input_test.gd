@@ -676,10 +676,49 @@ func _case_fuzz_220_random_wild_battles() -> String:
 	return ""
 
 
+func _case_f142_catch_no_shake_text_and_four_break_free_lines() -> String:
+	if not ResourceLoader.exists(BATTLE_TEXT_PATH):
+		return "missing %s" % BATTLE_TEXT_PATH
+	var bt: GDScript = load(BATTLE_TEXT_PATH) as GDScript
+	var ctx: Dictionary = {"labels": ["{species:607}", "Wild {species:92}"], "is_wild": true, "wild_dex": 92}
+	var seen_bf: Dictionary = {}
+	var lines_by_shake: Array[String] = []
+	for sh in [0, 1, 2, 3]:
+		var lines: Array = bt.call("format_event", {"k": "ball", "side": 0, "item_id": 4, "caught": false, "shakes": sh}, ctx) as Array
+		for lv in lines:
+			if str(lv).contains("The ball shook"):
+				return "F142(3): forbidden per-shake line emitted for shakes=%d: %s" % [sh, str(lines)]
+		if lines.size() != 2:
+			return "F142(3): expected exactly 2 lines (throw + break-free) for shakes=%d, got %s" % [sh, str(lines)]
+		var bf_raw := str(lines[1]).strip_edges()
+		var bf_res := TextTokensRef.resolve(bf_raw, EMPTY_CACHE_DIR).strip_edges()
+		if bf_res.is_empty() or _has_unresolved_token(bf_res):
+			return "F142(3): empty/unresolved break-free line for shakes=%d: '%s'" % [sh, bf_raw]
+		seen_bf[bf_raw] = true
+		lines_by_shake.append(bf_raw)
+	if seen_bf.size() != 4:
+		return "F142(3): expected 4 distinct break-free lines for shakes 0..3, got %d: %s" % [seen_bf.size(), str(lines_by_shake)]
+	# Out-of-range shakes clamp cleanly to [0, 3].
+	var lo: Array = bt.call("format_event", {"k": "ball", "side": 0, "item_id": 4, "caught": false, "shakes": -1}, ctx) as Array
+	var hi: Array = bt.call("format_event", {"k": "ball", "side": 0, "item_id": 4, "caught": false, "shakes": 9}, ctx) as Array
+	if lo.size() != 2 or str(lo[1]) != lines_by_shake[0] or hi.size() != 2 or str(hi[1]) != lines_by_shake[3]:
+		return "F142(3): shake clamp failed: lo=%s hi=%s" % [str(lo), str(hi)]
+	# Caught emits zero "The ball shook" lines.
+	var caught_lines: Array = bt.call("format_event", {"k": "ball", "side": 0, "item_id": 4, "caught": true, "shakes": 3}, ctx) as Array
+	if caught_lines.size() != 2 or not str(caught_lines[1]).contains("Gotcha!"):
+		return "F142(3): caught expected 2 lines without shake text, got %s" % str(caught_lines)
+	# Critical capture breakout + ball_fetched preserves both messages with zero shake text.
+	var crit_lines: Array = bt.call("format_event", {"k": "ball", "side": 0, "item_id": 4, "caught": false, "is_crit": true, "shakes": 1, "ball_fetched": true}, ctx) as Array
+	if crit_lines.size() != 4 or str(crit_lines[2]) != lines_by_shake[1] or not str(crit_lines[3]).contains("retrieved"):
+		return "F142(3): crit+fetched breakout mismatch: %s" % str(crit_lines)
+	return ""
+
+
 func run_test() -> bool:
 	var all_ok := true
 	for row in [
 		["battle_text_57_kinds_and_clean_tokens", Callable(self, "_case_battle_text_57_kinds_and_clean_tokens")],
+		["f142_catch_no_shake_text_and_four_break_free_lines", Callable(self, "_case_f142_catch_no_shake_text_and_four_break_free_lines")],
 		["f135_ordered_battle_messages_from_events", Callable(self, "_case_f135_ordered_battle_messages_from_events")],
 		["f136_fresh_dice_and_deterministic_replay", Callable(self, "_case_f136_fresh_dice_and_deterministic_replay")],
 		["f137_battle_scene_real_input_events_and_trapped_run", Callable(self, "_case_f137_battle_scene_real_input_events_and_trapped_run")],

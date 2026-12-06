@@ -453,8 +453,6 @@ func _step_catch() -> void:
 		var sf := f - t4 - 1; var si := sf / shake_span; var loc := sf % shake_span
 		if si != _last_catch_shake_idx and si < shakes:
 			_last_catch_shake_idx = si; _emit_cue("ball_shake", {"shake": si + 1})
-			var sm_arr: Array = _cur.get("shake_messages", []) as Array
-			if si < sm_arr.size() and _scene.has_method("_render_msg_window_text"): _scene.call("_render_msg_window_text", str(sm_arr[si]), false)
 		var ang := -0.35 * sin(float(loc) / 8.0 * PI) if loc < 8 else (0.35 * sin(float(loc - 9) / 13.0 * PI) if loc >= 9 and loc < 22 else (-0.15 * sin(float(loc - 22) / 5.0 * PI) if loc >= 22 and loc < CATCH_WOBBLE_ACTIVE_FRAMES else 0.0))
 		ball_sprite.position = Vector2(land.x + ang * 8.0, land.y); ball_sprite.rotation = ang
 	else:

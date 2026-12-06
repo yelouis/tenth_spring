@@ -10,6 +10,7 @@ const EmeraldPartyBagViewsRef := preload("res://ui/emerald_party_bag_views.gd")
 const EmeraldBattleAnimatorRef := preload("res://ui/emerald_battle_animator.gd")
 const EmeraldMoveEffectsRef := preload("res://ui/emerald_move_effects.gd")
 const BattleAudioRef := preload("res://ui/battle_audio.gd")
+const BattleTextRef := preload("res://battle/battle_text.gd")
 const GrowthRef := preload("res://creatures/growth.gd")
 
 signal battle_finished(outcome: Dictionary)
@@ -17,8 +18,11 @@ signal anim_cue(cue_name: String, payload: Dictionary)
 
 const DISTORTION_OVERLAY_COLOR := Color(0.28, 0.14, 0.36, 0.28)
 const GHOST_FOG_BASE_COLOR := Color(0.62, 0.58, 0.78, 0.85)
-const GHOST_FOG_DURATION_SEC: float = 0.65
+const GHOST_FOG_FRAMES: int = 48
+const GHOST_FOG_DURATION_SEC: float = float(GHOST_FOG_FRAMES) / 60.0
 const GHOST_FOG_PREVIEW_ALPHA: float = 0.55
+const END_FADE_FRAMES: int = 16
+const END_FADE_DURATION_SEC: float = float(END_FADE_FRAMES) / 60.0
 
 const OPP_FOOT_CENTER := Vector2i(176, 72); const PLAYER_FOOT_CENTER := Vector2i(72, 112); const HP_BAR_PIXELS := 48; const EXP_BAR_PIXELS := 64
 const INK_DARK := Color8(66, 66, 66, 255); const INK_DISABLED := Color8(148, 148, 156, 255); const SHADOW_LIGHT := Color8(214, 206, 214, 255)
@@ -45,14 +49,13 @@ const FALLBACK_FORM_IDS: Dictionary = {
 @onready var bg_layer: Control = $EmeraldCanvas/BackgroundLayer
 @onready var distortion_overlay: ColorRect = $EmeraldCanvas/DistortionOverlay
 @onready var enemy_sprite: TextureRect = $EmeraldCanvas/EnemySprite
-@onready var ghost_fog_veil: ColorRect = $EmeraldCanvas/GhostFogVeil
 @onready var player_sprite: TextureRect = $EmeraldCanvas/PlayerSprite
 @onready var enemy_hb: Control = $EmeraldCanvas/EnemyHealthbox
 @onready var player_hb: Control = $EmeraldCanvas/PlayerHealthbox
 @onready var bottom_box: Control = $EmeraldCanvas/BottomBox
 @onready var dialogue_box: Control = $BattleDialogueBox
 
-static var _sprite_bottom_cache: Dictionary = {}
+static var _sprite_bounds_cache: Dictionary = {}
 
 var _ui: Dictionary = {}
 var _submenus: RefCounted = null
@@ -87,6 +90,11 @@ var _active_dialogue_open: bool = false
 var _ghost_fog_active: bool = false
 var _ghost_fog_elapsed: float = 0.0
 var _ghost_fog_hold_alpha: float = -1.0
+var _end_fade_active: bool = false
+var _end_fade_elapsed: float = 0.0
+var _enqueuing_timeline: bool = false
+var _pending_end_snap: Dictionary = {}
+var _last_rendered_msg_text: String = ""
 var _screenshot_mode: bool = false
 var _screenshot_path: String = ""
 var _screenshot_target_frames: int = 10
@@ -99,10 +107,25 @@ var bg_fallback: ColorRect; var bg_sky: TextureRect; var opp_platform: TextureRe
 var msg_panel: Control; var msg_window: TextureRect; var main_menu: Control; var action_prompt: TextureRect
 var action_cursor: TextureRect; var fight_menu: Control; var move_cursor: TextureRect
 var pp_label: TextureRect; var pp_remaining: TextureRect; var move_type_label: TextureRect; var mega_line: Button
+var end_fade_overlay: ColorRect
 
-static func compute_battler_sprite_origin(is_player: bool, bottom_row: int) -> Vector2:
+static func compute_ghost_fog_color(factor: float) -> Color:
+	var f := clampf(factor, 0.0, 1.0)
+	return Color(lerpf(GHOST_FOG_BASE_COLOR.r, 1.0, f), lerpf(GHOST_FOG_BASE_COLOR.g, 1.0, f), lerpf(GHOST_FOG_BASE_COLOR.b, 1.0, f), f)
+
+static func compute_ghost_fog_modulate(t: float) -> Color:
+	var u := clampf(t, 0.0, 1.0)
+	var e := u * u * (3.0 - 2.0 * u)
+	return compute_ghost_fog_color(e)
+
+static func compute_battler_sprite_origin(is_player: bool, bottom_row: int, top_row: int = -1) -> Vector2:
 	var foot := PLAYER_FOOT_CENTER if is_player else OPP_FOOT_CENTER
-	return Vector2(float(foot.x - 48), float(foot.y - (clampi(bottom_row, 0, 95) + 1)))
+	var base_y := float(foot.y - (clampi(bottom_row, 0, 95) + 1))
+	if not is_player and top_row >= 0:
+		var drawn_top_y := base_y + float(clampi(top_row, 0, 95))
+		if drawn_top_y < 0.0:
+			base_y -= drawn_top_y
+	return Vector2(float(foot.x - 48), base_y)
 
 static func compute_hp_bar_metrics(hp: int, max_hp: int) -> Dictionary:
 	var mhp := maxi(1, max_hp); var chp := clampi(hp, 0, mhp)
@@ -110,20 +133,35 @@ static func compute_hp_bar_metrics(hp: int, max_hp: int) -> Dictionary:
 	var tier := "green" if px > (HP_BAR_PIXELS * 50 / 100) else ("yellow" if px > (HP_BAR_PIXELS * 20 / 100) else ("red" if px > 0 else "empty"))
 	return {"pixels": px, "tier": tier}
 
-static func _measure_texture_bottom_row(tex: Texture2D) -> int:
-	if tex == null: return 75
+static func _measure_texture_vertical_bounds(tex: Texture2D) -> Vector2i:
+	if tex == null: return Vector2i(-1, 75)
 	var rid := tex.get_rid().get_id()
-	if rid != 0 and _sprite_bottom_cache.has(rid): return int(_sprite_bottom_cache[rid])
+	if rid != 0 and _sprite_bounds_cache.has(rid): return _sprite_bounds_cache[rid] as Vector2i
 	var img := tex.get_image()
-	if img == null or img.is_empty(): return 75
-	var bot := 75
-	for y in range(img.get_height() - 1, -1, -1):
-		var found := false
-		for x in range(img.get_width()):
-			if img.get_pixel(x, y).a > 0.01: bot = y; found = true; break
-		if found: break
-	if rid != 0: _sprite_bottom_cache[rid] = bot
-	return bot
+	if img == null or img.is_empty(): return Vector2i(-1, 75)
+	var h := img.get_height(); var w := img.get_width()
+	var top := -1
+	for y in range(h):
+		for x in range(w):
+			if img.get_pixel(x, y).a > 0.01: top = y; break
+		if top >= 0: break
+	var res := Vector2i(-1, 75)
+	if top >= 0:
+		var bot := top
+		for y in range(h - 1, top - 1, -1):
+			var found := false
+			for x in range(w):
+				if img.get_pixel(x, y).a > 0.01: bot = y; found = true; break
+			if found: break
+		res = Vector2i(top, bot)
+	if rid != 0: _sprite_bounds_cache[rid] = res
+	return res
+
+static func _measure_texture_top_row(tex: Texture2D) -> int:
+	return _measure_texture_vertical_bounds(tex).x
+
+static func _measure_texture_bottom_row(tex: Texture2D) -> int:
+	return _measure_texture_vertical_bounds(tex).y
 
 func _ready() -> void:
 	size = Vector2(960.0, 640.0); _build_ui_once(); _apply_static_emerald_chrome(); _configure_dialogue_box(); _release_stale_focus()
@@ -189,6 +227,14 @@ func _build_ui_once() -> void:
 	_animator = EmeraldBattleAnimatorRef.new(self, emerald_canvas)
 	_animator.call("set_queue_drained_cb", Callable(self, "_on_anim_queue_drained"))
 	_move_effects = EmeraldMoveEffectsRef.new(self, emerald_canvas, _animator.get("anim_fx_layer") as Control)
+	end_fade_overlay = ColorRect.new()
+	end_fade_overlay.name = "EndFadeOverlay"
+	end_fade_overlay.position = Vector2.ZERO
+	end_fade_overlay.size = Vector2(240, 160)
+	end_fade_overlay.visible = false
+	end_fade_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	end_fade_overlay.color = Color(0.0, 0.0, 0.0, 0.0)
+	emerald_canvas.add_child(end_fade_overlay)
 
 
 func _hud_tex(fname: String) -> Texture2D: return AssetDBRef.battle_ui_texture("hud/" + fname, _cache_dir, _no_rom)
@@ -253,8 +299,12 @@ func _on_dialogue_text_changed(txt: String, is_last: bool) -> void:
 
 
 func _render_msg_window_text(txt: String, show_arrow: bool = false) -> void:
+	_last_rendered_msg_text = txt
 	if msg_window != null:
 		msg_window.texture = EmeraldFontRef.render_text_texture(txt + (" ▼" if show_arrow else ""), INK_WHITE, SHADOW_MSG, "normal", 208, 16, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
+
+func get_last_rendered_message() -> String:
+	return _last_rendered_msg_text
 
 
 func set_animations_enabled(enabled: bool) -> void: animations_enabled = enabled
@@ -280,7 +330,7 @@ func _ensure_battle_audio() -> void:
 func _exit_tree() -> void:
 	if _audio != null and is_instance_valid(_audio):
 		_audio.call("stop_all")
-func is_animating() -> bool: return _animator != null and bool(_animator.call("is_busy"))
+func is_animating() -> bool: return _end_fade_active or (_animator != null and bool(_animator.call("is_busy")))
 func play_move_effect(ev: Dictionary) -> int:
 	if not animations_enabled or _move_effects == null: return 0
 	return int(_move_effects.call("start_effect", ev))
@@ -293,6 +343,9 @@ func get_recorded_events() -> Array: return _recorded_events.duplicate(true)
 
 
 func step_anim_frame() -> void:
+	if _end_fade_active:
+		_step_end_fade(EmeraldBattleAnimatorRef.FRAME_DT)
+		return
 	if _animator != null: _animator.call("step_frame")
 	_step_ghost_fog(EmeraldBattleAnimatorRef.FRAME_DT)
 
@@ -324,7 +377,8 @@ func _apply_visual_mega(is_player: bool, dex: int, pokemon_id: int) -> void:
 	var sp_rect := player_sprite if is_player else enemy_sprite
 	var bd := {"dex": dex, "pokemon_id": pokemon_id, "effective_form": "mega"}
 	var tex := _load_battler_sprite(not is_player, bd)
-	sp_rect.texture = tex; sp_rect.position = compute_battler_sprite_origin(is_player, _measure_texture_bottom_row(tex))
+	var bounds := _measure_texture_vertical_bounds(tex)
+	sp_rect.texture = tex; sp_rect.position = compute_battler_sprite_origin(is_player, bounds.y, bounds.x)
 
 
 func _apply_visual_exp_px(px: int) -> void:
@@ -381,8 +435,10 @@ func get_submenus_state() -> Dictionary:
 		"mega_visible": mb.visible if mb != null else false,
 		"mega_enabled": (not mb.disabled) if mb != null else false,
 		"mega_armed": _mega_armed,
-		"ghost_fog_visible": ghost_fog_veil.visible if ghost_fog_veil != null else false,
-		"ghost_fog_alpha": ghost_fog_veil.color.a if ghost_fog_veil != null else 0.0,
+		"ghost_fog_active": _ghost_fog_active or _ghost_fog_hold_alpha >= 0.0,
+		"enemy_sprite_modulate": enemy_sprite.self_modulate if enemy_sprite != null else Color.WHITE,
+		"end_fade_active": _end_fade_active,
+		"end_fade_alpha": end_fade_overlay.color.a if (end_fade_overlay != null and end_fade_overlay.visible) else 0.0,
 		"background_id": _current_bg_id,
 		"distortion_visible": distortion_overlay.visible if distortion_overlay != null else false,
 	}
@@ -415,7 +471,10 @@ func set_bag_pocket(pkey: String) -> void:
 func start_with_engine(engine_obj: RefCounted, db_obj: Object = null, read_only_preview: bool = false, no_rom: bool = false, commit_ctx: Dictionary = {}) -> void:
 	_engine = engine_obj; _db = db_obj; _read_only_preview = read_only_preview; _no_rom = no_rom
 	_commit_ctx = commit_ctx.duplicate(true); _mega_armed = false; _pending_bag.clear()
-	_outcome_committed = false; _finish_emitted = false; _victory_audio_triggered = false; _ghost_fog_hold_alpha = -1.0
+	_outcome_committed = false; _finish_emitted = false; _victory_audio_triggered = false
+	_ghost_fog_active = false; _ghost_fog_elapsed = 0.0; _ghost_fog_hold_alpha = -1.0
+	_end_fade_active = false; _end_fade_elapsed = 0.0; _pending_end_snap.clear(); _last_rendered_msg_text = ""
+	if end_fade_overlay != null: end_fade_overlay.visible = false; end_fade_overlay.color = Color(0.0, 0.0, 0.0, 0.0)
 	_pending_demo_stage = ""; _recorded_messages.clear(); _recorded_events.clear()
 	if _animator != null: _animator.call("reset")
 	if _engine != null and _engine.get("_cache_dir") != null and not str(_engine.get("_cache_dir")).is_empty():
@@ -437,7 +496,9 @@ func _start_initial_presentation() -> void:
 	if animations_enabled and _animator != null and str(snap.get("state", "")) == "INTRO":
 		_apply_snapshot_background_and_cards(snap, snap.get("pre_turn_cards", {}) as Dictionary, true)
 		_hide_menus(); msg_panel.visible = true
+		_enqueuing_timeline = true
 		_enqueue_timeline(snap.get("last_timeline", []) as Array, snap)
+		_enqueuing_timeline = false
 		if not is_animating(): _on_anim_queue_drained()
 		return
 	for m in (snap.get("pending_messages", []) as Array): _recorded_messages.append(str(m))
@@ -464,16 +525,19 @@ func apply_demo_stage(stage: String) -> void:
 	var prev_anim := animations_enabled; animations_enabled = false
 	var st := stage.strip_edges().to_lower()
 	_ghost_fog_hold_alpha = -1.0
+	_end_fade_active = false; _end_fade_elapsed = 0.0; _pending_end_snap.clear()
+	if end_fade_overlay != null:
+		end_fade_overlay.visible = false; end_fade_overlay.color = Color(0.0, 0.0, 0.0, 0.0)
 	if st == "ghost_fog":
 		_ghost_fog_active = false; _ghost_fog_hold_alpha = GHOST_FOG_PREVIEW_ALPHA
 		_refresh_from_engine(false)
-		ghost_fog_veil.visible = true
-		ghost_fog_veil.color = Color(GHOST_FOG_BASE_COLOR.r, GHOST_FOG_BASE_COLOR.g, GHOST_FOG_BASE_COLOR.b, GHOST_FOG_PREVIEW_ALPHA)
+		enemy_sprite.self_modulate = compute_ghost_fog_color(GHOST_FOG_PREVIEW_ALPHA)
 		animations_enabled = prev_anim; return
 	_ghost_fog_active = false
+	_ghost_fog_elapsed = 0.0
 	_ghost_fog_hold_alpha = -1.0
-	if ghost_fog_veil != null:
-		ghost_fog_veil.visible = false
+	if enemy_sprite != null:
+		enemy_sprite.self_modulate = Color.WHITE
 	_drain_messages_silently()
 	match st:
 		"start": _engine.call("back_to_menu")
@@ -506,7 +570,7 @@ func _prepare_catch_demo_stage() -> void:
 		var target_idx := mini(lines.size() - 1, 1)
 		for idx in range(lines.size()):
 			var ls := str(lines[idx])
-			if ls.contains("Gotcha!") or ls.contains("broke free"):
+			if ls.contains("Gotcha!") or BattleTextRef.is_break_free_line(ls):
 				target_idx = idx
 				break
 		for _step in range(target_idx):
@@ -548,10 +612,12 @@ func _apply_snapshot_background_and_cards(snap: Dictionary, cards: Dictionary, t
 	_vis_exp_px = clampi(int(floor(clampf(float(pc.get("exp_ratio", 0.0)), 0.0, 1.0) * float(EXP_BAR_PIXELS))), 0, EXP_BAR_PIXELS)
 	_render_healthbox(false, ec)
 	_render_healthbox(true, pc)
-	if trigger_ghost_intro and bool(snap.get("is_ghost_encounter", false)) and _ghost_fog_hold_alpha < 0.0:
-		_ghost_fog_active = true; _ghost_fog_elapsed = 0.0; ghost_fog_veil.visible = true; ghost_fog_veil.color = GHOST_FOG_BASE_COLOR
+	if trigger_ghost_intro and animations_enabled and bool(snap.get("is_ghost_encounter", false)) and _ghost_fog_hold_alpha < 0.0:
+		_ghost_fog_active = true; _ghost_fog_elapsed = 0.0; enemy_sprite.self_modulate = compute_ghost_fog_modulate(0.0)
 	elif _ghost_fog_hold_alpha >= 0.0:
-		ghost_fog_veil.visible = true; ghost_fog_veil.color = Color(GHOST_FOG_BASE_COLOR.r, GHOST_FOG_BASE_COLOR.g, GHOST_FOG_BASE_COLOR.b, _ghost_fog_hold_alpha)
+		_ghost_fog_active = false; enemy_sprite.self_modulate = compute_ghost_fog_color(_ghost_fog_hold_alpha)
+	else:
+		_ghost_fog_active = false; _ghost_fog_elapsed = 0.0; enemy_sprite.self_modulate = Color.WHITE
 
 
 func _exp_px_for(gr_id: int, lv: int, exp_v: int) -> int:
@@ -658,15 +724,14 @@ func _enqueue_timeline(timeline: Array, snap: Dictionary) -> void:
 					_animator.call("enqueue_step", {"type": "apply_card", "side": 1, "card": card})
 					if dx > 0: _animator.call("enqueue_step", {"type": "cue", "cue": "cry", "payload": {"side": 1, "dex": dx}})
 			"ball":
-				var sh_msgs: Array = []; var post_msgs: Array = []; var pre_msgs: Array = []
+				var post_msgs: Array = []; var pre_msgs: Array = []
 				for mv in msgs:
 					var ms := str(mv)
 					if ms.begins_with("You threw") or ms.contains("critical capture"): pre_msgs.append(ms)
-					elif ms.begins_with("The ball shook"): sh_msgs.append(ms)
 					else: post_msgs.append(ms)
 				for pm in pre_msgs: _animator.call("enqueue_step", {"type": "message", "text": str(pm), "is_last": false, "auto_advance": true})
 				var was_caught := bool(ev.get("caught", false))
-				_animator.call("enqueue_step", {"type": "catch", "item_id": int(ev.get("item_id", 4)), "shakes": int(ev.get("shakes", 0)), "caught": was_caught, "enemy_dex": cur_dex[1], "shake_messages": sh_msgs})
+				_animator.call("enqueue_step", {"type": "catch", "item_id": int(ev.get("item_id", 4)), "shakes": int(ev.get("shakes", 0)), "caught": was_caught, "enemy_dex": cur_dex[1]})
 				if was_caught and not _victory_audio_triggered:
 					_victory_audio_triggered = true
 					_animator.call("enqueue_step", {"type": "cue", "cue": "victory_music", "payload": {"caught": true}})
@@ -701,6 +766,7 @@ func _enqueue_timeline(timeline: Array, snap: Dictionary) -> void:
 
 
 func _on_anim_queue_drained() -> void:
+	if _enqueuing_timeline: return
 	if _engine != null and _engine.has_method("acknowledge_messages"): _engine.call("acknowledge_messages")
 	_refresh_from_engine(false)
 
@@ -721,7 +787,7 @@ func _refresh_from_engine(trigger_ghost_intro: bool = false) -> void:
 	if bool(dialogue_box.call("is_open")):
 		_active_dialogue_open = false; dialogue_box.visible = false
 	if st == "ENDED":
-		_show_ended_dock(snap); _emit_finished_once(snap); return
+		_show_ended_dock(snap); return
 	_render_dock(st, snap)
 
 
@@ -780,8 +846,8 @@ func _render_healthbox(is_player: bool, bd: Dictionary) -> void:
 	var tex := _load_battler_sprite(not is_player, bd)
 	sp_rect.texture = tex; sp_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sp_rect.self_modulate = Color.WHITE; sp_rect.size = Vector2(96.0, 96.0); sp_rect.scale = Vector2.ONE
-	sp_rect.position = compute_battler_sprite_origin(is_player, _measure_texture_bottom_row(tex))
-	if not is_player: ghost_fog_veil.position = sp_rect.position; ghost_fog_veil.size = sp_rect.size
+	var bounds := _measure_texture_vertical_bounds(tex)
+	sp_rect.position = compute_battler_sprite_origin(is_player, bounds.y, bounds.x)
 
 func _resolve_name(bd: Dictionary) -> String:
 	var nm := str(bd.get("name", "")).strip_edges()
@@ -889,6 +955,7 @@ func _render_party_menu(snap: Dictionary, force_switch: bool, bag_target: bool) 
 
 
 func _show_ended_dock(snap: Dictionary) -> void:
+	if _finish_emitted or _end_fade_active: return
 	_hide_menus(); msg_panel.visible = true
 	var r := str(snap.get("end_reason", ""))
 	if _audio != null and is_instance_valid(_audio):
@@ -898,8 +965,14 @@ func _show_ended_dock(snap: Dictionary) -> void:
 			_victory_audio_triggered = true; anim_cue.emit("victory_music", {"caught": false})
 		elif r == "player_fled" or int(snap.get("winner", -1)) == 1:
 			_audio.call("stop_bgm")
-	_on_dialogue_text_changed("Battle ended — Pokémon caught." if r == "caught" else ("Battle ended — got away safely." if r == "player_fled" else ("Battle ended — victory!" if int(snap.get("winner", -1)) == 0 else "Battle ended.")), true)
 	_focus_buttons.clear(); _focus_index = -1
+	if animations_enabled and end_fade_overlay != null:
+		_end_fade_active = true; _end_fade_elapsed = 0.0; _pending_end_snap = snap.duplicate(false)
+		end_fade_overlay.visible = true; end_fade_overlay.color = Color(0.0, 0.0, 0.0, 0.0)
+	else:
+		if end_fade_overlay != null:
+			end_fade_overlay.visible = true; end_fade_overlay.color = Color(0.0, 0.0, 0.0, 1.0)
+		_emit_finished_once(snap)
 
 func _commit_if_ended() -> void:
 	if _outcome_committed or _engine == null or not bool(_get_snapshot().get("ended", false)): return
@@ -970,10 +1043,12 @@ func _submit_choice(choice_str: String) -> Dictionary:
 		if animations_enabled and _animator != null:
 			_apply_snapshot_background_and_cards(snap, snap.get("pre_turn_cards", {}) as Dictionary, false)
 			_hide_menus(); msg_panel.visible = true
+			_enqueuing_timeline = true
 			_enqueue_timeline(snap.get("last_timeline", []) as Array, snap)
 			if bool(snap.get("ended", false)):
 				var out_tl: Array = (snap.get("last_outcome", {}) as Dictionary).get("outcome_timeline", []) as Array
 				if not out_tl.is_empty(): _enqueue_timeline(out_tl, snap)
+			_enqueuing_timeline = false
 			if not is_animating(): _on_anim_queue_drained()
 		else:
 			for m in (snap.get("pending_messages", []) as Array): _recorded_messages.append(str(m))
@@ -982,7 +1057,9 @@ func _submit_choice(choice_str: String) -> Dictionary:
 
 func _on_dialogue_panel_gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
-		if is_animating(): _animator.call("handle_confirm_input"); get_viewport().set_input_as_handled(); return
+		if is_animating():
+			if _animator != null and bool(_animator.call("is_busy")): _animator.call("handle_confirm_input")
+			get_viewport().set_input_as_handled(); return
 		if _active_dialogue_open:
 			dialogue_box.call("advance_or_close"); get_viewport().set_input_as_handled()
 
@@ -1041,7 +1118,8 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not ke.pressed or ke.echo: return
 	if is_animating():
 		if ke.keycode in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z]:
-			_animator.call("handle_confirm_input"); get_viewport().set_input_as_handled()
+			if _animator != null and bool(_animator.call("is_busy")): _animator.call("handle_confirm_input")
+			get_viewport().set_input_as_handled()
 		elif ke.keycode in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_W, KEY_A, KEY_S, KEY_D, KEY_ESCAPE, KEY_X, KEY_M, KEY_1, KEY_2, KEY_3, KEY_4]:
 			get_viewport().set_input_as_handled()
 		return
@@ -1079,15 +1157,30 @@ func _unhandled_input(event: InputEvent) -> void:
 				btns[qi].pressed.emit(); get_viewport().set_input_as_handled()
 
 func _step_ghost_fog(delta: float) -> void:
-	if _ghost_fog_active and ghost_fog_veil != null:
+	if _ghost_fog_active and enemy_sprite != null:
 		_ghost_fog_elapsed += delta
-		var t := clampf(_ghost_fog_elapsed / GHOST_FOG_DURATION_SEC, 0.0, 1.0)
-		ghost_fog_veil.color = Color(GHOST_FOG_BASE_COLOR.r, GHOST_FOG_BASE_COLOR.g, GHOST_FOG_BASE_COLOR.b, lerpf(GHOST_FOG_BASE_COLOR.a, 0.0, t))
-		if t >= 1.0: _ghost_fog_active = false; ghost_fog_veil.visible = false
+		var t := 1.0 if _ghost_fog_elapsed >= GHOST_FOG_DURATION_SEC - 0.0001 else clampf(_ghost_fog_elapsed / GHOST_FOG_DURATION_SEC, 0.0, 1.0)
+		enemy_sprite.self_modulate = compute_ghost_fog_modulate(t)
+		if t >= 1.0:
+			_ghost_fog_active = false; enemy_sprite.self_modulate = Color.WHITE
+
+func _step_end_fade(delta: float) -> void:
+	if not _end_fade_active: return
+	_end_fade_elapsed += delta
+	var t := 1.0 if _end_fade_elapsed >= END_FADE_DURATION_SEC - 0.0001 else clampf(_end_fade_elapsed / END_FADE_DURATION_SEC, 0.0, 1.0)
+	if end_fade_overlay != null:
+		end_fade_overlay.visible = true; end_fade_overlay.color = Color(0.0, 0.0, 0.0, t)
+	if t >= 1.0:
+		_end_fade_active = false
+		var done_snap := _pending_end_snap; _pending_end_snap = {}
+		_emit_finished_once(done_snap)
 
 func _process(delta: float) -> void:
 	_step_ghost_fog(delta)
-	if _animator != null and is_animating(): _animator.call("tick", delta)
+	if _end_fade_active:
+		_step_end_fade(delta)
+		return
+	if _animator != null and bool(_animator.call("is_busy")): _animator.call("tick", delta)
 
 func setup_screenshot(path: String, frames: int = 10) -> void:
 	_screenshot_mode = true; _screenshot_path = path; _screenshot_target_frames = maxi(2, frames); _screenshot_frames = 0

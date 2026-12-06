@@ -724,6 +724,19 @@ static func _fmt_cant(actor: String, reason: String, mid: int) -> String:
 		_: return "%s couldn't move!" % actor
 
 
+# Original per-shake break-free lines indexed by clampi(shakes, 0, 3) (Item 136 / F142(3), new).
+const BALL_BREAK_FREE_LINES: Array[String] = [
+	"Oh no! It slipped right out!",
+	"It broke free almost right away!",
+	"Close! It nearly stayed caught!",
+	"So close! It broke loose at the end!",
+]
+
+
+static func is_break_free_line(line: String) -> bool:
+	return BALL_BREAK_FREE_LINES.has(line.strip_edges())
+
+
 static func _fmt_ball(ev: Dictionary, ctx: Dictionary) -> Array[String]:
 	var bid: int = int(ev.get("item_id", 4))
 	var shakes: int = int(ev.get("shakes", 0))
@@ -732,12 +745,10 @@ static func _fmt_ball(ev: Dictionary, ctx: Dictionary) -> Array[String]:
 	var lines: Array[String] = ["You threw {item:%d}!" % bid]
 	if bool(ev.get("is_crit", false)):
 		lines.append("A critical capture!")
-	for k in range(1, mini(3, shakes) + 1):
-		lines.append("The ball shook (%d)..." % k)
 	if bool(ev.get("caught", false)):
 		lines.append("Gotcha! %s was caught!" % wild_tok)
 	else:
-		lines.append("Oh no! %s broke free!" % wild_tok)
+		lines.append(BALL_BREAK_FREE_LINES[clampi(shakes, 0, 3)])
 		if bool(ev.get("ball_fetched", false)):
 			var p_lbl: String = _actor_label(ev, ctx, "side", 0)
 			lines.append("%s retrieved {item:%d}!" % [p_lbl, bid])

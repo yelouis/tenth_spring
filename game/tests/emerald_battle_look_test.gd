@@ -245,9 +245,222 @@ func _case_env_gated_battle_ui_rom_extraction() -> String:
 	print("EMERALD_BATTLE_UI_ROM_OK bgs=%d hud=%d fonts=%d" % [int(res["backgrounds"]), int(res["hud_assets"]), int(res["font_sheets"])])
 	return ""
 
+func _save_synth_sprite_png(abs_path: String, top_row: int, bottom_row: int, col: Color) -> void:
+	var img := Image.create(96, 96, false, Image.FORMAT_RGBA8)
+	img.fill(Color(0, 0, 0, 0))
+	for y in range(top_row, bottom_row + 1):
+		for x in range(28, 68):
+			img.set_pixel(x, y, col)
+	DirAccess.make_dir_recursive_absolute(abs_path.get_base_dir())
+	img.save_png(abs_path)
+
+
+func _case_decision107_front_sprite_lift_and_animator() -> String:
+	var abs_synth := ProjectSettings.globalize_path(SYNTH_CACHE_DIR + "_d107")
+	DataPackImporterRef._remove_dir_recursive(abs_synth)
+	_save_synth_sprite_png(abs_synth.path_join("sprites/front/716.png"), 0, 95, Color8(80, 140, 220, 255))
+	_save_synth_sprite_png(abs_synth.path_join("sprites/front/717.png"), 10, 95, Color8(210, 60, 70, 255))
+	_save_synth_sprite_png(abs_synth.path_join("sprites/front/794.png"), 24, 95, Color8(220, 90, 90, 255))
+	_save_synth_sprite_png(abs_synth.path_join("sprites/front/607.png"), 30, 65, Color8(180, 160, 230, 255))
+	_save_synth_sprite_png(abs_synth.path_join("sprites/back/716.png"), 0, 95, Color8(80, 140, 220, 255))
+	AssetDBRef.clear_memory_cache()
+
+	var sv := SubViewport.new(); sv.size = Vector2i(960, 640); add_child(sv)
+	var scene: Control = (load("res://scenes/battle_scene.tscn") as PackedScene).instantiate() as Control
+	sv.add_child(scene)
+	scene.call("set_battle_cache_dir", SYNTH_CACHE_DIR + "_d107", false)
+	var es := scene.get_node("EmeraldCanvas/EnemySprite") as TextureRect
+	var ps := scene.get_node("EmeraldCanvas/PlayerSprite") as TextureRect
+
+	var front_cases := [
+		[716, 0, Vector2(128, 0)],
+		[717, 10, Vector2(128, -10)],
+		[794, 24, Vector2(128, -24)],
+		[607, 30, Vector2(128, 6)],
+	]
+	for fc in front_cases:
+		var dex := int(fc[0]); var top_r := int(fc[1]); var exp_pos: Vector2 = fc[2] as Vector2
+		scene.call("_render_healthbox", false, {"dex": dex, "hp": 100, "max_hp": 100, "level": 50})
+		var drawn_top := int(round(es.position.y)) + top_r
+		if not _vec_exact(es.position, exp_pos):
+			var got_p := es.position; sv.free()
+			return "Decision 107 front #%d pos=%s (drawn_top_y=%d), expected %s" % [dex, str(got_p), drawn_top, str(exp_pos)]
+		if drawn_top < 0:
+			sv.free(); return "Decision 107 front #%d drawn_top_y=%d < 0" % [dex, drawn_top]
+
+	# Back sprite stays at exact original Emerald y = 112 - (95 + 1) = 16 (never shifted).
+	scene.call("_render_healthbox", true, {"dex": 716, "hp": 100, "max_hp": 100, "level": 50})
+	if not _vec_exact(ps.position, Vector2(24, 16)):
+		var got_bp := ps.position; sv.free()
+		return "Decision 107 back #716 shifted unexpectedly: %s != (24, 16)" % str(got_bp)
+
+	# Verify static helper vectors & RID cache (zero per-frame scan).
+	if not scene.has_method("_measure_texture_vertical_bounds"):
+		sv.free(); return "BattleScene missing _measure_texture_vertical_bounds helper"
+	var t716 := AssetDBRef.sprite_front(716, false, "", SYNTH_CACHE_DIR + "_d107", false)
+	var b716: Vector2i = scene.call("_measure_texture_vertical_bounds", t716) as Vector2i
+	if b716 != Vector2i(0, 95):
+		sv.free(); return "vertical bounds #716 expected (0,95), got %s" % str(b716)
+	var bcache: Variant = scene.get("_sprite_bounds_cache")
+	if not (bcache is Dictionary) or (t716.get_rid().get_id() != 0 and not (bcache as Dictionary).has(t716.get_rid().get_id())):
+		sv.free(); return "vertical bounds texture RID cache miss"
+	for hv in [
+		[false, 95, 0, Vector2(128, 0)], [false, 95, 10, Vector2(128, -10)],
+		[false, 95, 24, Vector2(128, -24)], [false, 65, 30, Vector2(128, 6)],
+		[true, 95, 0, Vector2(24, 16)], [true, 65, 30, Vector2(24, 46)],
+	]:
+		var got_o: Vector2 = scene.call("compute_battler_sprite_origin", bool(hv[0]), int(hv[1]), int(hv[2])) as Vector2
+		if not _vec_exact(got_o, hv[3] as Vector2):
+			sv.free(); return "compute_battler_sprite_origin(%s,%d,%d)=%s != %s" % [str(hv[0]), int(hv[1]), int(hv[2]), str(got_o), str(hv[3])]
+
+	# Animator steps (intro_slide, hit_blink, catch breakout, faint) preserve lifted y=0.
+	scene.call("_render_healthbox", false, {"dex": 716, "hp": 100, "max_hp": 100, "level": 50})
+	var anim: RefCounted = scene.call("get_animator") as RefCounted
+	for step_cfg in [
+		{"type": "intro_slide", "sprite_index": 0, "enemy_dex": 716},
+		{"type": "hit_blink", "side": 1},
+		{"type": "catch", "item_id": 4, "shakes": 2, "caught": false, "enemy_dex": 716},
+		{"type": "faint", "side": 1, "dex": 716},
+	]:
+		anim.call("enqueue_step", step_cfg)
+		for _f in range(500):
+			if not bool(anim.call("is_busy")): break
+			anim.call("step_frame")
+		if not _vec_exact(es.position, Vector2(128, 0)):
+			var ep := es.position; sv.free()
+			return "animator step '%s' failed to preserve lifted y=0: got %s" % [str(step_cfg["type"]), str(ep)]
+
+	# Isolated review cache check (#716, #717, #794, #607) when populated in user://test/.
+	var rev_cache := "user://test/item136_review_cache"
+	if FileAccess.file_exists(rev_cache + "/sprites/front/716.png") \
+		and FileAccess.file_exists(rev_cache + "/sprites/front/717.png") \
+		and FileAccess.file_exists(rev_cache + "/sprites/front/794.png") \
+		and FileAccess.file_exists(rev_cache + "/sprites/front/607.png"):
+		scene.call("set_battle_cache_dir", rev_cache, false)
+		for tall_dex in [716, 717, 794]:
+			var tf := AssetDBRef.sprite_front(tall_dex, false, "", rev_cache, false)
+			var bf: Vector2i = scene.call("_measure_texture_vertical_bounds", tf) as Vector2i
+			scene.call("_render_healthbox", false, {"dex": tall_dex, "hp": 100, "max_hp": 100, "level": 50})
+			var dt := int(round(es.position.y)) + bf.x
+			if dt != 0:
+				var ep2 := es.position; sv.free()
+				return "real isolated sprite #%d front drawn_top_y=%d != 0 (pos=%s bounds=%s)" % [tall_dex, dt, str(ep2), str(bf)]
+			var tb := AssetDBRef.sprite_back(tall_dex, false, "", rev_cache, false)
+			var bb: Vector2i = scene.call("_measure_texture_vertical_bounds", tb) as Vector2i
+			scene.call("_render_healthbox", true, {"dex": tall_dex, "hp": 100, "max_hp": 100, "level": 50})
+			var exp_by := float(112 - (bb.y + 1))
+			if absf(ps.position.y - exp_by) > 0.01:
+				var bp2 := ps.position; sv.free()
+				return "real isolated sprite #%d back shifted: y=%.1f != %.1f" % [tall_dex, bp2.y, exp_by]
+		var t607 := AssetDBRef.sprite_front(607, false, "", rev_cache, false)
+		var b607: Vector2i = scene.call("_measure_texture_vertical_bounds", t607) as Vector2i
+		scene.call("_render_healthbox", false, {"dex": 607, "hp": 100, "max_hp": 100, "level": 50})
+		var exp_607_y := float(72 - (b607.y + 1))
+		if absf(es.position.y - exp_607_y) > 0.01:
+			var p607 := es.position; sv.free()
+			return "real isolated sprite #607 normal front shifted: y=%.1f != %.1f" % [p607.y, exp_607_y]
+		print("DECISION_107_ISOLATED_CACHE_OK #716/#717/#794 drawn_top_y=0 #607 delta=0")
+	else:
+		print("SKIPPED Decision 107 real cache check — user://test/item136_review_cache not populated")
+
+	sv.free()
+	return ""
+
+
+func _case_f142_no_battle_ended_text_and_fade_out() -> String:
+	var eng_scr: GDScript = load("res://battle/battle_engine.gd") as GDScript
+	var b_rand_scr: GDScript = load("res://battle/battle_random.gd") as GDScript
+	_sp_ovr = {
+		607: {"hp": 120, "atk": 90, "def": 80, "spa": 140, "spd": 80, "spe": 120, "types": ["fire"]},
+		92: {"hp": 25, "atk": 140, "def": 25, "spa": 140, "spd": 25, "spe": 20, "types": ["normal"]},
+	}
+	var outcomes_checked: Array[String] = []
+	for mode in ["flee", "flee_anim", "victory_anim", "defeat", "caught"]:
+		var scene: Control = (load("res://scenes/battle_scene.tscn") as PackedScene).instantiate() as Control
+		add_child(scene)
+		var anim_on: bool = (mode == "victory_anim" or mode == "flee_anim")
+		scene.call("set_animations_enabled", anim_on)
+		var finished_list: Array = []
+		scene.connect("battle_finished", func(out: Dictionary): finished_list.append(out))
+
+		var p_lv := 40 if mode != "defeat" else 5
+		var w_lv := 5 if mode != "defeat" else 50
+		var p_hp_opt := {"current_hp": 1} if mode == "defeat" else {}
+		var p_mon := _make_mon("end_p_" + mode, 607, p_lv, [188 if mode != "defeat" else 33], p_hp_opt)
+		var w_mon := _make_mon("end_w_" + mode, 92, w_lv, [33])
+		var pol: RefCounted = b_rand_scr.call("create_policy", {"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "secondary": 0, "crit_capture": 255, "catch_shake": 0}) as RefCounted
+		var eng: RefCounted = eng_scr.new(pol, EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+		eng.call("start_wild_battle", [p_mon], w_mon, {"field_effects_enabled": 0}, {"zone": "parkland", "seed": 13600 + outcomes_checked.size(), "bag_items": {1: 3}, "read_only_preview": true})
+		scene.call("start_with_engine", eng, null, true, true)
+		var anim: RefCounted = scene.call("get_animator") as RefCounted
+		if anim_on:
+			for _k in range(500):
+				if not bool(scene.call("is_animating")): break
+				scene.call("step_anim_frame")
+				if bool(anim.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+		else:
+			for _k in range(10):
+				if not bool((scene.call("get_submenus_state") as Dictionary).get("dialogue_open", false)): break
+				_push_key(KEY_ENTER)
+
+		var choice := "run" if (mode == "flee" or mode == "flee_anim") else ("ball 1" if mode == "caught" else "move 1")
+		scene.call("_submit_choice", choice)
+		var fade_ov := scene.get_node_or_null("EmeraldCanvas/EndFadeOverlay") as ColorRect
+		if fade_ov == null:
+			scene.free(); return "F142(2) [%s]: missing EmeraldCanvas/EndFadeOverlay" % mode
+
+		if anim_on:
+			for _k in range(900):
+				if not bool(anim.call("is_busy")): break
+				scene.call("step_anim_frame")
+				if bool(anim.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+			var st_f0: Dictionary = scene.call("get_submenus_state") as Dictionary
+			if not bool(st_f0.get("end_fade_active", false)) or float(st_f0.get("end_fade_alpha", 1.0)) > 0.01 or not finished_list.is_empty():
+				scene.free(); return "F142(2) [victory_anim]: fade should start at alpha=0 before battle_finished, got %s fin=%d" % [str(st_f0), finished_list.size()]
+			for _sf in range(8):
+				scene.call("step_anim_frame")
+			var mid_a := fade_ov.color.a
+			if absf(mid_a - 0.50) > 0.05 or not finished_list.is_empty():
+				scene.free(); return "F142(2) [victory_anim]: mid-fade alpha expected ~0.50, got %.3f fin=%d" % [mid_a, finished_list.size()]
+			for _sf in range(8):
+				scene.call("step_anim_frame")
+			if absf(fade_ov.color.a - 1.0) > 0.01 or bool((scene.call("get_submenus_state") as Dictionary).get("end_fade_active", true)):
+				var fa := fade_ov.color.a; scene.free()
+				return "F142(2) [victory_anim]: end fade did not finish at alpha=1.0 in 16f, got %.3f" % fa
+		else:
+			for _k in range(16):
+				if not bool((scene.call("get_submenus_state") as Dictionary).get("dialogue_open", false)): break
+				_push_key(KEY_ENTER)
+			if not fade_ov.visible or absf(fade_ov.color.a - 1.0) > 0.01:
+				var fv := fade_ov.visible; var fa2 := fade_ov.color.a; scene.free()
+				return "F142(2) [%s]: headless end fade must reach black immediately, vis=%s a=%.2f" % [mode, str(fv), fa2]
+
+		if finished_list.size() != 1:
+			scene.free(); return "F142(2) [%s]: expected battle_finished emitted once, got %d" % [mode, finished_list.size()]
+		for mv in (scene.call("get_recorded_messages") as Array):
+			if str(mv).contains("Battle ended"):
+				scene.free(); return "F142(2) [%s]: forbidden recorded message '%s'" % [mode, str(mv)]
+		if scene.has_method("get_last_rendered_message") and str(scene.call("get_last_rendered_message")).contains("Battle ended"):
+			var lm := str(scene.call("get_last_rendered_message")); scene.free()
+			return "F142(2) [%s]: forbidden rendered message '%s'" % [mode, lm]
+		outcomes_checked.append(mode)
+		scene.free()
+	if FileAccess.get_file_as_string("res://scenes/battle_scene.gd").contains("Battle ended"):
+		return "F142(2): battle_scene.gd still contains 'Battle ended' literal"
+	return ""
+
+
 func run_test() -> bool:
 	var ok := true
-	for row in [["background_table_and_zone_mapping", Callable(self, "_case_background_table_and_zone_mapping")], ["emerald_battle_canvas_pixel_exact_coords", Callable(self, "_case_emerald_battle_canvas_pixel_exact_coords")], ["f137_real_input_keyboard_and_mega", Callable(self, "_case_f137_real_input_keyboard_and_mega")], ["shared_dialogue_box_emerald_style_and_fallback", Callable(self, "_case_shared_dialogue_box_emerald_style_and_fallback")], ["env_gated_battle_ui_rom_extraction", Callable(self, "_case_env_gated_battle_ui_rom_extraction")]]:
+	for row in [
+		["background_table_and_zone_mapping", Callable(self, "_case_background_table_and_zone_mapping")],
+		["emerald_battle_canvas_pixel_exact_coords", Callable(self, "_case_emerald_battle_canvas_pixel_exact_coords")],
+		["f137_real_input_keyboard_and_mega", Callable(self, "_case_f137_real_input_keyboard_and_mega")],
+		["shared_dialogue_box_emerald_style_and_fallback", Callable(self, "_case_shared_dialogue_box_emerald_style_and_fallback")],
+		["decision107_front_sprite_lift_and_animator", Callable(self, "_case_decision107_front_sprite_lift_and_animator")],
+		["f142_no_battle_ended_text_and_fade_out", Callable(self, "_case_f142_no_battle_ended_text_and_fade_out")],
+		["env_gated_battle_ui_rom_extraction", Callable(self, "_case_env_gated_battle_ui_rom_extraction")],
+	]:
 		_sp_ovr.clear()
 		var err := str((row[1] as Callable).call())
 		if err != "": push_error("emerald_battle_look_test [%s]: %s" % [str(row[0]), err]); ok = false

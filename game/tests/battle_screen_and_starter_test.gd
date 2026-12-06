@@ -394,15 +394,34 @@ func _case_battle_scene_submenus_mega_fog_zones_and_forms() -> String:
 
 	var e0: RefCounted = eng_script.new(BattleRandomRef.create_seeded(77), EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
 	e0.call("start_wild_battle", [p_mega, p_bench], w_ghost, {"difficulty": "hardcore", "has_keystone": 0, "field_effects_enabled": 1}, {"zone": "cemetery", "place_field_id": "cemetery", "bag_items": {4: 5, 17: 2}, "read_only_preview": true})
+	if scene.get_node_or_null("EmeraldCanvas/GhostFogVeil") != null:
+		sv.free(); return "F142(1): flat GhostFogVeil ColorRect must be removed"
+	var es_node := scene.get_node("EmeraldCanvas/EnemySprite") as TextureRect
+	scene.call("set_animations_enabled", false)
 	scene.call("start_with_engine", e0, null, true, true)
 	var st_i: Dictionary = scene.call("get_submenus_state") as Dictionary
-	if not bool(st_i.get("dialogue_open", false)) or not bool(st_i.get("ghost_fog_visible", false)) or float(st_i.get("ghost_fog_alpha", 0.0)) < 0.8:
-		sv.free(); return "Ghost encounter intro dialogue or fog-in veil failed: %s" % str(st_i)
-	scene.call("_process", 0.35)
-	var fog_mid: float = float((scene.call("get_submenus_state") as Dictionary).get("ghost_fog_alpha", 1.0))
-	scene.call("_process", 0.40)
-	if fog_mid >= 0.8 or fog_mid <= 0.1 or bool((scene.call("get_submenus_state") as Dictionary).get("ghost_fog_visible", true)):
-		sv.free(); return "Ghost fog-in fade failed: mid=%.2f" % fog_mid
+	if not bool(st_i.get("dialogue_open", false)) or not _color_approx(es_node.self_modulate, Color.WHITE):
+		sv.free(); return "F142(1): headless Ghost intro must open dialogue and keep EnemySprite opaque white, got %s mod=%s" % [str(st_i), str(es_node.self_modulate)]
+
+	var e0_a: RefCounted = eng_script.new(BattleRandomRef.create_seeded(77), EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+	e0_a.call("start_wild_battle", [p_mega, p_bench], w_ghost, {"difficulty": "hardcore", "has_keystone": 0, "field_effects_enabled": 1}, {"zone": "cemetery", "place_field_id": "cemetery", "bag_items": {4: 5, 17: 2}, "read_only_preview": true})
+	scene.call("set_animations_enabled", true)
+	scene.call("start_with_engine", e0_a, null, true, true)
+	var m0: Color = es_node.self_modulate
+	if m0.a > 0.01 or absf(m0.r - 0.62) > 0.02 or absf(m0.g - 0.58) > 0.02 or absf(m0.b - 0.78) > 0.02:
+		sv.free(); return "F142(1): animated Ghost intro expected start mod (0.62,0.58,0.78,0), got %s" % str(m0)
+	for _gf in range(24):
+		scene.call("step_anim_frame")
+	var m_mid: Color = es_node.self_modulate
+	if absf(m_mid.a - 0.50) > 0.02 or absf(m_mid.r - 0.81) > 0.02 or absf(m_mid.g - 0.79) > 0.02 or absf(m_mid.b - 0.89) > 0.02:
+		sv.free(); return "F142(1): animated Ghost intro mid-fade (f=24) mismatch, got %s" % str(m_mid)
+	for _gf in range(24):
+		scene.call("step_anim_frame")
+	var m_end: Color = es_node.self_modulate
+	if not _color_approx(m_end, Color.WHITE) or bool((scene.call("get_submenus_state") as Dictionary).get("ghost_fog_active", true)):
+		sv.free(); return "F142(1): animated Ghost intro did not finish crisp white at f=48, got %s" % str(m_end)
+	scene.call("set_animations_enabled", false)
+	scene.call("start_with_engine", e0, null, true, true)
 
 	scene.call("_drain_messages_silently"); scene.call("_refresh_from_engine", false)
 	if not bool((scene.call("get_submenus_state") as Dictionary).get("main_visible", false)):
@@ -423,9 +442,13 @@ func _case_battle_scene_submenus_mega_fog_zones_and_forms() -> String:
 	var w_norm: RefCounted = _make_mon("ui_w708", 708, 10, [33])
 	var e1: RefCounted = eng_script.new(BattleRandomRef.create_seeded(78), EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
 	e1.call("start_wild_battle", [p_mega, p_bench], w_norm, {"difficulty": "standard", "has_keystone": 1, "field_effects_enabled": 1}, {"zone": "parkland", "place_field_id": "parkland", "bag_items": {4: 5}, "read_only_preview": true})
+	scene.call("set_animations_enabled", true)
 	scene.call("start_with_engine", e1, null, true, true)
-	if bool((scene.call("get_submenus_state") as Dictionary).get("ghost_fog_visible", true)):
-		sv.free(); return "non-Ghost encounter unexpectedly showed GhostFogVeil"
+	if bool((scene.call("get_submenus_state") as Dictionary).get("ghost_fog_active", true)) or not _color_approx(es_node.self_modulate, Color.WHITE):
+		sv.free(); return "non-Ghost encounter unexpectedly modulated EnemySprite: %s" % str(es_node.self_modulate)
+	scene.call("set_animations_enabled", false)
+	var an_obj: Variant = scene.call("get_animator")
+	if an_obj != null: (an_obj as RefCounted).call("reset")
 	scene.call("_drain_messages_silently"); e1.call("open_submenu", "FIGHT"); scene.call("_refresh_from_engine", false)
 	var st_f1: Dictionary = scene.call("get_submenus_state") as Dictionary
 	if not bool(st_f1.get("mega_visible", false)) or not bool(st_f1.get("mega_enabled", false)):
@@ -447,8 +470,9 @@ func _case_battle_scene_submenus_mega_fog_zones_and_forms() -> String:
 		if not bool(dr.get("ok", false)): sv.free(); return "demo stage '%s' failed: %s" % [stg, str(dr)]
 		if stg == "ghost_fog":
 			var fg: Dictionary = scene.call("get_submenus_state") as Dictionary
-			if not bool(fg.get("ghost_fog_visible", false)) or absf(float(fg.get("ghost_fog_alpha", 0.0)) - 0.55) > 0.02:
-				sv.free(); return "ghost_fog demo stage expected held alpha 0.55, got %s" % str(fg)
+			var smod: Color = es_node.self_modulate
+			if not bool(fg.get("ghost_fog_active", false)) or absf(smod.a - 0.55) > 0.02 or absf(smod.r - 0.829) > 0.02 or absf(smod.b - 0.901) > 0.02:
+				sv.free(); return "ghost_fog demo stage expected held sprite modulate alpha=0.55, got state=%s mod=%s" % [str(fg), str(smod)]
 	sv.free()
 	return ""
 

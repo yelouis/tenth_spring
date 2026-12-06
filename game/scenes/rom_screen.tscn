@@ -96,7 +96,7 @@ offset_right = 836.0
 offset_bottom = 126.0
 theme_override_colors/font_color = Color(0.86, 0.90, 0.96, 1)
 theme_override_font_sizes/font_size = 13
-text = "Tenth Spring ships with no Nintendo game files. To play, select your own clean Pokémon Emerald (USA) file and your own Pokémon Black or White (USA) file. The game checks each file, imports the map art, creature pictures, and box icons once into your local cache on this computer, and never copies, uploads, or shares your files anywhere else."
+text = "Tenth Spring ships with no Nintendo game files. Select your own clean Pokémon Emerald (USA) and Pokémon Black or White (USA) files. The game verifies each file, imports the map, battle screen, music, sound effects, Pokémon pictures, box icons, and cries once locally, and never uploads or shares your files."
 autowrap_mode = 3
 
 [node name="ReasonBanner" type="Panel" parent="MainPanel"]
@@ -143,7 +143,7 @@ offset_right = 594.0
 offset_bottom = 56.0
 theme_override_colors/font_color = Color(0.68, 0.74, 0.84, 1)
 theme_override_font_sizes/font_size = 12
-text = "Provides map terrain, indoor tiles, characters, and field effects."
+text = "Provides the map, the battle screen, its music, and sound effects."
 
 [node name="GbaStatusLabel" type="Label" parent="MainPanel/GbaRowPanel"]
 layout_mode = 0
@@ -192,7 +192,7 @@ offset_right = 594.0
 offset_bottom = 56.0
 theme_override_colors/font_color = Color(0.68, 0.74, 0.84, 1)
 theme_override_font_sizes/font_size = 12
-text = "Provides all 649 battle pictures (normal and shiny) and box icons."
+text = "Provides the Pokémon pictures (649 normal and shiny), box icons, and cries."
 
 [node name="BwStatusLabel" type="Label" parent="MainPanel/BwRowPanel"]
 layout_mode = 0
