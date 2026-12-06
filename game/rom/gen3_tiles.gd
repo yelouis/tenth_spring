@@ -348,3 +348,23 @@ static func render_field_effect_16x8_32(
 	for tx in range(2):
 		_blit_4bpp_tile(img16, frame_bytes, tx * 32, pal, tx * 8, 0, false, false, true)
 	return scale_2x_nearest(img16)
+
+
+static func render_field_effect_16x16_32(
+	rom: Variant,
+	frame_offset: int,
+	palette_offset: int = 0
+) -> Image:
+	var img16 := Image.create(16, 16, false, Image.FORMAT_RGBA8)
+	img16.fill(Color(0, 0, 0, 0))
+	if rom == null:
+		return scale_2x_nearest(img16)
+	var frame_bytes: PackedByteArray = rom.read_bytes(frame_offset, 128)
+	var pal := _read_palette(rom, palette_offset)
+	if pal.size() < 16 or frame_bytes.size() < 128:
+		return scale_2x_nearest(img16)
+	const QUAD := [Vector2i(0, 0), Vector2i(8, 0), Vector2i(0, 8), Vector2i(8, 8)]
+	for q in range(4):
+		var pos: Vector2i = QUAD[q]
+		_blit_4bpp_tile(img16, frame_bytes, q * 32, pal, pos.x, pos.y, false, false, true)
+	return scale_2x_nearest(img16)

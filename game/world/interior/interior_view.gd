@@ -877,17 +877,28 @@ func _spawn_or_place_walker(tile: Vector2i, facing_str: String) -> void:
 		_player_walker.step_completed.connect(_on_interior_step_completed)
 		_player_walker.door_stepped.connect(_on_interior_door_stepped)
 		_player_walker.interact_pressed.connect(_on_interior_interact_pressed)
+		_player_walker.auto_run_toggled.connect(_on_interior_auto_run_toggled)
 		if _ysort_layer != null:
 			_ysort_layer.add_child(_player_walker)
 		else:
 			add_child(_player_walker)
+	elif not _player_walker.auto_run_toggled.is_connected(_on_interior_auto_run_toggled):
+		_player_walker.auto_run_toggled.connect(_on_interior_auto_run_toggled)
 	var db = _get_db()
 	var sidx := 0
 	if db != null and db.is_open() and db.has_method("get_player_sprite_index"):
 		sidx = int(db.get_player_sprite_index())
+	if db != null and db.is_open():
+		_player_walker.load_auto_run_from_db(db)
 	_player_walker.set_sprite_index(sidx)
 	_player_walker.set_force_no_rom(_force_fallback)
 	_player_walker.place_at(tile, facing_str)
+
+func _on_interior_auto_run_toggled(enabled: bool) -> void:
+	var db = _get_db()
+	if _player_walker != null and db != null and db.is_open():
+		_player_walker.save_auto_run_to_db(db)
+	show_toast("Auto-run: ON" if enabled else "Auto-run: OFF")
 
 func switch_floor(new_floor_index: int, spawn_tile: Vector2i, facing_str: String = "S") -> bool:
 	var floors: Array = _compiled.get("floors", [])

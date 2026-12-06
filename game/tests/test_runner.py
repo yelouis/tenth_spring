@@ -189,6 +189,7 @@ def main():
 		"seamless_routes_test",
 		"slice3_encounters_test",
 		"starter_pick_test",
+		"tall_grass_rustle_test",
 		"tile_synth2_test",
 		"time_of_day_test",
 		"town_map_test",

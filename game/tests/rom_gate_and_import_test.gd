@@ -5,10 +5,12 @@ extends Node
 ## Strictly isolated to user://test/item126_* paths (never touches user://rom_cache/ or real saves).
 
 const RomImporterRef := preload("res://rom/importer.gd")
+const TileAtlasBuilderRef := preload("res://rom/tile_atlas_builder.gd")
 const EmeraldBattleUiRef := preload("res://rom/emerald_battle_ui.gd")
 const GbaM4aRendererRef := preload("res://rom/gba_m4a_renderer.gd")
 const NdsSdatCriesRef := preload("res://rom/nds_sdat_cries.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
+const PlayerSpritesRef := preload("res://world/player_sprites.gd")
 const DataPackImporterRef := preload("res://rom/data_pack.gd")
 const ScreenshotConfigRef := preload("res://scripts/screenshot_config.gd")
 const MainScript := preload("res://scenes/main.gd")
@@ -37,6 +39,7 @@ func _script_has_method(scr: GDScript, mname: String) -> bool:
 func _cleanup_all() -> void:
 	DB.close(); DB.configure_paths(DB.DEFAULT_DB_PATH, DB.DEFAULT_DB_TMP_PATH)
 	AssetDBRef.clear_memory_cache()
+	PlayerSpritesRef.clear_cache()
 	DataPackImporterRef._remove_dir_recursive(ProjectSettings.globalize_path(TEST_ROOT))
 
 
@@ -59,6 +62,14 @@ func _populate_complete_standin_cache(cache_dir: String) -> void:
 	for stem in REQUIRED_ATLAS_STEMS:
 		_write_bytes(tiles_dir.path_join(stem + ".png"), tiny)
 		_write_json(tiles_dir.path_join(stem + ".json"), {"format": stem})
+	_write_json(tiles_dir.path_join("emerald_field_effects_v1.json"), {
+		"format": "emerald_field_effects_v1",
+		"effects": {
+			"ground_impact_dust": {"frames": [[0, 0, 32, 16], [32, 0, 32, 16], [64, 0, 32, 16]], "frame_duration_frames": 8},
+			"shadow_medium": {"frames": [[96, 0, 32, 16]], "frame_duration_frames": 8},
+			"tall_grass_rustle": {"frames": [[128, 0, 32, 32], [160, 0, 32, 32], [192, 0, 32, 32], [224, 0, 32, 32], [256, 0, 32, 32]], "frame_duration_frames": 10},
+		},
+	})
 	for sub in ["front", "back", "front_shiny", "back_shiny"]:
 		var sdir := abs_dir.path_join("sprites").path_join(sub); DirAccess.make_dir_recursive_absolute(sdir)
 		for dex in range(1, 650): _write_bytes(sdir.path_join("%d.png" % dex), tiny)
@@ -83,7 +94,7 @@ func _populate_complete_standin_cache(cache_dir: String) -> void:
 		"sources": {"gba": {"game_code": "BPEE", "sha1": "f3ae088181bf583e55daf962a92bb46f4f1d07b7", "is_clean": true}, "bw": {"game_code": "IRBO", "sha1": "26ad0b9967aa279c4a266ee6fb952b9cae6bb812", "status": "clean"}},
 		"categories": {
 			"map_tiles": {"count": 100, "indoor_count": 50, "atlases": 5, "game_code": "BPEE"},
-			"field_effects": {"count": 4, "atlases": 1, "game_code": "BPEE"},
+			"field_effects": {"count": TileAtlasBuilderRef.EXPECTED_FIELD_EFFECT_FRAMES, "atlases": 1, "game_code": "BPEE"},
 			"battle_ui": {"backgrounds": EmeraldBattleUiRef.EXPECTED_BACKGROUNDS, "hud_assets": EmeraldBattleUiRef.EXPECTED_HUD_ASSETS, "font_sheets": EmeraldBattleUiRef.EXPECTED_FONT_SHEETS, "anim_assets": EmeraldBattleUiRef.EXPECTED_ANIM_ASSETS, "particles": EmeraldBattleUiRef.EXPECTED_PARTICLE_ASSETS, "game_code": "BPEE"},
 			"audio": {"bgm_count": GbaM4aRendererRef.EXPECTED_BGM_COUNT, "sfx_count": GbaM4aRendererRef.EXPECTED_SFX_COUNT, "cries_count": NdsSdatCriesRef.EXPECTED_CRY_COUNT, "sample_rate": 22050, "game_code": "BPEE", "gba_game_code": "BPEE", "bw_game_code": "IRBO"},
 			"pokemon_sprites": {"count": 649, "variants": 4, "files": 2596, "game_code": "IRBO"},
@@ -162,7 +173,8 @@ func _case_complete_standin_cache_skips_gate() -> String:
 	var iscr := _imp_scr(); var mscr := _main_scr()
 	if not _script_has_method(iscr, "is_cache_complete") or not _script_has_method(iscr, "validate_rom_import_cache"):
 		return "RomImporter missing is_cache_complete"
-	if int(RomImporterRef.IMPORTER_VERSION) < 6: return "RomImporter.IMPORTER_VERSION expected >= 6"
+	if int(RomImporterRef.IMPORTER_VERSION) < 13: return "RomImporter.IMPORTER_VERSION expected >= 13, got %d" % int(RomImporterRef.IMPORTER_VERSION)
+	if int(TileAtlasBuilderRef.EXPECTED_FIELD_EFFECT_FRAMES) != 9: return "TileAtlasBuilder.EXPECTED_FIELD_EFFECT_FRAMES expected 9"
 
 	_populate_complete_standin_cache(COMPLETE_CACHE_DIR)
 	if not bool(iscr.call("is_cache_complete", COMPLETE_CACHE_DIR)): return "complete stand-in cache failed is_cache_complete"
@@ -173,9 +185,25 @@ func _case_complete_standin_cache_skips_gate() -> String:
 	var orig: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(man_abs))
 	var old_doc := orig.duplicate(true); old_doc["importer_version"] = 5; _write_json(man_abs, old_doc)
 	if bool(iscr.call("is_cache_complete", COMPLETE_CACHE_DIR)): return "outdated v5 cache must fail is_cache_complete"
+	var v12_doc := orig.duplicate(true); v12_doc["importer_version"] = 12; _write_json(man_abs, v12_doc)
+	var v12_chk: Dictionary = iscr.call("validate_rom_import_cache", COMPLETE_CACHE_DIR)
+	if bool(v12_chk.get("ok", true)) or str(v12_chk.get("code", "")) != "outdated":
+		return "outdated v12 cache must fail validate_rom_import_cache with code=outdated, got %s" % str(v12_chk)
+	var fe4_doc := orig.duplicate(true); (fe4_doc["categories"]["field_effects"] as Dictionary)["count"] = 4; _write_json(man_abs, fe4_doc)
+	var fe4_chk: Dictionary = iscr.call("validate_rom_import_cache", COMPLETE_CACHE_DIR)
+	if bool(fe4_chk.get("ok", true)) or str(fe4_chk.get("code", "")) != "incomplete":
+		return "field_effects count=4 (< 9) must fail validate_rom_import_cache with code=incomplete, got %s" % str(fe4_chk)
 	var no_sp := orig.duplicate(true); (no_sp["categories"] as Dictionary).erase("pokemon_sprites"); _write_json(man_abs, no_sp)
 	if bool(iscr.call("is_cache_complete", COMPLETE_CACHE_DIR)): return "manifest missing pokemon_sprites must fail is_cache_complete"
 	_write_json(man_abs, orig)
+
+	var fe_json_abs := ProjectSettings.globalize_path(COMPLETE_CACHE_DIR).path_join("tiles/emerald_field_effects_v1.json")
+	var fe_orig: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(fe_json_abs))
+	var fe_no_tg := fe_orig.duplicate(true); (fe_no_tg["effects"] as Dictionary).erase("tall_grass_rustle"); _write_json(fe_json_abs, fe_no_tg)
+	if bool(iscr.call("is_cache_complete", COMPLETE_CACHE_DIR)): return "emerald_field_effects_v1.json missing tall_grass_rustle must fail is_cache_complete"
+	var fe_short_tg := fe_orig.duplicate(true); ((fe_short_tg["effects"]["tall_grass_rustle"] as Dictionary)["frames"] as Array).resize(4); _write_json(fe_json_abs, fe_short_tg)
+	if bool(iscr.call("is_cache_complete", COMPLETE_CACHE_DIR)): return "emerald_field_effects_v1.json with 4/5 tall_grass_rustle frames must fail is_cache_complete"
+	_write_json(fe_json_abs, fe_orig)
 
 	var tiny := PackedByteArray([0x89, 0x50, 0x4E, 0x47])
 	for rel in ["sprites/back_shiny/649.png", "icons/pokemon_box/649.png", "tiles/emerald_field_effects_v1.png", "audio/bgm/wild_battle.wav", "audio/sfx/hit_super_effective.wav", "audio/cries/649.wav"]:
@@ -266,13 +294,15 @@ func _case_wrong_file_refusal_and_privacy() -> String:
 
 func _case_zero_on_demand_reads_in_asset_db() -> String:
 	var src := FileAccess.get_file_as_string("res://rom/asset_db.gd")
-	for forbidden in ["TENTH_SPRING_ROM_GBA", "TENTH_SPRING_ROM_BW", "import_gba_rom", "import_bw_rom", "import_bw_pokemon_sprites", "import_bw_pokemon_icons", "res://rom/importer.gd", "_auto_import_"]:
+	for forbidden in ["TENTH_SPRING_ROM_GBA", "TENTH_SPRING_ROM_BW", "import_gba_rom", "import_bw_rom", "import_bw_pokemon_sprites", "import_bw_pokemon_icons", "import_all_roms", "res://rom/importer.gd", "_auto_import_", "cfg_sha256", "emerald_tile_map.json", "TileAtlasBuilder", "_build_field_effects_atlas_files"]:
 		if src.contains(forbidden): return "AssetDB still contains on-demand token '%s'" % forbidden
+	if _script_has_method(RomImporterRef, "import_bw_pokemon_icons") or _script_has_method(RomImporterRef, "import_bw_pokemon_sprites"):
+		return "RomImporter still exposes dead on-demand helper import_bw_pokemon_icons/sprites"
 	DataPackImporterRef._remove_dir_recursive(ProjectSettings.globalize_path(EMPTY_CACHE_DIR))
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(EMPTY_CACHE_DIR))
 	AssetDBRef.clear_memory_cache()
-	if AssetDBRef.tile_atlas(EMPTY_CACHE_DIR) != null or AssetDBRef.pokemon_box_icon(25, EMPTY_CACHE_DIR, false) != null:
-		return "AssetDB returned non-null tile/icon on empty cache"
+	if AssetDBRef.tile_atlas(EMPTY_CACHE_DIR) != null or AssetDBRef.field_effects_atlas(EMPTY_CACHE_DIR) != null or AssetDBRef.pokemon_box_icon(25, EMPTY_CACHE_DIR, false) != null:
+		return "AssetDB returned non-null tile/field_effect/icon on empty cache"
 	var sp := AssetDBRef.sprite_front(609, false, "", EMPTY_CACHE_DIR, false)
 	if sp == null or not bool(sp.get_meta("is_placeholder", false)): return "AssetDB sprite_front expected placeholder on empty cache"
 	var d := DirAccess.open(ProjectSettings.globalize_path(EMPTY_CACHE_DIR))
@@ -282,6 +312,25 @@ func _case_zero_on_demand_reads_in_asset_db() -> String:
 			if e != "." and e != "..": d.list_dir_end(); return "AssetDB wrote '%s' into empty cache on demand!" % e
 			e = d.get_next()
 		d.list_dir_end()
+	# Stale v12-style field-effects atlas (mismatched cfg_sha256, no tall_grass_rustle) must NEVER trigger on-demand rebuild
+	var stale_dir := TEST_ROOT + "/stale_v12_tiles"
+	var stale_tiles_abs := ProjectSettings.globalize_path(stale_dir).path_join("tiles")
+	DataPackImporterRef._remove_dir_recursive(ProjectSettings.globalize_path(stale_dir))
+	DirAccess.make_dir_recursive_absolute(stale_tiles_abs)
+	var px := Image.create(32, 32, false, Image.FORMAT_RGBA8); px.fill(Color(0, 0, 0, 0))
+	px.save_png(stale_tiles_abs.path_join("emerald_v1.png"))
+	px.save_png(stale_tiles_abs.path_join("emerald_field_effects_v1.png"))
+	_write_json(stale_tiles_abs.path_join("emerald_v1.json"), {"cfg_sha256": "stale_v12_sha", "tile_px": 32, "rows": []})
+	var stale_fe_path := stale_tiles_abs.path_join("emerald_field_effects_v1.json")
+	_write_json(stale_fe_path, {"format": "emerald_field_effects_v1", "cfg_sha256": "stale_v12_sha", "effects": {"shadow_medium": {"frames": [[0, 0, 32, 16]], "frame_duration_frames": 8}}})
+	var before_txt := FileAccess.get_file_as_string(stale_fe_path)
+	AssetDBRef.clear_memory_cache()
+	PlayerSpritesRef.clear_cache()
+	var stale_fe: Variant = AssetDBRef.field_effects_atlas(stale_dir)
+	if not (stale_fe is Dictionary) or PlayerSpritesRef.resolve_tall_grass_rustle_texture(0, stale_dir, false) != null:
+		return "stale v12 cache unexpectedly resolved tall_grass_rustle on demand"
+	if FileAccess.get_file_as_string(stale_fe_path) != before_txt:
+		return "AssetDB mutated stale v12 emerald_field_effects_v1.json on demand!"
 	return ""
 
 
@@ -362,7 +411,7 @@ func _case_env_gated_real_unified_import() -> String:
 	var mt: Dictionary = cats.get("map_tiles", {}); var fe: Dictionary = cats.get("field_effects", {}); var bu: Dictionary = cats.get("battle_ui", {}); var au: Dictionary = cats.get("audio", {})
 	var sp: Dictionary = cats.get("pokemon_sprites", {}); var bi: Dictionary = cats.get("pokemon_box_icons", {})
 	if int(man.get("importer_version", 0)) != int(RomImporterRef.IMPORTER_VERSION) or str(mt.get("game_code", "")) != "BPEE" or int(mt.get("count", 0)) < 100 \
-		or str(fe.get("game_code", "")) != "BPEE" or int(fe.get("count", 0)) < 4 \
+		or str(fe.get("game_code", "")) != "BPEE" or int(fe.get("count", 0)) < TileAtlasBuilderRef.EXPECTED_FIELD_EFFECT_FRAMES \
 		or str(bu.get("game_code", "")) != "BPEE" or int(bu.get("backgrounds", 0)) != 11 or int(bu.get("hud_assets", 0)) < EmeraldBattleUiRef.EXPECTED_HUD_ASSETS or int(bu.get("font_sheets", 0)) != 2 or int(bu.get("anim_assets", 0)) < EmeraldBattleUiRef.EXPECTED_ANIM_ASSETS or int(bu.get("particles", 0)) < EmeraldBattleUiRef.EXPECTED_PARTICLE_ASSETS \
 		or str(au.get("gba_game_code", "")) != "BPEE" or not (str(au.get("bw_game_code", "")) in ["IRBO", "IRAO"]) \
 		or int(au.get("bgm_count", 0)) < GbaM4aRendererRef.EXPECTED_BGM_COUNT or int(au.get("sfx_count", 0)) < GbaM4aRendererRef.EXPECTED_SFX_COUNT or int(au.get("cries_count", 0)) < NdsSdatCriesRef.EXPECTED_CRY_COUNT \
@@ -372,13 +421,18 @@ func _case_env_gated_real_unified_import() -> String:
 
 	AssetDBRef.clear_memory_cache()
 	var atlas: Variant = AssetDBRef.tile_atlas(REAL_IMPORT_CACHE)
+	var fe_bundle: Variant = AssetDBRef.field_effects_atlas(REAL_IMPORT_CACHE)
+	var fe_tex: Texture2D = (fe_bundle as Dictionary).get("texture", null) if (fe_bundle is Dictionary) else null
+	var fe_eff: Dictionary = ((fe_bundle as Dictionary).get("json", {}) as Dictionary).get("effects", {}) if (fe_bundle is Dictionary) else {}
+	var tg_frames: Array = (fe_eff.get("tall_grass_rustle", {}) as Dictionary).get("frames", [])
+	var tg0 := PlayerSpritesRef.resolve_tall_grass_rustle_texture(0, REAL_IMPORT_CACHE, false)
 	var sp_f := AssetDBRef.sprite_front(609, false, "", REAL_IMPORT_CACHE, false)
 	var sp_bs := AssetDBRef.sprite_back(609, true, "", REAL_IMPORT_CACHE, false)
 	var box25 := AssetDBRef.pokemon_box_icon(25, REAL_IMPORT_CACHE, false)
 	var bgm_wb := AssetDBRef.battle_audio_stream("wild_battle", REAL_IMPORT_CACHE, false)
 	var sfx_se := AssetDBRef.battle_audio_stream("hit_super_effective", REAL_IMPORT_CACHE, false)
 	var cry25 := AssetDBRef.pokemon_cry_stream(25, REAL_IMPORT_CACHE, false)
-	if not (atlas is Dictionary) or sp_f == null or bool(sp_f.get_meta("is_placeholder", true)) or sp_bs == null or bool(sp_bs.get_meta("is_placeholder", true)) or box25 == null or box25.get_width() != 32 or bgm_wb == null or bgm_wb.loop_mode != AudioStreamWAV.LOOP_FORWARD or sfx_se == null or cry25 == null or cry25.stereo:
+	if not (atlas is Dictionary) or fe_tex == null or fe_tex.get_width() != 288 or fe_tex.get_height() != 32 or tg_frames.size() != 5 or tg0 == null or sp_f == null or bool(sp_f.get_meta("is_placeholder", true)) or sp_bs == null or bool(sp_bs.get_meta("is_placeholder", true)) or box25 == null or box25.get_width() != 32 or bgm_wb == null or bgm_wb.loop_mode != AudioStreamWAV.LOOP_FORWARD or sfx_se == null or cry25 == null or cry25.stereo:
 		return "AssetDB failed to serve real cached assets"
 	print("REAL_UNIFIED_IMPORT_OK elapsed_ms=%d map_tiles=%d field_effects=%d audio_bgm=%d audio_sfx=%d audio_cries=%d sprites=%d(files=%d) box_icons=%d" % [ms, int(mt["count"]), int(fe["count"]), int(au["bgm_count"]), int(au["sfx_count"]), int(au["cries_count"]), int(sp["count"]), int(sp["files"]), int(bi["count"])])
 	return ""

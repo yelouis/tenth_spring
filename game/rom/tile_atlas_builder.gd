@@ -11,6 +11,12 @@ const Gen3TilesRef := preload("res://rom/gen3_tiles.gd")
 const ORIGINAL_PNG_PATH := "res://assets/tiles/original_v1.png"
 const ORIGINAL_JSON_PATH := "res://assets/tiles/original_v1.json"
 const DEFAULT_EMERALD_MAP_PATH := "res://config/emerald_tile_map.json"
+const EXPECTED_FIELD_EFFECT_FRAMES := 9 # ground_impact_dust (3) + shadow_medium (1) + tall_grass_rustle (5)
+const REQUIRED_FIELD_EFFECT_COUNTS := {
+	"ground_impact_dust": 3,
+	"shadow_medium": 1,
+	"tall_grass_rustle": 5,
+}
 const INDOOR_STAMP_TO_OBJECT_CLASS := {
 	"110": "28", # int_item_ball -> Emerald item ball
 	"114": "27", # int_push_boulder -> Emerald Strength boulder
@@ -654,9 +660,17 @@ static func _build_field_effects_atlas_files(
 	var keys := fe_cfg.keys()
 	keys.sort()
 	var total_slots := 0
+	var total_w := 0
+	var max_h := 16
 	for k in keys:
 		var spec: Dictionary = fe_cfg[k]
-		total_slots += (spec.get("frame_offsets", []) as Array).size()
+		var cnt := (spec.get("frame_offsets", []) as Array).size()
+		var dst_w := maxi(1, int(spec.get("w", 16))) * 2
+		var dst_h := maxi(1, int(spec.get("h", 8))) * 2
+		total_slots += cnt
+		total_w += cnt * dst_w
+		if cnt > 0:
+			max_h = maxi(max_h, dst_h)
 	if total_slots <= 0:
 		var img0 := Image.create(32, 16, false, Image.FORMAT_RGBA8)
 		img0.save_png(out_png)
@@ -665,22 +679,31 @@ static func _build_field_effects_atlas_files(
 			return w0
 		return {"ok": true, "png": out_png, "json": out_json, "written": 0}
 
-	var atlas := Image.create(total_slots * 32, 16, false, Image.FORMAT_RGBA8)
+	var atlas := Image.create(maxi(32, total_w), max_h, false, Image.FORMAT_RGBA8)
 	atlas.fill(Color(0, 0, 0, 0))
 	var effects_meta: Dictionary = {}
 	var slot_idx := 0
+	var cur_x := 0
 	for k in keys:
 		var name_s := str(k)
 		var spec: Dictionary = fe_cfg[k]
+		var src_w := maxi(1, int(spec.get("w", 16)))
+		var src_h := maxi(1, int(spec.get("h", 8)))
+		var dst_w := src_w * 2
+		var dst_h := src_h * 2
 		var mono := bool(spec.get("mono_shadow", false))
 		var pal_off := int(spec.get("palette_offset", 0))
 		var offs: Array = spec.get("frame_offsets", [])
 		var frame_rects: Array = []
 		for f_off_v in offs:
-			var img := Gen3TilesRef.render_field_effect_16x8_32(rom, int(f_off_v), pal_off, mono)
-			var dst_x := slot_idx * 32
-			atlas.blit_rect(img, Rect2i(0, 0, 32, 16), Vector2i(dst_x, 0))
-			frame_rects.append([dst_x, 0, 32, 16])
+			var img: Image = (
+				Gen3TilesRef.render_field_effect_16x16_32(rom, int(f_off_v), pal_off)
+				if (src_w == 16 and src_h == 16)
+				else Gen3TilesRef.render_field_effect_16x8_32(rom, int(f_off_v), pal_off, mono)
+			)
+			atlas.blit_rect(img, Rect2i(0, 0, dst_w, dst_h), Vector2i(cur_x, 0))
+			frame_rects.append([cur_x, 0, dst_w, dst_h])
+			cur_x += dst_w
 			slot_idx += 1
 		effects_meta[name_s] = {
 			"frames": frame_rects,

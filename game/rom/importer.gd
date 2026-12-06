@@ -18,7 +18,7 @@ const GbaM4aRendererRef := preload("res://rom/gba_m4a_renderer.gd")
 const NdsSdatCriesRef := preload("res://rom/nds_sdat_cries.gd")
 
 const DEFAULT_CACHE_DIR := "user://rom_cache"
-const IMPORTER_VERSION := 12
+const IMPORTER_VERSION := 13
 const ROM_IMPORT_MANIFEST_NAME := "rom_import.json"
 const ROM_SOURCES_CFG_PATH := "user://rom_sources.cfg"
 const EXPECTED_BW_SPECIES_COUNT := 649
@@ -176,6 +176,7 @@ static func import_gba_rom(
 		"cache_dir": cache_dir,
 		"sha1": str(opened.get("sha1", "")),
 		"tiles_written": int(build_res.get("tiles_written", 0)),
+		"field_effects_written": int(build_res.get("field_effects_written", 0)),
 	}
 
 static func import_bw_rom(
@@ -606,127 +607,6 @@ static func _extract_box_icon_to_dir(
 	return img.save_png(box_dir.path_join("%d.png" % dex)) == OK
 
 
-static func import_bw_pokemon_icons(
-	rom_path: String,
-	dex_ids: Array,
-	cache_dir: String = DEFAULT_CACHE_DIR,
-	allow_test_user_dir: bool = false
-) -> Dictionary:
-	var hdr := NdsFsRef.read_header(rom_path, true, allow_test_user_dir)
-	if not bool(hdr.get("ok", false)):
-		return hdr
-	var abs_path := str(hdr["path"])
-	var fh := FileAccess.open(abs_path, FileAccess.READ)
-	if fh == null:
-		return {"ok": false, "error": "Cannot open BW ROM file."}
-	var fat := NdsFsRef.read_fat(fh, int(hdr["fat_offset"]), int(hdr["fat_size"]))
-	var sprite_fid := NdsFsRef.resolve_archive_id(fh, hdr, fat, NdsFsRef.SPRITE_NARC_PATH, NdsFsRef.SPRITE_NARC_FALLBACK_ID)
-	var box_fid := NdsFsRef.resolve_archive_id(fh, hdr, fat, NdsFsRef.BOX_ICON_NARC_PATH, NdsFsRef.BOX_ICON_NARC_FALLBACK_ID)
-	if box_fid < 0:
-		fh.close()
-		return {"ok": false, "error": "Could not locate /a/0/0/7 box icon NARC in ROM."}
-	var sp_narc: Variant = NarcArchiveRef.parse(fh, fat[sprite_fid].x, fat[sprite_fid].y) if sprite_fid >= 0 else null
-	var box_narc := NarcArchiveRef.parse(fh, fat[box_fid].x, fat[box_fid].y)
-	if box_narc == null or box_narc.file_count() < 10:
-		fh.close()
-		return {"ok": false, "error": "Invalid /a/0/0/7 box icon NARC."}
-	var box_pal_lz := NitroLzRef.decompress(box_narc.read_subfile(fh, 0))
-	var box_palettes := NitroGfxRef.parse_nclr_multi(box_pal_lz["data"], 8) if bool(box_pal_lz.get("ok", false)) else []
-	if box_palettes.is_empty():
-		fh.close()
-		return {"ok": false, "error": "Failed to parse /a/0/0/7 palette."}
-
-	var box_dir := ProjectSettings.globalize_path(cache_dir.trim_suffix("/")).path_join("icons/pokemon_box")
-	DirAccess.make_dir_recursive_absolute(box_dir)
-	var written := 0
-	for dv in dex_ids:
-		var dex := int(dv)
-		if dex < 1 or dex > 649:
-			continue
-		if _extract_box_icon_to_dir(fh, box_narc, sp_narc, box_palettes, dex, box_dir):
-			written += 1
-	fh.close()
-	return {"ok": true, "written": written, "cache_dir": cache_dir}
-
-
-static func import_bw_pokemon_sprites(
-	rom_path: String,
-	dex_ids: Array,
-	cache_dir: String = DEFAULT_CACHE_DIR,
-	allow_test_user_dir: bool = false
-) -> Dictionary:
-	var hdr := NdsFsRef.read_header(rom_path, true, allow_test_user_dir)
-	if not bool(hdr.get("ok", false)):
-		return hdr
-	var abs_path := str(hdr["path"])
-	var fh := FileAccess.open(abs_path, FileAccess.READ)
-	if fh == null:
-		return {"ok": false, "error": "Cannot open BW ROM file."}
-	var fat := NdsFsRef.read_fat(fh, int(hdr["fat_offset"]), int(hdr["fat_size"]))
-	var sprite_fid := NdsFsRef.resolve_archive_id(
-		fh, hdr, fat, NdsFsRef.SPRITE_NARC_PATH, NdsFsRef.SPRITE_NARC_FALLBACK_ID
-	)
-	if sprite_fid < 0:
-		fh.close()
-		return {"ok": false, "error": "Could not locate /a/0/0/4 sprite NARC in ROM."}
-	var sp_span := fat[sprite_fid]
-	var sp_narc := NarcArchiveRef.parse(fh, sp_span.x, sp_span.y)
-	if sp_narc == null or sp_narc.file_count() < 649 * 20 + 20:
-		fh.close()
-		return {"ok": false, "error": "Invalid or truncated /a/0/0/4 NARC."}
-	var shared_ncer_lz := NitroLzRef.decompress(sp_narc.read_subfile(fh, 4))
-	if not bool(shared_ncer_lz.get("ok", false)):
-		fh.close()
-		return {"ok": false, "error": "Failed to decompress shared NCER."}
-	var shared_ncer := Gen5CellsRef.parse_ncer(shared_ncer_lz["data"])
-	if not bool(shared_ncer.get("ok", false)) or (shared_ncer["banks"] as Array).is_empty():
-		fh.close()
-		return {"ok": false, "error": "Invalid shared NCER in /a/0/0/4."}
-	var shared_oams: Array = shared_ncer["banks"][0]
-
-	var abs_cache := ProjectSettings.globalize_path(cache_dir.trim_suffix("/"))
-	for sub in ["front", "back", "front_shiny", "back_shiny"]:
-		var sdir := abs_cache.path_join("sprites").path_join(sub)
-		if not DirAccess.dir_exists_absolute(sdir):
-			DirAccess.make_dir_recursive_absolute(sdir)
-
-	var written := 0
-	var seen := {}
-	for dv in dex_ids:
-		var dex := int(dv)
-		if dex < 1 or dex > 649 or seen.has(dex):
-			continue
-		seen[dex] = true
-		var base := dex * 20
-		var front_lz := NitroLzRef.decompress(sp_narc.read_subfile(fh, base + 0))
-		var back_lz := NitroLzRef.decompress(sp_narc.read_subfile(fh, base + 9))
-		var pal_norm_lz := NitroLzRef.decompress(sp_narc.read_subfile(fh, base + 18))
-		var pal_shiny_lz := NitroLzRef.decompress(sp_narc.read_subfile(fh, base + 19))
-		if not (bool(front_lz.get("ok", false)) and bool(back_lz.get("ok", false)) and bool(pal_norm_lz.get("ok", false)) and bool(pal_shiny_lz.get("ok", false))):
-			continue
-		var front_ncgr := NitroGfxRef.parse_ncgr(front_lz["data"])
-		var back_ncgr := NitroGfxRef.parse_ncgr(back_lz["data"])
-		var pal_norm := NitroGfxRef.parse_nclr(pal_norm_lz["data"])
-		var pal_shiny := NitroGfxRef.parse_nclr(pal_shiny_lz["data"])
-		if not bool(front_ncgr.get("ok", false)) or not bool(back_ncgr.get("ok", false)) or pal_norm.size() < 16 or pal_shiny.size() < 16:
-			continue
-		var front_tiles: PackedByteArray = front_ncgr["tile_bytes"]
-		var back_tiles: PackedByteArray = back_ncgr["tile_bytes"]
-		var front_canvas := Gen5CellsRef.assemble_indexed_canvas(front_tiles, shared_oams, 96, 96)
-		var back_canvas := Gen5CellsRef.assemble_indexed_canvas(back_tiles, shared_oams, 96, 96)
-		var img_f := Gen5CellsRef.colorize_indexed_canvas(front_canvas, pal_norm, 96, 96)
-		var img_b := Gen5CellsRef.colorize_indexed_canvas(back_canvas, pal_norm, 96, 96)
-		var img_fs := Gen5CellsRef.colorize_indexed_canvas(front_canvas, pal_shiny, 96, 96)
-		var img_bs := Gen5CellsRef.colorize_indexed_canvas(back_canvas, pal_shiny, 96, 96)
-		img_f.save_png(abs_cache.path_join("sprites/front/%d.png" % dex))
-		img_b.save_png(abs_cache.path_join("sprites/back/%d.png" % dex))
-		img_fs.save_png(abs_cache.path_join("sprites/front_shiny/%d.png" % dex))
-		img_bs.save_png(abs_cache.path_join("sprites/back_shiny/%d.png" % dex))
-		written += 1
-	fh.close()
-	return {"ok": true, "written": written, "cache_dir": cache_dir}
-
-
 static func sanitize_no_path_leak(msg: String, forbidden_paths: Array = []) -> String:
 	var out := msg.strip_edges()
 	for fp_v in forbidden_paths:
@@ -863,7 +743,7 @@ static func validate_rom_import_cache(cache_dir: String = DEFAULT_CACHE_DIR) -> 
 	var au: Dictionary = cats["audio"]; var sp: Dictionary = cats["pokemon_sprites"]; var bi: Dictionary = cats["pokemon_box_icons"]
 	if str(mt.get("game_code", "")) != GbaRomRef.EXPECTED_GAME_CODE or int(mt.get("count", 0)) < 1:
 		return {"ok": false, "code": "incomplete", "reason": "Map tiles manifest entry is incomplete.", "manifest": doc}
-	if str(fe.get("game_code", "")) != GbaRomRef.EXPECTED_GAME_CODE or int(fe.get("count", 0)) < 1:
+	if str(fe.get("game_code", "")) != GbaRomRef.EXPECTED_GAME_CODE or int(fe.get("count", 0)) < TileAtlasBuilderRef.EXPECTED_FIELD_EFFECT_FRAMES:
 		return {"ok": false, "code": "incomplete", "reason": "Field effects manifest entry is incomplete.", "manifest": doc}
 	if str(bu.get("game_code", "")) != GbaRomRef.EXPECTED_GAME_CODE or int(bu.get("backgrounds", 0)) < EmeraldBattleUiRef.EXPECTED_BACKGROUNDS or int(bu.get("hud_assets", 0)) < EmeraldBattleUiRef.EXPECTED_HUD_ASSETS or int(bu.get("font_sheets", 0)) < EmeraldBattleUiRef.EXPECTED_FONT_SHEETS or int(bu.get("anim_assets", 0)) < EmeraldBattleUiRef.EXPECTED_ANIM_ASSETS or int(bu.get("particles", 0)) < EmeraldBattleUiRef.EXPECTED_PARTICLE_ASSETS:
 		return {"ok": false, "code": "incomplete", "reason": "Battle UI manifest entry is incomplete.", "manifest": doc}
@@ -879,6 +759,14 @@ static func validate_rom_import_cache(cache_dir: String = DEFAULT_CACHE_DIR) -> 
 	for stem in REQUIRED_MAP_TILE_ATLAS_STEMS + REQUIRED_FIELD_EFFECT_ATLAS_STEMS:
 		if not FileAccess.file_exists(tdir.path_join(stem + ".png")) or not FileAccess.file_exists(tdir.path_join(stem + ".json")):
 			return {"ok": false, "code": "incomplete", "reason": "Missing cached atlas '%s'." % stem, "manifest": doc}
+	var fe_doc_v: Variant = JSON.parse_string(FileAccess.get_file_as_string(tdir.path_join("emerald_field_effects_v1.json")))
+	var fe_effects: Dictionary = (fe_doc_v as Dictionary).get("effects", {}) if (fe_doc_v is Dictionary and (fe_doc_v as Dictionary).get("effects") is Dictionary) else {}
+	for eff_k in TileAtlasBuilderRef.REQUIRED_FIELD_EFFECT_COUNTS.keys():
+		var exp_n: int = int(TileAtlasBuilderRef.REQUIRED_FIELD_EFFECT_COUNTS[eff_k])
+		var eff_entry: Variant = fe_effects.get(eff_k, null)
+		var eff_frames: Array = (eff_entry as Dictionary).get("frames", []) if (eff_entry is Dictionary and (eff_entry as Dictionary).get("frames") is Array) else []
+		if eff_frames.size() < exp_n:
+			return {"ok": false, "code": "incomplete", "reason": "Missing cached field effect '%s' (%d/%d)." % [str(eff_k), eff_frames.size(), exp_n], "manifest": doc}
 	var budir := abs_dir.path_join("battle_ui")
 	for bg_id in EmeraldBattleUiRef.REQUIRED_BG_IDS:
 		if not FileAccess.file_exists(budir.path_join("bg/%s.png" % bg_id)):
@@ -999,6 +887,8 @@ static func step_unified_import(job: Dictionary, batch_size: int = 16) -> Dictio
 	if stage == "gba_tiles":
 		var build_res := TileAtlasBuilderRef.build_emerald_atlas(job.get("gba_rom", null), staging_dir)
 		if not bool(build_res.get("ok", false)): return _fail_job(job, str(build_res.get("error", "Emerald tile build failed.")))
+		if int(build_res.get("field_effects_written", 0)) < TileAtlasBuilderRef.EXPECTED_FIELD_EFFECT_FRAMES:
+			return _fail_job(job, "Emerald field effects incomplete (%d/%d)." % [int(build_res.get("field_effects_written", 0)), TileAtlasBuilderRef.EXPECTED_FIELD_EFFECT_FRAMES])
 		job["tile_res"] = build_res; job["stage"] = "gba_battle_ui"; job["progress"] = 10.0
 		job["stage_label"] = "Importing Emerald battle UI and font…"
 		return job

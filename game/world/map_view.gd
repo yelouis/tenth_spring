@@ -239,6 +239,7 @@ var _focused_city_cells: Vector2i = Vector2i.ZERO
 var _screenshot_area_id: String = ""
 var _force_no_rom: bool = false
 var _data_cache_dir: String = AssetDB.DEFAULT_CACHE_DIR
+var _tile_cache_dir: String = AssetDB.DEFAULT_CACHE_DIR
 var _has_screenshot_tile: bool = false
 var _screenshot_tile: Vector2i = Vector2i(-1, -1)
 
@@ -563,7 +564,7 @@ func _clear_rendered_layers() -> void:
 	_requested_cells.clear()
 
 func _init_tile_sets() -> void:
-	var atlas_data: Variant = null if _force_no_rom else AssetDB.tile_atlas()
+	var atlas_data: Variant = null if _force_no_rom else AssetDB.tile_atlas(_tile_cache_dir)
 	var texture: Texture2D = null
 	var json_dict: Dictionary = {}
 	_using_rom_atlas = false
@@ -865,6 +866,17 @@ func focus_on_cell(cx: int, cy: int) -> void:
 func set_data_cache_dir(dir_path: String) -> void:
 	var s := dir_path.strip_edges()
 	_data_cache_dir = AssetDB.DEFAULT_CACHE_DIR if s.is_empty() else s
+
+func set_tile_cache_dir(dir_path: String) -> void:
+	var s := dir_path.strip_edges()
+	var next_dir := AssetDB.DEFAULT_CACHE_DIR if s.is_empty() else s
+	var changed := (_tile_cache_dir != next_dir)
+	_tile_cache_dir = next_dir
+	_outdoor_ball_sprite_info.clear()
+	if _player_walker != null:
+		_player_walker.set_rom_cache_dir(_tile_cache_dir)
+	if changed and is_inside_tree():
+		_init_tile_sets()
 
 func set_force_no_rom(enabled: bool) -> void:
 	var changed := (_force_no_rom != enabled)
@@ -1329,19 +1341,24 @@ func enable_walk_mode(area_id: String = "", local_tile: Vector2i = Vector2i(-1, 
 		_player_walker = PlayerWalker.new()
 		_player_walker.name = "PlayerWalker"
 		_player_walker.set_render_origin_tile(_render_origin_tile)
+		_player_walker.set_rom_cache_dir(_tile_cache_dir)
 		_player_walker.set_force_no_rom(_force_no_rom)
 		_player_walker.set_step_evaluator(Callable(self, "_evaluate_walker_step"))
+		_player_walker.set_tile_class_provider(Callable(self, "_query_walker_tile_class"))
 		_player_walker.step_completed.connect(_on_walker_step_completed)
 		_player_walker.step_blocked.connect(_on_walker_step_blocked)
 		_player_walker.door_stepped.connect(_on_walker_door_stepped)
 		_player_walker.interact_pressed.connect(_on_walker_interact_pressed)
 		_player_walker.visual_position_updated.connect(_sync_camera_to_player)
+		_player_walker.auto_run_toggled.connect(_on_walker_auto_run_toggled)
 		if _stamp_base_layer != null:
 			_stamp_base_layer.add_child(_player_walker)
 		else:
 			add_child(_player_walker)
 	else:
 		_player_walker.set_render_origin_tile(_render_origin_tile)
+		_player_walker.set_rom_cache_dir(_tile_cache_dir)
+		_player_walker.set_tile_class_provider(Callable(self, "_query_walker_tile_class"))
 		if not _player_walker.step_blocked.is_connected(_on_walker_step_blocked):
 			_player_walker.step_blocked.connect(_on_walker_step_blocked)
 		if not _player_walker.door_stepped.is_connected(_on_walker_door_stepped):
@@ -1350,12 +1367,17 @@ func enable_walk_mode(area_id: String = "", local_tile: Vector2i = Vector2i(-1, 
 			_player_walker.interact_pressed.connect(_on_walker_interact_pressed)
 		if not _player_walker.visual_position_updated.is_connected(_sync_camera_to_player):
 			_player_walker.visual_position_updated.connect(_sync_camera_to_player)
+		if not _player_walker.auto_run_toggled.is_connected(_on_walker_auto_run_toggled):
+			_player_walker.auto_run_toggled.connect(_on_walker_auto_run_toggled)
 
 	var db = _get_db()
 	var sidx := 0
 	if db != null and db.is_open() and db.has_method("get_player_sprite_index"):
 		sidx = int(db.get_player_sprite_index())
+	if db != null and db.is_open():
+		_player_walker.load_auto_run_from_db(db)
 	_player_walker.set_sprite_index(sidx)
+	_player_walker.set_rom_cache_dir(_tile_cache_dir)
 	_player_walker.set_force_no_rom(_force_no_rom)
 	_player_walker.visible = true
 	_player_walker.input_enabled = true
@@ -1379,6 +1401,7 @@ func disable_walk_mode() -> void:
 	_camera_follows_player = false
 	_world_clock.set_running(false)
 	if _player_walker != null:
+		_player_walker.clear_tall_grass_effects()
 		_player_walker.visible = false
 		_player_walker.input_enabled = false
 	refresh_time_of_day_and_hud()
@@ -1549,6 +1572,17 @@ func _evaluate_walker_step(from_tile: Vector2i, dir: Vector2i) -> Dictionary:
 		return {"action": "blocked", "reason": "none", "tile": from_tile + dir, "area_id": _current_walk_area_id}
 	return _walker_grid.evaluate_step(from_tile.x, from_tile.y, dir)
 
+func _query_walker_tile_class(tile: Vector2i) -> int:
+	if _walker_grid == null:
+		return TileSynth2.TILE_VOID
+	return _walker_grid.tile_class_at_global(tile.x, tile.y)
+
+func _on_walker_auto_run_toggled(enabled: bool) -> void:
+	var db = _get_db()
+	if _player_walker != null and db != null and db.is_open():
+		_player_walker.save_auto_run_to_db(db)
+	show_toast("Auto-run: ON" if enabled else "Auto-run: OFF")
+
 func _on_walker_step_blocked(_tile: Vector2i, info: Dictionary) -> void:
 	if str(info.get("reason", "")) == "fog":
 		show_toast("Thick fog blocks the way — open the next neighbourhood at the Waypost board first.")
@@ -1589,6 +1623,8 @@ func resume_from_interior(return_info: Dictionary) -> void:
 	var db = _get_db()
 	_world_clock.load_from_db(db)
 	_world_clock.set_running(not _screenshot_mode)
+	if _player_walker != null and db != null and db.is_open():
+		_player_walker.load_auto_run_from_db(db)
 	var ret_aid := str(return_info.get("return_area_id", _current_walk_area_id))
 	var ret_pos := Vector2i(int(return_info.get("return_x", -1)), int(return_info.get("return_y", -1)))
 	place_player_in_area(ret_aid, ret_pos, "S", false)
@@ -2263,7 +2299,8 @@ func _turn_outdoor_person(global_tile: Vector2i, person_dict: Dictionary, new_fa
 			str(person_dict.get("sprite", "")),
 			new_facing,
 			str(person_dict.get("role", "talk")),
-			_force_no_rom
+			_force_no_rom,
+			_tile_cache_dir
 		)
 		for entry_v in (_person_sprites_by_global[global_tile] as Array):
 			if entry_v is Dictionary:
@@ -3989,7 +4026,7 @@ func _render_cell_stamps(cx: int, cy: int, item: Dictionary) -> void:
 	for fv in fixtures:
 		var f: Dictionary = fv
 		var fkind := str(f.get("kind", ""))
-		var resolved := OutdoorFixtures.resolve_texture(fkind, _force_no_rom)
+		var resolved := OutdoorFixtures.resolve_texture(fkind, _force_no_rom, _tile_cache_dir)
 		var ftex: Texture2D = resolved.get("texture", null)
 		var fw: int = int(f.get("w", resolved.get("tile_w", 1)))
 		var fh: int = int(f.get("h", resolved.get("tile_h", 1)))
@@ -4004,7 +4041,7 @@ func _render_cell_stamps(cx: int, cy: int, item: Dictionary) -> void:
 		var pgy := int(p.get("anchor_gy", 0))
 		var p_foot := Vector2i(pgx, pgy + 1)
 		var p_face := str(_person_facing_overrides.get(p_foot, str(p.get("facing", "S"))))
-		var ptex := PeopleSprites.resolve_texture(str(p.get("sprite", "")), p_face, str(p.get("role", "talk")), _force_no_rom)
+		var ptex := PeopleSprites.resolve_texture(str(p.get("sprite", "")), p_face, str(p.get("role", "talk")), _force_no_rom, _tile_cache_dir)
 		var before_cnt := created.size()
 		_add_sliced_sprite_to_layers(cx, cell_r0, pgx, pgy, 1, 2, 1, ptex, 32, 1.0, known_mat, created)
 		if not _person_sprites_by_global.has(p_foot):
@@ -4099,7 +4136,7 @@ func _render_cell_stamps(cx: int, cy: int, item: Dictionary) -> void:
 				elif tcls == TileSynth2.TILE_SIGN:
 					if not sign_tex_resolved:
 						if _using_rom_atlas and not _force_no_rom:
-							var sign_res := OutdoorFixtures.resolve_texture("em_wood_sign", false)
+							var sign_res := OutdoorFixtures.resolve_texture("em_wood_sign", false, _tile_cache_dir)
 							sign_tex = sign_res.get("texture", null)
 						else:
 							sign_tex = _fallback_sign_texture
@@ -4130,7 +4167,7 @@ func _render_cell_stamps(cx: int, cy: int, item: Dictionary) -> void:
 					var nb := _paving_under_tile(cx, cy, tx, ty, tile_buf)
 					if nb.x >= 0:
 						if sign_res == null:
-							sign_res = OutdoorFixtures.resolve_texture("em_wood_sign", false)
+							sign_res = OutdoorFixtures.resolve_texture("em_wood_sign", false, _tile_cache_dir)
 							sign_tex = (sign_res as Dictionary).get("texture", null)
 						if sign_tex != null:
 							var ssp := Sprite2D.new()

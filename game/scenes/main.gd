@@ -43,6 +43,10 @@ var _ws_zoom: float = 2.0
 var _ws_frames_left: int = 10
 var _ws_timeout_sec: float = 120.0
 var _ws_elapsed_sec: float = 0.0
+var _tgv_active: bool = false
+var _tgv_mv: Node = null
+var _tgv_frame: int = 0
+var _tgv_warmup: int = 6
 
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_WM_CLOSE_REQUEST:
@@ -246,6 +250,10 @@ func _finish_boot_after_rom_gate(profile: Dictionary, s_cfg: Dictionary) -> void
 
 	if s_cfg.get("is_screenshot", false) and not str(s_cfg.get("walk_shot", "")).is_empty():
 		_start_walk_shot(s_cfg)
+		return
+
+	if not s_cfg.get("is_screenshot", false) and str(s_cfg.get("walk_shot", "")) in ["tall_grass_walk_video", "tall_grass_play"]:
+		_start_tall_grass_demo(s_cfg)
 		return
 
 	if s_cfg.get("is_screenshot", false):
@@ -878,6 +886,8 @@ func _process(delta: float) -> void:
 		_tick_walk_bench(delta)
 	elif _ws_active:
 		_tick_walk_shot(delta)
+	elif _tgv_active:
+		_tick_tall_grass_video()
 
 func _ensure_dc_demo_areas(areas: Array[String]) -> void:
 	NeighbourhoodProgress.ensure_camp(DB, "city:washington-dc")
@@ -1109,6 +1119,9 @@ func _start_walk_shot(s_cfg: Dictionary) -> void:
 
 	_ensure_dc_demo_areas(["hood:washington-dc:dupont-circle", "hood:washington-dc:georgetown", "hood:washington-dc:national-mall"])
 	var mv = open_map_view(no_rom)
+	var demo_tile_cache := OS.get_environment("TENTH_SPRING_DEMO_TILE_CACHE").strip_edges()
+	if mv != null and demo_tile_cache.begins_with("user://test/") and mv.has_method("set_tile_cache_dir"):
+		mv.set_tile_cache_dir(demo_tile_cache)
 	if mv == null or not mv.load_place("city:washington-dc", false):
 		printerr("[FAIL] --walk-shot could not load city:washington-dc")
 		get_tree().quit(1)
@@ -1191,6 +1204,18 @@ func _start_walk_shot(s_cfg: Dictionary) -> void:
 			walker.step_simulation(1.0 / 60.0, Vector2i(0, 1), false)
 			walker.step_simulation(31.0 / 60.0, Vector2i.ZERO, false)
 			walker.step_simulation(8.0 / 60.0, Vector2i.ZERO, false)
+		"tall_grass_outside":
+			mv.place_player_in_area("hood:washington-dc:national-mall", Vector2i(105, 54), "E", false)
+		"tall_grass_rustle":
+			mv.place_player_in_area("hood:washington-dc:national-mall", Vector2i(105, 54), "E", false)
+			walker.step_simulation(1.0 / 60.0, Vector2i(1, 0), false)
+			walker.step_simulation(11.0 / 60.0, Vector2i.ZERO, false)
+		"tall_grass_idle":
+			mv.place_player_in_area("hood:washington-dc:national-mall", Vector2i(108, 54), "S", false)
+		"tall_grass_park_spot2":
+			mv.place_player_in_area("hood:washington-dc:dupont-circle", Vector2i(10, 53), "E", false)
+			walker.step_simulation(16.0 / 60.0, Vector2i(1, 0), false)
+			walker.step_simulation(12.0 / 60.0, Vector2i(1, 0), false)
 
 	if _ws_iv == null and _ws_mv != null:
 		if _ws_mv._camera != null and walker != null:
@@ -1248,3 +1273,69 @@ func _tick_walk_shot(delta: float) -> void:
 	print("SCREENSHOT_SAVED %s" % _ws_path.get_file())
 	print("VIEW_TILES %dx%d" % [floori(vp_px.x / tile_px), floori(vp_px.y / tile_px)])
 	get_tree().quit(0)
+
+func _start_tall_grass_demo(s_cfg: Dictionary) -> void:
+	var scenario := str(s_cfg.get("walk_shot", ""))
+	var no_rom := bool(s_cfg.get("no_rom", false))
+	var t_min := int(s_cfg.get("time_minutes", -1))
+	var sp_idx := int(s_cfg.get("sprite_index", 0))
+	if t_min < 0:
+		t_min = 720
+	_ensure_dc_demo_areas(["hood:washington-dc:dupont-circle", "hood:washington-dc:georgetown", "hood:washington-dc:national-mall"])
+	var mv = open_map_view(no_rom)
+	var demo_tile_cache := OS.get_environment("TENTH_SPRING_DEMO_TILE_CACHE").strip_edges()
+	if mv != null and demo_tile_cache.begins_with("user://test/") and mv.has_method("set_tile_cache_dir"):
+		mv.set_tile_cache_dir(demo_tile_cache)
+	if mv == null or not mv.load_place("city:washington-dc", false):
+		printerr("[FAIL] --walk-shot=%s could not load city:washington-dc" % scenario)
+		get_tree().quit(1)
+		return
+	mv.enable_walk_mode("hood:washington-dc:national-mall", Vector2i(104, 54), "E")
+	mv.set_walk_zoom(2.0)
+	mv.get_world_clock().set_minutes(t_min)
+	mv.get_world_clock().set_running(false)
+	mv.set_time_of_day_override(float(t_min))
+	var walker: PlayerWalker = mv.get_player_walker()
+	walker.set_sprite_index(clampi(sp_idx, 0, 1))
+	if scenario == "tall_grass_play":
+		mv.place_player_in_area("hood:washington-dc:national-mall", Vector2i(105, 54), "E", false)
+		walker.live_input_enabled = true
+		walker.set_process(true)
+		mv.refresh_time_of_day_and_hud()
+		return
+	walker.live_input_enabled = false
+	walker.set_process(false)
+	mv.refresh_time_of_day_and_hud()
+	_tgv_mv = mv
+	_tgv_frame = 0
+	_tgv_warmup = 6
+	_tgv_active = true
+
+func _tick_tall_grass_video() -> void:
+	if _tgv_mv == null or not is_instance_valid(_tgv_mv):
+		_tgv_active = false
+		get_tree().quit(1)
+		return
+	if _tgv_mv.pending_cell_count() > 0:
+		return
+	if _tgv_warmup > 0:
+		_tgv_warmup -= 1
+		return
+	var walker: PlayerWalker = _tgv_mv.get_player_walker()
+	if walker == null:
+		_tgv_active = false
+		get_tree().quit(1)
+		return
+	var held := Vector2i.ZERO
+	if _tgv_frame >= 30 and _tgv_frame < 110:
+		held = Vector2i(1, 0)
+	elif _tgv_frame >= 190 and _tgv_frame < 246:
+		held = Vector2i(1, 0)
+	walker.step_simulation(1.0 / 60.0, held, false)
+	if _tgv_mv._camera != null:
+		_tgv_mv._camera.position = walker.get_camera_target()
+	_tgv_frame += 1
+	if _tgv_frame >= 306:
+		_tgv_active = false
+		print("TALL_GRASS_VIDEO_DONE frames=%d final_pos=%s" % [_tgv_frame, str(walker.grid_pos)])
+		get_tree().quit(0)

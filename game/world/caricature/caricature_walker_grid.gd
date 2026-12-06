@@ -298,6 +298,22 @@ func area_at_global(gx: int, gy: int) -> String:
 	var a: Dictionary = entry.get("area", {})
 	return str(a.get("id", ""))
 
+func tile_class_at_global(gx: int, gy: int) -> int:
+	var aid := area_at_global(gx, gy)
+	if aid.is_empty() or not _compiled_by_area.has(aid):
+		return TileSynth2.TILE_VOID
+	var comp: Dictionary = _compiled_by_area[aid]
+	var w: int = int(comp.get("w", 0))
+	var h: int = int(comp.get("h", 0))
+	var lpos := global_to_local(comp, gx, gy)
+	if lpos.x < 0 or lpos.x >= w or lpos.y < 0 or lpos.y >= h:
+		return TileSynth2.TILE_VOID
+	var cls_buf: PackedByteArray = comp["class"]
+	var idx := lpos.y * w + lpos.x
+	if idx < 0 or idx >= cls_buf.size():
+		return TileSynth2.TILE_VOID
+	return int(cls_buf[idx])
+
 func is_global_tile_revealed(gx: int, gy: int) -> bool:
 	var cell := global_tile_to_cell(gx, gy)
 	if not _cells_map.has(cell):
@@ -426,6 +442,7 @@ func evaluate_step(from_gx: int, from_gy: int, dir: Vector2i) -> Dictionary:
 			"crossed_seam": (from_aid != to_aid),
 			"seam": seam,
 			"route_id": str(seam.get("route_id", "")),
+			"to_class": cls,
 			"step_tiles": 1,
 		}
 
