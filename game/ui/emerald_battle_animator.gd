@@ -28,6 +28,9 @@ const STAT_TINTS: Dictionary = {
 	"atk": Color8(248, 72, 40, 255), "def": Color8(248, 216, 56, 255), "spe": Color8(112, 232, 96, 255),
 	"spa": Color8(56, 216, 248, 255), "spd": Color8(200, 136, 240, 255), "accuracy": Color8(72, 192, 56, 255), "evasion": Color8(72, 232, 184, 255),
 }
+const OPP_BASE_SCALE := Vector2(0.75, 0.75); const PLAYER_BASE_SCALE := Vector2.ONE
+const OPP_HB_REST_POS := Vector2(0.0, 6.0); const PLAYER_HB_REST_POS := Vector2(150.0, 97.0)
+const OPP_FOOT_Y := 72.0; const PLAYER_FOOT_Y := 112.0; const EXP_BAR_MAX_PX := 108
 const STAT_LABELS_LU := [["hp", "MAX. HP"], ["atk", "ATTACK"], ["def", "DEFENSE"], ["spa", "SP. ATK"], ["spd", "SP. DEF"], ["spe", "SPEED"]]
 const INK_DARK := Color8(66, 66, 66, 255); const SHADOW_LIGHT := Color8(214, 206, 214, 255)
 
@@ -43,7 +46,7 @@ var _tw_chars: int = 0; var _tw_f: int = 0; var _tw_typing: bool = false; var _t
 var _lu_page: int = 0; var _lu_lines: Array[String] = []; var _lu_deltas: Dictionary = {}; var _lu_stats: Dictionary = {}
 var _burst_mode: String = ""; var _burst_origin: Vector2 = Vector2.ZERO; var _burst_t: float = 0.0
 var _faint_orig_tex: Texture2D = null; var _faint_orig_pos: Vector2 = Vector2.ZERO
-var _opp_rest_pos: Vector2 = Vector2(128, 6); var _pl_rest_pos: Vector2 = Vector2(24, 46)
+var _opp_rest_pos: Vector2 = Vector2(140.0, 22.5); var _pl_rest_pos: Vector2 = Vector2(24, 46)
 var _cur_hb_y: float = 0.0; var _last_catch_shake_idx: int = -1; var _keep_caught_ball: bool = false
 
 func _init(scene: Control, canvas: Control) -> void:
@@ -69,7 +72,7 @@ func _build_nodes() -> void:
 	ball_sprite = _mk_tex(anim_fx_layer, "BallSprite", Rect2(0, 0, 16, 16), false); ball_sprite.pivot_offset = Vector2(8, 8)
 	burst_layer = Control.new(); burst_layer.name = "BurstLayer"; burst_layer.size = Vector2(240, 160)
 	burst_layer.mouse_filter = Control.MOUSE_FILTER_IGNORE; burst_layer.draw.connect(_on_burst_draw); anim_fx_layer.add_child(burst_layer)
-	flash_overlay = ColorRect.new(); flash_overlay.name = "FlashOverlay"; flash_overlay.size = Vector2(240, 112)
+	flash_overlay = ColorRect.new(); flash_overlay.name = "FlashOverlay"; flash_overlay.size = Vector2(240, 160)
 	flash_overlay.visible = false; flash_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE; flash_overlay.color = Color(1, 1, 1, 0)
 	anim_fx_layer.add_child(flash_overlay)
 	# Emerald B_WIN_LEVEL_UP_BOX: tile (19,8) 10x11 = Rect2(152, 64, 80, 88) (battle_bg.c:250-260)
@@ -109,7 +112,14 @@ func reset() -> void:
 		if sm != null: sm.visible = false
 	for nm in ["EnemySprite", "PlayerSprite"]:
 		var sp := _canvas.get_node_or_null(nm) as TextureRect
-		if sp != null: sp.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED; sp.scale = Vector2.ONE; sp.self_modulate = Color.WHITE
+		if sp != null:
+			sp.clip_children = CanvasItem.CLIP_CHILDREN_DISABLED
+			sp.scale = OPP_BASE_SCALE if nm == "EnemySprite" else PLAYER_BASE_SCALE
+			sp.self_modulate = Color.WHITE
+	var ehb := _canvas.get_node_or_null("EnemyHealthbox") as Control
+	if ehb != null: ehb.position = OPP_HB_REST_POS; ehb.visible = true
+	var phb := _canvas.get_node_or_null("PlayerHealthbox") as Control
+	if phb != null: phb.position = PLAYER_HB_REST_POS; phb.visible = true
 	if _scene != null and _scene.has_method("_reset_move_effect"): _scene.call("_reset_move_effect")
 	if burst_layer != null: burst_layer.queue_redraw()
 
@@ -310,7 +320,7 @@ func _init_step(t: String) -> void:
 		"mega":
 			_step_total = MEGA_EVO_FRAMES; _emit_cue("mega", {"side": int(_cur.get("side", 0)), "pokemon_id": int(_cur.get("pokemon_id", 0))})
 		"exp_fill":
-			_step_total = EXP_PRE_DELAY_FRAMES + maxi(1, clampi(int(_cur.get("to_px", 0)), 0, 64) - clampi(int(_cur.get("from_px", 0)), 0, 64))
+			_step_total = EXP_PRE_DELAY_FRAMES + maxi(1, clampi(int(_cur.get("to_px", 0)), 0, EXP_BAR_MAX_PX) - clampi(int(_cur.get("from_px", 0)), 0, EXP_BAR_MAX_PX))
 		"level_up_flash":
 			_step_total = LEVEL_UP_FLASH_FRAMES
 			if _cur.has("new_level") and _scene.has_method("_apply_visual_level_up"):
@@ -331,9 +341,9 @@ func _step_intro_slide() -> void:
 	if pp != null: pp.position = Vector2(0.0 + dx, 96.0)
 	if _step_f == 48: _emit_cue("cry", {"side": 1, "dex": int(_cur.get("enemy_dex", 0))})
 	if _step_f >= INTRO_SLIDE_FRAMES - HEALTHBOX_SLIDE_FRAMES:
-		ehb.visible = true; ehb.position = Vector2(12.0 - float((INTRO_SLIDE_FRAMES - _step_f) * 5), 14.0)
+		ehb.visible = true; ehb.position = Vector2(OPP_HB_REST_POS.x - float((INTRO_SLIDE_FRAMES - _step_f) * 5), OPP_HB_REST_POS.y)
 	if _step_f >= _step_total:
-		es.position = _opp_rest_pos; trainer_sprite.position = Vector2(40, 48); ehb.position = Vector2(12, 14)
+		es.position = _opp_rest_pos; trainer_sprite.position = Vector2(40, 48); ehb.position = OPP_HB_REST_POS
 		if op != null: op.position = Vector2(112, 48)
 		if pp != null: pp.position = Vector2(0, 96)
 		_finish_current_step()
@@ -364,11 +374,11 @@ func _step_sendout_common(f: int, ball_id: int, sprite_idx: int, has_trainer: bo
 	elif f >= launch + SENDOUT_ARC_FRAMES + SENDOUT_BURST_FRAMES:
 		ball_sprite.visible = false; flash_overlay.visible = false; _burst_mode = ""; burst_layer.queue_redraw()
 		ps.visible = true; ps.scale = Vector2.ONE; ps.position = _pl_rest_pos; phb.visible = true
-		phb.position = Vector2(126.0 + float((_step_total - f) * 5), 72.0)
+		phb.position = Vector2(PLAYER_HB_REST_POS.x + float((_step_total - f) * 5), PLAYER_HB_REST_POS.y)
 
 func _step_intro_sendout() -> void:
 	_step_sendout_common(_step_f, int(_cur.get("ball_id", 4)), int(_cur.get("sprite_index", 0)), true)
-	if _step_f >= _step_total: trainer_sprite.visible = false; (_canvas.get_node("PlayerHealthbox") as Control).position = Vector2(126, 72); _finish_current_step()
+	if _step_f >= _step_total: trainer_sprite.visible = false; (_canvas.get_node("PlayerHealthbox") as Control).position = PLAYER_HB_REST_POS; _finish_current_step()
 
 func _step_switch_out() -> void:
 	var ps := _canvas.get_node("PlayerSprite") as TextureRect; var phb := _canvas.get_node("PlayerHealthbox") as Control
@@ -380,7 +390,7 @@ func _step_switch_out() -> void:
 
 func _step_switch_in() -> void:
 	_step_sendout_common(_step_f, int(_cur.get("ball_id", 4)), 0, false)
-	if _step_f >= _step_total: (_canvas.get_node("PlayerHealthbox") as Control).position = Vector2(126, 72); _finish_current_step()
+	if _step_f >= _step_total: (_canvas.get_node("PlayerHealthbox") as Control).position = PLAYER_HB_REST_POS; _finish_current_step()
 
 func _step_hit_blink() -> void:
 	var is_p := int(_cur.get("side", 1)) == 0
@@ -401,14 +411,22 @@ func _step_hp_change() -> void:
 
 func _step_faint() -> void:
 	var is_p := int(_cur.get("side", 1)) == 0; var sp := _canvas.get_node("PlayerSprite" if is_p else "EnemySprite") as TextureRect
-	var base_y := 112.0 if is_p else 72.0; var drop := (_step_f * 5) if is_p else (int((_step_f + 1) / 2) * 8)
-	sp.position.y = _faint_orig_pos.y + float(drop); var vis_h := clampi(int(base_y - sp.position.y), 0, 96)
-	if vis_h <= 0: sp.visible = false
-	elif _faint_orig_tex != null:
-		var at := AtlasTexture.new(); at.atlas = _faint_orig_tex; at.region = Rect2(0, 0, _faint_orig_tex.get_width(), mini(_faint_orig_tex.get_height(), vis_h))
-		sp.texture = at; sp.size = Vector2(96.0, float(vis_h))
+	var feet_screen := int(round((PLAYER_FOOT_Y if is_p else OPP_FOOT_Y) * 4.0))
+	var scale_screen := 4 if is_p else 3
+	var drop := (_step_f * 5) if is_p else (int((_step_f + 1) / 2) * 8)
+	sp.position.y = _faint_orig_pos.y + float(drop)
+	var top_screen := int(round(sp.position.y * 4.0))
+	var vis_h := clampi(int((feet_screen - top_screen) / scale_screen) if feet_screen > top_screen else 0, 0, 96)
+	if vis_h <= 0:
+		sp.visible = false; sp.size = Vector2(96.0, 0.0)
+	else:
+		if _faint_orig_tex != null:
+			var at := AtlasTexture.new(); at.atlas = _faint_orig_tex; at.region = Rect2(0, 0, _faint_orig_tex.get_width(), mini(_faint_orig_tex.get_height(), vis_h))
+			sp.texture = at
+		sp.size = Vector2(96.0, float(vis_h))
 	if _step_f >= _step_total:
-		sp.texture = _faint_orig_tex; sp.size = Vector2(96.0, 96.0); sp.position = _faint_orig_pos; sp.visible = false; _finish_current_step()
+		sp.texture = _faint_orig_tex; sp.size = Vector2(96.0, 96.0); sp.scale = PLAYER_BASE_SCALE if is_p else OPP_BASE_SCALE
+		sp.position = _faint_orig_pos; sp.visible = false; _finish_current_step()
 
 func _step_stat_change() -> void:
 	var is_p := int(_cur.get("side", 0)) == 0; var is_up := bool(_cur.get("is_up", true))
@@ -436,10 +454,10 @@ func _step_catch() -> void:
 		if af <= 10: flash_overlay.visible = true; flash_overlay.color = Color(1, 1, 1, (1.0 - float(af) / 10.0) * 0.65)
 		elif af <= 38:
 			flash_overlay.visible = false; var au := float(af - 10) / 28.0
-			es.scale = Vector2.ONE * lerpf(1.0, 0.1, au); es.position = _opp_rest_pos.lerp(Vector2(172.0, 30.0), au)
+			es.scale = OPP_BASE_SCALE * lerpf(1.0, 0.1, au); es.position = _opp_rest_pos.lerp(Vector2(172.0, 30.0), au)
 			es.self_modulate = Color(1.0, 0.5 + (1.0 - au) * 0.5, 0.5 + (1.0 - au) * 0.5, 1.0)
 		else:
-			es.visible = false; es.scale = Vector2.ONE; es.position = _opp_rest_pos; es.self_modulate = Color.WHITE; ball_sprite.texture = _get_ball_frame(bid, 0)
+			es.visible = false; es.scale = OPP_BASE_SCALE; es.position = _opp_rest_pos; es.self_modulate = Color.WHITE; ball_sprite.texture = _get_ball_frame(bid, 0)
 	elif f <= t3:
 		var df := f - t2
 		if df == 14: _emit_cue("ball_bounce_1", {"item_id": bid})
@@ -468,15 +486,18 @@ func _step_catch() -> void:
 				var bu := clampf(float(tf - CATCH_BREAKOUT_WAIT_FRAMES) / float(CATCH_BREAKOUT_EMERGE_FRAMES), 0.0, 1.0)
 				ball_sprite.visible = tf < CATCH_BREAKOUT_WAIT_FRAMES + 5; flash_overlay.visible = true; flash_overlay.color = Color(1, 1, 1, (1.0 - bu) * 0.7)
 				_burst_mode = "open"; _burst_origin = land + Vector2(8, 8); _burst_t = bu; burst_layer.queue_redraw()
-				es.visible = true; es.scale = Vector2.ONE * lerpf(0.2, 1.0, bu); es.position = _opp_rest_pos + Vector2((1.0 - es.scale.x) * 48.0, (1.0 - es.scale.y) * 96.0)
+				var f_sc := lerpf(0.2, 1.0, bu)
+				es.visible = true; es.scale = OPP_BASE_SCALE * f_sc
+				es.position = _opp_rest_pos + Vector2((1.0 - f_sc) * 96.0 * OPP_BASE_SCALE.x * 0.5, (1.0 - f_sc) * 96.0 * OPP_BASE_SCALE.y)
 	if f >= _step_total:
 		if caught: _keep_caught_ball = true; ball_sprite.visible = true; ball_sprite.position = land
-		else: es.visible = true; es.scale = Vector2.ONE; es.position = _opp_rest_pos; ball_sprite.modulate = Color.WHITE
+		else: es.visible = true; es.scale = OPP_BASE_SCALE; es.position = _opp_rest_pos; ball_sprite.modulate = Color.WHITE
 		_finish_current_step()
 
 func _step_mega() -> void:
 	var is_p := int(_cur.get("side", 0)) == 0; var sp := _canvas.get_node("PlayerSprite" if is_p else "EnemySprite") as TextureRect
-	var center := Vector2(72.0, 82.0) if is_p else Vector2(176.0, 44.0)
+	var opp_c := (_scene.call("get_enemy_visual_center_canvas") as Vector2) if (_scene != null and _scene.has_method("get_enemy_visual_center_canvas")) else Vector2(176.0, 44.0)
+	var center := Vector2(72.0, 82.0) if is_p else opp_c
 	if _step_f <= 24: _burst_mode = "mega"; _burst_origin = center; _burst_t = float(_step_f) / 24.0; burst_layer.queue_redraw()
 	elif _step_f <= 36:
 		flash_overlay.visible = true; flash_overlay.color = Color(1.0, 0.98, 0.88, sin(float(_step_f - 24) / 12.0 * PI) * 0.92)
@@ -491,7 +512,7 @@ func _step_exp_fill() -> void:
 	if _step_f >= EXP_PRE_DELAY_FRAMES and _scene.has_method("_apply_visual_exp_px"):
 		_scene.call("_apply_visual_exp_px", clampi(int(_cur.get("from_px", 0)) + (_step_f - EXP_PRE_DELAY_FRAMES), 0, int(_cur.get("to_px", 0))))
 	if _step_f >= _step_total:
-		if int(_cur.get("to_px", 0)) >= 64: _emit_cue("exp_max", {})
+		if int(_cur.get("to_px", 0)) >= EXP_BAR_MAX_PX: _emit_cue("exp_max", {})
 		_finish_current_step()
 
 func _step_level_up_flash() -> void:

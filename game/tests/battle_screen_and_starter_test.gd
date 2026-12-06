@@ -28,9 +28,9 @@ const EXPECTED_FALLBACK_FORMS: Dictionary = {
 	10183: 845, 10185: 875, 10186: 876, 10187: 877, 10188: 888, 10189: 889, 10248: 902,
 }
 const EXPECTED_EMERALD_RECTS: Dictionary = {
-	"EnemyHealthbox": Rect2(12.0, 14.0, 128.0, 32.0),
-	"PlayerHealthbox": Rect2(126.0, 72.0, 128.0, 40.0),
-	"BottomBox": Rect2(0.0, 112.0, 240.0, 48.0),
+	"EnemyHealthbox": Rect2(0.0, 24.0, 360.0, 72.0),
+	"PlayerHealthbox": Rect2(600.0, 388.0, 360.0, 114.0),
+	"BottomBox": Rect2(0.0, 514.0, 960.0, 126.0),
 }
 const EXPECTED_ZONE_BGS: Dictionary = {
 	"cemetery": "stadium_ghost", "ruins": "mountain", "hospital": "building",
@@ -333,9 +333,9 @@ func _case_battle_scene_pixel_exact_layout_960x640() -> String:
 		var exp_r: Rect2 = EXPECTED_EMERALD_RECTS[node_name]
 		var nd := canvas.get_node_or_null(str(node_name)) as Control
 		if nd == null: err = "BattleScene missing EmeraldCanvas/%s" % str(node_name); break
-		var act_r: Rect2 = nd.get_rect()
+		var act_r: Rect2 = nd.get_global_rect()
 		if not _rect_exact(act_r, exp_r):
-			err = "BattleScene %s rect %s != expected %s" % [str(node_name), str(act_r), str(exp_r)]; break
+			err = "BattleScene %s global rect %s != expected %s" % [str(node_name), str(act_r), str(exp_r)]; break
 		var map_r: Variant = layout_map.get(str(key_map[node_name]), Rect2())
 		if not (map_r is Rect2) or not _rect_exact(map_r as Rect2, exp_r):
 			err = "BattleScene get_layout_rects()[%s] %s != expected %s" % [str(key_map[node_name]), str(map_r), str(exp_r)]; break
@@ -343,17 +343,20 @@ func _case_battle_scene_pixel_exact_layout_960x640() -> String:
 	if err == "":
 		var es := canvas.get_node("EnemySprite") as TextureRect
 		var ps := canvas.get_node("PlayerSprite") as TextureRect
-		if not es.size.is_equal_approx(Vector2(96.0, 96.0)) or not ps.size.is_equal_approx(Vector2(96.0, 96.0)):
-			err = "BattleScene sprites must be unshrunk 96x96 on 240x160 canvas"
+		if not es.size.is_equal_approx(Vector2(96.0, 96.0)) or not ps.size.is_equal_approx(Vector2(96.0, 96.0)) \
+			or not es.scale.is_equal_approx(Vector2(0.75, 0.75)) or not ps.scale.is_equal_approx(Vector2.ONE) \
+			or not es.get_global_rect().size.is_equal_approx(Vector2(288.0, 288.0)) \
+			or not ps.get_global_rect().size.is_equal_approx(Vector2(384.0, 384.0)):
+			err = "BattleScene sprites must be foe 288x288 (x3) and player 384x384 (x4)"
 		elif es.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST or ps.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST:
 			err = "BattleScene sprites must use TEXTURE_FILTER_NEAREST"
 		elif not _color_approx(es.self_modulate, Color.WHITE) or not _color_approx(ps.self_modulate, Color.WHITE):
 			err = "BattleScene sprites must never be recoloured"
 	if err == "":
 		var dlg_p := scene.get_node_or_null("BattleDialogueBox/BoxPanel") as Control
-		var exp_d := Rect2(0.0, 448.0, 960.0, 192.0)
-		if dlg_p == null or not _rect_exact(dlg_p.get_rect(), exp_d):
-			err = "BattleDialogueBox/BoxPanel rect mismatch vs bottom 48px*4 %s" % str(exp_d)
+		var exp_d := Rect2(0.0, 514.0, 960.0, 126.0)
+		if dlg_p == null or not _rect_exact(dlg_p.get_global_rect(), exp_d):
+			err = "BattleDialogueBox/BoxPanel rect mismatch vs bottom strip %s" % str(exp_d)
 	sv.free()
 	return err
 

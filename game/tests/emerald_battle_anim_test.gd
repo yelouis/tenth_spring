@@ -158,8 +158,8 @@ func _case_battle_animations_exact_frame_timings() -> String:
 	if blink_f != 32 or vis_toggles != 8 or not es.visible:
 		var evis := es.visible; scene.free(); return "hit_blink expected 32f & 8 visibility toggles ending visible, got f=%d toggles=%d vis=%s" % [blink_f, vis_toggles, str(evis)]
 
-	# HP drain (1 px/f): 100->50 (24f), heal 50->75 (12f), drain 100->0 (48f)
-	for hv in [[100, 50, 100, 24], [50, 75, 100, 12], [100, 0, 100, 48]]:
+	# HP drain (1 px/f, HP_BAR_PIXELS=64): 100->50 (32f), heal 50->75 (16f), drain 100->0 (64f)
+	for hv in [[100, 50, 100, 32], [50, 75, 100, 16], [100, 0, 100, 64]]:
 		anim.call("enqueue_step", {"type": "hp_change", "side": 1, "from_hp": hv[0], "to_hp": hv[1], "max_hp": hv[2]})
 		var hf: int = step_until_idle.call(120)
 		if hf != int(hv[3]): scene.free(); return "hp_change %d->%d/%d took %df, expected %df" % [hv[0], hv[1], hv[2], hf, hv[3]]
@@ -196,8 +196,8 @@ func _case_battle_animations_exact_frame_timings() -> String:
 		scene.free(); return "catch 3-shake success expected 444f + cues, got %df cues=%s" % [c_ok_f, str(cues)]
 	cues.clear(); anim.call("enqueue_step", {"type": "catch", "item_id": 4, "shakes": 2, "caught": false})
 	var c_fail_f: int = step_until_idle.call(600)
-	if c_fail_f != 332 or not cues.has("ball_breakout") or cues.count("ball_shake") != 2 or not es.visible:
-		scene.free(); return "catch 2-shake breakout expected 332f + emerge, got %df cues=%s vis=%s" % [c_fail_f, str(cues), str(es.visible)]
+	if c_fail_f != 332 or not cues.has("ball_breakout") or cues.count("ball_shake") != 2 or not es.visible or not es.scale.is_equal_approx(Vector2(0.75, 0.75)):
+		var ev_vis := es.visible; var ev_sc := es.scale; scene.free(); return "catch 2-shake breakout expected 332f + emerge at x3 (0.75), got %df cues=%s vis=%s scale=%s" % [c_fail_f, str(cues), str(ev_vis), str(ev_sc)]
 
 	# Mega Evolution (48f) & Intro slide (80f) + throw/sendout (50f throw w/ ball launch at f31 -> 31+35+16+23 = 105f)
 	anim.call("enqueue_step", {"type": "mega", "side": 0, "dex": 94, "pokemon_id": 10038})
@@ -205,10 +205,14 @@ func _case_battle_animations_exact_frame_timings() -> String:
 	if mega_f != 48: scene.free(); return "mega evolution expected 48f, got %df" % mega_f
 	anim.call("enqueue_step", {"type": "intro_slide", "sprite_index": 0})
 	var intro_f: int = step_until_idle.call(150)
-	if intro_f != 80: scene.free(); return "intro_slide expected 80f, got %df" % intro_f
+	var ehb_gr := (scene.get_node("EmeraldCanvas/EnemyHealthbox") as Control).get_global_rect()
+	if intro_f != 80 or not _rect_exact(ehb_gr, Rect2(0, 24, 360, 72)):
+		scene.free(); return "intro_slide expected 80f ending at (0,24,360,72), got %df rect=%s" % [intro_f, str(ehb_gr)]
 	anim.call("enqueue_step", {"type": "intro_sendout", "sprite_index": 0})
 	var send_f: int = step_until_idle.call(200)
-	if send_f != 105: scene.free(); return "intro_sendout expected 105f (31+35+16+23), got %df" % send_f
+	var phb_gr := (scene.get_node("EmeraldCanvas/PlayerHealthbox") as Control).get_global_rect()
+	if send_f != 105 or not _rect_exact(phb_gr, Rect2(600, 388, 360, 114)):
+		scene.free(); return "intro_sendout expected 105f ending at (600,388,360,114), got %df rect=%s" % [send_f, str(phb_gr)]
 
 	# Item 129 play_move_effect hook strictly between move message and hit blink
 	var hook_order: Array[String] = []

@@ -142,7 +142,7 @@ func hide_all() -> void:
 	if bag_screen != null: bag_screen.visible = false
 
 func _build_party_hp_bar_tex(hp: int, max_hp: int) -> ImageTexture:
-	var m: Dictionary = _scene.call("compute_hp_bar_metrics", hp, max_hp) as Dictionary
+	var m: Dictionary = _scene.call("compute_hp_bar_metrics", hp, max_hp, 48) as Dictionary
 	var px := int(m.get("pixels", 0)); var tier := str(m.get("tier", "empty"))
 	var img := Image.create(48, 3, false, Image.FORMAT_RGBA8); img.fill(Color(0, 0, 0, 0))
 	if px <= 0: return ImageTexture.create_from_image(img)

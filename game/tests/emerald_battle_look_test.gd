@@ -36,6 +36,15 @@ func _rect_exact(a: Rect2, b: Rect2) -> bool:
 
 func _vec_exact(a: Vector2, b: Vector2) -> bool: return absf(a.x - b.x) <= 0.01 and absf(a.y - b.y) <= 0.01
 
+func _col8_exact(a: Color, b: Color, tol: int = 1) -> bool:
+	return absi(a.r8 - b.r8) <= tol and absi(a.g8 - b.g8) <= tol and absi(a.b8 - b.b8) <= tol and absi(a.a8 - b.a8) <= tol
+
+func _push_click(pos: Vector2) -> void:
+	for pf in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT; ev.pressed = pf; ev.position = pos; ev.global_position = pos
+		Input.parse_input_event(ev); Input.flush_buffered_events()
+
 func _canvas_rect(node: Control, canvas: Control) -> Rect2:
 	var pos := node.position; var cur := node.get_parent()
 	while cur != null and cur != canvas:
@@ -100,46 +109,111 @@ func _case_background_table_and_zone_mapping() -> String:
 
 
 func _case_emerald_battle_canvas_pixel_exact_coords() -> String:
+	var abs_bg := ProjectSettings.globalize_path(SYNTH_CACHE_DIR + "_bg")
+	DataPackImporterRef._remove_dir_recursive(abs_bg)
+	DirAccess.make_dir_recursive_absolute(abs_bg.path_join("battle_ui/bg"))
+	var sky_img := Image.create(240, 112, false, Image.FORMAT_RGBA8); sky_img.fill(Color8(190, 235, 195, 255))
+	for ry in range(96, 112):
+		sky_img.fill_rect(Rect2i(0, ry, 240, 1), Color8(120 + (ry - 96) * 5, 200, 150, 255))
+	sky_img.save_png(abs_bg.path_join("battle_ui/bg/grass_sky.png"))
+	var opp_p := Image.create(128, 32, false, Image.FORMAT_RGBA8); opp_p.fill(Color(0, 0, 0, 0))
+	opp_p.fill_rect(Rect2i(8, 0, 112, 16), Color8(90, 190, 95, 255))
+	opp_p.fill_rect(Rect2i(12, 16, 104, 16), Color8(65, 160, 75, 255))
+	opp_p.save_png(abs_bg.path_join("battle_ui/bg/grass_platform_opp.png"))
+	var pl_p := Image.create(128, 16, false, Image.FORMAT_RGBA8); pl_p.fill(Color(0, 0, 0, 0))
+	pl_p.fill_rect(Rect2i(4, 0, 120, 16), Color8(110, 210, 115, 255))
+	pl_p.save_png(abs_bg.path_join("battle_ui/bg/grass_platform_player.png"))
+	AssetDBRef.clear_memory_cache()
+
 	var sv := SubViewport.new(); sv.size = Vector2i(960, 640); add_child(sv)
 	var scene: Control = (load("res://scenes/battle_scene.tscn") as PackedScene).instantiate() as Control; sv.add_child(scene)
+	scene.call("set_battle_cache_dir", SYNTH_CACHE_DIR + "_bg", false)
+	scene.call("apply_zone_background", "parkland", true, false)
 	var err := ""
 	var canvas := scene.get_node_or_null("EmeraldCanvas") as Control
 	if not _rect_exact(Rect2(scene.position, scene.size), Rect2(0, 0, 960, 640)) or canvas == null \
 		or not _rect_exact(Rect2(canvas.position, canvas.size), Rect2(0, 0, 240, 160)) \
 		or not _vec_exact(canvas.scale, Vector2(4.0, 4.0)) or canvas.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST:
 		err = "BattleScene 960x640 / EmeraldCanvas 240x160 x4 NEAREST check failed"
-	var expected_rects: Dictionary = {
-		"BackgroundLayer": Rect2(0, 0, 240, 112), "EnemyHealthbox": Rect2(12, 14, 128, 32), "EnemyHealthbox/NameBox": Rect2(20, 17, 56, 13), "EnemyHealthbox/LevelBox": Rect2(76, 17, 24, 13),
-		"EnemyHealthbox/HpLabelTex": Rect2(36, 30, 16, 8), "EnemyHealthbox/HpBar": Rect2(52, 30, 48, 8), "EnemyHealthbox/CaughtBallIcon": Rect2(26, 30, 8, 8), "EnemyHealthbox/StatusIcon": Rect2(16, 30, 24, 8),
-		"PlayerHealthbox": Rect2(126, 72, 128, 40), "PlayerHealthbox/NameBox": Rect2(142, 75, 56, 13), "PlayerHealthbox/LevelBox": Rect2(198, 75, 24, 13), "PlayerHealthbox/HpLabelTex": Rect2(158, 88, 16, 8),
-		"PlayerHealthbox/HpBar": Rect2(174, 88, 48, 8), "PlayerHealthbox/HpNumbers": Rect2(186, 96, 36, 8), "PlayerHealthbox/StatusIcon": Rect2(142, 96, 24, 8), "PlayerHealthbox/ExpBar": Rect2(158, 104, 64, 8),
-		"PlayerHealthbox/WearinessBar": Rect2(158, 109, 64, 3), "BottomBox": Rect2(0, 112, 240, 48), "BottomBox/MessagePanel/MsgWindow": Rect2(16, 120, 208, 32), "BottomBox/MainMenu/ActionPrompt": Rect2(14, 120, 104, 32),
-		"BottomBox/MainMenu/ActionMenu": Rect2(136, 120, 96, 32), "BottomBox/FightMenu/MoveButton0": Rect2(16, 120, 64, 16), "BottomBox/FightMenu/MoveButton1": Rect2(88, 120, 64, 16), "BottomBox/FightMenu/MoveButton2": Rect2(16, 136, 64, 16),
-		"BottomBox/FightMenu/MoveButton3": Rect2(88, 136, 64, 16), "BottomBox/FightMenu/PpLabel": Rect2(168, 120, 32, 16), "BottomBox/FightMenu/PpRemaining": Rect2(200, 120, 32, 16), "BottomBox/FightMenu/MoveTypeLabel": Rect2(168, 133, 64, 12), "BottomBox/FightMenu/MegaLine": Rect2(166, 143, 68, 10),
+	var expected_screen_rects: Dictionary = {
+		"BackgroundLayer": Rect2(0, 0, 960, 640), "BackgroundLayer/BgFallback": Rect2(0, 0, 960, 640),
+		"BackgroundLayer/BgSky": Rect2(0, 0, 960, 448), "BackgroundLayer/BgSkyTail": Rect2(0, 448, 960, 192),
+		"BackgroundLayer/OpponentPlatform": Rect2(448, 192, 512, 128), "BackgroundLayer/PlayerPlatform": Rect2(0, 384, 512, 128),
+		"DistortionOverlay": Rect2(0, 0, 960, 640),
+		"EnemyHealthbox": Rect2(0, 24, 360, 72), "EnemyHealthbox/BoxTex": Rect2(0, 24, 360, 72),
+		"EnemyHealthbox/NameBox": Rect2(18, 30, 234, 39), "EnemyHealthbox/LevelBox": Rect2(252, 30, 90, 39),
+		"EnemyHealthbox/StatusIcon": Rect2(18, 66, 72, 24), "EnemyHealthbox/CaughtBallIcon": Rect2(18, 66, 24, 24),
+		"EnemyHealthbox/HpLabelTex": Rect2(96, 60, 48, 36), "EnemyHealthbox/HpBar": Rect2(144, 69, 192, 12),
+		"PlayerHealthbox": Rect2(600, 388, 360, 114), "PlayerHealthbox/BoxTex": Rect2(600, 388, 360, 114),
+		"PlayerHealthbox/NameBox": Rect2(618, 394, 234, 39), "PlayerHealthbox/LevelBox": Rect2(852, 394, 90, 39),
+		"PlayerHealthbox/StatusIcon": Rect2(618, 430, 72, 24), "PlayerHealthbox/HpLabelTex": Rect2(696, 424, 48, 36),
+		"PlayerHealthbox/HpBar": Rect2(744, 433, 192, 12), "PlayerHealthbox/HpNumbers": Rect2(798, 451, 144, 39),
+		"PlayerHealthbox/ExpBar": Rect2(618, 481, 324, 6), "PlayerHealthbox/WearinessBar": Rect2(618, 490, 324, 6),
+		"BottomBox": Rect2(0, 514, 960, 126), "BottomBox/MessagePanel/MsgWindow": Rect2(30, 529, 900, 96),
+		"BottomBox/MainMenu/ActionPrompt": Rect2(30, 529, 480, 96), "BottomBox/MainMenu/ActionMenu": Rect2(528, 526, 408, 111),
+		"BottomBox/MainMenu/ActionMenu/FightButton": Rect2(528, 526, 198, 51), "BottomBox/MainMenu/ActionMenu/BagButton": Rect2(738, 526, 198, 51),
+		"BottomBox/MainMenu/ActionMenu/PokemonButton": Rect2(528, 586, 198, 51), "BottomBox/MainMenu/ActionMenu/RunButton": Rect2(738, 586, 198, 51),
+		"BottomBox/FightMenu/MoveButton0": Rect2(18, 526, 300, 51), "BottomBox/FightMenu/MoveButton1": Rect2(330, 526, 300, 51),
+		"BottomBox/FightMenu/MoveButton2": Rect2(18, 586, 300, 51), "BottomBox/FightMenu/MoveButton3": Rect2(330, 586, 300, 51),
+		"BottomBox/FightMenu/PpLabel": Rect2(648, 523, 162, 48), "BottomBox/FightMenu/MoveTypeLabel": Rect2(648, 583, 132, 39),
+		"BottomBox/FightMenu/MegaLine": Rect2(816, 523, 120, 45), "BottomBox/FightMenu/BackButton": Rect2(816, 583, 120, 45),
 	}
 	if err == "":
-		for npath in expected_rects.keys():
+		for npath in expected_screen_rects.keys():
 			var nd := canvas.get_node_or_null(str(npath)) as Control
-			if nd == null or not _rect_exact(_canvas_rect(nd, canvas), expected_rects[npath] as Rect2):
-				err = "EmeraldCanvas/%s rect %s != expected %s" % [str(npath), str(_canvas_rect(nd, canvas)) if nd != null else "null", str(expected_rects[npath])]; break
+			var exp_r: Rect2 = expected_screen_rects[npath] as Rect2
+			if nd == null or not _rect_exact(nd.get_global_rect(), exp_r):
+				err = "EmeraldCanvas/%s screen rect %s != expected %s" % [str(npath), str(nd.get_global_rect()) if nd != null else "null", str(exp_r)]; break
+	if err == "":
+		if canvas.get_node_or_null("BottomBox/MainMenu/ActionCursor") != null or canvas.get_node_or_null("BottomBox/FightMenu/MoveCursor") != null:
+			err = "ActionCursor / MoveCursor must be removed (orange edge is the cursor)"
+		elif canvas.get_node("DistortionOverlay").get_index() >= canvas.get_node("EnemyHealthbox").get_index():
+			err = "DistortionOverlay must draw under healthbars"
+		elif not _rect_exact((scene.get_node("BattleDialogueBox/BoxPanel") as Control).get_global_rect(), Rect2(0, 514, 960, 126)):
+			err = "BattleDialogueBox/BoxPanel click panel != (0, 514, 960, 126)"
+		elif sv.gui_snap_controls_to_pixels:
+			err = "BattleScene must disable Viewport.gui_snap_controls_to_pixels so fractional canvas coords (128.5, 8.25, 5.25, 4.5) render at exact integer screen pixels"
+	if err == "":
+		# Verify BgSkyTail repeats rows 96..111 3x and PlayerPlatform composites 128x32 (top player + bottom opp).
+		var tail_tex := (canvas.get_node("BackgroundLayer/BgSkyTail") as TextureRect).texture
+		var pp_tex := (canvas.get_node("BackgroundLayer/PlayerPlatform") as TextureRect).texture
+		if tail_tex == null or tail_tex.get_size() != Vector2(240, 48):
+			err = "BgSkyTail texture missing or != 240x48"
+		elif pp_tex == null or pp_tex.get_size() != Vector2(128, 32):
+			err = "PlayerPlatform texture missing or != 128x32 (got %s)" % str(pp_tex.get_size() if pp_tex != null else Vector2.ZERO)
+		else:
+			var t_img := tail_tex.get_image(); var p_img := pp_tex.get_image()
+			for rep in range(3):
+				if not _col8_exact(t_img.get_pixel(10, rep * 16 + 7), Color8(155, 200, 150, 255), 0):
+					err = "BgSkyTail repeat %d row 7 color mismatch" % rep; break
+			if err == "" and (not _col8_exact(p_img.get_pixel(64, 8), Color8(110, 210, 115, 255), 0) or not _col8_exact(p_img.get_pixel(64, 24), Color8(65, 160, 75, 255), 0)):
+				err = "PlayerPlatform 128x32 must combine player top 0..15 + opp bottom 16..31"
 	if err == "":
 		var es := canvas.get_node_or_null("EnemySprite") as TextureRect; var ps := canvas.get_node_or_null("PlayerSprite") as TextureRect
 		if es == null or ps == null or not _vec_exact(es.size, Vector2(96, 96)) or not _vec_exact(ps.size, Vector2(96, 96)) \
-			or not _vec_exact(es.scale, Vector2.ONE) or not _vec_exact(ps.scale, Vector2.ONE) \
+			or not _vec_exact(es.scale, Vector2(0.75, 0.75)) or not _vec_exact(ps.scale, Vector2.ONE) \
+			or not _vec_exact(es.get_global_rect().size, Vector2(288, 288)) or not _vec_exact(ps.get_global_rect().size, Vector2(384, 384)) \
 			or es.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST or ps.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST \
 			or not es.self_modulate.is_equal_approx(Color.WHITE) or not ps.self_modulate.is_equal_approx(Color.WHITE):
-			err = "battler sprites must stay 96x96 1:1 NEAREST un-recoloured"
-		elif not _vec_exact(scene.call("compute_battler_sprite_origin", false, 65) as Vector2, Vector2(128, 6)) \
-			or not _vec_exact(scene.call("compute_battler_sprite_origin", true, 65) as Vector2, Vector2(24, 46)) \
-			or not _vec_exact(scene.call("compute_battler_sprite_origin", false, 95) as Vector2, Vector2(128, -24)) \
-			or not _vec_exact(scene.call("compute_battler_sprite_origin", true, 95) as Vector2, Vector2(24, 16)):
-			err = "feet placement vector mismatch"
+			err = "EnemySprite must be 288x288 (x3) and PlayerSprite 384x384 (x4) NEAREST un-recoloured"
 	if err == "":
-		for vec in [[53, 100, 25, "green"], [51, 100, 24, "yellow"], [21, 100, 10, "yellow"], [20, 100, 9, "red"], [1, 500, 1, "red"], [0, 100, 0, "empty"]]:
-			var hp_info: Dictionary = scene.call("compute_hp_bar_metrics", int(vec[0]), int(vec[1])) as Dictionary
-			if int(hp_info.get("pixels", -1)) != int(vec[2]) or str(hp_info.get("tier", "")) != str(vec[3]):
-				err = "HP bar vector %d/%d mismatch: %s" % [int(vec[0]), int(vec[1]), str(hp_info)]; break
+		if int(scene.get("HP_BAR_PIXELS")) != 64 or int(scene.get("EXP_BAR_PIXELS")) != 108:
+			err = "HP_BAR_PIXELS/EXP_BAR_PIXELS must be 64/108"
+		else:
+			for vec in [[52, 100, 33, "green"], [50, 100, 32, "yellow"], [21, 100, 13, "yellow"], [20, 100, 12, "red"], [1, 500, 1, "red"], [0, 100, 0, "empty"]]:
+				var hp_info: Dictionary = scene.call("compute_hp_bar_metrics", int(vec[0]), int(vec[1])) as Dictionary
+				if int(hp_info.get("pixels", -1)) != int(vec[2]) or str(hp_info.get("tier", "")) != str(vec[3]):
+					err = "HP bar vector %d/%d mismatch: %s" % [int(vec[0]), int(vec[1]), str(hp_info)]; break
+			var party_hp: Dictionary = scene.call("compute_hp_bar_metrics", 75, 100, 48) as Dictionary
+			if err == "" and (int(party_hp.get("pixels", -1)) != 36 or str(party_hp.get("tier", "")) != "green"):
+				err = "Party 48-px HP bar preservation mismatch: %s" % str(party_hp)
+	var restore_ok := true
+	scene.free()
+	if not sv.gui_snap_controls_to_pixels:
+		restore_ok = false
 	sv.free()
+	if err == "" and not restore_ok:
+		err = "BattleScene._exit_tree must restore Viewport.gui_snap_controls_to_pixels"
 	return err
 
 
@@ -157,26 +231,51 @@ func _case_f137_real_input_keyboard_and_mega() -> String:
 		if not bool((scene.call("get_submenus_state") as Dictionary).get("dialogue_open", false)): break
 		_push_key(kc)
 	var canvas := scene.get_node("EmeraldCanvas") as Control
-	var a_cur := canvas.get_node_or_null("BottomBox/MainMenu/ActionCursor") as Control
-	if not bool((scene.call("get_submenus_state") as Dictionary).get("main_visible", false)) or a_cur == null or not _vec_exact(_canvas_rect(a_cur, canvas).position, Vector2(128, 120)):
-		scene.free(); return "MainMenu or ActionCursor initial pos != (128, 120)"
+	if canvas.get_node_or_null("BottomBox/MainMenu/ActionCursor") != null or canvas.get_node_or_null("BottomBox/FightMenu/MoveCursor") != null:
+		scene.free(); return "ActionCursor/MoveCursor must not exist"
+	var st_m: Dictionary = scene.call("get_submenus_state") as Dictionary
+	if not bool(st_m.get("main_visible", false)) or str(st_m.get("focus_button_name", "")) != "FightButton":
+		scene.free(); return "MainMenu initial focus != FightButton: %s" % str(st_m)
 	_push_key(KEY_RIGHT)
-	if not _vec_exact(_canvas_rect(a_cur, canvas).position, Vector2(184, 120)): scene.free(); return "ActionCursor Right != (184, 120)"
+	if str((scene.call("get_submenus_state") as Dictionary).get("focus_button_name", "")) != "BagButton":
+		scene.free(); return "MainMenu Right != BagButton"
+	var bag_img := (canvas.get_node("BottomBox/MainMenu/ActionMenu/BagButton/LabelTex") as TextureRect).texture.get_image()
+	var fight_img := (canvas.get_node("BottomBox/MainMenu/ActionMenu/FightButton/LabelTex") as TextureRect).texture.get_image()
+	if not _col8_exact(bag_img.get_pixel(5, 0), Color8(255, 115, 49, 255), 0) or not _col8_exact(fight_img.get_pixel(5, 0), Color8(96, 106, 134, 255), 0):
+		scene.free(); return "Highlighted orange border mismatch on BagButton/FightButton"
 	_push_key(KEY_ENTER)
 	if not bool((scene.call("get_submenus_state") as Dictionary).get("bag_visible", false)): scene.free(); return "Right->Enter failed Bag"
 	_push_key(KEY_ESCAPE); _push_key(KEY_DOWN)
-	if not _vec_exact(_canvas_rect(a_cur, canvas).position, Vector2(128, 136)): scene.free(); return "ActionCursor Down != (128, 136)"
+	if str((scene.call("get_submenus_state") as Dictionary).get("focus_button_name", "")) != "PokemonButton":
+		scene.free(); return "MainMenu Down != PokemonButton"
 	_push_key(KEY_ENTER)
 	if not bool((scene.call("get_submenus_state") as Dictionary).get("party_visible", false)): scene.free(); return "Down->Enter failed Party"
 	_push_key(KEY_ESCAPE); _push_key(KEY_ENTER)
 	var st_f: Dictionary = scene.call("get_submenus_state") as Dictionary
-	var m_cur := canvas.get_node_or_null("BottomBox/FightMenu/MoveCursor") as Control
-	if not bool(st_f.get("fight_visible", false)) or not bool(st_f.get("mega_visible", false)) or m_cur == null or not _vec_exact(_canvas_rect(m_cur, canvas).position, Vector2(8, 120)):
-		scene.free(); return "FightMenu/MegaLine/MoveCursor initial state mismatch"
-	_push_key(KEY_RIGHT)
-	if not _vec_exact(_canvas_rect(m_cur, canvas).position, Vector2(80, 120)): scene.free(); return "MoveCursor Right != (80, 120)"
+	if not bool(st_f.get("fight_visible", false)) or not bool(st_f.get("mega_visible", false)) or str(st_f.get("focus_button_name", "")) != "MoveButton0":
+		scene.free(); return "FightMenu/MegaLine initial state mismatch: %s" % str(st_f)
+	# Arrows must NEVER land on BackButton or MegaLine across full cycling in all 4 directions.
+	for dir_k in [KEY_RIGHT, KEY_LEFT, KEY_DOWN, KEY_UP]:
+		for _step in range(12):
+			_push_key(dir_k)
+			var fnm := str((scene.call("get_submenus_state") as Dictionary).get("focus_button_name", ""))
+			if fnm == "BackButton" or fnm == "MegaLine" or not fnm.begins_with("MoveButton"):
+				scene.free(); return "F137 arrow key landed on forbidden button '%s'" % fnm
 	_push_key(KEY_M)
 	if not bool((scene.call("get_submenus_state") as Dictionary).get("mega_armed", false)): scene.free(); return "KEY_M did not arm Mega"
+	var m_armed := (canvas.get_node("BottomBox/FightMenu/MegaLine/LabelTex") as TextureRect).texture.get_image()
+	if not _col8_exact(m_armed.get_pixel(2, 2), Color8(255, 231, 57, 255), 0): scene.free(); return "Armed MEGA fill mismatch"
+	_push_key(KEY_M)
+	if bool((scene.call("get_submenus_state") as Dictionary).get("mega_armed", true)): scene.free(); return "Second KEY_M did not disarm Mega"
+	# X and Esc return to MainMenu; mouse click on BackButton returns to MainMenu.
+	_push_key(KEY_X)
+	if not bool((scene.call("get_submenus_state") as Dictionary).get("main_visible", false)): scene.free(); return "KEY_X did not return to MainMenu"
+	_push_key(KEY_ENTER); _push_key(KEY_ESCAPE)
+	if not bool((scene.call("get_submenus_state") as Dictionary).get("main_visible", false)): scene.free(); return "KEY_ESCAPE did not return to MainMenu"
+	_push_key(KEY_ENTER)
+	var back_btn := canvas.get_node("BottomBox/FightMenu/BackButton") as Button
+	_push_click(back_btn.get_global_rect().get_center())
+	if not bool((scene.call("get_submenus_state") as Dictionary).get("main_visible", false)): scene.free(); return "Mouse click on BackButton did not return to MainMenu"
 	for bn in scene.find_children("*", "Button", true, false):
 		if (bn as Button).focus_mode != Control.FOCUS_NONE: var bnm := bn.name; scene.free(); return "F137 button '%s' != FOCUS_NONE" % bnm
 	if scene.get_viewport().gui_get_focus_owner() != null: scene.free(); return "F137 unexpected GUI focus owner"
@@ -255,114 +354,310 @@ func _save_synth_sprite_png(abs_path: String, top_row: int, bottom_row: int, col
 	img.save_png(abs_path)
 
 
-func _case_decision107_front_sprite_lift_and_animator() -> String:
-	var abs_synth := ProjectSettings.globalize_path(SYNTH_CACHE_DIR + "_d107")
+func _count_bar_filled(img: Image, row: int, empty_col: Color) -> int:
+	var n := 0
+	for x in range(img.get_width()):
+		if not _col8_exact(img.get_pixel(x, row), empty_col, 0): n += 1
+	return n
+
+
+func _opaque_overlap_area(img: Image, s: int, origin: Vector2i, r: Rect2i) -> int:
+	var n := 0
+	for y in range(img.get_height()):
+		for x in range(img.get_width()):
+			if img.get_pixel(x, y).a <= 0.01: continue
+			var inter := Rect2i(origin + Vector2i(x * s, y * s), Vector2i(s, s)).intersection(r)
+			n += inter.size.x * inter.size.y
+	return n
+
+
+func _case_decision110_sprite_origin_x3_and_animations() -> String:
+	var abs_synth := ProjectSettings.globalize_path(SYNTH_CACHE_DIR + "_d110")
 	DataPackImporterRef._remove_dir_recursive(abs_synth)
-	_save_synth_sprite_png(abs_synth.path_join("sprites/front/716.png"), 0, 95, Color8(80, 140, 220, 255))
-	_save_synth_sprite_png(abs_synth.path_join("sprites/front/717.png"), 10, 95, Color8(210, 60, 70, 255))
-	_save_synth_sprite_png(abs_synth.path_join("sprites/front/794.png"), 24, 95, Color8(220, 90, 90, 255))
-	_save_synth_sprite_png(abs_synth.path_join("sprites/front/607.png"), 30, 65, Color8(180, 160, 230, 255))
+	# 5 hand vectors from §3.3:320: [dex, top, bottom, exp_screen_y, exp_drawn_top, exp_center_y]
+	var vectors := [
+		[716, 0, 95, 0.0, 0, 144.0],
+		[327, 22, 71, 72.0, 138, 213.0],
+		[321, 11, 84, 33.0, 66, 177.0],
+		[384, 6, 88, 21.0, 39, 163.5],
+		[740, 8, 89, 18.0, 42, 165.0],
+	]
+	for v in vectors:
+		_save_synth_sprite_png(abs_synth.path_join("sprites/front/%d.png" % int(v[0])), int(v[1]), int(v[2]), Color8(80, 140, 220, 255))
 	_save_synth_sprite_png(abs_synth.path_join("sprites/back/716.png"), 0, 95, Color8(80, 140, 220, 255))
 	AssetDBRef.clear_memory_cache()
 
 	var sv := SubViewport.new(); sv.size = Vector2i(960, 640); add_child(sv)
 	var scene: Control = (load("res://scenes/battle_scene.tscn") as PackedScene).instantiate() as Control
 	sv.add_child(scene)
-	scene.call("set_battle_cache_dir", SYNTH_CACHE_DIR + "_d107", false)
-	var es := scene.get_node("EmeraldCanvas/EnemySprite") as TextureRect
-	var ps := scene.get_node("EmeraldCanvas/PlayerSprite") as TextureRect
+	scene.call("set_battle_cache_dir", SYNTH_CACHE_DIR + "_d110", false)
+	scene.call("set_animations_enabled", true)
+	var canvas := scene.get_node("EmeraldCanvas") as Control
+	var es := canvas.get_node("EnemySprite") as TextureRect
+	var ps := canvas.get_node("PlayerSprite") as TextureRect
+	var ehb := canvas.get_node("EnemyHealthbox") as Control
+	var phb := canvas.get_node("PlayerHealthbox") as Control
+	var fx: RefCounted = scene.call("get_move_effects") as RefCounted
 
-	var front_cases := [
-		[716, 0, Vector2(128, 0)],
-		[717, 10, Vector2(128, -10)],
-		[794, 24, Vector2(128, -24)],
-		[607, 30, Vector2(128, 6)],
-	]
-	for fc in front_cases:
-		var dex := int(fc[0]); var top_r := int(fc[1]); var exp_pos: Vector2 = fc[2] as Vector2
-		scene.call("_render_healthbox", false, {"dex": dex, "hp": 100, "max_hp": 100, "level": 50})
-		var drawn_top := int(round(es.position.y)) + top_r
-		if not _vec_exact(es.position, exp_pos):
-			var got_p := es.position; sv.free()
-			return "Decision 107 front #%d pos=%s (drawn_top_y=%d), expected %s" % [dex, str(got_p), drawn_top, str(exp_pos)]
-		if drawn_top < 0:
-			sv.free(); return "Decision 107 front #%d drawn_top_y=%d < 0" % [dex, drawn_top]
+	for v in vectors:
+		var dex := int(v[0]); var top_r := int(v[1]); var bot_r := int(v[2])
+		var exp_sy := float(v[3]); var exp_dt := int(v[4]); var exp_cy := float(v[5])
+		var o_no_top: Vector2 = scene.call("compute_battler_sprite_origin", false, bot_r, -1) as Vector2
+		var o_with_top: Vector2 = scene.call("compute_battler_sprite_origin", false, bot_r, top_r) as Vector2
+		if not _vec_exact(o_no_top, o_with_top) or not _vec_exact(o_no_top * 4.0, Vector2(560.0, exp_sy)):
+			sv.free(); return "compute_battler_sprite_origin #%d mismatch: %s / %s != screen (560, %.1f)" % [dex, str(o_no_top), str(o_with_top), exp_sy]
+		scene.call("_render_healthbox", false, {"dex": dex, "gender": 0 if dex in [716, 384] else 1, "hp": 100, "max_hp": 100, "level": 50})
+		var gr := es.get_global_rect()
+		if not _rect_exact(gr, Rect2(560.0, exp_sy, 288.0, 288.0)) or not _vec_exact(es.scale, Vector2(0.75, 0.75)):
+			var sc := es.scale; sv.free(); return "front #%d global rect=%s scale=%s != (560,%.1f,288,288) x0.75" % [dex, str(gr), str(sc), exp_sy]
+		var drawn_top := int(round(gr.position.y)) + top_r * 3
+		if drawn_top != exp_dt or drawn_top < 0:
+			sv.free(); return "front #%d drawn_top=%d != %d" % [dex, drawn_top, exp_dt]
+		# Move-effect endpoints aimed at foe (side=0) and from foe (side=1) use (704, 288 - 1.5*vis_h).
+		fx.call("start_effect", {"move_id": 33, "side": 0, "override_kind": "special"})
+		var dst_s: Vector2 = (fx.call("get_endpoints") as Dictionary)["dst_screen"] as Vector2
+		fx.call("start_effect", {"move_id": 33, "side": 1, "override_kind": "special"})
+		var src_s: Vector2 = (fx.call("get_endpoints") as Dictionary)["src_screen"] as Vector2
+		fx.call("reset")
+		if not _vec_exact(dst_s, Vector2(704.0, exp_cy)) or not _vec_exact(src_s, Vector2(704.0, exp_cy)):
+			sv.free(); return "move effect foe center #%d got dst=%s src=%s != (704, %.2f)" % [dex, str(dst_s), str(src_s), exp_cy]
 
-	# Back sprite stays at exact original Emerald y = 112 - (95 + 1) = 16 (never shifted).
-	scene.call("_render_healthbox", true, {"dex": 716, "hp": 100, "max_hp": 100, "level": 50})
-	if not _vec_exact(ps.position, Vector2(24, 16)):
-		var got_bp := ps.position; sv.free()
-		return "Decision 107 back #716 shifted unexpectedly: %s != (24, 16)" % str(got_bp)
+	# Synthetic front overflow check: at x3 #716 drawn_top == 0 (never past top).
+	if not _vec_exact(scene.call("compute_battler_sprite_origin", true, 65) as Vector2, Vector2(24, 46)) \
+		or not _vec_exact(scene.call("compute_battler_sprite_origin", true, 95) as Vector2, Vector2(24, 16)):
+		sv.free(); return "player back sprite origin vector mismatch"
+	scene.call("_render_healthbox", true, {"dex": 716, "gender": 0, "hp": 100, "max_hp": 100, "level": 50})
+	if not _rect_exact(ps.get_global_rect(), Rect2(96, 64, 384, 384)):
+		var bgr := ps.get_global_rect(); sv.free(); return "player back #716 global rect=%s != (96,64,384,384)" % str(bgr)
 
-	# Verify static helper vectors & RID cache (zero per-frame scan).
-	if not scene.has_method("_measure_texture_vertical_bounds"):
-		sv.free(); return "BattleScene missing _measure_texture_vertical_bounds helper"
-	var t716 := AssetDBRef.sprite_front(716, false, "", SYNTH_CACHE_DIR + "_d107", false)
-	var b716: Vector2i = scene.call("_measure_texture_vertical_bounds", t716) as Vector2i
-	if b716 != Vector2i(0, 95):
-		sv.free(); return "vertical bounds #716 expected (0,95), got %s" % str(b716)
-	var bcache: Variant = scene.get("_sprite_bounds_cache")
-	if not (bcache is Dictionary) or (t716.get_rid().get_id() != 0 and not (bcache as Dictionary).has(t716.get_rid().get_id())):
-		sv.free(); return "vertical bounds texture RID cache miss"
-	for hv in [
-		[false, 95, 0, Vector2(128, 0)], [false, 95, 10, Vector2(128, -10)],
-		[false, 95, 24, Vector2(128, -24)], [false, 65, 30, Vector2(128, 6)],
-		[true, 95, 0, Vector2(24, 16)], [true, 65, 30, Vector2(24, 46)],
-	]:
-		var got_o: Vector2 = scene.call("compute_battler_sprite_origin", bool(hv[0]), int(hv[1]), int(hv[2])) as Vector2
-		if not _vec_exact(got_o, hv[3] as Vector2):
-			sv.free(); return "compute_battler_sprite_origin(%s,%d,%d)=%s != %s" % [str(hv[0]), int(hv[1]), int(hv[2]), str(got_o), str(hv[3])]
-
-	# Animator steps (intro_slide, hit_blink, catch breakout, faint) preserve lifted y=0.
-	scene.call("_render_healthbox", false, {"dex": 716, "hp": 100, "max_hp": 100, "level": 50})
+	# Animator checks: intro slide, sendout/switch_in slide, hit_blink jitter, stat_change mask, break-free x3 rest, faint strict crop.
 	var anim: RefCounted = scene.call("get_animator") as RefCounted
-	for step_cfg in [
-		{"type": "intro_slide", "sprite_index": 0, "enemy_dex": 716},
-		{"type": "hit_blink", "side": 1},
-		{"type": "catch", "item_id": 4, "shakes": 2, "caught": false, "enemy_dex": 716},
-		{"type": "faint", "side": 1, "dex": 716},
-	]:
-		anim.call("enqueue_step", step_cfg)
-		for _f in range(500):
-			if not bool(anim.call("is_busy")): break
+	scene.call("_render_healthbox", false, {"dex": 321, "gender": 2, "hp": 100, "max_hp": 100, "level": 30})
+	var rest_321 := es.get_global_rect()
+	anim.call("enqueue_step", {"type": "intro_slide", "sprite_index": 0, "enemy_dex": 321})
+	while bool(anim.call("is_busy")): anim.call("step_frame")
+	if not _rect_exact(ehb.get_global_rect(), Rect2(0, 24, 360, 72)) or not _rect_exact(es.get_global_rect(), rest_321):
+		var eg := ehb.get_global_rect(); var sg := es.get_global_rect(); sv.free(); return "intro_slide end mismatch: ehb=%s es=%s" % [str(eg), str(sg)]
+	anim.call("enqueue_step", {"type": "switch_in", "side": 0, "dex": 716})
+	while bool(anim.call("is_busy")): anim.call("step_frame")
+	if not _rect_exact(phb.get_global_rect(), Rect2(600, 388, 360, 114)):
+		var pg := phb.get_global_rect(); sv.free(); return "switch_in player bar end mismatch: %s" % str(pg)
+	# Hit blink jitters +-4 screen px and returns to y=24.
+	anim.call("enqueue_step", {"type": "hit_blink", "side": 1})
+	var saw_jitter := false
+	while bool(anim.call("is_busy")):
+		anim.call("step_frame")
+		if absf(ehb.get_global_rect().position.y - 24.0 - 4.0) <= 0.01: saw_jitter = true
+	if not saw_jitter or not _rect_exact(ehb.get_global_rect(), Rect2(0, 24, 360, 72)):
+		sv.free(); return "hit_blink bar jitter +-4 screen px failed"
+	# Stat change sweep inherits x3 and covers full 0..96 local drawn rect.
+	anim.call("enqueue_step", {"type": "stat_change", "side": 1, "stat": "atk", "amount": 1, "is_up": true})
+	anim.call("step_frame")
+	var sm := es.get_node("StatMask") as TextureRect
+	if es.clip_children != CanvasItem.CLIP_CHILDREN_AND_DRAW or not sm.visible or sm.position.y > 0.0 or sm.position.y + sm.size.y < 96.0:
+		sv.free(); return "stat_change sweep did not cover EnemySprite local rect"
+	while bool(anim.call("is_busy")): anim.call("step_frame")
+	# Catch break-free restores exact x3 (0.75) rest rectangle.
+	anim.call("enqueue_step", {"type": "catch", "item_id": 4, "shakes": 2, "caught": false, "enemy_dex": 321})
+	while bool(anim.call("is_busy")): anim.call("step_frame")
+	if not es.visible or not _vec_exact(es.scale, Vector2(0.75, 0.75)) or not _rect_exact(es.get_global_rect(), rest_321):
+		var bg_sc := es.scale; var bg_r := es.get_global_rect(); sv.free(); return "catch break-free did not restore x3 rest rect: scale=%s rect=%s exp=%s" % [str(bg_sc), str(bg_r), str(rest_321)]
+	# Faint crops strictly at y=288 (foe) and y=448 (player) on every single frame and ends hidden.
+	for fdex in [716, 327]:
+		scene.call("_render_healthbox", false, {"dex": fdex, "gender": 0 if fdex == 716 else 1, "hp": 100, "max_hp": 100, "level": 50})
+		anim.call("enqueue_step", {"type": "faint", "side": 1, "dex": fdex})
+		while bool(anim.call("is_busy")):
 			anim.call("step_frame")
-		if not _vec_exact(es.position, Vector2(128, 0)):
-			var ep := es.position; sv.free()
-			return "animator step '%s' failed to preserve lifted y=0: got %s" % [str(step_cfg["type"]), str(ep)]
+			if es.visible and es.get_global_rect().end.y > 288.01:
+				var by := es.get_global_rect().end.y; sv.free(); return "foe #%d faint drew below feet line 288: %.2f" % [fdex, by]
+		if es.visible or not _vec_exact(es.scale, Vector2(0.75, 0.75)):
+			sv.free(); return "foe #%d faint did not end hidden at x3" % fdex
+	scene.call("_render_healthbox", true, {"dex": 716, "gender": 0, "hp": 100, "max_hp": 100, "level": 50})
+	anim.call("enqueue_step", {"type": "faint", "side": 0, "dex": 716})
+	while bool(anim.call("is_busy")):
+		anim.call("step_frame")
+		if ps.visible and ps.get_global_rect().end.y > 448.01:
+			var pby := ps.get_global_rect().end.y; sv.free(); return "player faint drew below feet line 448: %.2f" % pby
+	if ps.visible: sv.free(); return "player faint did not end hidden"
+	# LevelUpBox draws above bars and strip.
+	var lub := canvas.get_node("LevelUpBox")
+	if lub.get_index() <= ehb.get_index() or lub.get_index() <= phb.get_index() or lub.get_index() <= canvas.get_node("BottomBox").get_index():
+		sv.free(); return "LevelUpBox must draw above bars and bottom strip"
+	sv.free()
+	return ""
 
-	# Isolated review cache check (#716, #717, #794, #607) when populated in user://test/.
-	var rev_cache := "user://test/item136_review_cache"
-	if FileAccess.file_exists(rev_cache + "/sprites/front/716.png") \
-		and FileAccess.file_exists(rev_cache + "/sprites/front/717.png") \
-		and FileAccess.file_exists(rev_cache + "/sprites/front/794.png") \
-		and FileAccess.file_exists(rev_cache + "/sprites/front/607.png"):
-		scene.call("set_battle_cache_dir", rev_cache, false)
-		for tall_dex in [716, 717, 794]:
-			var tf := AssetDBRef.sprite_front(tall_dex, false, "", rev_cache, false)
-			var bf: Vector2i = scene.call("_measure_texture_vertical_bounds", tf) as Vector2i
-			scene.call("_render_healthbox", false, {"dex": tall_dex, "hp": 100, "max_hp": 100, "level": 50})
-			var dt := int(round(es.position.y)) + bf.x
-			if dt != 0:
-				var ep2 := es.position; sv.free()
-				return "real isolated sprite #%d front drawn_top_y=%d != 0 (pos=%s bounds=%s)" % [tall_dex, dt, str(ep2), str(bf)]
-			var tb := AssetDBRef.sprite_back(tall_dex, false, "", rev_cache, false)
-			var bb: Vector2i = scene.call("_measure_texture_vertical_bounds", tb) as Vector2i
-			scene.call("_render_healthbox", true, {"dex": tall_dex, "hp": 100, "max_hp": 100, "level": 50})
-			var exp_by := float(112 - (bb.y + 1))
-			if absf(ps.position.y - exp_by) > 0.01:
-				var bp2 := ps.position; sv.free()
-				return "real isolated sprite #%d back shifted: y=%.1f != %.1f" % [tall_dex, bp2.y, exp_by]
-		var t607 := AssetDBRef.sprite_front(607, false, "", rev_cache, false)
-		var b607: Vector2i = scene.call("_measure_texture_vertical_bounds", t607) as Vector2i
-		scene.call("_render_healthbox", false, {"dex": 607, "hp": 100, "max_hp": 100, "level": 50})
-		var exp_607_y := float(72 - (b607.y + 1))
-		if absf(es.position.y - exp_607_y) > 0.01:
-			var p607 := es.position; sv.free()
-			return "real isolated sprite #607 normal front shifted: y=%.1f != %.1f" % [p607.y, exp_607_y]
-		print("DECISION_107_ISOLATED_CACHE_OK #716/#717/#794 drawn_top_y=0 #607 delta=0")
+
+func _case_decision110_five_mockup_states_and_bars() -> String:
+	var font_scr: GDScript = load("res://ui/emerald_font.gd") as GDScript
+	var sv := SubViewport.new(); sv.size = Vector2i(960, 640); add_child(sv)
+	var scene: Control = (load("res://scenes/battle_scene.tscn") as PackedScene).instantiate() as Control
+	sv.add_child(scene)
+	scene.call("set_battle_cache_dir", EMPTY_CACHE_DIR, true)
+	var canvas := scene.get_node("EmeraldCanvas") as Control
+	var ehb := canvas.get_node("EnemyHealthbox") as Control
+	var phb := canvas.get_node("PlayerHealthbox") as Control
+	var empty_c := Color8(64, 64, 80, 255)
+
+	# 1. Verify all 18 pinned TYPE_COLORS + unknown fallback.
+	var exp_types := {
+		"normal": Color8(168, 168, 120), "fire": Color8(240, 128, 48), "water": Color8(104, 144, 240), "electric": Color8(248, 208, 48),
+		"grass": Color8(120, 200, 80), "ice": Color8(152, 216, 216), "fighting": Color8(192, 48, 40), "poison": Color8(160, 64, 160),
+		"ground": Color8(224, 192, 104), "flying": Color8(168, 144, 240), "psychic": Color8(248, 88, 136), "bug": Color8(168, 184, 32),
+		"rock": Color8(184, 160, 56), "ghost": Color8(112, 88, 152), "dragon": Color8(112, 56, 248), "dark": Color8(112, 88, 72),
+		"steel": Color8(184, 184, 208), "fairy": Color8(238, 153, 172),
+	}
+	var got_types: Dictionary = scene.get("TYPE_COLORS") as Dictionary
+	if got_types.size() != 18: sv.free(); return "TYPE_COLORS expected 18 entries, got %d" % got_types.size()
+	for tk in exp_types.keys():
+		if not got_types.has(tk) or not _col8_exact(got_types[tk] as Color, exp_types[tk] as Color, 0):
+			sv.free(); return "TYPE_COLORS[%s] mismatch" % str(tk)
+	var unk_tag: Image = (scene.call("_build_type_tag_texture", "cosmic") as Texture2D).get_image()
+	if not _col8_exact(unk_tag.get_pixel(1, 1), Color8(150, 150, 150, 255), 0):
+		sv.free(); return "unknown type tag fallback != (150,150,150)"
+
+	# 2. Panel fill, border, cut corners & flush edges.
+	var e_box := (ehb.get_node("BoxTex") as TextureRect).texture.get_image()
+	var p_box := (phb.get_node("BoxTex") as TextureRect).texture.get_image()
+	var s_box := (canvas.get_node("BottomBox/MessagePanel/PanelTex") as TextureRect).texture.get_image()
+	if not _col8_exact(e_box.get_pixel(0, 10), Color8(18, 22, 34, 205), 0) or not _col8_exact(e_box.get_pixel(119, 10), Color8(110, 120, 150, 230), 0) \
+		or e_box.get_pixel(119, 0).a8 != 0 or e_box.get_pixel(119, 23).a8 != 0 or e_box.get_pixel(0, 0).a8 != 230:
+		sv.free(); return "EnemyHealthbox panel edges/cut-corners mismatch"
+	if not _col8_exact(p_box.get_pixel(119, 10), Color8(18, 22, 34, 205), 0) or not _col8_exact(p_box.get_pixel(0, 10), Color8(110, 120, 150, 230), 0) \
+		or p_box.get_pixel(0, 0).a8 != 0 or p_box.get_pixel(0, 37).a8 != 0 or p_box.get_pixel(119, 0).a8 != 230:
+		sv.free(); return "PlayerHealthbox panel edges/cut-corners mismatch"
+	if not _col8_exact(s_box.get_pixel(10, 0), Color8(110, 120, 150, 230), 0) or not _col8_exact(s_box.get_pixel(10, 20), Color8(18, 22, 34, 205), 0):
+		sv.free(); return "BottomBox strip edge/fill mismatch"
+
+	# 3. Draw all 5 mockup states A1..A5 (strictly valid species genders!) and check colours + text widths.
+	var states := [
+		{"id": "A1", "bg": "grass", "foe": {"dex": 716, "gender": 0, "level": 50, "hp": 100, "max_hp": 100, "status_label": "", "species_caught": true}, "me": {"dex": 328, "gender": 1, "level": 5, "hp": 20, "max_hp": 20, "exp_ratio": 0.3, "stamina": 100, "stamina_max": 100, "status_label": ""}, "mode": "main"},
+		{"id": "A2", "bg": "grass", "foe": {"dex": 327, "gender": 1, "level": 6, "hp": 100, "max_hp": 100, "status_label": ""}, "me": {"dex": 607, "gender": 2, "level": 25, "hp": 60, "max_hp": 60, "exp_ratio": 0.55, "stamina": 100, "stamina_max": 100, "status_label": ""}, "mode": "main"},
+		{"id": "A3", "bg": "pond", "foe": {"dex": 321, "gender": 2, "level": 30, "hp": 45, "max_hp": 100, "status_label": ""}, "me": {"dex": 856, "gender": 2, "level": 12, "hp": 31, "max_hp": 34, "exp_ratio": 0.7, "stamina": 100, "stamina_max": 100, "status_label": ""}, "mode": "moves", "mega": false, "moves": [
+			{"move_id": 93, "name_template": "{move:93}", "type": "psychic", "pp": 25, "max_pp": 25, "usable": true},
+			{"move_id": 574, "name_template": "{move:574}", "type": "fairy", "pp": 13, "max_pp": 15, "usable": true},
+			{"move_id": 345, "name_template": "{move:345}", "type": "grass", "pp": 20, "max_pp": 20, "usable": true},
+			{"move_id": 270, "name_template": "{move:270}", "type": "normal", "pp": 20, "max_pp": 20, "usable": true},
+		]},
+		{"id": "A4", "bg": "plain", "foe": {"dex": 384, "gender": 0, "level": 70, "hp": 100, "max_hp": 100, "status_label": "PAR", "species_caught": true}, "me": {"dex": 607, "gender": 1, "level": 41, "hp": 88, "max_hp": 102, "exp_ratio": 0.1, "stamina": 62, "stamina_max": 100, "status_label": ""}, "mode": "msg"},
+		{"id": "A5", "bg": "grass", "foe": {"dex": 740, "gender": 1, "level": 100, "hp": 15, "max_hp": 100, "status_label": "BRN"}, "me": {"dex": 740, "gender": 2, "level": 100, "hp": 245, "max_hp": 714, "exp_ratio": 0.85, "stamina": 30, "stamina_max": 100, "status_label": "PAR"}, "mode": "moves", "mega": true, "moves": [
+			{"move_id": 707, "name_template": "{move:707}", "type": "ground", "pp": 0, "max_pp": 10, "usable": false},
+			{"move_id": 717, "name_template": "{move:717}", "type": "fairy", "pp": 5, "max_pp": 5, "usable": true},
+			{"move_id": 53, "name_template": "{move:53}", "type": "fire", "pp": 15, "max_pp": 15, "usable": true},
+		]},
+	]
+	for st in states:
+		var fd: Dictionary = st["foe"]; var md: Dictionary = st["me"]
+		var snap := {"is_wild": true, "can_flee": true, "enemy": fd, "player": md, "moves": st.get("moves", []), "can_mega_evo": bool(st.get("mega", false)), "has_keystone": bool(st.get("mega", false))}
+		scene.set("_last_snapshot", snap)
+		scene.call("apply_background_id", str(st["bg"]), false)
+		scene.call("_render_healthbox", false, fd); scene.call("_render_healthbox", true, md)
+		if str(st["id"]) == "A1" and not (ehb.get_node("CaughtBallIcon") as Control).visible:
+			sv.free(); return "A1 CaughtBallIcon should show when wild caught with no status"
+		if str(st["id"]) == "A4" and ((ehb.get_node("CaughtBallIcon") as Control).visible or not (ehb.get_node("StatusIcon") as Control).visible):
+			sv.free(); return "A4 StatusIcon must replace CaughtBallIcon when status present"
+		var mode := str(st["mode"])
+		scene.call("_hide_menus")
+		if mode == "main":
+			scene.call("_render_main_menu", snap); scene.call("_focus_first_enabled")
+			var fb_i := (canvas.get_node("BottomBox/MainMenu/ActionMenu/FightButton/LabelTex") as TextureRect).texture.get_image()
+			var bb_i := (canvas.get_node("BottomBox/MainMenu/ActionMenu/BagButton/LabelTex") as TextureRect).texture.get_image()
+			if not _col8_exact(fb_i.get_pixel(5, 0), Color8(255, 115, 49, 255), 0) or not _col8_exact(fb_i.get_pixel(2, 2), Color8(70, 66, 60, 245), 0) \
+				or not _col8_exact(bb_i.get_pixel(5, 0), Color8(96, 106, 134, 255), 0) or not _col8_exact(bb_i.get_pixel(2, 2), Color8(44, 50, 68, 235), 0):
+				sv.free(); return "%s main button colours mismatch" % str(st["id"])
+		elif mode == "moves":
+			scene.set("_mega_armed", bool(st.get("mega", false)))
+			scene.call("_render_fight_menu", snap)
+			scene.set("_focus_index", 0); scene.call("_update_focus_visuals")
+			var m0_i := (canvas.get_node("BottomBox/FightMenu/MoveButton0/LabelTex") as TextureRect).texture.get_image()
+			var m0_ty := str(((st["moves"] as Array)[0] as Dictionary)["type"])
+			var tc: Color = exp_types[m0_ty] as Color
+			var exp_fill := Color8(44, 50, 68, 235).lerp(tc, 0.30); exp_fill.a = Color8(44, 50, 68, 235).a
+			if not _col8_exact(m0_i.get_pixel(5, 0), Color8(255, 115, 49, 255), 0) \
+				or not _col8_exact(m0_i.get_pixel(3, 5), tc, 0) \
+				or not _col8_exact(m0_i.get_pixel(6, 8), exp_fill, 1):
+				sv.free(); return "%s MoveButton0 edge/stripe/tint mismatch" % str(st["id"])
+			var tag_i := (canvas.get_node("BottomBox/FightMenu/MoveTypeLabel") as TextureRect).texture.get_image()
+			if not _col8_exact(tag_i.get_pixel(5, 0), Color8(30, 30, 40, 255), 0) or not _col8_exact(tag_i.get_pixel(1, 1), tc, 0):
+				sv.free(); return "%s type tag colour mismatch" % str(st["id"])
+			var pp_i := (canvas.get_node("BottomBox/FightMenu/PpLabel") as TextureRect).texture.get_image()
+			var want_pp := Color8(248, 88, 56, 255) if int(((st["moves"] as Array)[0] as Dictionary)["pp"]) <= 0 else Color8(255, 255, 255, 255)
+			var saw_pp := false
+			for py in range(pp_i.get_height()):
+				for px in range(pp_i.get_width()):
+					if _col8_exact(pp_i.get_pixel(px, py), want_pp, 0): saw_pp = true; break
+				if saw_pp: break
+			if not saw_pp: sv.free(); return "%s PpLabel ink mismatch" % str(st["id"])
+			if str(st["id"]) == "A5":
+				var m3_i := (canvas.get_node("BottomBox/FightMenu/MoveButton3/LabelTex") as TextureRect).texture.get_image()
+				if not _col8_exact(m3_i.get_pixel(50, 8), Color8(44, 50, 68, 235), 0):
+					sv.free(); return "A5 empty MoveButton3 fill mismatch"
+				var mg_i := (canvas.get_node("BottomBox/FightMenu/MegaLine/LabelTex") as TextureRect).texture.get_image()
+				if not _col8_exact(mg_i.get_pixel(5, 0), Color8(173, 115, 24, 255), 0) or not _col8_exact(mg_i.get_pixel(2, 2), Color8(255, 231, 57, 255), 0):
+					sv.free(); return "A5 armed MEGA colours mismatch"
+				var bk_i := (canvas.get_node("BottomBox/FightMenu/BackButton/LabelTex") as TextureRect).texture.get_image()
+				if not _col8_exact(bk_i.get_pixel(5, 0), Color8(96, 106, 134, 255), 0) or not _col8_exact(bk_i.get_pixel(2, 2), Color8(44, 50, 68, 235), 0):
+					sv.free(); return "A5 BackButton plain colours mismatch"
+		else:
+			(canvas.get_node("BottomBox/MessagePanel") as Control).visible = true
+			scene.call("_render_msg_window_text", "Wild #384 appeared!", true)
+		# Verify text widths inside boxes.
+		var lv_s := "%s%d" % [str(font_scr.get("LV_TOKEN")), int(fd["level"])]
+		var hp_s := "%d/%d" % [int(md["hp"]), int(md["max_hp"])]
+		var nm_s := "#%d" % int(fd["dex"]) + ("♂" if int(fd["gender"]) == 1 else ("♀" if int(fd["gender"]) == 2 else ""))
+		if int(font_scr.call("measure_text", nm_s, "small", EMPTY_CACHE_DIR, true)) > 78 \
+			or int(font_scr.call("measure_text", lv_s, "small", EMPTY_CACHE_DIR, true)) > 30 \
+			or int(font_scr.call("measure_text", hp_s, "small", EMPTY_CACHE_DIR, true)) > 48:
+			sv.free(); return "%s text width exceeded box" % str(st["id"])
+
+	# 4. Sampled bar filled-pixel counts & two-tone rows at 3 fractions each (HP, EXP, Weariness).
+	for hpv in [[100, 100, 64, Color8(112, 248, 168), Color8(88, 208, 128)], [45, 100, 28, Color8(248, 224, 56), Color8(200, 168, 8)], [15, 100, 9, Color8(248, 88, 56), Color8(168, 64, 72)]]:
+		scene.call("_render_healthbox", false, {"dex": 327, "gender": 1, "level": 10, "hp": int(hpv[0]), "max_hp": int(hpv[1])})
+		var hi := (ehb.get_node("HpBar") as TextureRect).texture.get_image()
+		if hi.get_size() != Vector2i(64, 4) or _count_bar_filled(hi, 0, empty_c) != int(hpv[2]) \
+			or not _col8_exact(hi.get_pixel(0, 0), hpv[3] as Color, 0) or not _col8_exact(hi.get_pixel(0, 2), hpv[3] as Color, 0) \
+			or not _col8_exact(hi.get_pixel(0, 3), hpv[4] as Color, 0):
+			sv.free(); return "HP bar pixels/two-tone mismatch for %d/%d" % [int(hpv[0]), int(hpv[1])]
+	for expv in [[0.3, 32], [0.55, 59], [0.85, 91]]:
+		scene.call("_render_healthbox", true, {"dex": 328, "gender": 1, "level": 10, "hp": 20, "max_hp": 20, "exp_ratio": float(expv[0]), "stamina": 100, "stamina_max": 100})
+		var ei := (phb.get_node("ExpBar") as TextureRect).texture.get_image()
+		if ei.get_size() != Vector2i(108, 2) or _count_bar_filled(ei, 0, empty_c) != int(expv[1]) \
+			or not _col8_exact(ei.get_pixel(0, 0), Color8(64, 200, 248), 0) or not _col8_exact(ei.get_pixel(0, 1), Color8(40, 128, 216), 0):
+			sv.free(); return "EXP bar pixels/colors mismatch for %.2f" % float(expv[0])
+	for wv in [[100, 108, Color8(115, 255, 173), Color8(90, 214, 132)], [30, 32, Color8(255, 231, 57), Color8(206, 173, 8)], [15, 16, Color8(255, 90, 57), Color8(173, 66, 74)]]:
+		scene.call("_render_healthbox", true, {"dex": 328, "gender": 1, "level": 10, "hp": 20, "max_hp": 20, "exp_ratio": 0.0, "stamina": int(wv[0]), "stamina_max": 100})
+		var wi := (phb.get_node("WearinessBar") as TextureRect).texture.get_image()
+		if wi.get_size() != Vector2i(108, 2) or _count_bar_filled(wi, 0, empty_c) != int(wv[1]) \
+			or not _col8_exact(wi.get_pixel(0, 0), wv[2] as Color, 0) or not _col8_exact(wi.get_pixel(0, 1), wv[3] as Color, 0):
+			sv.free(); return "Weariness bar mismatch for stamina=%d" % int(wv[0])
+
+	# 5. Optional read-only 905-species overflow report check when full sprite cache exists.
+	var ov_cache := OS.get_environment("TENTH_SPRING_OVERFLOW_CACHE").strip_edges()
+	if not ov_cache.is_empty() and FileAccess.file_exists(ov_cache.path_join("sprites/front/716.png")) and FileAccess.file_exists(ov_cache.path_join("sprites/front/905.png")):
+		var foe_r := Rect2i(0, 24, 360, 72); var own_r := Rect2i(600, 388, 360, 114); var strip_r := Rect2i(0, 514, 960, 126)
+		var ft := 0; var f_foe := 0; var f_own := 0; var f_st := 0
+		var bt := 0; var b_foe := 0; var b_own := 0; var b_st := 0; var max_b := 0
+		var es_scale_s := int(round((canvas.get_node("EnemySprite") as Control).scale.x * 4.0))
+		for dex in range(1, 906):
+			var fi := (AssetDBRef.sprite_front(dex, false, "", ov_cache, false) as Texture2D).get_image()
+			var bi := (AssetDBRef.sprite_back(dex, false, "", ov_cache, false) as Texture2D).get_image()
+			var fb: Vector2i = scene.call("_measure_texture_vertical_bounds", ImageTexture.create_from_image(fi)) as Vector2i
+			var bb: Vector2i = scene.call("_measure_texture_vertical_bounds", ImageTexture.create_from_image(bi)) as Vector2i
+			var fo := Vector2i(704 - fi.get_width() * es_scale_s / 2, 288 - (fb.y + 1) * es_scale_s)
+			var bo := Vector2i(288 - bi.get_width() * 4 / 2, 448 - (bb.y + 1) * 4)
+			if fo.y + fb.x * es_scale_s < 0: ft += 1
+			if bo.y + bb.x * 4 < 0: bt += 1
+			if _opaque_overlap_area(fi, es_scale_s, fo, foe_r) > 0: f_foe += 1
+			if _opaque_overlap_area(fi, es_scale_s, fo, own_r) > 0: f_own += 1
+			if _opaque_overlap_area(fi, es_scale_s, fo, strip_r) > 0: f_st += 1
+			var ba := _opaque_overlap_area(bi, 4, bo, foe_r)
+			if ba > 0: b_foe += 1; max_b = maxi(max_b, ba)
+			if _opaque_overlap_area(bi, 4, bo, own_r) > 0: b_own += 1
+			if _opaque_overlap_area(bi, 4, bo, strip_r) > 0: b_st += 1
+		if ft != 0 or f_foe != 0 or f_own != 0 or f_st != 0 or bt != 0 or b_foe != 16 or b_own != 0 or b_st != 0 or max_b != 2000:
+			sv.free(); return "905 overflow mismatch: front=(%d,%d,%d,%d) back=(%d,%d,%d,%d) max=%d" % [ft, f_foe, f_own, f_st, bt, b_foe, b_own, b_st, max_b]
+		print("OVERFLOW_905_OK front=0/0/0/0 back=0/16/0/0 max_px=%d" % max_b)
 	else:
-		print("SKIPPED Decision 107 real cache check — user://test/item136_review_cache not populated")
-
+		print("SKIPPED 905 overflow check — TENTH_SPRING_OVERFLOW_CACHE not set")
 	sv.free()
 	return ""
 
@@ -457,7 +752,8 @@ func run_test() -> bool:
 		["emerald_battle_canvas_pixel_exact_coords", Callable(self, "_case_emerald_battle_canvas_pixel_exact_coords")],
 		["f137_real_input_keyboard_and_mega", Callable(self, "_case_f137_real_input_keyboard_and_mega")],
 		["shared_dialogue_box_emerald_style_and_fallback", Callable(self, "_case_shared_dialogue_box_emerald_style_and_fallback")],
-		["decision107_front_sprite_lift_and_animator", Callable(self, "_case_decision107_front_sprite_lift_and_animator")],
+		["decision110_sprite_origin_x3_and_animations", Callable(self, "_case_decision110_sprite_origin_x3_and_animations")],
+		["decision110_five_mockup_states_and_bars", Callable(self, "_case_decision110_five_mockup_states_and_bars")],
 		["f142_no_battle_ended_text_and_fade_out", Callable(self, "_case_f142_no_battle_ended_text_and_fade_out")],
 		["env_gated_battle_ui_rom_extraction", Callable(self, "_case_env_gated_battle_ui_rom_extraction")],
 	]:

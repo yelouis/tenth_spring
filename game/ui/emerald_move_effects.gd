@@ -115,6 +115,16 @@ func get_active_particle_count() -> int:
 	return _particles.size()
 
 
+func resolve_opp_center() -> Vector2:
+	if _scene != null and _scene.has_method("get_enemy_visual_center_canvas"):
+		return _scene.call("get_enemy_visual_center_canvas") as Vector2
+	return OPP_CENTER
+
+
+func get_endpoints() -> Dictionary:
+	return {"src": _src, "dst": _dst, "src_screen": _src * 4.0, "dst_screen": _dst * 4.0}
+
+
 func reset() -> void:
 	_restore_lunge_sprite()
 	_playing = false
@@ -148,8 +158,9 @@ func start_effect(ev: Dictionary) -> int:
 		elif _type_id == 0 and _kind == "status_user": pkey = "shimmer"
 	_particle_key = pkey if _particle_meta_cache.has(pkey) else str(spec["p"])
 	_side = clampi(int(ev.get("side", 0)), 0, 1)
-	_src = PLAYER_CENTER if _side == 0 else OPP_CENTER
-	_dst = OPP_CENTER if _side == 0 else PLAYER_CENTER
+	var opp_c := resolve_opp_center()
+	_src = PLAYER_CENTER if _side == 0 else opp_c
+	_dst = opp_c if _side == 0 else PLAYER_CENTER
 	_total = int(KIND_DURATIONS[_kind])
 	_frame = 0
 	_playing = true
