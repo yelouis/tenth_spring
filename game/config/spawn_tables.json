@@ -3984,16 +3984,6 @@
           ]
         },
         {
-          "dex": 328,
-          "weight": 18,
-          "biomes": [
-            "all"
-          ],
-          "regions": [
-            "all"
-          ]
-        },
-        {
           "dex": 336,
           "weight": 14,
           "biomes": [
@@ -5794,18 +5784,6 @@
           "biomes": [
             "city",
             "plains"
-          ],
-          "regions": [
-            "all"
-          ]
-        },
-        {
-          "dex": 856,
-          "weight": 14,
-          "biomes": [
-            "city",
-            "forest",
-            "wetland"
           ],
           "regions": [
             "all"
@@ -8443,18 +8421,6 @@
           ]
         },
         {
-          "dex": 856,
-          "weight": 14,
-          "biomes": [
-            "city",
-            "forest",
-            "wetland"
-          ],
-          "regions": [
-            "all"
-          ]
-        },
-        {
           "dex": 868,
           "weight": 12,
           "biomes": [
@@ -9744,18 +9710,6 @@
           ]
         },
         {
-          "dex": 856,
-          "weight": 14,
-          "biomes": [
-            "city",
-            "forest",
-            "wetland"
-          ],
-          "regions": [
-            "all"
-          ]
-        },
-        {
           "dex": 868,
           "weight": 12,
           "biomes": [
@@ -9792,16 +9746,6 @@
         {
           "dex": 353,
           "weight": 30,
-          "biomes": [
-            "all"
-          ],
-          "regions": [
-            "all"
-          ]
-        },
-        {
-          "dex": 607,
-          "weight": 35,
           "biomes": [
             "all"
           ],
@@ -11463,16 +11407,6 @@
         },
         {
           "dex": 327,
-          "weight": 18,
-          "biomes": [
-            "all"
-          ],
-          "regions": [
-            "all"
-          ]
-        },
-        {
-          "dex": 328,
           "weight": 18,
           "biomes": [
             "all"
@@ -13370,16 +13304,6 @@
           ]
         },
         {
-          "dex": 607,
-          "weight": 30,
-          "biomes": [
-            "all"
-          ],
-          "regions": [
-            "all"
-          ]
-        },
-        {
           "dex": 562,
           "weight": 30,
           "biomes": [
@@ -13830,16 +13754,6 @@
           ],
           "regions": [
             "East South Central"
-          ]
-        },
-        {
-          "dex": 328,
-          "weight": 18,
-          "biomes": [
-            "all"
-          ],
-          "regions": [
-            "all"
           ]
         },
         {
@@ -14370,16 +14284,6 @@
           ]
         },
         {
-          "dex": 607,
-          "weight": 18,
-          "biomes": [
-            "all"
-          ],
-          "regions": [
-            "all"
-          ]
-        },
-        {
           "dex": 608,
           "weight": 18,
           "biomes": [
@@ -14843,18 +14747,6 @@
           ]
         },
         {
-          "dex": 856,
-          "weight": 14,
-          "biomes": [
-            "city",
-            "forest",
-            "wetland"
-          ],
-          "regions": [
-            "all"
-          ]
-        },
-        {
           "dex": 868,
           "weight": 12,
           "biomes": [
@@ -14901,16 +14793,6 @@
         {
           "dex": 353,
           "weight": 30,
-          "biomes": [
-            "all"
-          ],
-          "regions": [
-            "all"
-          ]
-        },
-        {
-          "dex": 607,
-          "weight": 35,
           "biomes": [
             "all"
           ],

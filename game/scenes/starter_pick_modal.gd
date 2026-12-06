@@ -2,7 +2,7 @@ class_name StarterPickModal
 extends Control
 
 ## First-Partner Pick Modal — Emerald 240x160 (x4 -> 960x640) Scene with Yes/No Confirm (Item 127b / Decision 101).
-## Displays the three Ghost starters (#607, #708, #592) as Gen 5 sprites over Emerald's grass battle background,
+## Displays the three first partners (#328, #607, #856; Decision 108) as Gen 5 sprites over Emerald's grass battle background,
 ## story text in Emerald's battle text box, and an Emerald B_WIN_YESNO confirm box BEFORE any DB write.
 
 const AssetDBRef := preload("res://rom/asset_db.gd")
@@ -12,7 +12,7 @@ const PokemonRef := preload("res://creatures/pokemon.gd")
 
 signal starter_picked(dex: int, pokemon: RefCounted)
 
-const STARTER_DEXES: Array[int] = [607, 708, 592]
+const STARTER_DEXES: Array[int] = [328, 607, 856]
 const STARTER_LEVEL: int = 5
 const INK_DARK := Color8(66, 66, 66, 255); const INK_WHITE := Color8(255, 255, 255, 255)
 const SHADOW_LIGHT := Color8(214, 206, 214, 255); const SHADOW_MSG := Color8(107, 90, 115, 255)
@@ -20,9 +20,9 @@ const BORDER_SELECT := Color8(255, 115, 49, 255); const BORDER_IDLE := Color8(74
 const PLATE_SELECT := Color8(255, 255, 222, 255); const PLATE_IDLE := Color8(242, 240, 224, 255)
 
 const STARTER_SPECS: Array[Dictionary] = [
-	{"dex": 607, "types_short": "Ghost/Fire", "flavour": "A quiet flame that drifted out of the fog.", "evo_template": "Lv.5  Evolves: Lv.41, {item:108}", "accent": Color8(231, 115, 82, 255)},
-	{"dex": 708, "types_short": "Ghost/Grass", "flavour": "A small stump spirit from the receding fog.", "evo_template": "Lv.5  Evolves: {item:2160}", "accent": Color8(82, 173, 99, 255)},
-	{"dex": 592, "types_short": "Water/Ghost", "flavour": "A pale drifter from the morning mist.", "evo_template": "Lv.5  Evolves: Lv.40", "accent": Color8(74, 148, 214, 255)},
+	{"dex": 328, "types_short": "Ground", "flavour": "It digs for now. One day it will fly.", "evo_template": "Lv.5  Evolves: Lv.35, Lv.45", "accent": Color8(173, 123, 57, 255)},
+	{"dex": 607, "types_short": "Ghost/Fire", "flavour": "It flickers for now. One day it will blaze.", "evo_template": "Lv.5  Evolves: Lv.41, {item:108}", "accent": Color8(231, 115, 82, 255)},
+	{"dex": 856, "types_short": "Psychic", "flavour": "Shy for now. One day it will work magic.", "evo_template": "Lv.5  Evolves: Lv.32, Lv.42", "accent": Color8(222, 82, 140, 255)},
 ]
 
 @onready var emerald_canvas: Control = $EmeraldCanvas

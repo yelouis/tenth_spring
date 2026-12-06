@@ -288,13 +288,13 @@ func _case_battle_engine_e2e_ko_pending_move_evo_and_seeded() -> String:
 	if int(px.get("seen", 0)) != 1 or int(px.get("caught", -1)) != 0:
 		return "reloaded KO pokedex #92 mismatch: %s" % str(px)
 
-	# Seeded start_demo_battle default 3 L5 starters [607, 708, 592] driven to ENDED.
+	# Seeded start_demo_battle default 3 L5 starters [328, 607, 856] driven to ENDED.
 	var demo1: RefCounted = eng_script.new(null, EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
 	if not bool((demo1.call("start_demo_battle", null, {"zone": "cemetery", "wild_dex": 92, "wild_level": 5, "seed": 20261201}, {"read_only_preview": true}) as Dictionary).get("ok", false)):
 		return "seeded start_demo_battle failed"
 	var dp: Array = demo1.call("get_party_view") as Array
-	if dp.size() != 3 or int((dp[0] as Dictionary).get("dex", 0)) != 607 or int((dp[1] as Dictionary).get("dex", 0)) != 708 or int((dp[2] as Dictionary).get("dex", 0)) != 592:
-		return "demo default party should be [607, 708, 592], got %s" % str(dp)
+	if dp.size() != 3 or int((dp[0] as Dictionary).get("dex", 0)) != 328 or int((dp[1] as Dictionary).get("dex", 0)) != 607 or int((dp[2] as Dictionary).get("dex", 0)) != 856:
+		return "demo default party should be [328, 607, 856], got %s" % str(dp)
 	for _step in range(30):
 		if bool(demo1.call("is_ended")): break
 		if str((demo1.call("get_ui_snapshot") as Dictionary).get("state", "MENU")) == "FORCE_SWITCH":
@@ -481,7 +481,7 @@ func _case_starter_pick_modal_layout_and_text_tokens() -> String:
 	if not ResourceLoader.exists(STARTER_SCENE_PATH) or not ResourceLoader.exists(STARTER_SCRIPT_PATH):
 		return "missing %s or %s" % [STARTER_SCENE_PATH, STARTER_SCRIPT_PATH]
 	var gd_src: String = FileAccess.get_file_as_string(STARTER_SCRIPT_PATH)
-	for req_tok in ["{species:%d}", "{item:108}", "{item:2160}"]:
+	for req_tok in ["{species:%d}", "{item:108}"]:
 		if not gd_src.contains(req_tok): return "starter_pick_modal.gd missing TextTokens token %s" % req_tok
 
 	var packed: PackedScene = load(STARTER_SCENE_PATH) as PackedScene
@@ -500,7 +500,7 @@ func _case_starter_pick_modal_layout_and_text_tokens() -> String:
 	var slots: Dictionary = lrects.get("slots", {}) as Dictionary
 	var sprites: Dictionary = lrects.get("sprites", {}) as Dictionary
 	var prev_right: float = -1.0
-	for dex in [607, 708, 592]:
+	for dex in [328, 607, 856]:
 		var cr: Variant = slots.get(dex, null); var sr: Variant = sprites.get(dex, null)
 		if not (cr is Rect2) or not (sr is Rect2): sv.free(); return "StarterPickModal missing slot rect for #%d" % dex
 		var s_rect: Rect2 = cr as Rect2; var sp_rect: Rect2 = sr as Rect2
@@ -519,8 +519,8 @@ func _case_starter_pick_modal_layout_and_text_tokens() -> String:
 				sv.free(); return "Slot_%d %s has unresolved TextTokens placeholder: '%s'" % [dex, mkey, txt]
 
 	modal.call("select_index", 1)
-	if int(modal.call("get_selected_dex")) != 708:
-		sv.free(); return "StarterPickModal select_index(1) expected #708"
+	if int(modal.call("get_selected_dex")) != 607:
+		sv.free(); return "StarterPickModal select_index(1) expected #607, got #%d" % int(modal.call("get_selected_dex"))
 	modal.call("open_confirm_for_selected")
 	if not bool(modal.call("is_confirm_open")) or not str(modal.call("get_confirm_prompt_text")).contains("Do you choose"):
 		sv.free(); return "StarterPickModal open_confirm_for_selected failed"
@@ -540,7 +540,7 @@ func _case_starter_pick_once_only_persistence() -> String:
 	if not bool(sm_script.call("should_show_starter_pick", DB)):
 		return "fresh empty DB with starter_chosen=0 must return should_show_starter_pick == true"
 	var rng := RandomNumberGenerator.new(); rng.seed = 12301
-	for sdex in [607, 708, 592]:
+	for sdex in [328, 607, 856]:
 		var cand: RefCounted = sm_script.call("create_starter_instance", sdex, rng, EMPTY_CACHE_DIR) as RefCounted
 		if cand == null or int(cand.get("dex")) != sdex or int(cand.get("level")) != 5 or int(cand.get("ability_slot")) != 0 or int(cand.get("stamina")) != 100 or int(cand.get("ball_item_id")) != 4 or str(cand.get("caught_category")) != "home_garden" or int(cand.get("caught_game_day")) != 1:
 			return "create_starter_instance(%d) contract mismatch" % sdex
@@ -575,8 +575,58 @@ func _case_starter_pick_once_only_persistence() -> String:
 	if not (DB.call("get_party") as Array).is_empty(): return "clear_party_slot(0) did not empty party"
 	if bool(sm_script.call("should_show_starter_pick", DB)):
 		return "should_show_starter_pick ignored starter_chosen=1 when party became empty"
-	if bool((sm_script.call("commit_starter_choice", DB, 708, rng, EMPTY_CACHE_DIR) as Dictionary).get("ok", true)):
-		return "second commit_starter_choice must be refused once starter_chosen=1"
+	var second_res: Dictionary = sm_script.call("commit_starter_choice", DB, 856, rng, EMPTY_CACHE_DIR) as Dictionary
+	if bool(second_res.get("ok", true)) or str(second_res.get("error", "")) != "already_chosen":
+		return "second commit_starter_choice(#856) must fail with already_chosen once starter_chosen=1, got %s" % str(second_res)
+	return ""
+
+
+func _case_first_partner_constants() -> String:
+	var expected_dexes: Array[int] = [328, 607, 856]
+	var expected_x: Array[float] = [10.0, 86.0, 162.0]
+	var expected_flavours: Array[String] = [
+		"It digs for now. One day it will fly.",
+		"It flickers for now. One day it will blaze.",
+		"Shy for now. One day it will work magic.",
+	]
+	var sm_consts: Dictionary = (load(STARTER_SCRIPT_PATH) as GDScript).get_script_constant_map()
+	var eng_consts: Dictionary = (load(ENGINE_PATH) as GDScript).get_script_constant_map()
+	var sm_dexes_raw: Array = sm_consts.get("STARTER_DEXES", []) as Array
+	var eng_dexes_raw: Array = eng_consts.get("STARTER_DEXES", []) as Array
+	var sm_dexes: Array[int] = []
+	for d in sm_dexes_raw: sm_dexes.append(int(d))
+	var eng_dexes: Array[int] = []
+	for d in eng_dexes_raw: eng_dexes.append(int(d))
+	if sm_dexes != expected_dexes:
+		return "StarterPickModal.STARTER_DEXES expected %s, got %s" % [str(expected_dexes), str(sm_dexes)]
+	if eng_dexes != expected_dexes:
+		return "BattleEngine.STARTER_DEXES expected %s, got %s" % [str(expected_dexes), str(eng_dexes)]
+	var specs: Array = sm_consts.get("STARTER_SPECS", []) as Array
+	if specs.size() != 3:
+		return "STARTER_SPECS expected 3 entries, got %d" % specs.size()
+	for i in range(3):
+		var sp: Dictionary = specs[i] as Dictionary
+		if int(sp.get("dex", 0)) != sm_dexes[i]:
+			return "STARTER_SPECS[%d].dex=%d != STARTER_DEXES[%d]=%d" % [i, int(sp.get("dex", 0)), i, sm_dexes[i]]
+		if str(sp.get("flavour", "")) != expected_flavours[i]:
+			return "STARTER_SPECS[%d].flavour mismatch: expected '%s', got '%s'" % [i, expected_flavours[i], str(sp.get("flavour", ""))]
+	var modal: Control = (load(STARTER_SCENE_PATH) as PackedScene).instantiate() as Control
+	var canvas := modal.get_node_or_null("EmeraldCanvas") as Control
+	if canvas == null:
+		modal.free(); return "StarterPickModal missing EmeraldCanvas"
+	for i in range(3):
+		var dex: int = expected_dexes[i]
+		var slot := canvas.get_node_or_null("Slot_%d" % dex) as Control
+		if slot == null:
+			modal.free(); return "missing slot rect for #%d" % dex
+		if not is_equal_approx(slot.position.x, expected_x[i]):
+			var got_x: float = slot.position.x
+			modal.free(); return "Slot_%d x=%.1f != expected %.1f" % [dex, got_x, expected_x[i]]
+	for stale_dex in [708, 592]:
+		var stale_name: String = "Slot_%d" % stale_dex
+		if canvas.get_node_or_null(stale_name) != null:
+			modal.free(); return "StarterPickModal scene must not contain stale node %s" % stale_name
+	modal.free()
 	return ""
 
 
@@ -640,6 +690,7 @@ func run_test() -> bool:
 		["battle_scene_submenus_mega_fog_zones_and_forms", Callable(self, "_case_battle_scene_submenus_mega_fog_zones_and_forms")],
 		["starter_pick_modal_layout_and_text_tokens", Callable(self, "_case_starter_pick_modal_layout_and_text_tokens")],
 		["starter_pick_once_only_persistence", Callable(self, "_case_starter_pick_once_only_persistence")],
+		["first_partner_constants", Callable(self, "_case_first_partner_constants")],
 		["battle_demo_and_screenshot_cli_refusal", Callable(self, "_case_battle_demo_and_screenshot_cli_refusal")],
 	]:
 		_sp_ovr.clear()

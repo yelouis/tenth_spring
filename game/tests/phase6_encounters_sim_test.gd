@@ -514,6 +514,156 @@ func _case_ec7_dexnav_pcbox_pokedex_evo_queue() -> String:
 	return "" if JSON.stringify(seqs[0]) == JSON.stringify(seqs[1]) else "R4 determinism check failed on seed 60010"
 
 
+func _starter_dexes_from_modal() -> Array[int]:
+	var modal_script: GDScript = load("res://scenes/starter_pick_modal.gd") as GDScript
+	var raw: Array = modal_script.get_script_constant_map()["STARTER_DEXES"] as Array
+	var out: Array[int] = []
+	for d in raw:
+		out.append(int(d))
+	return out
+
+
+func _first_forms_in_zones(tables: Dictionary, dexes: Array) -> Array:
+	var target: Dictionary = {}
+	for d in dexes:
+		target[int(d)] = true
+	var hits: Array = []
+	var zones_dict: Dictionary = tables.get("zones", {}) as Dictionary
+	var znames: Array = zones_dict.keys()
+	znames.sort()
+	for z_v in znames:
+		var zname: String = str(z_v)
+		var zobj: Dictionary = zones_dict[z_v] as Dictionary
+		var pnames: Array = zobj.keys()
+		pnames.sort()
+		for p_v in pnames:
+			var pname: String = str(p_v)
+			if not (zobj[p_v] is Array):
+				continue
+			for entry in (zobj[p_v] as Array):
+				if entry is Dictionary:
+					var d_int: int = int((entry as Dictionary).get("dex", 0))
+					if target.has(d_int):
+						hits.append("%s/%s/#%d" % [zname, pname, d_int])
+	return hits
+
+
+# EC-8: First partners' first forms appear in no zone pool; field pool, evolvable list, and #608 stay intact (Item 144 / Decision 108)
+func _case_ec8_first_forms_in_no_zone_pool() -> String:
+	var dexes: Array[int] = _starter_dexes_from_modal()
+	if dexes.size() != 3:
+		return "expected 3 STARTER_DEXES from starter_pick_modal.gd, got %s" % str(dexes)
+	var tables: Dictionary = SpawnDirector.get_spawn_tables()
+	var live_hits: Array = _first_forms_in_zones(tables, dexes)
+	if not live_hits.is_empty():
+		return "first-partner first forms found in zone pools: %s" % str(live_hits)
+
+	# Built-in falsifier on a duplicate(true) copy
+	var fake: Dictionary = tables.duplicate(true)
+	((fake["zones"] as Dictionary)["industrial"] as Dictionary)["regular"].append({"dex": 328, "weight": 18, "biomes": ["all"], "regions": ["all"]})
+	var fake_hits: Array = _first_forms_in_zones(fake, dexes)
+	if fake_hits != ["industrial/regular/#328"]:
+		return "built-in falsifier expected ['industrial/regular/#328'], got %s" % str(fake_hits)
+
+	var zones_dict: Dictionary = tables.get("zones", {}) as Dictionary
+	if zones_dict.size() != 11:
+		return "expected 11 zones, got %d" % zones_dict.size()
+
+	var field_pool: Array = tables.get("non_legendary_field_pool", []) as Array
+	if field_pool.size() != 397:
+		return "non_legendary_field_pool expected len 397, got %d" % field_pool.size()
+	var field_set: Dictionary = {}
+	for d_v in field_pool:
+		field_set[int(d_v)] = true
+	for sdex in dexes:
+		if not field_set.has(sdex):
+			return "non_legendary_field_pool missing first partner #%d" % sdex
+
+	var evo_pool: Array = tables.get("evolvable_from_wild_dex", []) as Array
+	if evo_pool.size() != 415:
+		return "evolvable_from_wild_dex expected len 415, got %d" % evo_pool.size()
+	var evo_set: Dictionary = {}
+	for d_v in evo_pool:
+		evo_set[int(d_v)] = true
+	for edex in [329, 330, 609, 857, 858]:
+		if not evo_set.has(edex):
+			return "evolvable_from_wild_dex missing evolved form #%d" % edex
+
+	for hz in ["institutional", "cemetery", "ruins", "hospital"]:
+		var hlist: Array = ((zones_dict.get(hz, {}) as Dictionary).get("haunted", [])) as Array
+		var has_608 := false
+		for entry in hlist:
+			if entry is Dictionary and int((entry as Dictionary).get("dex", 0)) == 608:
+				has_608 = true
+				break
+		if not has_608:
+			return "expected #608 preserved in %s/haunted pool" % hz
+	return ""
+
+
+# EC-9: 24,000 non-field rolls (22,000 streets + 2,000 haunted interiors) never yield a first partner's first form (Seed 60009)
+func _case_ec9_no_first_form_outside_fields() -> String:
+	var dexes: Array[int] = _starter_dexes_from_modal()
+	var target: Dictionary = {}
+	for d in dexes:
+		target[d] = true
+	var rng := RandomNumberGenerator.new(); rng.seed = 60009
+	var znames: Array = (SpawnDirector.get_spawn_tables().get("zones", {}) as Dictionary).keys()
+	znames.sort()
+	for z_v in znames:
+		var zname: String = str(z_v)
+		for tb in ["day", "night"]:
+			var ctx := {
+				"zone": zname, "biome": "city", "region": "South Atlantic",
+				"time_band": tb, "haunt_stage": 0, "distance_miles": 1.0,
+				"in_distortion_field": false,
+			}
+			for i in range(1000):
+				var r := SpawnDirector.roll_encounter(ctx, rng)
+				var rolled: int = int(r.get("dex", 0))
+				if target.has(rolled):
+					return "first form #%d rolled outside field in zone=%s time=%s pool=%s roll=%d" % [rolled, zname, tb, str(r.get("pool", "")), i]
+	for hz in ["ruins", "hospital"]:
+		for tb in ["day", "night"]:
+			var hctx := {
+				"zone": hz, "biome": "city", "region": "South Atlantic",
+				"time_band": tb, "haunt_stage": 0, "distance_miles": 1.0,
+				"in_distortion_field": false, "in_haunted_interior": true,
+			}
+			for i in range(500):
+				var r := SpawnDirector.roll_encounter(hctx, rng)
+				var rolled: int = int(r.get("dex", 0))
+				if target.has(rolled):
+					return "first form #%d rolled in haunted interior zone=%s time=%s pool=%s roll=%d" % [rolled, hz, tb, str(r.get("pool", "")), i]
+	return ""
+
+
+# EC-10: 20,000 parkland Distortion Field rolls yield every first partner's first form, strictly via pool=="field" (Seed 60010)
+func _case_ec10_first_forms_only_by_field() -> String:
+	var dexes: Array[int] = _starter_dexes_from_modal()
+	var counts: Dictionary = {}
+	for d in dexes:
+		counts[d] = 0
+	var rng := RandomNumberGenerator.new(); rng.seed = 60010
+	var ctx := {
+		"zone": "parkland", "biome": "city", "region": "South Atlantic",
+		"time_band": "day", "haunt_stage": 0, "distance_miles": 1.0,
+		"in_distortion_field": true, "anchors_held": 0,
+	}
+	for i in range(20000):
+		var r := SpawnDirector.roll_encounter(ctx, rng)
+		var rolled: int = int(r.get("dex", 0))
+		if counts.has(rolled):
+			var pool_name: String = str(r.get("pool", ""))
+			if pool_name != "field":
+				return "first form #%d rolled in parkland Distortion Field with pool=%s (expected field) at roll=%d" % [rolled, pool_name, i]
+			counts[rolled] = int(counts[rolled]) + 1
+	for d in dexes:
+		if int(counts[d]) < 1:
+			return "first form #%d never appeared in 20000 parkland field rolls: counts=%s" % [d, str(counts)]
+	return ""
+
+
 func run_test() -> bool:
 	var cases := [
 		["ec1_night_cemetery", Callable(self, "_case_ec1_night_cemetery")],
@@ -523,6 +673,9 @@ func run_test() -> bool:
 		["ec5_dc_haunted_interiors", Callable(self, "_case_ec5_dc_haunted_interiors")],
 		["ec6_overworld_abilities_and_repel", Callable(self, "_case_ec6_overworld_abilities_and_repel")],
 		["ec7_dexnav_pcbox_pokedex_evo_queue", Callable(self, "_case_ec7_dexnav_pcbox_pokedex_evo_queue")],
+		["ec8_first_forms_in_no_zone_pool", Callable(self, "_case_ec8_first_forms_in_no_zone_pool")],
+		["ec9_no_first_form_outside_fields", Callable(self, "_case_ec9_no_first_form_outside_fields")],
+		["ec10_first_forms_only_by_field", Callable(self, "_case_ec10_first_forms_only_by_field")],
 	]
 	var ok := true
 	for c in cases:

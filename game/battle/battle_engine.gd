@@ -31,7 +31,7 @@ const STATE_MESSAGE_QUEUE: String = "MESSAGE_QUEUE"
 const STATE_FORCE_SWITCH: String = "FORCE_SWITCH"
 const STATE_ENDED: String = "ENDED"
 
-const STARTER_DEXES: Array[int] = [607, 708, 592]
+const STARTER_DEXES: Array[int] = [328, 607, 856]
 const DEMO_DEFAULT_BAG: Dictionary = {4: 10, 3: 5, 2: 3, 13: 3, 17: 5, 26: 3, 27: 2}
 const DEMO_MEGA_DEX: int = 94
 const DEMO_MEGA_ITEM_ID: int = 695

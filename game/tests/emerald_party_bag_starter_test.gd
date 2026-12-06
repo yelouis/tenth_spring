@@ -182,8 +182,9 @@ func _case_starter_pick_emerald_layout_and_yesno_confirm_gate() -> String:
 	if not _rect_exact(Rect2(modal.position, modal.size), Rect2(0, 0, 960, 640)) or canvas == null or not _rect_exact(Rect2(canvas.position, canvas.size), Rect2(0, 0, 240, 160)) or not _vec_exact(canvas.scale, Vector2(4.0, 4.0)) or canvas.texture_filter != CanvasItem.TEXTURE_FILTER_NEAREST or stage_bg == null or not _rect_exact(_canvas_rect(stage_bg, canvas), Rect2(0, 0, 240, 112)) or bot_box == null or not _rect_exact(_canvas_rect(bot_box, canvas), Rect2(0, 112, 240, 48)) or conf_box == null or conf_box.visible or not _rect_exact(_canvas_rect(conf_box, canvas), Rect2(180, 68, 56, 44)):
 		modal.free(); return "StarterPickModal Emerald 240x160 x4 layout or ConfirmBox check failed"
 	_push_key(KEY_RIGHT); _push_key(KEY_RIGHT); _push_key(KEY_ENTER)
-	if int(modal.call("get_selected_dex")) != 592 or not bool(modal.call("is_confirm_open")) or int(modal.call("get_confirm_index")) != 0 or not str(modal.call("get_confirm_prompt_text")).contains("Do you choose"):
-		modal.free(); return "Right, Right, Enter did not open Yes/No confirm for #592"
+	if int(modal.call("get_selected_dex")) != 856 or not bool(modal.call("is_confirm_open")) or int(modal.call("get_confirm_index")) != 0 or not str(modal.call("get_confirm_prompt_text")).contains("Do you choose"):
+		var got_dex := int(modal.call("get_selected_dex"))
+		modal.free(); return "Right, Right, Enter did not open Yes/No confirm for #856 (got #%d)" % got_dex
 	if not (DB.call("get_party") as Array).is_empty() or int((DB.call("get_battle_settings") as Dictionary).get("starter_chosen", 0)) != 0 or not picked.is_empty():
 		modal.free(); return "StarterPickModal wrote to DB before YES confirm!"
 	_push_key(KEY_DOWN); _push_key(KEY_ENTER)
@@ -194,8 +195,8 @@ func _case_starter_pick_emerald_layout_and_yesno_confirm_gate() -> String:
 		modal.free(); return "Esc did not cleanly cancel confirm without DB write"
 	_push_key(KEY_ENTER); _push_key(KEY_ENTER)
 	var party: Array = DB.call("get_party") as Array; var bs: Dictionary = DB.call("get_battle_settings") as Dictionary
-	if modal.visible or picked != [592] or party.size() != 1 or int((party[0] as Object).get("dex")) != 592 or int(bs.get("starter_chosen", 0)) != 1 or int(bs.get("starter_dex", 0)) != 592:
-		modal.free(); return "Confirming YES failed to commit #592"
+	if modal.visible or picked != [856] or party.size() != 1 or int((party[0] as Object).get("dex")) != 856 or int(bs.get("starter_chosen", 0)) != 1 or int(bs.get("starter_dex", 0)) != 856:
+		modal.free(); return "Confirming YES failed to commit #856"
 	var err := _check_f137_clean(modal); modal.free(); return err
 
 func run_test() -> bool:
