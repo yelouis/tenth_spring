@@ -294,8 +294,8 @@ func run_test() -> bool:
 		_cleanup()
 		return false
 
-	if hub.pc_box_button == null or not hub.pc_box_button.disabled or hub.pc_box_button.tooltip_text != "Not open yet.":
-		push_error("FAIL [F101]: PC Box button should be disabled with 'Not open yet.' tooltip, got '%s'" % (hub.pc_box_button.tooltip_text if hub.pc_box_button != null else "<null>"))
+	if hub.pc_box_button == null or hub.pc_box_button.disabled or hub.pc_box_button.tooltip_text != "":
+		push_error("FAIL [Item 142]: PC Box button should be enabled with empty tooltip, got disabled=%s tooltip='%s'" % [str(hub.pc_box_button.disabled) if hub.pc_box_button != null else "<null>", hub.pc_box_button.tooltip_text if hub.pc_box_button != null else "<null>"])
 		hub.queue_free()
 		city_store.close()
 		site_store.close()

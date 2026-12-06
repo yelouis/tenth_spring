@@ -38,6 +38,7 @@ const DexNavBarScene := preload("res://ui/dexnav_bar.tscn")
 
 signal door_entered(interior_id: String, return_info: Dictionary)
 signal wild_encounter_triggered(encounter_payload: Dictionary)
+signal remote_pc_requested()
 
 const CELL_SIZE_PX := 1024.0
 const TILE_SIZE_PX := 32
@@ -3011,6 +3012,18 @@ func _unhandled_input(event: InputEvent) -> void:
 				toggle_dexnav_bar()
 				if get_viewport() != null:
 					get_viewport().set_input_as_handled()
+		elif ke.pressed and not ke.echo and ke.keycode == KEY_P and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
+			var dexnav_open := (_dexnav_bar != null and is_instance_valid(_dexnav_bar) and bool(_dexnav_bar.call("is_picker_open")))
+			if _walk_mode_active and _player_walker != null and _player_walker.input_enabled and not _has_non_dexnav_modal_open() and not dexnav_open:
+				request_remote_pc_box()
+				if get_viewport() != null:
+					get_viewport().set_input_as_handled()
+
+func request_remote_pc_box() -> void:
+	remote_pc_requested.emit()
+	var main_node := get_parent()
+	if main_node != null and main_node.has_method("open_pc_box_overlay"):
+		main_node.call("open_pc_box_overlay", self, false, {"cache_dir": _data_cache_dir, "no_rom": _force_no_rom})
 
 func _step_zoom(direction: int) -> void:
 	var steps: Array = WALK_ZOOM_STEPS if _walk_mode_active else ZOOM_STEPS

@@ -268,12 +268,14 @@ func _finish_boot_after_rom_gate(profile: Dictionary, s_cfg: Dictionary) -> void
 		_start_tall_grass_demo(s_cfg)
 		return
 
-	if not s_cfg.get("is_screenshot", false) and str(s_cfg.get("walk_shot", "")) in ["p6_walk_battle_video", "p6_street_pokemon_video", "p6_dexnav_video"]:
+	if not s_cfg.get("is_screenshot", false) and str(s_cfg.get("walk_shot", "")) in ["p6_walk_battle_video", "p6_street_pokemon_video", "p6_dexnav_video", "p6_pc_box_video"]:
 		var ws_kind := str(s_cfg.get("walk_shot", ""))
 		if ws_kind == "p6_street_pokemon_video":
 			_start_p6_street_pokemon_video(s_cfg)
 		elif ws_kind == "p6_dexnav_video":
 			_start_p6_dexnav_video(s_cfg)
+		elif ws_kind == "p6_pc_box_video":
+			_start_p6_pc_box_video(s_cfg)
 		else:
 			_start_p6_walk_battle_video(s_cfg)
 		return
@@ -1180,6 +1182,21 @@ func _open_first_partner_overlay(underlying_view: Node = null, force_no_rom: boo
 		modal.open_for_db(DB, false, AssetDB.DEFAULT_CACHE_DIR, force_no_rom)
 	return modal
 
+func open_pc_box_overlay(underlying_view: Node = null, at_home: bool = true, opts: Dictionary = {}) -> Node:
+	if _active_battle_overlay != null and is_instance_valid(_active_battle_overlay):
+		return null
+	if not ResourceLoader.exists("res://scenes/pc_box_screen.gd"):
+		return null
+	var pc_script := load("res://scenes/pc_box_screen.gd") as GDScript
+	if pc_script == null:
+		return null
+	var call_opts := opts.duplicate()
+	var cdir := str(call_opts.get("cache_dir", AssetDB.DEFAULT_CACHE_DIR))
+	var no_rom := bool(call_opts.get("no_rom", false))
+	if not call_opts.has("battle_audio") and has_method("_ensure_main_battle_audio"):
+		call_opts["battle_audio"] = _ensure_main_battle_audio(cdir, no_rom)
+	return pc_script.call("open_overlay", self, DB, at_home, underlying_view, call_opts) as Node
+
 func _process(delta: float) -> void:
 	if _wb_active:
 		_tick_walk_bench(delta)
@@ -1192,6 +1209,8 @@ func _process(delta: float) -> void:
 			_tick_p6_street_pokemon_video()
 		elif _p6v_mode == "dexnav":
 			_tick_p6_dexnav_video()
+		elif _p6v_mode == "pc_box":
+			_tick_p6_pc_box_video()
 		else:
 			_tick_p6_walk_battle_video()
 
@@ -1998,3 +2017,74 @@ func _tick_p6_dexnav_video() -> void:
 				_p6v_active = false
 				print("P6_DEXNAV_VIDEO_DONE frames=%d dex=%d sl_after=%d chain=%d" % [_p6v_frame, int(_p6v_street_meta["dex"]), int(_p6v_street_meta["sl_after"]), _p6v_mv.get_dexnav_service().get_chain()])
 				get_tree().quit(0)
+
+func _start_p6_pc_box_video(s_cfg: Dictionary) -> void:
+	var no_rom := bool(s_cfg.get("no_rom", false))
+	_p6v_snap_dir = OS.get_environment("TENTH_SPRING_P6_SNAP_DIR").strip_edges()
+	DB.set_db_meta("starter_place", "city:washington-dc")
+	if DB.get_party().is_empty():
+		var prng := RandomNumberGenerator.new(); prng.seed = 142001
+		var p_specs := [[328, 12, -1, 234, 3, -1, 0, 100, false, 1], [607, 14, 0, 0, 15, 3, 0, 88, true, 2], [856, 15, -1, 0, 0, -1, 1, 72, false, 2], [25, 11, -1, 0, 13, -1, 0, 96, false, 1]]
+		for i in range(p_specs.size()):
+			var sp: Array = p_specs[i]
+			var m := PokemonInstanceRef.generate_wild(int(sp[0]), int(sp[1]), prng, {"cache_dir": AssetDB.DEFAULT_CACHE_DIR, "nature": int(sp[4]), "gender": int(sp[9]), "is_shiny": bool(sp[8]), "held_item_id": int(sp[3]), "stamina": int(sp[7]), "caught_area_id": "hood:washington-dc:national-mall", "caught_category": "parkland", "caught_game_day": i + 1})
+			m.mint_nature = int(sp[5]); m.status = int(sp[6])
+			if int(sp[2]) >= 0: m.current_hp = int(sp[2])
+			DB.save_pokemon_instance(m); DB.set_party_slot(i, m.uid)
+		DB.save_battle_settings({"starter_chosen": 1, "starter_dex": 328})
+		var b_specs := [[0, 0, 92, 10, -1, 4], [0, 1, 355, 11, 0, 0], [0, 2, 133, 9, -1, 0], [0, 3, 396, 8, -1, 0], [0, 4, 708, 12, -1, 0], [0, 5, 778, 14, -1, 0], [0, 6, 821, 7, -1, 0], [0, 7, 43, 6, -1, 0], [0, 8, 163, 9, -1, 0], [0, 9, 592, 13, -1, 0], [1, 0, 302, 18, -1, 0], [1, 1, 442, 20, -1, 0], [2, 4, 607, 22, -1, 0], [2, 5, 133, 16, -1, 0], [17, 29, 856, 30, -1, 0]]
+		for bs in b_specs:
+			var bm := PokemonInstanceRef.generate_wild(int(bs[2]), int(bs[3]), prng, {"cache_dir": AssetDB.DEFAULT_CACHE_DIR, "held_item_id": int(bs[5]), "caught_category": "parkland", "caught_game_day": 2})
+			if int(bs[4]) >= 0: bm.current_hp = int(bs[4])
+			bm.location = "pc_box"; bm.box_index = int(bs[0]); bm.box_slot = int(bs[1]); DB.save_pokemon_instance(bm)
+	open_home_hub()
+	var steps: Array = [
+		[16, "key", KEY_DOWN], [10, "key", KEY_DOWN], [10, "key", KEY_DOWN], [16, "snap", "142_01_home_hub_pc_enabled.png"],
+		[10, "key", KEY_ENTER], [28, "snap", "142_02_home_pc_split.png"],
+		[18, "key", KEY_DOWN], [18, "key", KEY_DOWN], [18, "key", KEY_E], [16, "key", KEY_Q],
+		[14, "key", KEY_F], [10, "key", KEY_DOWN],
+		[4, "key", KEY_RIGHT], [4, "key", KEY_RIGHT], [4, "key", KEY_RIGHT], [4, "key", KEY_RIGHT],
+		[4, "key", KEY_RIGHT], [4, "key", KEY_RIGHT], [4, "key", KEY_RIGHT], [4, "key", KEY_RIGHT],
+		[22, "snap", "142_03_filter_active.png"], [12, "key", KEY_ENTER],
+		[8, "key", KEY_TAB], [8, "key", KEY_TAB], [8, "key", KEY_TAB], [8, "key", KEY_TAB],
+		[8, "key", KEY_TAB], [8, "key", KEY_TAB], [8, "key", KEY_TAB], [8, "key", KEY_TAB],
+		[22, "snap", "142_04_filter_jumped.png"],
+		[10, "key", KEY_F], [6, "key", KEY_DOWN], [6, "key", KEY_DOWN], [6, "key", KEY_RIGHT], [6, "key", KEY_ENTER], [6, "key", KEY_RIGHT], [6, "key", KEY_ENTER],
+		[8, "key", KEY_LEFT], [4, "key", KEY_LEFT], [4, "key", KEY_LEFT], [4, "key", KEY_LEFT], [4, "key", KEY_LEFT],
+		[6, "key", KEY_DOWN], [6, "key", KEY_DOWN], [6, "key", KEY_DOWN],
+		[10, "key", KEY_ENTER], [6, "key", KEY_DOWN], [6, "key", KEY_DOWN], [6, "key", KEY_DOWN], [8, "key", KEY_ENTER],
+		[22, "snap", "142_05_release_confirm_1.png"], [10, "key", KEY_UP], [10, "key", KEY_ENTER],
+		[24, "snap", "142_06_release_confirm_2.png"], [10, "key", KEY_UP], [10, "key", KEY_ENTER],
+		[20, "key", KEY_ESCAPE], [8, "walk", no_rom],
+		[20, "key", KEY_P], [16, "key", KEY_DOWN], [8, "key", KEY_DOWN], [10, "key", KEY_ENTER],
+		[24, "snap", "142_07_remote_send_to_pc.png"], [12, "key", KEY_ENTER],
+		[18, "key", KEY_UP], [10, "key", KEY_ENTER], [10, "key", KEY_ENTER],
+		[24, "snap", "142_08_last_healthy_refusal.png"],
+		[10, "key", KEY_RIGHT], [10, "key", KEY_ENTER], [10, "key", KEY_ENTER],
+		[24, "snap", "142_09_stranded_refusal.png"], [12, "key", KEY_ESCAPE], [20, "done", ""],
+	]
+	_p6v_street_meta = {"steps": steps, "idx": 0}; _p6v_mode = "pc_box"; _p6v_mv = null
+	_p6v_stage = "run"; _p6v_frame = 0; _p6v_hold = int((steps[0] as Array)[0]); _p6v_active = true
+
+func _tick_p6_pc_box_video() -> void:
+	_p6v_frame += 1
+	if _p6v_frame > 2400: printerr("[FAIL] p6_pc_box_video timeout"); get_tree().quit(3); return
+	if _p6v_mv != null and is_instance_valid(_p6v_mv) and _p6v_mv.pending_cell_count() > 0: return
+	_p6v_hold -= 1
+	if _p6v_hold > 0: return
+	var steps: Array = _p6v_street_meta["steps"]; var idx: int = int(_p6v_street_meta["idx"])
+	if idx >= steps.size(): _p6v_active = false; get_tree().quit(0); return
+	var st: Array = steps[idx]; var op := str(st[1])
+	if op == "key": _send_demo_key(int(st[2]) as Key); Input.flush_buffered_events()
+	elif op == "snap": _save_p6_snap(str(st[2]))
+	elif op == "walk":
+		var aid := "hood:washington-dc:national-mall"; _ensure_dc_demo_areas([aid])
+		var mv := open_map_view(bool(st[2]))
+		if mv == null or not mv.load_place("city:washington-dc", false): get_tree().quit(1); return
+		mv.enable_walk_mode(aid, Vector2i(32, 32), "S"); mv.set_walk_zoom(2.0)
+		mv.get_world_clock().set_minutes(540, true); mv.get_world_clock().set_running(false); mv.set_time_of_day_override(540.0)
+		mv.set_active_distortion_field({"active": false}); mv.refresh_time_of_day_and_hud(); _p6v_mv = mv
+	elif op == "done":
+		_p6v_active = false; print("P6_PC_BOX_VIDEO_DONE frames=%d party=%d" % [_p6v_frame, DB.get_party().size()]); get_tree().quit(0); return
+	idx += 1; _p6v_street_meta["idx"] = idx
+	if idx < steps.size(): _p6v_hold = int((steps[idx] as Array)[0])

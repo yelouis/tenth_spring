@@ -32,6 +32,7 @@ signal floor_changed(new_floor_index: int, spawn_tile: Vector2i)
 signal session_changed(interior_id: String, floor_index: int, tile: Vector2i, facing: String)
 signal switch_toggled(switch_id: String, opened_gates: Array)
 signal wild_encounter_triggered(encounter_payload: Dictionary)
+signal remote_pc_requested()
 
 static var _shared_stamp_tex_cache: Dictionary = {}
 
@@ -1358,6 +1359,21 @@ func _unhandled_input(event: InputEvent) -> void:
 			_zoom_step = float(WALK_ZOOM_STEPS[next_idx])
 			_camera.zoom = Vector2(_zoom_step, _zoom_step)
 			get_viewport().set_input_as_handled()
+	elif event is InputEventKey:
+		var ke := event as InputEventKey
+		if ke.pressed and not ke.echo and ke.keycode == KEY_P and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
+			var modal_open := (_dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible) or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible)
+			var walker_ok := (_player_walker == null or _player_walker.input_enabled)
+			if not modal_open and walker_ok:
+				request_remote_pc_box()
+				if get_viewport() != null:
+					get_viewport().set_input_as_handled()
+
+func request_remote_pc_box() -> void:
+	remote_pc_requested.emit()
+	var main_node := get_parent()
+	if main_node != null and main_node.has_method("open_pc_box_overlay"):
+		main_node.call("open_pc_box_overlay", self, false, {"cache_dir": _cache_dir, "no_rom": _force_fallback})
 
 func setup_screenshot(path: String, zoom_val: float = 1.0, frames: int = 10, interior_view_mode: String = "whole") -> void:
 	_screenshot_path = path

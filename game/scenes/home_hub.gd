@@ -20,6 +20,7 @@ signal character_changed(sprite_index: int)
 signal starter_chosen(place_id: String)
 signal party_rested(result: Dictionary)
 signal anim_cue(cue_name: String, payload: Dictionary)
+signal pc_box_requested()
 
 @onready var room_art: Control = $RoomArt
 @onready var hub_panel: PanelContainer = $UI/Panel
@@ -54,11 +55,12 @@ func _ready() -> void:
 		rest_button.disabled = false
 		rest_button.tooltip_text = "Heal your party to full HP, PP, and stamina."
 		rest_button.pressed.connect(_on_rest_pressed)
+	if pc_box_button != null:
+		pc_box_button.disabled = false
+		pc_box_button.tooltip_text = ""
+		pc_box_button.pressed.connect(_on_pc_box_pressed)
 
 	# Disabled buttons not yet open
-	if pc_box_button != null:
-		pc_box_button.disabled = true
-		pc_box_button.tooltip_text = "Not open yet."
 	if garden_button != null:
 		garden_button.disabled = true
 		garden_button.tooltip_text = "Not open yet."
@@ -113,6 +115,9 @@ func _refresh_starter_pick_state() -> void:
 		distort_button.disabled = need_pick
 	if rest_button != null:
 		rest_button.disabled = need_pick
+	if pc_box_button != null:
+		pc_box_button.disabled = need_pick
+		pc_box_button.tooltip_text = ""
 	if need_pick and starter_cities_vbox != null:
 		for ch in starter_cities_vbox.get_children():
 			starter_cities_vbox.remove_child(ch)
@@ -331,6 +336,14 @@ func _on_distort_pressed() -> void:
 		main_node.open_town_map()
 	elif get_tree() != null and get_tree().current_scene == self:
 		get_tree().change_scene_to_file("res://scenes/town_map.tscn")
+
+func _on_pc_box_pressed() -> void:
+	if _needs_starter_pick():
+		return
+	pc_box_requested.emit()
+	var main_node = get_parent()
+	if main_node != null and main_node.has_method("open_pc_box_overlay"):
+		main_node.open_pc_box_overlay(self, true, {"cache_dir": _cache_dir, "no_rom": _no_rom})
 
 func _get_db():
 	var root = get_tree().root if get_tree() != null else null

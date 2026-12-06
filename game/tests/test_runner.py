@@ -174,6 +174,7 @@ def main():
 		"map_view_test",
 		"neighbourhood_progress_test",
 		"neighbourhoods_test",
+		"pc_box_ui_test",
 		"phase6_encounters_sim_test",
 		"player_walker_test",
 		"profile_paths_test",
