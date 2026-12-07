@@ -133,7 +133,17 @@ func run_test() -> bool:
 			for h in c["neighbourhoods"]:
 				if str(h.get("id", "")) == "hood:washington-dc:georgetown":
 					h["at"] = [int(h["at"][0]) + 500, int(h["at"][1]) + 500]
+	var test_dir_abs := ProjectSettings.globalize_path("user://test")
+	var mk_err := DirAccess.make_dir_recursive_absolute(test_dir_abs)
+	if mk_err != OK:
+		push_error("FAIL: Could not create user://test directory (%s)" % str(mk_err))
+		_cleanup()
+		return false
 	var f1 := FileAccess.open(TEST_NH_PATH, FileAccess.WRITE)
+	if f1 == null:
+		push_error("FAIL: Could not open %s for write (%s)" % [TEST_NH_PATH, str(FileAccess.get_open_error())])
+		_cleanup()
+		return false
 	f1.store_string(JSON.stringify(doc))
 	f1.close()
 	Neighbourhoods.set_config_path_for_tests(TEST_NH_PATH)
@@ -150,6 +160,10 @@ func run_test() -> bool:
 				if str(h.get("id", "")) == "hood:washington-dc:georgetown":
 					h["anchor"]["lat"] = float(h["anchor"]["lat"]) + 2.0
 	var f2 := FileAccess.open(TEST_NH_PATH, FileAccess.WRITE)
+	if f2 == null:
+		push_error("FAIL: Could not open %s for write (%s)" % [TEST_NH_PATH, str(FileAccess.get_open_error())])
+		_cleanup()
+		return false
 	f2.store_string(JSON.stringify(doc))
 	f2.close()
 	Neighbourhoods.set_config_path_for_tests(TEST_NH_PATH)

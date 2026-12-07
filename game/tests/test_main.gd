@@ -20,32 +20,36 @@ func _ready() -> void:
 
 	var all_passed = true
 
-	# 2. Discover tests in res://tests/
-	var only_test := ""
-	for a in OS.get_cmdline_args():
-		var sa := String(a)
-		if sa.begins_with("--only="):
-			only_test = sa.substr("--only=".length()).strip_edges()
-	for a in OS.get_cmdline_user_args():
-		var sa := String(a)
-		if sa.begins_with("--only="):
-			only_test = sa.substr("--only=".length()).strip_edges()
-
+	# 2. Discover tests in res://tests/ (skip all *_test.gd during standalone self-test, Item 148 / F146)
+	var is_selftest := (OS.get_environment("TENTH_SPRING_HARNESS_SELFTEST") == "1")
 	var test_files: Array[String] = []
-	var raw_files = DirAccess.get_files_at("res://tests/")
-	for f in raw_files:
-		if f.ends_with("_test.gd"):
-			if only_test != "" and f != (only_test + ".gd"):
-				continue
-			test_files.append(f)
-	test_files.sort()
+	if not is_selftest:
+		var only_test := ""
+		for a in OS.get_cmdline_args():
+			var sa := String(a)
+			if sa.begins_with("--only="):
+				only_test = sa.substr("--only=".length()).strip_edges()
+		for a in OS.get_cmdline_user_args():
+			var sa := String(a)
+			if sa.begins_with("--only="):
+				only_test = sa.substr("--only=".length()).strip_edges()
+
+		var raw_files = DirAccess.get_files_at("res://tests/")
+		for f in raw_files:
+			if f.ends_with("_test.gd"):
+				if only_test != "" and f != (only_test + ".gd"):
+					continue
+				test_files.append(f)
+		test_files.sort()
 
 	# 3. Execute each discovered test
 	for f in test_files:
 		var basename = f.trim_suffix(".gd")
+		var t_start_ms := Time.get_ticks_msec()
 		var s = load("res://tests/" + f)
 		if s == null or not s.can_instantiate():
 			print("FAIL %s" % basename)
+			print("TIME %s %d" % [basename, Time.get_ticks_msec() - t_start_ms])
 			all_passed = false
 			continue
 
@@ -61,12 +65,15 @@ func _ready() -> void:
 			all_passed = false
 		remove_child(t)
 		t.free()
+		print("TIME %s %d" % [basename, Time.get_ticks_msec() - t_start_ms])
 
-	# 4. Self-test hook: if TENTH_SPRING_HARNESS_SELFTEST == "1", run harness_selftest.gd
-	if OS.get_environment("TENTH_SPRING_HARNESS_SELFTEST") == "1":
+	# 4. Self-test hook: if TENTH_SPRING_HARNESS_SELFTEST == "1", run harness_selftest.gd only
+	if is_selftest:
+		var st_start_ms := Time.get_ticks_msec()
 		var s = load("res://tests/harness_selftest.gd")
 		if s == null or not s.can_instantiate():
 			print("FAIL harness_selftest")
+			print("TIME harness_selftest %d" % (Time.get_ticks_msec() - st_start_ms))
 			all_passed = false
 		else:
 			var t = s.new()
@@ -81,8 +88,10 @@ func _ready() -> void:
 				all_passed = false
 			remove_child(t)
 			t.free()
+			print("TIME harness_selftest %d" % (Time.get_ticks_msec() - st_start_ms))
 
 	# 5. Real-save and identity check after all tests
+	var rs_start_ms := Time.get_ticks_msec()
 	var save_untouched = true
 	for p in protected_files:
 		var post_ex = FileAccess.file_exists(p)
@@ -98,6 +107,7 @@ func _ready() -> void:
 	else:
 		print("FAIL real_save_untouched")
 		all_passed = false
+	print("TIME real_save_untouched %d" % (Time.get_ticks_msec() - rs_start_ms))
 
 	# 6. Exit with 0 if all passed, else 1
 	get_tree().quit(0 if all_passed else 1)

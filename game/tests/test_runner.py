@@ -1,10 +1,192 @@
 #!/usr/bin/env python3
 import argparse
+from collections import namedtuple
 import os
 import re
+import signal
 import sys
 import shutil
 import subprocess
+import time
+
+GODOT_STEP_TIMEOUT_S = 900
+GODOT_STEP_KILL_GRACE_S = 15
+
+GodotStepResult = namedtuple(
+	"GodotStepResult",
+	["returncode", "stdout", "stderr", "elapsed_s", "timed_out"],
+)
+
+
+def _coerce_text(data):
+	if data is None:
+		return ""
+	if isinstance(data, bytes):
+		return data.decode("utf-8", errors="replace")
+	return str(data)
+
+
+def _kill_process_group(pgid, proc, sig):
+	if hasattr(os, "killpg"):
+		try:
+			os.killpg(pgid, sig)
+		except (ProcessLookupError, PermissionError):
+			pass
+	else:
+		try:
+			if sig == signal.SIGTERM:
+				proc.terminate()
+			else:
+				proc.kill()
+		except ProcessLookupError:
+			pass
+
+
+def _process_group_alive(pgid):
+	if not hasattr(os, "killpg"):
+		return False
+	try:
+		os.killpg(pgid, 0)
+		return True
+	except (ProcessLookupError, PermissionError):
+		return False
+
+
+def run_godot_step(
+	step,
+	cmd,
+	cwd=None,
+	env=None,
+	timeout_s=GODOT_STEP_TIMEOUT_S,
+	kill_grace_s=GODOT_STEP_KILL_GRACE_S,
+):
+	"""Runs a Godot step in its own session and stops its whole process group on timeout."""
+	start = time.monotonic()
+	proc = subprocess.Popen(
+		cmd,
+		cwd=cwd,
+		env=env,
+		stdout=subprocess.PIPE,
+		stderr=subprocess.PIPE,
+		text=True,
+		start_new_session=True,
+	)
+	pgid = proc.pid
+	timed_out = False
+	stdout_str = ""
+	stderr_str = ""
+	try:
+		out, err = proc.communicate(timeout=timeout_s)
+		stdout_str = _coerce_text(out)
+		stderr_str = _coerce_text(err)
+		rc = proc.returncode
+	except subprocess.TimeoutExpired as exc:
+		timed_out = True
+		stdout_str = _coerce_text(exc.output)
+		stderr_str = _coerce_text(exc.stderr)
+		_kill_process_group(pgid, proc, signal.SIGTERM)
+		grace_deadline = time.monotonic() + kill_grace_s
+		try:
+			tail_out, tail_err = proc.communicate(timeout=kill_grace_s)
+			stdout_str = _coerce_text(tail_out)
+			stderr_str = _coerce_text(tail_err)
+		except subprocess.TimeoutExpired as exc2:
+			if exc2.output is not None:
+				stdout_str = _coerce_text(exc2.output)
+			if exc2.stderr is not None:
+				stderr_str = _coerce_text(exc2.stderr)
+			_kill_process_group(pgid, proc, signal.SIGKILL)
+			try:
+				rem_out, rem_err = proc.communicate(timeout=5.0)
+				stdout_str = _coerce_text(rem_out)
+				stderr_str = _coerce_text(rem_err)
+			except subprocess.TimeoutExpired as exc3:
+				if exc3.output is not None:
+					stdout_str = _coerce_text(exc3.output)
+				if exc3.stderr is not None:
+					stderr_str = _coerce_text(exc3.stderr)
+				for pipe in (proc.stdout, proc.stderr):
+					if pipe is not None:
+						try:
+							pipe.close()
+						except OSError:
+							pass
+				try:
+					proc.wait(timeout=5.0)
+				except subprocess.TimeoutExpired:
+					pass
+		else:
+			while _process_group_alive(pgid) and time.monotonic() < grace_deadline:
+				time.sleep(0.05)
+			if _process_group_alive(pgid):
+				_kill_process_group(pgid, proc, signal.SIGKILL)
+		rc = 1
+
+	elapsed_s = time.monotonic() - start
+	print(f"[GODOT STEP] {step} {elapsed_s:.1f}s")
+	if timed_out:
+		timeout_label = (
+			int(timeout_s)
+			if isinstance(timeout_s, float) and timeout_s.is_integer()
+			else timeout_s
+		)
+		print(f"[TEST RUNNER FAIL] {step} passed its {timeout_label}-second limit")
+	return GodotStepResult(
+		returncode=rc,
+		stdout=stdout_str,
+		stderr=stderr_str,
+		elapsed_s=elapsed_s,
+		timed_out=timed_out,
+	)
+
+
+def check_selftest_output(returncode, output):
+	"""Validates standalone harness self-test output (Item 148 / F146)."""
+	result_lines = [
+		line.strip()
+		for line in (output or "").splitlines()
+		if line.strip().startswith(("PASS ", "FAIL "))
+	]
+	expected_lines = ["FAIL harness_selftest", "PASS real_save_untouched"]
+	if returncode != 1 or "FAIL harness_selftest" not in result_lines:
+		return (
+			False,
+			f"Expected exit code 1 with 'FAIL harness_selftest', got exit code {returncode} (result lines: {result_lines})",
+		)
+	if sorted(result_lines) != sorted(expected_lines) or len(result_lines) != len(expected_lines):
+		extras = [ln for ln in result_lines if ln not in expected_lines]
+		missing = [ln for ln in expected_lines if ln not in result_lines]
+		return (
+			False,
+			f"Self-test must emit only {expected_lines}; got {len(result_lines)} result line(s) (missing={missing}, extra={len(extras)}: {extras[:5]})",
+		)
+	return True, ""
+
+
+def parse_test_timings(output):
+	"""Parses 'TIME <test> <ms>' lines into a list of (test_name, ms) tuples."""
+	timings = []
+	for raw_line in (output or "").splitlines():
+		stripped = raw_line.strip()
+		if not stripped.startswith("TIME "):
+			continue
+		parts = stripped.split()
+		if len(parts) == 3:
+			try:
+				timings.append((parts[1], int(parts[2])))
+			except ValueError:
+				continue
+	return timings
+
+
+def print_slowest_tests(output, count=5):
+	"""Prints up to `count` slowest tests descending as '[SLOWEST] <test> <ms>'."""
+	timings = parse_test_timings(output)
+	timings.sort(key=lambda item: (-item[1], item[0]))
+	slowest = timings[:count]
+	for name, ms in slowest:
+		print(f"[SLOWEST] {name} {ms}")
+	return slowest
 
 def parse_gdscript(filepath):
 	"""Static syntax & structure linting for GDScript files."""
@@ -215,13 +397,14 @@ def main():
 			"res://tests/test_main.tscn",
 			"--", f"--only={args.only}"
 		]
-		only_res = subprocess.run(
+		only_res = run_godot_step(
+			f"godot_only:{args.only}",
 			only_cmd,
 			cwd=repo_root,
-			capture_output=True,
-			text=True,
-			timeout=300
+			timeout_s=GODOT_STEP_TIMEOUT_S,
 		)
+		if only_res.timed_out:
+			sys.exit(1)
 		if only_res.returncode in (75, 76):
 			print(only_res.stderr or only_res.stdout)
 			sys.exit(only_res.returncode)
@@ -349,6 +532,18 @@ def main():
 		print("\n[GODOT LAUNCHER TEST FAIL] Godot launcher unit tests failed.")
 		sys.exit(1)
 	print("[GODOT LAUNCHER TESTS OK] All launcher guardrail test cases passed.\n")
+
+	# Test Runner Timeout, Process-Group Stop & Self-Test Guard Suite (Item 148 / F146)
+	runner_tests_path = os.path.join(repo_root, "tools", "test_test_runner.py")
+	if not os.path.exists(runner_tests_path):
+		print("\n[TEST RUNNER GUARD ERROR] Test runner guard test suite missing")
+		sys.exit(1)
+	print("=== Test Runner Timeout & Guard Test Suite (Item 148 / F146) ===")
+	runner_test_res = subprocess.run([sys.executable, "-I", runner_tests_path], cwd=repo_root)
+	if runner_test_res.returncode != 0:
+		print("\n[TEST RUNNER GUARD TEST FAIL] Test runner guard unit tests failed.")
+		sys.exit(1)
+	print("[TEST RUNNER GUARD TESTS OK] All test runner timeout & guard test cases passed.\n")
 
 	# Synthetic OSM PBF Generator Reproducibility Test
 	synthetic_pbf_test_path = os.path.join(repo_root, "tools", "test_generate_synthetic_pbf.py")
@@ -527,14 +722,15 @@ def main():
 		"--memguard-step", "godot_selftest",
 		"res://tests/test_main.tscn"
 	]
-	selftest_res = subprocess.run(
+	selftest_res = run_godot_step(
+		"godot_selftest",
 		selftest_guarded,
 		cwd=repo_root,
-		capture_output=True,
-		text=True,
 		env=selftest_env,
-		timeout=300
+		timeout_s=GODOT_STEP_TIMEOUT_S,
 	)
+	if selftest_res.timed_out:
+		sys.exit(1)
 	if selftest_res.returncode == 2 and "your Godot 4.3 binary" in ((selftest_res.stdout or "") + (selftest_res.stderr or "")):
 		print("game runtime tests SKIPPED — Godot not installed; CI runs them\n")
 	else:
@@ -542,8 +738,9 @@ def main():
 			print(selftest_res.stderr or selftest_res.stdout)
 			sys.exit(selftest_res.returncode)
 		selftest_out = (selftest_res.stdout or "") + (selftest_res.stderr or "")
-		if selftest_res.returncode != 1 or "FAIL harness_selftest" not in selftest_out:
-			print(f"\n[HARNESS SELF-TEST FAILED] Expected exit code 1 with 'FAIL harness_selftest', got exit code {selftest_res.returncode}:\n{selftest_out}")
+		st_ok, st_err = check_selftest_output(selftest_res.returncode, selftest_out)
+		if not st_ok:
+			print(f"\n[HARNESS SELF-TEST FAILED] {st_err}:\n{selftest_out}")
 			sys.exit(1)
 		print("[HARNESS SELF-TEST OK] Harness successfully caught injected failure.\n")
 
@@ -554,13 +751,14 @@ def main():
 			"--memguard-step", "godot_tests",
 			"res://tests/test_main.tscn"
 		]
-		main_res = subprocess.run(
+		main_res = run_godot_step(
+			"godot_tests",
 			main_guarded,
 			cwd=repo_root,
-			capture_output=True,
-			text=True,
-			timeout=300
+			timeout_s=GODOT_STEP_TIMEOUT_S,
 		)
+		if main_res.timed_out:
+			sys.exit(1)
 		if main_res.returncode in (75, 76):
 			print(main_res.stderr or main_res.stdout)
 			sys.exit(main_res.returncode)
@@ -586,7 +784,9 @@ def main():
 			print(f"[TEST RUNNER FAIL] Passed tests {passed_tests} do not match EXPECTED {EXPECTED}")
 			sys.exit(1)
 
-		print(f"[ALL GAME TESTS PASS] All {len(EXPECTED)} expected tests passed.\n")
+		print(f"[ALL GAME TESTS PASS] All {len(EXPECTED)} expected tests passed.")
+		print_slowest_tests(main_out, count=5)
+		print()
 
 		# F29 Vacuity guard: after the run, assert <user dir>/test/ exists
 		test_dir = os.path.join(user_dir, "test")
