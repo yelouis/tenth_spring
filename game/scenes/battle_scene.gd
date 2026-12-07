@@ -1,8 +1,8 @@
 extends Control
 
-## game/scenes/battle_scene.gd — PokeMMO-like 960x640 Battle Screen (Item 147 / Decision 110)
-## Field, platforms and player sprite on 240x160 EmeraldCanvas at x4; foe sprite, edge bars
-## and bottom strip at x3 (scale 0.75 inside EmeraldCanvas -> exact integer screen pixels).
+## game/scenes/battle_scene.gd — PokeMMO-like 960x640 Battle Screen (Items 147 & 151 / Decisions 110 & 113)
+## Field, platforms and player sprite on 240x160 EmeraldCanvas at x4; foe sprite at x3 (scale 0.75);
+## edge bars, bottom strip and level-up box at x1 (scale 0.25 inside EmeraldCanvas -> 1:1 frame pixels).
 
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const TextTokensRef := preload("res://ui/text_tokens.gd")
@@ -26,9 +26,9 @@ const END_FADE_FRAMES: int = 16
 const END_FADE_DURATION_SEC: float = float(END_FADE_FRAMES) / 60.0
 
 const OPP_FOOT_CENTER := Vector2i(176, 72); const PLAYER_FOOT_CENTER := Vector2i(72, 112)
-const OPP_SPRITE_SCALE := Vector2(0.75, 0.75); const HUD_SCALE := Vector2(0.75, 0.75)
-const OPP_HB_POS := Vector2(0.0, 6.0); const PLAYER_HB_POS := Vector2(150.0, 97.0); const BOTTOM_BOX_POS := Vector2(0.0, 128.5)
-const HP_BAR_PIXELS := 64; const EXP_BAR_PIXELS := 108
+const OPP_SPRITE_SCALE := Vector2(0.75, 0.75); const HUD_SCALE := Vector2(0.25, 0.25)
+const OPP_HB_POS := Vector2(0.0, 6.0); const PLAYER_HB_POS := Vector2(196.0, 132.0); const BOTTOM_BOX_POS := Vector2(0.0, 146.0)
+const HP_BAR_PIXELS := 116; const EXP_BAR_PIXELS := 160
 const INK_WHITE := Color8(255, 255, 255, 255); const SHADOW_DARK := Color8(40, 40, 56, 255)
 const PANEL_FILL := Color8(18, 22, 34, 205); const PANEL_EDGE := Color8(110, 120, 150, 230)
 const BTN_FILL := Color8(44, 50, 68, 235); const BTN_EDGE := Color8(96, 106, 134, 255)
@@ -36,7 +36,7 @@ const BTN_SEL_FILL := Color8(70, 66, 60, 245); const BTN_SEL_EDGE := Color8(255,
 const INK_DARK := Color8(66, 66, 66, 255); const INK_DISABLED := Color8(148, 148, 156, 255); const SHADOW_LIGHT := Color8(214, 206, 214, 255)
 const HP_LABEL_INK := Color8(248, 176, 64, 255); const HP_EMPTY := Color8(64, 64, 80, 255); const PP_EMPTY_INK := Color8(248, 88, 56, 255)
 const TYPE_TAG_EDGE := Color8(30, 30, 40, 255); const UNKNOWN_TYPE_COLOR := Color8(150, 150, 150, 255)
-const MEGA_ARMED_BG := Color8(255, 231, 57, 255); const MEGA_ARMED_BORDER := Color8(173, 115, 24, 255); const MEGA_IDLE_FG := Color8(200, 196, 212, 255)
+const MEGA_ARMED_BG := Color8(255, 231, 57, 255); const MEGA_ARMED_BORDER := Color8(173, 115, 24, 255); const MEGA_ARMED_SHADOW := Color8(206, 173, 8, 255); const MEGA_IDLE_FG := Color8(200, 196, 212, 255)
 const HP_BAR_COLORS: Dictionary = {
 	"green": [Color8(112, 248, 168, 255), Color8(88, 208, 128, 255)],
 	"yellow": [Color8(248, 224, 56, 255), Color8(200, 168, 8, 255)],
@@ -132,7 +132,7 @@ var _gui_snap_overridden: bool = false
 
 var bg_fallback: ColorRect; var bg_sky: TextureRect; var bg_sky_tail: TextureRect; var opp_platform: TextureRect; var player_platform: TextureRect
 var msg_panel: Control; var msg_window: TextureRect; var main_menu: Control; var action_prompt: TextureRect
-var fight_menu: Control; var pp_label: TextureRect; var move_type_label: TextureRect; var mega_line: Button; var back_button: Button
+var fight_menu: Control; var move_type_label: TextureRect; var mega_line: Button; var back_button: Button
 var end_fade_overlay: ColorRect
 
 static func compute_ghost_fog_color(factor: float) -> Color:
@@ -229,9 +229,9 @@ func _build_ui_once() -> void:
 	bg_layer.size = Vector2(240, 160); distortion_overlay.size = Vector2(240, 160)
 	enemy_sprite.size = Vector2(96, 96); enemy_sprite.scale = OPP_SPRITE_SCALE
 	player_sprite.size = Vector2(96, 96); player_sprite.scale = Vector2.ONE
-	enemy_hb.position = OPP_HB_POS; enemy_hb.size = Vector2(120, 24); enemy_hb.scale = HUD_SCALE
-	player_hb.position = PLAYER_HB_POS; player_hb.size = Vector2(120, 38); player_hb.scale = HUD_SCALE
-	bottom_box.position = BOTTOM_BOX_POS; bottom_box.size = Vector2(320, 42); bottom_box.scale = HUD_SCALE
+	enemy_hb.position = OPP_HB_POS; enemy_hb.size = Vector2(176, 30); enemy_hb.scale = HUD_SCALE
+	player_hb.position = PLAYER_HB_POS; player_hb.size = Vector2(176, 50); player_hb.scale = HUD_SCALE
+	bottom_box.position = BOTTOM_BOX_POS; bottom_box.size = Vector2(960, 56); bottom_box.scale = HUD_SCALE
 
 	bg_fallback = ColorRect.new(); bg_fallback.name = "BgFallback"; bg_fallback.size = Vector2(240, 160); bg_fallback.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bg_layer.add_child(bg_fallback)
@@ -240,28 +240,27 @@ func _build_ui_once() -> void:
 	opp_platform = _mk_tex(bg_layer, "OpponentPlatform", Rect2(112, 48, 128, 32))
 	player_platform = _mk_tex(bg_layer, "PlayerPlatform", Rect2(0, 96, 128, 32))
 
-	# Slim edge healthbars (logical 120x24 & 120x38 at x3 -> screen 360x72 & 360x114)
-	for sp in [["BoxTex", Rect2(0,0,120,24), false, false, true], ["NameBox", Rect2(6,2,78,13), true, true, true], ["LevelBox", Rect2(84,2,30,13), true, false, true], ["StatusIcon", Rect2(6,14,24,8), false, false, false], ["CaughtBallIcon", Rect2(6,14,8,8), false, false, false], ["HpLabelTex", Rect2(32,12,16,12), true, true, true], ["HpBar", Rect2(48,15,64,4), false, false, true]]:
+	# Slim edge healthbars at x1 frame pixels (176x30 at (0, 24) & 176x50 at (784, 528))
+	for sp in [["BoxTex", Rect2(0,0,176,30), false, false, true], ["NameBox", Rect2(8,4,126,16), true, true, true], ["LevelBox", Rect2(136,4,32,16), true, false, true], ["StatusIcon", Rect2(8,18,24,8), false, false, false], ["CaughtBallIcon", Rect2(8,18,8,8), false, false, false], ["HpLabelTex", Rect2(34,17,16,13), true, true, true], ["HpBar", Rect2(52,19,116,4), false, false, true]]:
 		_mk_tex(enemy_hb, str(sp[0]), sp[1] as Rect2, bool(sp[2]), bool(sp[3]), bool(sp[4]))
-	for sp in [["BoxTex", Rect2(0,0,120,38), false, false, true], ["NameBox", Rect2(6,2,78,13), true, true, true], ["LevelBox", Rect2(84,2,30,13), true, false, true], ["StatusIcon", Rect2(6,14,24,8), false, false, false], ["HpLabelTex", Rect2(32,12,16,12), true, true, true], ["HpBar", Rect2(48,15,64,4), false, false, true], ["HpNumbers", Rect2(66,21,48,13), true, false, true], ["ExpBar", Rect2(6,31,108,2), false, false, true], ["WearinessBar", Rect2(6,34,108,2), false, false, true]]:
+	for sp in [["BoxTex", Rect2(0,0,176,50), false, false, true], ["NameBox", Rect2(8,4,126,16), true, true, true], ["LevelBox", Rect2(136,4,32,16), true, false, true], ["StatusIcon", Rect2(8,18,24,8), false, false, false], ["HpLabelTex", Rect2(34,17,16,13), true, true, true], ["HpBar", Rect2(52,19,116,4), false, false, true], ["HpNumbers", Rect2(104,27,64,16), true, false, true], ["ExpBar", Rect2(8,41,160,2), false, false, true], ["WearinessBar", Rect2(8,44,160,2), false, false, true]]:
 		_mk_tex(player_hb, str(sp[0]), sp[1] as Rect2, bool(sp[2]), bool(sp[3]), bool(sp[4]))
 
-	# Bottom strip (logical 320x42 at x3 -> screen 960x126 at y=514): MessagePanel, MainMenu, FightMenu
-	msg_panel = Control.new(); msg_panel.name = "MessagePanel"; msg_panel.size = Vector2(320, 42); msg_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE; bottom_box.add_child(msg_panel)
-	_mk_tex(msg_panel, "PanelTex", Rect2(0, 0, 320, 42)); msg_window = _mk_tex(msg_panel, "MsgWindow", Rect2(10, 5, 300, 32), true, true)
-	main_menu = Control.new(); main_menu.name = "MainMenu"; main_menu.size = Vector2(320, 42); main_menu.visible = false; bottom_box.add_child(main_menu)
-	_mk_tex(main_menu, "PanelTex", Rect2(0, 0, 320, 42)); action_prompt = _mk_tex(main_menu, "ActionPrompt", Rect2(10, 5, 160, 32), true, true)
-	var am := Control.new(); am.name = "ActionMenu"; am.position = Vector2(176, 4); am.size = Vector2(136, 37); main_menu.add_child(am)
-	for sp in [["FightButton", Rect2(0,0,66,17), _open_menu.bind("FIGHT")], ["BagButton", Rect2(70,0,66,17), _open_menu.bind("BAG")], ["PokemonButton", Rect2(0,20,66,17), _open_menu.bind("PARTY")], ["RunButton", Rect2(70,20,66,17), _on_run_pressed]]:
+	# Bottom strip at x1 frame pixels (960x56 at y=584): MessagePanel, MainMenu, FightMenu
+	msg_panel = Control.new(); msg_panel.name = "MessagePanel"; msg_panel.size = Vector2(960, 56); msg_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE; bottom_box.add_child(msg_panel)
+	_mk_tex(msg_panel, "PanelTex", Rect2(0, 0, 960, 56)); msg_window = _mk_tex(msg_panel, "MsgWindow", Rect2(16, 14, 700, 32), true, true)
+	main_menu = Control.new(); main_menu.name = "MainMenu"; main_menu.size = Vector2(960, 56); main_menu.visible = false; bottom_box.add_child(main_menu)
+	_mk_tex(main_menu, "PanelTex", Rect2(0, 0, 960, 56)); action_prompt = _mk_tex(main_menu, "ActionPrompt", Rect2(16, 14, 600, 32), true, true)
+	var am := Control.new(); am.name = "ActionMenu"; am.position = Vector2(744, 4); am.size = Vector2(204, 48); main_menu.add_child(am)
+	for sp in [["FightButton", Rect2(0,0,100,22), _open_menu.bind("FIGHT")], ["BagButton", Rect2(104,0,100,22), _open_menu.bind("BAG")], ["PokemonButton", Rect2(0,26,100,22), _open_menu.bind("PARTY")], ["RunButton", Rect2(104,26,100,22), _on_run_pressed]]:
 		_main_buttons.append(_mk_flat_btn(am, str(sp[0]), sp[1] as Rect2, sp[2] as Callable))
-	fight_menu = Control.new(); fight_menu.name = "FightMenu"; fight_menu.size = Vector2(320, 42); fight_menu.visible = false; bottom_box.add_child(fight_menu)
-	_mk_tex(fight_menu, "PanelTex", Rect2(0, 0, 320, 42))
+	fight_menu = Control.new(); fight_menu.name = "FightMenu"; fight_menu.size = Vector2(960, 56); fight_menu.visible = false; bottom_box.add_child(fight_menu)
+	_mk_tex(fight_menu, "PanelTex", Rect2(0, 0, 960, 56))
 	for i in range(4):
-		_move_buttons.append(_mk_flat_btn(fight_menu, "MoveButton%d" % i, Rect2(float(6 + 104 * (i & 1)), float(4 + 20 * ((i >> 1) & 1)), 100, 17), _on_move_pressed.bind(i)))
-	pp_label = _mk_tex(fight_menu, "PpLabel", Rect2(216, 3, 54, 16), true)
-	move_type_label = _mk_tex(fight_menu, "MoveTypeLabel", Rect2(216, 23, 44, 13))
-	mega_line = _mk_flat_btn(fight_menu, "MegaLine", Rect2(272, 3, 40, 15), func(on: bool): _mega_armed = on; _render_mega_line(), true); mega_line.visible = false
-	back_button = _mk_flat_btn(fight_menu, "BackButton", Rect2(272, 23, 40, 15), _on_back_pressed)
+		_move_buttons.append(_mk_flat_btn(fight_menu, "MoveButton%d" % i, Rect2(float(12 + 180 * (i & 1)), float(4 + 26 * ((i >> 1) & 1)), 176, 22), _on_move_pressed.bind(i)))
+	move_type_label = _mk_tex(fight_menu, "MoveTypeLabel", Rect2(744, 4, 100, 22))
+	mega_line = _mk_flat_btn(fight_menu, "MegaLine", Rect2(848, 4, 100, 22), func(on: bool): _mega_armed = on; _render_mega_line(), true); mega_line.visible = false
+	back_button = _mk_flat_btn(fight_menu, "BackButton", Rect2(848, 30, 100, 22), _on_back_pressed)
 	back_button.mouse_entered.connect(func(): _back_hovered = true; _render_back_button())
 	back_button.mouse_exited.connect(func(): _back_hovered = false; _render_back_button())
 	_ui["main_menu"] = main_menu; _ui["fight_menu"] = fight_menu; _ui["mega_btn"] = mega_line; _ui["back_btn"] = back_button
@@ -342,24 +341,25 @@ static func _build_player_platform_texture(player_top_tex: Texture2D, opp_tex: T
 		dst.blit_rect(o_img, Rect2i(0, 16, mini(128, o_img.get_width()), 16), Vector2i(0, 16))
 	return ImageTexture.create_from_image(dst)
 
-static func _blend_clamped(dst: Image, src: Image, at: Vector2i) -> void:
+static func _blend_clamped(dst: Image, src: Image, at: Vector2i, max_w: int = -1) -> void:
 	if dst == null or src == null: return
 	var cw := mini(src.get_width(), maxi(0, dst.get_width() - at.x))
+	if max_w >= 0: cw = mini(cw, max_w)
 	var ch := mini(src.get_height(), maxi(0, dst.get_height() - at.y))
 	if cw > 0 and ch > 0: dst.blend_rect(src, Rect2i(0, 0, cw, ch), at)
 
 func _build_label_button_texture(w: int, h: int, label: String, selected: bool, disabled: bool = false, style: String = "normal") -> ImageTexture:
 	var img := _build_cut_panel_image(w, h, BTN_SEL_FILL if selected else BTN_FILL, BTN_SEL_EDGE if selected else BTN_EDGE, true, true)
-	var txt := EmeraldFontRef.render_text_image(label, INK_DISABLED if disabled else INK_WHITE, SHADOW_DARK, style, w - 4, 0, HORIZONTAL_ALIGNMENT_CENTER, _cache_dir, _no_rom)
-	_blend_clamped(img, txt, Vector2i(2, int((h - txt.get_height()) / 2) + 1))
+	var txt := EmeraldFontRef.render_text_image(label, INK_DISABLED if disabled else INK_WHITE, SHADOW_DARK, style, w, 0, HORIZONTAL_ALIGNMENT_CENTER, _cache_dir, _no_rom)
+	_blend_clamped(img, txt, Vector2i(0, 5))
 	return ImageTexture.create_from_image(img)
 
 func _build_move_button_texture(md: Dictionary, selected: bool, disabled: bool) -> ImageTexture:
-	const BW := 100; const BH := 17
+	const BW := 176; const BH := 22
 	if md.is_empty():
 		var e_img := _build_cut_panel_image(BW, BH, BTN_FILL, BTN_EDGE, true, true)
-		var dash := EmeraldFontRef.render_text_image("-", INK_DISABLED, SHADOW_DARK, "normal", BW - 10, 0, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
-		_blend_clamped(e_img, dash, Vector2i(8, 1))
+		var dash := EmeraldFontRef.render_text_image("-", INK_DISABLED, SHADOW_DARK, "normal", 0, 0, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
+		_blend_clamped(e_img, dash, Vector2i(10, 5), 112)
 		return ImageTexture.create_from_image(e_img)
 	var ty := str(md.get("type", "normal")).strip_edges().to_lower()
 	var tc: Color = TYPE_COLORS.get(ty, UNKNOWN_TYPE_COLOR) as Color
@@ -367,27 +367,29 @@ func _build_move_button_texture(md: Dictionary, selected: bool, disabled: bool) 
 	var img := _build_cut_panel_image(BW, BH, fill, BTN_SEL_EDGE if selected else BTN_EDGE, true, true)
 	img.fill_rect(Rect2i(2, 2, 3, BH - 4), tc)
 	var mname := TextTokensRef.resolve(str(md.get("name", md.get("name_template", "-"))), _cache_dir)
-	var st_font := "small" if EmeraldFontRef.measure_text(mname, "normal", _cache_dir, _no_rom) > (BW - 10) else "normal"
-	var txt := EmeraldFontRef.render_text_image(mname, INK_DISABLED if disabled else INK_WHITE, SHADOW_DARK, st_font, BW - 10, 0, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
-	_blend_clamped(img, txt, Vector2i(8, 1 if st_font == "normal" else 4))
+	var txt := EmeraldFontRef.render_text_image(mname, INK_DISABLED if disabled else INK_WHITE, SHADOW_DARK, "normal", 0, 0, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
+	_blend_clamped(img, txt, Vector2i(10, 5), 112)
+	var pp := int(md.get("pp", 0)); var mpp := int(md.get("max_pp", 0))
+	var pp_img := EmeraldFontRef.render_text_image("PP %d/%d" % [pp, mpp], PP_EMPTY_INK if pp <= 0 else INK_WHITE, SHADOW_DARK, "small", 48, 0, HORIZONTAL_ALIGNMENT_RIGHT, _cache_dir, _no_rom)
+	_blend_clamped(img, pp_img, Vector2i(122, 7))
 	return ImageTexture.create_from_image(img)
 
 func _build_type_tag_texture(type_str: String) -> ImageTexture:
 	var ty := type_str.strip_edges().to_lower()
 	var tc: Color = TYPE_COLORS.get(ty, UNKNOWN_TYPE_COLOR) as Color
-	var img := _build_cut_panel_image(44, 13, tc, TYPE_TAG_EDGE, true, true)
-	var txt := EmeraldFontRef.render_text_image(ty.to_upper(), INK_WHITE, SHADOW_DARK, "small", 44, 0, HORIZONTAL_ALIGNMENT_CENTER, _cache_dir, _no_rom)
-	_blend_clamped(img, txt, Vector2i(0, 1))
+	var img := _build_cut_panel_image(100, 22, tc, TYPE_TAG_EDGE, true, true)
+	var txt := EmeraldFontRef.render_text_image(ty.to_upper(), INK_WHITE, SHADOW_DARK, "normal", 100, 0, HORIZONTAL_ALIGNMENT_CENTER, _cache_dir, _no_rom)
+	_blend_clamped(img, txt, Vector2i(0, 5))
 	return ImageTexture.create_from_image(img)
 
 func _apply_static_emerald_chrome() -> void:
 	if not _ui_built: return
-	var strip_tex := _build_strip_texture(320, 42)
+	var strip_tex := _build_strip_texture(960, 56)
 	(msg_panel.get_node("PanelTex") as TextureRect).texture = strip_tex
 	(main_menu.get_node("PanelTex") as TextureRect).texture = strip_tex
 	(fight_menu.get_node("PanelTex") as TextureRect).texture = strip_tex
-	(enemy_hb.get_node("BoxTex") as TextureRect).texture = ImageTexture.create_from_image(_build_cut_panel_image(120, 24, PANEL_FILL, PANEL_EDGE, false, true))
-	(player_hb.get_node("BoxTex") as TextureRect).texture = ImageTexture.create_from_image(_build_cut_panel_image(120, 38, PANEL_FILL, PANEL_EDGE, true, false))
+	(enemy_hb.get_node("BoxTex") as TextureRect).texture = ImageTexture.create_from_image(_build_cut_panel_image(176, 30, PANEL_FILL, PANEL_EDGE, false, true))
+	(player_hb.get_node("BoxTex") as TextureRect).texture = ImageTexture.create_from_image(_build_cut_panel_image(176, 50, PANEL_FILL, PANEL_EDGE, true, false))
 	var hpl_t := EmeraldFontRef.render_text_texture("HP", HP_LABEL_INK, SHADOW_DARK, "small", 0, 0, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
 	(enemy_hb.get_node("HpLabelTex") as TextureRect).texture = hpl_t; (player_hb.get_node("HpLabelTex") as TextureRect).texture = hpl_t
 	var t_ball := _hud_tex("caught_ball.png")
@@ -402,15 +404,15 @@ func _render_action_labels() -> void:
 	var sel_idx := maxi(0, _main_buttons.find(get_focused_button()))
 	for i in range(mini(4, _main_buttons.size())):
 		var b := _main_buttons[i]; var tr := b.get_node_or_null("LabelTex") as TextureRect
-		if tr != null: tr.texture = _build_label_button_texture(66, 17, WORDS[i], i == sel_idx, b.disabled)
+		if tr != null: tr.texture = _build_label_button_texture(100, 22, WORDS[i], i == sel_idx, b.disabled)
 
 func _render_back_button() -> void:
 	if back_button == null: return
 	var tr := back_button.get_node_or_null("LabelTex") as TextureRect
 	if tr == null: return
-	var img := _build_cut_panel_image(40, 15, BTN_FILL, BTN_SEL_EDGE if _back_hovered else BTN_EDGE, true, true)
-	var txt := EmeraldFontRef.render_text_image("BACK", INK_WHITE, SHADOW_DARK, "normal", 36, 0, HORIZONTAL_ALIGNMENT_CENTER, _cache_dir, _no_rom)
-	_blend_clamped(img, txt, Vector2i(2, int((15 - txt.get_height()) / 2) + 1))
+	var img := _build_cut_panel_image(100, 22, BTN_FILL, BTN_SEL_EDGE if _back_hovered else BTN_EDGE, true, true)
+	var txt := EmeraldFontRef.render_text_image("BACK", INK_WHITE, SHADOW_DARK, "normal", 100, 0, HORIZONTAL_ALIGNMENT_CENTER, _cache_dir, _no_rom)
+	_blend_clamped(img, txt, Vector2i(0, 5))
 	tr.texture = ImageTexture.create_from_image(img)
 
 
@@ -422,8 +424,8 @@ func _configure_dialogue_box() -> void:
 	var bp := dialogue_box.get_node_or_null("BoxPanel") as Control
 	if bp != null:
 		bp.anchor_left = 0.0; bp.anchor_top = 0.0; bp.anchor_right = 0.0; bp.anchor_bottom = 0.0
-		bp.offset_left = 0.0; bp.offset_top = 514.0; bp.offset_right = 960.0; bp.offset_bottom = 640.0
-		bp.position = Vector2(0.0, 514.0); bp.size = Vector2(960.0, 126.0)
+		bp.offset_left = 0.0; bp.offset_top = 584.0; bp.offset_right = 960.0; bp.offset_bottom = 640.0
+		bp.position = Vector2(0.0, 584.0); bp.size = Vector2(960.0, 56.0)
 		bp.mouse_filter = Control.MOUSE_FILTER_STOP
 		if not bp.gui_input.is_connected(_on_dialogue_panel_gui_input):
 			bp.gui_input.connect(_on_dialogue_panel_gui_input)
@@ -439,10 +441,17 @@ func _on_dialogue_text_changed(txt: String, is_last: bool) -> void:
 	_render_msg_window_text(txt, not is_last)
 
 
+func _render_vcentered_text_texture(txt: String, box_w: int, box_h: int) -> ImageTexture:
+	var ti := EmeraldFontRef.render_text_image(txt, INK_WHITE, SHADOW_DARK, "normal", box_w, 0, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
+	var out := Image.create(box_w, box_h, false, Image.FORMAT_RGBA8); out.fill(Color(0, 0, 0, 0))
+	_blend_clamped(out, ti, Vector2i(0, maxi(0, int((box_h - ti.get_height()) / 2))))
+	return ImageTexture.create_from_image(out)
+
+
 func _render_msg_window_text(txt: String, show_arrow: bool = false) -> void:
 	_last_rendered_msg_text = txt
 	if msg_window != null:
-		msg_window.texture = EmeraldFontRef.render_text_texture(txt + (" ▼" if show_arrow else ""), INK_WHITE, SHADOW_DARK, "normal", 300, 0, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
+		msg_window.texture = _render_vcentered_text_texture(txt + (" ▼" if show_arrow else ""), 700, 32)
 
 func get_last_rendered_message() -> String:
 	return _last_rendered_msg_text
@@ -501,7 +510,7 @@ func _apply_visual_hp(is_player: bool, hp: int, max_hp: int, bar_px: int) -> voi
 	var cols: Array = HP_BAR_COLORS.get(tier, HP_BAR_COLORS["red"]) as Array
 	(hb.get_node("HpBar") as TextureRect).texture = _build_two_tone_bar_texture(HP_BAR_PIXELS, 4, bar_px, cols[0] as Color, cols[1] as Color)
 	if is_player:
-		(hb.get_node("HpNumbers") as TextureRect).texture = EmeraldFontRef.render_text_texture("%d/%d" % [maxi(0, hp), maxi(1, max_hp)], INK_WHITE, SHADOW_DARK, "small", 48, 0, HORIZONTAL_ALIGNMENT_RIGHT, _cache_dir, _no_rom)
+		(hb.get_node("HpNumbers") as TextureRect).texture = EmeraldFontRef.render_text_texture("%d/%d" % [maxi(0, hp), maxi(1, max_hp)], INK_WHITE, SHADOW_DARK, "normal", 64, 0, HORIZONTAL_ALIGNMENT_RIGHT, _cache_dir, _no_rom)
 
 
 func _apply_visual_status(is_player: bool, st_code: int) -> void:
@@ -533,7 +542,7 @@ func _apply_visual_exp_px(px: int) -> void:
 
 
 func _apply_visual_level_up(new_lv: int, new_hp: int, new_max_hp: int) -> void:
-	(player_hb.get_node("LevelBox") as TextureRect).texture = EmeraldFontRef.render_text_texture("%s%d" % [EmeraldFontRef.LV_TOKEN, new_lv], INK_WHITE, SHADOW_DARK, "small", 30, 0, HORIZONTAL_ALIGNMENT_RIGHT, _cache_dir, _no_rom)
+	(player_hb.get_node("LevelBox") as TextureRect).texture = EmeraldFontRef.render_text_texture("%s%d" % [EmeraldFontRef.LV_TOKEN, new_lv], INK_WHITE, SHADOW_DARK, "normal", 32, 0, HORIZONTAL_ALIGNMENT_RIGHT, _cache_dir, _no_rom)
 	if new_hp >= 0 and new_max_hp > 0:
 		var hpm := compute_hp_bar_metrics(new_hp, new_max_hp)
 		_apply_visual_hp(true, new_hp, new_max_hp, int(hpm["pixels"]))
@@ -771,10 +780,11 @@ func _apply_snapshot_background_and_cards(snap: Dictionary, cards: Dictionary, t
 		_ghost_fog_active = false; _ghost_fog_elapsed = 0.0; enemy_sprite.self_modulate = Color.WHITE
 
 
-func _exp_px_for(gr_id: int, lv: int, exp_v: int) -> int:
-	if lv >= 100: return EXP_BAR_PIXELS
+func _exp_px_for(gr_id: int, lv: int, exp_v: int, bar_pixels: int = EXP_BAR_PIXELS) -> int:
+	var total := maxi(1, bar_pixels)
+	if lv >= 100: return total
 	var fl := GrowthRef.exp_for_level(gr_id, lv); var nx := GrowthRef.exp_for_level(gr_id, mini(100, lv + 1))
-	return clampi(int(floor(clampf(float(exp_v - fl) / float(maxi(1, nx - fl)), 0.0, 1.0) * float(EXP_BAR_PIXELS))), 0, EXP_BAR_PIXELS)
+	return clampi(int(floor(clampf(float(exp_v - fl) / float(maxi(1, nx - fl)), 0.0, 1.0) * float(total))), 0, total)
 
 
 func _enqueue_timeline(timeline: Array, snap: Dictionary) -> void:
@@ -898,7 +908,9 @@ func _enqueue_timeline(timeline: Array, snap: Dictionary) -> void:
 					var olv := int(er.get("old_level", 1)); var nlv := int(er.get("new_level", olv))
 					var fpx := _exp_px_for(gr, olv, int(er.get("old_exp", 0)))
 					var tpx := EXP_BAR_PIXELS if nlv > olv else _exp_px_for(gr, nlv, int(er.get("new_exp", 0)))
-					_animator.call("enqueue_step", {"type": "exp_fill", "from_px": fpx, "to_px": tpx})
+					var fpx_t := _exp_px_for(gr, olv, int(er.get("old_exp", 0)), EmeraldBattleAnimatorRef.EXP_TIMING_BAR_PX)
+					var tpx_t := EmeraldBattleAnimatorRef.EXP_TIMING_BAR_PX if nlv > olv else _exp_px_for(gr, nlv, int(er.get("new_exp", 0)), EmeraldBattleAnimatorRef.EXP_TIMING_BAR_PX)
+					_animator.call("enqueue_step", {"type": "exp_fill", "from_px": fpx, "to_px": tpx, "timing_from_px": fpx_t, "timing_to_px": tpx_t})
 			"level_up":
 				var er: Dictionary = ev.get("exp_result", {}) as Dictionary
 				if bool(ev.get("is_active", false)):
@@ -909,7 +921,8 @@ func _enqueue_timeline(timeline: Array, snap: Dictionary) -> void:
 					if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
 					_animator.call("enqueue_step", {"type": "level_up_box", "stat_deltas": ndeltas, "new_stats": nstats})
 					var rem_px := _exp_px_for(gr, nlv, int(er.get("new_exp", 0)))
-					if rem_px > 0: _animator.call("enqueue_step", {"type": "exp_fill", "from_px": 0, "to_px": rem_px})
+					var rem_t := _exp_px_for(gr, nlv, int(er.get("new_exp", 0)), EmeraldBattleAnimatorRef.EXP_TIMING_BAR_PX)
+					if rem_px > 0: _animator.call("enqueue_step", {"type": "exp_fill", "from_px": 0, "to_px": rem_px, "timing_from_px": 0, "timing_to_px": rem_t})
 				elif not msgs.is_empty():
 					_animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
 			"pending_move_learn", "pending_evolution":
@@ -965,8 +978,8 @@ func _render_status_icon(tr: TextureRect, status_label: String) -> bool:
 func _render_healthbox(is_player: bool, bd: Dictionary, final_state: bool = true) -> void:
 	var hb := player_hb if is_player else enemy_hb; var g := int(bd.get("gender", 0))
 	var nm_full := _resolve_healthbox_name(bd) + ("♂" if g == 1 else ("♀" if g == 2 else ""))
-	(hb.get_node("NameBox") as TextureRect).texture = EmeraldFontRef.render_text_texture(nm_full, INK_WHITE, SHADOW_DARK, "small", 0, 0, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom, true)
-	(hb.get_node("LevelBox") as TextureRect).texture = EmeraldFontRef.render_text_texture("%s%d" % [EmeraldFontRef.LV_TOKEN, int(bd.get("level", 1))], INK_WHITE, SHADOW_DARK, "small", 30, 0, HORIZONTAL_ALIGNMENT_RIGHT, _cache_dir, _no_rom)
+	(hb.get_node("NameBox") as TextureRect).texture = EmeraldFontRef.render_text_texture(nm_full, INK_WHITE, SHADOW_DARK, "normal", 0, 0, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom, true)
+	(hb.get_node("LevelBox") as TextureRect).texture = EmeraldFontRef.render_text_texture("%s%d" % [EmeraldFontRef.LV_TOKEN, int(bd.get("level", 1))], INK_WHITE, SHADOW_DARK, "normal", 32, 0, HORIZONTAL_ALIGNMENT_RIGHT, _cache_dir, _no_rom)
 	var hp := maxi(0, int(bd.get("hp", 0))); var mhp := maxi(1, int(bd.get("max_hp", 1)))
 	var hpm := compute_hp_bar_metrics(hp, mhp); var tier := str(hpm["tier"])
 	var cols: Array = HP_BAR_COLORS.get(tier, HP_BAR_COLORS["red"]) as Array
@@ -975,7 +988,7 @@ func _render_healthbox(is_player: bool, bd: Dictionary, final_state: bool = true
 	if not is_player:
 		(hb.get_node("CaughtBallIcon") as TextureRect).visible = bool(_last_snapshot.get("is_wild", true)) and bool(bd.get("species_caught", false)) and not has_status
 	else:
-		(hb.get_node("HpNumbers") as TextureRect).texture = EmeraldFontRef.render_text_texture("%d/%d" % [hp, mhp], INK_WHITE, SHADOW_DARK, "small", 48, 0, HORIZONTAL_ALIGNMENT_RIGHT, _cache_dir, _no_rom)
+		(hb.get_node("HpNumbers") as TextureRect).texture = EmeraldFontRef.render_text_texture("%d/%d" % [hp, mhp], INK_WHITE, SHADOW_DARK, "normal", 64, 0, HORIZONTAL_ALIGNMENT_RIGHT, _cache_dir, _no_rom)
 		var exp_px := clampi(int(floor(clampf(float(bd.get("exp_ratio", 0.0)), 0.0, 1.0) * float(EXP_BAR_PIXELS))), 0, EXP_BAR_PIXELS)
 		(hb.get_node("ExpBar") as TextureRect).texture = _build_two_tone_bar_texture(EXP_BAR_PIXELS, 2, exp_px, EXP_BAR_COLORS[0], EXP_BAR_COLORS[1])
 		(hb.get_node("WearinessBar") as TextureRect).texture = _build_weariness_bar_texture(int(bd.get("stamina", 100)), int(bd.get("stamina_max", 100)))
@@ -1035,7 +1048,7 @@ func _render_dock(st: String, snap: Dictionary) -> void:
 func _render_main_menu(snap: Dictionary) -> void:
 	main_menu.visible = true
 	var pname := _resolve_healthbox_name(snap.get("player", {}) if snap.get("player") is Dictionary else {})
-	action_prompt.texture = EmeraldFontRef.render_text_texture("What will\n%s do?" % pname, INK_WHITE, SHADOW_DARK, "normal", 160, 0, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
+	action_prompt.texture = _render_vcentered_text_texture("What will %s do?" % pname, 600, 32)
 	for i in range(3): _main_buttons[i].disabled = false
 	_main_buttons[3].disabled = not (bool(snap.get("is_wild", true)) and bool(snap.get("can_flee", true)))
 	_focus_buttons = _main_buttons.duplicate(); _render_action_labels()
@@ -1074,9 +1087,9 @@ func _render_move_buttons(moves_override: Variant = null) -> void:
 func _render_mega_line() -> void:
 	var tr := mega_line.get_node_or_null("LabelTex") as TextureRect
 	if tr == null: return
-	var img := _build_cut_panel_image(40, 15, MEGA_ARMED_BG if _mega_armed else BTN_FILL, MEGA_ARMED_BORDER if _mega_armed else BTN_EDGE, true, true)
-	var txt := EmeraldFontRef.render_text_image("MEGA", INK_DARK if _mega_armed else MEGA_IDLE_FG, SHADOW_LIGHT if _mega_armed else SHADOW_DARK, "small", 40, 0, HORIZONTAL_ALIGNMENT_CENTER, _cache_dir, _no_rom)
-	_blend_clamped(img, txt, Vector2i(0, 4))
+	var img := _build_cut_panel_image(100, 22, MEGA_ARMED_BG if _mega_armed else BTN_FILL, MEGA_ARMED_BORDER if _mega_armed else BTN_EDGE, true, true)
+	var txt := EmeraldFontRef.render_text_image("MEGA", INK_DARK if _mega_armed else MEGA_IDLE_FG, MEGA_ARMED_SHADOW if _mega_armed else SHADOW_DARK, "normal", 100, 0, HORIZONTAL_ALIGNMENT_CENTER, _cache_dir, _no_rom)
+	_blend_clamped(img, txt, Vector2i(0, 5))
 	tr.texture = ImageTexture.create_from_image(img)
 
 
@@ -1085,10 +1098,8 @@ func _refresh_selected_move_info() -> void:
 	var moves: Array = _last_snapshot.get("moves", []) if _last_snapshot.get("moves") is Array else []
 	var fb := get_focused_button(); var slot := maxi(0, _move_buttons.find(fb)) if fb != null else 0
 	if slot < moves.size() and moves[slot] is Dictionary:
-		var md: Dictionary = moves[slot]; var pp := int(md.get("pp", 0)); var mpp := int(md.get("max_pp", 0))
-		pp_label.texture = EmeraldFontRef.render_text_texture("PP %d/%d" % [pp, mpp], PP_EMPTY_INK if pp <= 0 else INK_WHITE, SHADOW_DARK, "normal", 54, 0, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
-		move_type_label.texture = _build_type_tag_texture(str(md.get("type", "normal")))
-	else: pp_label.texture = null; move_type_label.texture = null
+		move_type_label.texture = _build_type_tag_texture(str((moves[slot] as Dictionary).get("type", "normal")))
+	else: move_type_label.texture = null
 
 
 func _render_bag_menu(snap: Dictionary) -> void:

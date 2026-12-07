@@ -28,9 +28,9 @@ const EXPECTED_FALLBACK_FORMS: Dictionary = {
 	10183: 845, 10185: 875, 10186: 876, 10187: 877, 10188: 888, 10189: 889, 10248: 902,
 }
 const EXPECTED_EMERALD_RECTS: Dictionary = {
-	"EnemyHealthbox": Rect2(0.0, 24.0, 360.0, 72.0),
-	"PlayerHealthbox": Rect2(600.0, 388.0, 360.0, 114.0),
-	"BottomBox": Rect2(0.0, 514.0, 960.0, 126.0),
+	"EnemyHealthbox": Rect2(0.0, 24.0, 176.0, 30.0),
+	"PlayerHealthbox": Rect2(784.0, 528.0, 176.0, 50.0),
+	"BottomBox": Rect2(0.0, 584.0, 960.0, 56.0),
 }
 const EXPECTED_ZONE_BGS: Dictionary = {
 	"cemetery": "stadium_ghost", "ruins": "mountain", "hospital": "building",
@@ -354,9 +354,14 @@ func _case_battle_scene_pixel_exact_layout_960x640() -> String:
 			err = "BattleScene sprites must never be recoloured"
 	if err == "":
 		var dlg_p := scene.get_node_or_null("BattleDialogueBox/BoxPanel") as Control
-		var exp_d := Rect2(0.0, 514.0, 960.0, 126.0)
+		var exp_d := Rect2(0.0, 584.0, 960.0, 56.0)
+		var lu_b := canvas.get_node_or_null("LevelUpBox") as Control
 		if dlg_p == null or not _rect_exact(dlg_p.get_global_rect(), exp_d):
 			err = "BattleDialogueBox/BoxPanel rect mismatch vs bottom strip %s" % str(exp_d)
+		elif lu_b == null or not _rect_exact(lu_b.get_global_rect(), Rect2(864.0, 417.0, 96.0, 105.0)):
+			err = "EmeraldCanvas/LevelUpBox rect %s != expected (864, 417, 96, 105)" % (str(lu_b.get_global_rect()) if lu_b != null else "null")
+		elif canvas.get_node_or_null("BottomBox/FightMenu/PpLabel") != null:
+			err = "BottomBox/FightMenu/PpLabel must be deleted (PP lives inside MoveButton0..3)"
 	sv.free()
 	return err
 

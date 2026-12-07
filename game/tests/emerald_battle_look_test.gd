@@ -140,23 +140,24 @@ func _case_emerald_battle_canvas_pixel_exact_coords() -> String:
 		"BackgroundLayer/BgSky": Rect2(0, 0, 960, 448), "BackgroundLayer/BgSkyTail": Rect2(0, 448, 960, 192),
 		"BackgroundLayer/OpponentPlatform": Rect2(448, 192, 512, 128), "BackgroundLayer/PlayerPlatform": Rect2(0, 384, 512, 128),
 		"DistortionOverlay": Rect2(0, 0, 960, 640),
-		"EnemyHealthbox": Rect2(0, 24, 360, 72), "EnemyHealthbox/BoxTex": Rect2(0, 24, 360, 72),
-		"EnemyHealthbox/NameBox": Rect2(18, 30, 234, 39), "EnemyHealthbox/LevelBox": Rect2(252, 30, 90, 39),
-		"EnemyHealthbox/StatusIcon": Rect2(18, 66, 72, 24), "EnemyHealthbox/CaughtBallIcon": Rect2(18, 66, 24, 24),
-		"EnemyHealthbox/HpLabelTex": Rect2(96, 60, 48, 36), "EnemyHealthbox/HpBar": Rect2(144, 69, 192, 12),
-		"PlayerHealthbox": Rect2(600, 388, 360, 114), "PlayerHealthbox/BoxTex": Rect2(600, 388, 360, 114),
-		"PlayerHealthbox/NameBox": Rect2(618, 394, 234, 39), "PlayerHealthbox/LevelBox": Rect2(852, 394, 90, 39),
-		"PlayerHealthbox/StatusIcon": Rect2(618, 430, 72, 24), "PlayerHealthbox/HpLabelTex": Rect2(696, 424, 48, 36),
-		"PlayerHealthbox/HpBar": Rect2(744, 433, 192, 12), "PlayerHealthbox/HpNumbers": Rect2(798, 451, 144, 39),
-		"PlayerHealthbox/ExpBar": Rect2(618, 481, 324, 6), "PlayerHealthbox/WearinessBar": Rect2(618, 490, 324, 6),
-		"BottomBox": Rect2(0, 514, 960, 126), "BottomBox/MessagePanel/MsgWindow": Rect2(30, 529, 900, 96),
-		"BottomBox/MainMenu/ActionPrompt": Rect2(30, 529, 480, 96), "BottomBox/MainMenu/ActionMenu": Rect2(528, 526, 408, 111),
-		"BottomBox/MainMenu/ActionMenu/FightButton": Rect2(528, 526, 198, 51), "BottomBox/MainMenu/ActionMenu/BagButton": Rect2(738, 526, 198, 51),
-		"BottomBox/MainMenu/ActionMenu/PokemonButton": Rect2(528, 586, 198, 51), "BottomBox/MainMenu/ActionMenu/RunButton": Rect2(738, 586, 198, 51),
-		"BottomBox/FightMenu/MoveButton0": Rect2(18, 526, 300, 51), "BottomBox/FightMenu/MoveButton1": Rect2(330, 526, 300, 51),
-		"BottomBox/FightMenu/MoveButton2": Rect2(18, 586, 300, 51), "BottomBox/FightMenu/MoveButton3": Rect2(330, 586, 300, 51),
-		"BottomBox/FightMenu/PpLabel": Rect2(648, 523, 162, 48), "BottomBox/FightMenu/MoveTypeLabel": Rect2(648, 583, 132, 39),
-		"BottomBox/FightMenu/MegaLine": Rect2(816, 523, 120, 45), "BottomBox/FightMenu/BackButton": Rect2(816, 583, 120, 45),
+		"EnemyHealthbox": Rect2(0, 24, 176, 30), "EnemyHealthbox/BoxTex": Rect2(0, 24, 176, 30),
+		"EnemyHealthbox/NameBox": Rect2(8, 28, 126, 16), "EnemyHealthbox/LevelBox": Rect2(136, 28, 32, 16),
+		"EnemyHealthbox/StatusIcon": Rect2(8, 42, 24, 8), "EnemyHealthbox/CaughtBallIcon": Rect2(8, 42, 8, 8),
+		"EnemyHealthbox/HpLabelTex": Rect2(34, 41, 16, 13), "EnemyHealthbox/HpBar": Rect2(52, 43, 116, 4),
+		"PlayerHealthbox": Rect2(784, 528, 176, 50), "PlayerHealthbox/BoxTex": Rect2(784, 528, 176, 50),
+		"PlayerHealthbox/NameBox": Rect2(792, 532, 126, 16), "PlayerHealthbox/LevelBox": Rect2(920, 532, 32, 16),
+		"PlayerHealthbox/StatusIcon": Rect2(792, 546, 24, 8), "PlayerHealthbox/HpLabelTex": Rect2(818, 545, 16, 13),
+		"PlayerHealthbox/HpBar": Rect2(836, 547, 116, 4), "PlayerHealthbox/HpNumbers": Rect2(888, 555, 64, 16),
+		"PlayerHealthbox/ExpBar": Rect2(792, 569, 160, 2), "PlayerHealthbox/WearinessBar": Rect2(792, 572, 160, 2),
+		"BottomBox": Rect2(0, 584, 960, 56), "BottomBox/MessagePanel/MsgWindow": Rect2(16, 598, 700, 32),
+		"BottomBox/MainMenu/ActionPrompt": Rect2(16, 598, 600, 32), "BottomBox/MainMenu/ActionMenu": Rect2(744, 588, 204, 48),
+		"BottomBox/MainMenu/ActionMenu/FightButton": Rect2(744, 588, 100, 22), "BottomBox/MainMenu/ActionMenu/BagButton": Rect2(848, 588, 100, 22),
+		"BottomBox/MainMenu/ActionMenu/PokemonButton": Rect2(744, 614, 100, 22), "BottomBox/MainMenu/ActionMenu/RunButton": Rect2(848, 614, 100, 22),
+		"BottomBox/FightMenu/MoveButton0": Rect2(12, 588, 176, 22), "BottomBox/FightMenu/MoveButton1": Rect2(192, 588, 176, 22),
+		"BottomBox/FightMenu/MoveButton2": Rect2(12, 614, 176, 22), "BottomBox/FightMenu/MoveButton3": Rect2(192, 614, 176, 22),
+		"BottomBox/FightMenu/MoveTypeLabel": Rect2(744, 588, 100, 22),
+		"BottomBox/FightMenu/MegaLine": Rect2(848, 588, 100, 22), "BottomBox/FightMenu/BackButton": Rect2(848, 614, 100, 22),
+		"LevelUpBox": Rect2(864, 417, 96, 105),
 	}
 	if err == "":
 		for npath in expected_screen_rects.keys():
@@ -167,12 +168,16 @@ func _case_emerald_battle_canvas_pixel_exact_coords() -> String:
 	if err == "":
 		if canvas.get_node_or_null("BottomBox/MainMenu/ActionCursor") != null or canvas.get_node_or_null("BottomBox/FightMenu/MoveCursor") != null:
 			err = "ActionCursor / MoveCursor must be removed (orange edge is the cursor)"
+		elif canvas.get_node_or_null("BottomBox/FightMenu/PpLabel") != null:
+			err = "BottomBox/FightMenu/PpLabel must be removed (PP lives inside MoveButton0..3)"
+		elif not _vec_exact(scene.get("HUD_SCALE") as Vector2, Vector2(0.25, 0.25)):
+			err = "HUD_SCALE must be Vector2(0.25, 0.25) for 1:1 frame pixels"
 		elif canvas.get_node("DistortionOverlay").get_index() >= canvas.get_node("EnemyHealthbox").get_index():
 			err = "DistortionOverlay must draw under healthbars"
-		elif not _rect_exact((scene.get_node("BattleDialogueBox/BoxPanel") as Control).get_global_rect(), Rect2(0, 514, 960, 126)):
-			err = "BattleDialogueBox/BoxPanel click panel != (0, 514, 960, 126)"
+		elif not _rect_exact((scene.get_node("BattleDialogueBox/BoxPanel") as Control).get_global_rect(), Rect2(0, 584, 960, 56)):
+			err = "BattleDialogueBox/BoxPanel click panel != (0, 584, 960, 56)"
 		elif sv.gui_snap_controls_to_pixels:
-			err = "BattleScene must disable Viewport.gui_snap_controls_to_pixels so fractional canvas coords (128.5, 8.25, 5.25, 4.5) render at exact integer screen pixels"
+			err = "BattleScene must disable Viewport.gui_snap_controls_to_pixels so fractional canvas coords (104.25, 8.25, 5.25, 4.5) render at exact integer screen pixels"
 	if err == "":
 		# Verify BgSkyTail repeats rows 96..111 3x and PlayerPlatform composites 128x32 (top player + bottom opp).
 		var tail_tex := (canvas.get_node("BackgroundLayer/BgSkyTail") as TextureRect).texture
@@ -197,16 +202,19 @@ func _case_emerald_battle_canvas_pixel_exact_coords() -> String:
 			or not es.self_modulate.is_equal_approx(Color.WHITE) or not ps.self_modulate.is_equal_approx(Color.WHITE):
 			err = "EnemySprite must be 288x288 (x3) and PlayerSprite 384x384 (x4) NEAREST un-recoloured"
 	if err == "":
-		if int(scene.get("HP_BAR_PIXELS")) != 64 or int(scene.get("EXP_BAR_PIXELS")) != 108:
-			err = "HP_BAR_PIXELS/EXP_BAR_PIXELS must be 64/108"
+		if int(scene.get("HP_BAR_PIXELS")) != 116 or int(scene.get("EXP_BAR_PIXELS")) != 160:
+			err = "HP_BAR_PIXELS/EXP_BAR_PIXELS must be 116/160"
 		else:
-			for vec in [[52, 100, 33, "green"], [50, 100, 32, "yellow"], [21, 100, 13, "yellow"], [20, 100, 12, "red"], [1, 500, 1, "red"], [0, 100, 0, "empty"]]:
+			for vec in [[100, 100, 116, "green"], [51, 100, 59, "green"], [50, 100, 58, "yellow"], [45, 100, 52, "yellow"], [21, 100, 24, "yellow"], [20, 100, 23, "red"], [15, 100, 17, "red"], [245, 714, 39, "yellow"], [31, 34, 105, "green"], [88, 102, 100, "green"], [1, 500, 1, "red"], [0, 100, 0, "empty"]]:
 				var hp_info: Dictionary = scene.call("compute_hp_bar_metrics", int(vec[0]), int(vec[1])) as Dictionary
 				if int(hp_info.get("pixels", -1)) != int(vec[2]) or str(hp_info.get("tier", "")) != str(vec[3]):
 					err = "HP bar vector %d/%d mismatch: %s" % [int(vec[0]), int(vec[1]), str(hp_info)]; break
 			var party_hp: Dictionary = scene.call("compute_hp_bar_metrics", 75, 100, 48) as Dictionary
 			if err == "" and (int(party_hp.get("pixels", -1)) != 36 or str(party_hp.get("tier", "")) != "green"):
 				err = "Party 48-px HP bar preservation mismatch: %s" % str(party_hp)
+			var drain_hp: Dictionary = scene.call("compute_hp_bar_metrics", 50, 100, 64) as Dictionary
+			if err == "" and (int(drain_hp.get("pixels", -1)) != 32 or str(drain_hp.get("tier", "")) != "yellow"):
+				err = "Drain 64-px timing HP bar mismatch: %s" % str(drain_hp)
 	var restore_ok := true
 	scene.free()
 	if not sv.gui_snap_controls_to_pixels:
@@ -341,6 +349,8 @@ func _case_env_gated_battle_ui_rom_extraction() -> String:
 	if int(fscr.call("measure_text", "A", "normal", ROM_EXTRACT_CACHE, false)) != 6 or int(fscr.call("measure_text", "A", "small", ROM_EXTRACT_CACHE, false)) != 5: return "extracted font metrics mismatch"
 	var r_f: Image = fscr.call("render_text_image", "FIGHT", Color.BLACK, Color.GRAY, "normal", 0, 0, HORIZONTAL_ALIGNMENT_LEFT, ROM_EXTRACT_CACHE, false) as Image
 	if r_f == null or r_f.get_width() < 28: return "extracted font render failed"
+	var rom_caps_err := _verify_drawn_caps_and_font_sizes(ROM_EXTRACT_CACHE, "rom_extracted")
+	if rom_caps_err != "": return rom_caps_err
 	print("EMERALD_BATTLE_UI_ROM_OK bgs=%d hud=%d fonts=%d" % [int(res["backgrounds"]), int(res["hud_assets"]), int(res["font_sheets"])])
 	return ""
 
@@ -436,20 +446,27 @@ func _case_decision110_sprite_origin_x3_and_animations() -> String:
 	var rest_321 := es.get_global_rect()
 	anim.call("enqueue_step", {"type": "intro_slide", "sprite_index": 0, "enemy_dex": 321})
 	while bool(anim.call("is_busy")): anim.call("step_frame")
-	if not _rect_exact(ehb.get_global_rect(), Rect2(0, 24, 360, 72)) or not _rect_exact(es.get_global_rect(), rest_321):
+	if not _rect_exact(ehb.get_global_rect(), Rect2(0, 24, 176, 30)) or not _rect_exact(es.get_global_rect(), rest_321):
 		var eg := ehb.get_global_rect(); var sg := es.get_global_rect(); sv.free(); return "intro_slide end mismatch: ehb=%s es=%s" % [str(eg), str(sg)]
 	anim.call("enqueue_step", {"type": "switch_in", "side": 0, "dex": 716})
 	while bool(anim.call("is_busy")): anim.call("step_frame")
-	if not _rect_exact(phb.get_global_rect(), Rect2(600, 388, 360, 114)):
+	if not _rect_exact(phb.get_global_rect(), Rect2(784, 528, 176, 50)):
 		var pg := phb.get_global_rect(); sv.free(); return "switch_in player bar end mismatch: %s" % str(pg)
-	# Hit blink jitters +-4 screen px and returns to y=24.
+	# Hit blink jitters +-4 screen px and returns to rest y (24 foe, 528 player).
 	anim.call("enqueue_step", {"type": "hit_blink", "side": 1})
 	var saw_jitter := false
 	while bool(anim.call("is_busy")):
 		anim.call("step_frame")
 		if absf(ehb.get_global_rect().position.y - 24.0 - 4.0) <= 0.01: saw_jitter = true
-	if not saw_jitter or not _rect_exact(ehb.get_global_rect(), Rect2(0, 24, 360, 72)):
-		sv.free(); return "hit_blink bar jitter +-4 screen px failed"
+	if not saw_jitter or not _rect_exact(ehb.get_global_rect(), Rect2(0, 24, 176, 30)):
+		sv.free(); return "hit_blink foe bar jitter +-4 screen px failed"
+	anim.call("enqueue_step", {"type": "hit_blink", "side": 0})
+	var saw_pj := false
+	while bool(anim.call("is_busy")):
+		anim.call("step_frame")
+		if absf(phb.get_global_rect().position.y - 528.0 - 4.0) <= 0.01: saw_pj = true
+	if not saw_pj or not _rect_exact(phb.get_global_rect(), Rect2(784, 528, 176, 50)):
+		sv.free(); return "hit_blink player bar jitter +-4 screen px failed"
 	# Stat change sweep inherits x3 and covers full 0..96 local drawn rect.
 	anim.call("enqueue_step", {"type": "stat_change", "side": 1, "stat": "atk", "amount": 1, "is_up": true})
 	anim.call("step_frame")
@@ -515,35 +532,38 @@ func _case_decision110_five_mockup_states_and_bars() -> String:
 	if not _col8_exact(unk_tag.get_pixel(1, 1), Color8(150, 150, 150, 255), 0):
 		sv.free(); return "unknown type tag fallback != (150,150,150)"
 
-	# 2. Panel fill, border, cut corners & flush edges.
+	# 2. Panel fill, border, cut corners & flush edges (176x30 foe, 176x50 player, 960x56 strip, 96x105 LevelUpBox).
 	var e_box := (ehb.get_node("BoxTex") as TextureRect).texture.get_image()
 	var p_box := (phb.get_node("BoxTex") as TextureRect).texture.get_image()
 	var s_box := (canvas.get_node("BottomBox/MessagePanel/PanelTex") as TextureRect).texture.get_image()
-	if not _col8_exact(e_box.get_pixel(0, 10), Color8(18, 22, 34, 205), 0) or not _col8_exact(e_box.get_pixel(119, 10), Color8(110, 120, 150, 230), 0) \
-		or e_box.get_pixel(119, 0).a8 != 0 or e_box.get_pixel(119, 23).a8 != 0 or e_box.get_pixel(0, 0).a8 != 230:
+	var l_box := (canvas.get_node("LevelUpBox") as TextureRect).texture.get_image()
+	if e_box.get_size() != Vector2i(176, 30) or not _col8_exact(e_box.get_pixel(0, 10), Color8(18, 22, 34, 205), 0) or not _col8_exact(e_box.get_pixel(175, 10), Color8(110, 120, 150, 230), 0) \
+		or e_box.get_pixel(175, 0).a8 != 0 or e_box.get_pixel(175, 29).a8 != 0 or e_box.get_pixel(0, 0).a8 != 230:
 		sv.free(); return "EnemyHealthbox panel edges/cut-corners mismatch"
-	if not _col8_exact(p_box.get_pixel(119, 10), Color8(18, 22, 34, 205), 0) or not _col8_exact(p_box.get_pixel(0, 10), Color8(110, 120, 150, 230), 0) \
-		or p_box.get_pixel(0, 0).a8 != 0 or p_box.get_pixel(0, 37).a8 != 0 or p_box.get_pixel(119, 0).a8 != 230:
+	if p_box.get_size() != Vector2i(176, 50) or not _col8_exact(p_box.get_pixel(175, 10), Color8(18, 22, 34, 205), 0) or not _col8_exact(p_box.get_pixel(0, 10), Color8(110, 120, 150, 230), 0) \
+		or p_box.get_pixel(0, 0).a8 != 0 or p_box.get_pixel(0, 49).a8 != 0 or p_box.get_pixel(175, 0).a8 != 230:
 		sv.free(); return "PlayerHealthbox panel edges/cut-corners mismatch"
-	if not _col8_exact(s_box.get_pixel(10, 0), Color8(110, 120, 150, 230), 0) or not _col8_exact(s_box.get_pixel(10, 20), Color8(18, 22, 34, 205), 0):
+	if s_box.get_size() != Vector2i(960, 56) or not _col8_exact(s_box.get_pixel(10, 0), Color8(110, 120, 150, 230), 0) or not _col8_exact(s_box.get_pixel(10, 20), Color8(18, 22, 34, 205), 0):
 		sv.free(); return "BottomBox strip edge/fill mismatch"
+	if l_box.get_size() != Vector2i(96, 105) or not _col8_exact(l_box.get_pixel(95, 20), Color8(18, 22, 34, 205), 0) or not _col8_exact(l_box.get_pixel(0, 20), Color8(110, 120, 150, 230), 0) \
+		or l_box.get_pixel(0, 0).a8 != 0 or l_box.get_pixel(0, 104).a8 != 0 or l_box.get_pixel(95, 0).a8 != 230 or l_box.get_pixel(95, 104).a8 != 230:
+		sv.free(); return "LevelUpBox dark panel edges/cut-corners mismatch"
 
-	# 3. Draw all 5 mockup states A1..A5 (strictly valid species genders!) and check colours + text widths.
+	# 3. Draw all 4 Decision 113 mockup states (main, moves, moves_long, msg; strictly valid species genders!).
 	var states := [
-		{"id": "A1", "bg": "grass", "foe": {"dex": 716, "gender": 0, "level": 50, "hp": 100, "max_hp": 100, "status_label": "", "species_caught": true}, "me": {"dex": 328, "gender": 1, "level": 5, "hp": 20, "max_hp": 20, "exp_ratio": 0.3, "stamina": 100, "stamina_max": 100, "status_label": ""}, "mode": "main"},
-		{"id": "A2", "bg": "grass", "foe": {"dex": 327, "gender": 1, "level": 6, "hp": 100, "max_hp": 100, "status_label": ""}, "me": {"dex": 607, "gender": 2, "level": 25, "hp": 60, "max_hp": 60, "exp_ratio": 0.55, "stamina": 100, "stamina_max": 100, "status_label": ""}, "mode": "main"},
-		{"id": "A3", "bg": "pond", "foe": {"dex": 321, "gender": 2, "level": 30, "hp": 45, "max_hp": 100, "status_label": ""}, "me": {"dex": 856, "gender": 2, "level": 12, "hp": 31, "max_hp": 34, "exp_ratio": 0.7, "stamina": 100, "stamina_max": 100, "status_label": ""}, "mode": "moves", "mega": false, "moves": [
+		{"id": "main", "bg": "grass", "foe": {"dex": 716, "gender": 0, "level": 50, "hp": 100, "max_hp": 100, "status_label": "", "species_caught": true}, "me": {"dex": 328, "gender": 1, "level": 5, "hp": 20, "max_hp": 20, "exp_ratio": 0.3, "stamina": 100, "stamina_max": 100, "status_label": ""}, "mode": "main"},
+		{"id": "moves", "bg": "grass", "foe": {"dex": 740, "gender": 1, "level": 100, "hp": 15, "max_hp": 100, "status_label": "BRN"}, "me": {"dex": 740, "gender": 2, "level": 100, "hp": 245, "max_hp": 714, "exp_ratio": 0.85, "stamina": 30, "stamina_max": 100, "status_label": "PAR"}, "mode": "moves", "mega": true, "moves": [
+			{"move_id": 707, "name_template": "{move:707}", "type": "ground", "pp": 0, "max_pp": 10, "usable": false},
+			{"move_id": 717, "name_template": "{move:717}", "type": "fairy", "pp": 5, "max_pp": 5, "usable": true},
+			{"move_id": 53, "name_template": "{move:53}", "type": "fire", "pp": 15, "max_pp": 15, "usable": true},
+		]},
+		{"id": "moves_long", "bg": "pond", "foe": {"dex": 321, "gender": 2, "level": 30, "hp": 45, "max_hp": 100, "status_label": ""}, "me": {"dex": 856, "gender": 2, "level": 12, "hp": 31, "max_hp": 34, "exp_ratio": 0.7, "stamina": 100, "stamina_max": 100, "status_label": ""}, "mode": "moves", "mega": false, "moves": [
 			{"move_id": 93, "name_template": "{move:93}", "type": "psychic", "pp": 25, "max_pp": 25, "usable": true},
 			{"move_id": 574, "name_template": "{move:574}", "type": "fairy", "pp": 13, "max_pp": 15, "usable": true},
 			{"move_id": 345, "name_template": "{move:345}", "type": "grass", "pp": 20, "max_pp": 20, "usable": true},
 			{"move_id": 270, "name_template": "{move:270}", "type": "normal", "pp": 20, "max_pp": 20, "usable": true},
 		]},
-		{"id": "A4", "bg": "plain", "foe": {"dex": 384, "gender": 0, "level": 70, "hp": 100, "max_hp": 100, "status_label": "PAR", "species_caught": true}, "me": {"dex": 607, "gender": 1, "level": 41, "hp": 88, "max_hp": 102, "exp_ratio": 0.1, "stamina": 62, "stamina_max": 100, "status_label": ""}, "mode": "msg"},
-		{"id": "A5", "bg": "grass", "foe": {"dex": 740, "gender": 1, "level": 100, "hp": 15, "max_hp": 100, "status_label": "BRN"}, "me": {"dex": 740, "gender": 2, "level": 100, "hp": 245, "max_hp": 714, "exp_ratio": 0.85, "stamina": 30, "stamina_max": 100, "status_label": "PAR"}, "mode": "moves", "mega": true, "moves": [
-			{"move_id": 707, "name_template": "{move:707}", "type": "ground", "pp": 0, "max_pp": 10, "usable": false},
-			{"move_id": 717, "name_template": "{move:717}", "type": "fairy", "pp": 5, "max_pp": 5, "usable": true},
-			{"move_id": 53, "name_template": "{move:53}", "type": "fire", "pp": 15, "max_pp": 15, "usable": true},
-		]},
+		{"id": "msg", "bg": "plain", "foe": {"dex": 384, "gender": 0, "level": 70, "hp": 100, "max_hp": 100, "status_label": "PAR", "species_caught": true}, "me": {"dex": 607, "gender": 1, "level": 41, "hp": 88, "max_hp": 102, "exp_ratio": 0.1, "stamina": 62, "stamina_max": 100, "status_label": ""}, "mode": "msg"},
 	]
 	for st in states:
 		var fd: Dictionary = st["foe"]; var md: Dictionary = st["me"]
@@ -551,91 +571,94 @@ func _case_decision110_five_mockup_states_and_bars() -> String:
 		scene.set("_last_snapshot", snap)
 		scene.call("apply_background_id", str(st["bg"]), false)
 		scene.call("_render_healthbox", false, fd); scene.call("_render_healthbox", true, md)
-		if str(st["id"]) == "A1" and not (ehb.get_node("CaughtBallIcon") as Control).visible:
-			sv.free(); return "A1 CaughtBallIcon should show when wild caught with no status"
-		if str(st["id"]) == "A4" and ((ehb.get_node("CaughtBallIcon") as Control).visible or not (ehb.get_node("StatusIcon") as Control).visible):
-			sv.free(); return "A4 StatusIcon must replace CaughtBallIcon when status present"
+		if str(st["id"]) == "main" and not (ehb.get_node("CaughtBallIcon") as Control).visible:
+			sv.free(); return "main CaughtBallIcon should show when wild caught with no status"
+		if str(st["id"]) == "msg" and ((ehb.get_node("CaughtBallIcon") as Control).visible or not (ehb.get_node("StatusIcon") as Control).visible):
+			sv.free(); return "msg StatusIcon must replace CaughtBallIcon when status present"
 		var mode := str(st["mode"])
 		scene.call("_hide_menus")
+		(scene.get("_focus_buttons") as Array).clear()
 		if mode == "main":
 			scene.call("_render_main_menu", snap); scene.call("_focus_first_enabled")
 			var fb_i := (canvas.get_node("BottomBox/MainMenu/ActionMenu/FightButton/LabelTex") as TextureRect).texture.get_image()
 			var bb_i := (canvas.get_node("BottomBox/MainMenu/ActionMenu/BagButton/LabelTex") as TextureRect).texture.get_image()
-			if not _col8_exact(fb_i.get_pixel(5, 0), Color8(255, 115, 49, 255), 0) or not _col8_exact(fb_i.get_pixel(2, 2), Color8(70, 66, 60, 245), 0) \
+			if fb_i.get_size() != Vector2i(100, 22) or not _col8_exact(fb_i.get_pixel(5, 0), Color8(255, 115, 49, 255), 0) or not _col8_exact(fb_i.get_pixel(2, 2), Color8(70, 66, 60, 245), 0) \
 				or not _col8_exact(bb_i.get_pixel(5, 0), Color8(96, 106, 134, 255), 0) or not _col8_exact(bb_i.get_pixel(2, 2), Color8(44, 50, 68, 235), 0):
-				sv.free(); return "%s main button colours mismatch" % str(st["id"])
+				sv.free(); return "main button colours/size mismatch"
 		elif mode == "moves":
 			scene.set("_mega_armed", bool(st.get("mega", false)))
-			scene.call("_render_fight_menu", snap)
-			scene.set("_focus_index", 0); scene.call("_update_focus_visuals")
-			var m0_i := (canvas.get_node("BottomBox/FightMenu/MoveButton0/LabelTex") as TextureRect).texture.get_image()
-			var m0_ty := str(((st["moves"] as Array)[0] as Dictionary)["type"])
-			var tc: Color = exp_types[m0_ty] as Color
+			scene.call("_render_fight_menu", snap); scene.call("_focus_first_enabled")
+			var is_m_zero := (str(st["id"]) == "moves")
+			var sel_slot := 1 if is_m_zero else 0
+			var ms_i := (canvas.get_node("BottomBox/FightMenu/MoveButton%d/LabelTex" % sel_slot) as TextureRect).texture.get_image()
+			var ms_ty := str(((st["moves"] as Array)[sel_slot] as Dictionary)["type"])
+			var tc: Color = exp_types[ms_ty] as Color
 			var exp_fill := Color8(44, 50, 68, 235).lerp(tc, 0.30); exp_fill.a = Color8(44, 50, 68, 235).a
-			if not _col8_exact(m0_i.get_pixel(5, 0), Color8(255, 115, 49, 255), 0) \
-				or not _col8_exact(m0_i.get_pixel(3, 5), tc, 0) \
-				or not _col8_exact(m0_i.get_pixel(6, 8), exp_fill, 1):
-				sv.free(); return "%s MoveButton0 edge/stripe/tint mismatch" % str(st["id"])
+			if ms_i.get_size() != Vector2i(176, 22) or not _col8_exact(ms_i.get_pixel(5, 0), Color8(255, 115, 49, 255), 0) \
+				or not _col8_exact(ms_i.get_pixel(2, 2), tc, 0) or not _col8_exact(ms_i.get_pixel(4, 19), tc, 0) \
+				or not _col8_exact(ms_i.get_pixel(6, 10), exp_fill, 1):
+				sv.free(); return "%s MoveButton%d edge/stripe/tint mismatch" % [str(st["id"]), sel_slot]
 			var tag_i := (canvas.get_node("BottomBox/FightMenu/MoveTypeLabel") as TextureRect).texture.get_image()
-			if not _col8_exact(tag_i.get_pixel(5, 0), Color8(30, 30, 40, 255), 0) or not _col8_exact(tag_i.get_pixel(1, 1), tc, 0):
-				sv.free(); return "%s type tag colour mismatch" % str(st["id"])
-			var pp_i := (canvas.get_node("BottomBox/FightMenu/PpLabel") as TextureRect).texture.get_image()
+			if tag_i.get_size() != Vector2i(100, 22) or not _col8_exact(tag_i.get_pixel(5, 0), Color8(30, 30, 40, 255), 0) or not _col8_exact(tag_i.get_pixel(1, 1), tc, 0):
+				sv.free(); return "%s type tag colour/size mismatch" % str(st["id"])
+			# Verify inline PP ink directly inside MoveButton0 (red at 0 PP, white otherwise).
+			var m0_i := (canvas.get_node("BottomBox/FightMenu/MoveButton0/LabelTex") as TextureRect).texture.get_image()
 			var want_pp := Color8(248, 88, 56, 255) if int(((st["moves"] as Array)[0] as Dictionary)["pp"]) <= 0 else Color8(255, 255, 255, 255)
-			var saw_pp := false
-			for py in range(pp_i.get_height()):
-				for px in range(pp_i.get_width()):
-					if _col8_exact(pp_i.get_pixel(px, py), want_pp, 0): saw_pp = true; break
-				if saw_pp: break
-			if not saw_pp: sv.free(); return "%s PpLabel ink mismatch" % str(st["id"])
-			if str(st["id"]) == "A5":
+			if not _has_color_in_rect(m0_i, Rect2i(122, 6, 48, 14), want_pp):
+				sv.free(); return "%s MoveButton0 inline PP ink mismatch" % str(st["id"])
+			if is_m_zero:
+				if not _has_color_in_rect(ms_i, Rect2i(122, 6, 48, 14), Color8(255, 255, 255, 255)):
+					sv.free(); return "moves MoveButton1 white inline PP missing"
 				var m3_i := (canvas.get_node("BottomBox/FightMenu/MoveButton3/LabelTex") as TextureRect).texture.get_image()
-				if not _col8_exact(m3_i.get_pixel(50, 8), Color8(44, 50, 68, 235), 0):
-					sv.free(); return "A5 empty MoveButton3 fill mismatch"
+				if not _col8_exact(m3_i.get_pixel(50, 10), Color8(44, 50, 68, 235), 0) or _has_color_in_rect(m3_i, Rect2i(122, 6, 48, 14), Color8(255, 255, 255, 255)):
+					sv.free(); return "moves empty MoveButton3 fill/no-PP mismatch"
 				var mg_i := (canvas.get_node("BottomBox/FightMenu/MegaLine/LabelTex") as TextureRect).texture.get_image()
-				if not _col8_exact(mg_i.get_pixel(5, 0), Color8(173, 115, 24, 255), 0) or not _col8_exact(mg_i.get_pixel(2, 2), Color8(255, 231, 57, 255), 0):
-					sv.free(); return "A5 armed MEGA colours mismatch"
+				if mg_i.get_size() != Vector2i(100, 22) or not _col8_exact(mg_i.get_pixel(5, 0), Color8(173, 115, 24, 255), 0) \
+					or not _col8_exact(mg_i.get_pixel(2, 2), Color8(255, 231, 57, 255), 0) \
+					or not _has_color_in_rect(mg_i, Rect2i(20, 4, 60, 16), Color8(66, 66, 66, 255)) \
+					or not _has_color_in_rect(mg_i, Rect2i(20, 4, 60, 16), Color8(206, 173, 8, 255)):
+					sv.free(); return "moves armed MEGA colours/shadow (206,173,8) mismatch"
 				var bk_i := (canvas.get_node("BottomBox/FightMenu/BackButton/LabelTex") as TextureRect).texture.get_image()
-				if not _col8_exact(bk_i.get_pixel(5, 0), Color8(96, 106, 134, 255), 0) or not _col8_exact(bk_i.get_pixel(2, 2), Color8(44, 50, 68, 235), 0):
-					sv.free(); return "A5 BackButton plain colours mismatch"
+				if bk_i.get_size() != Vector2i(100, 22) or not _col8_exact(bk_i.get_pixel(5, 0), Color8(96, 106, 134, 255), 0) or not _col8_exact(bk_i.get_pixel(2, 2), Color8(44, 50, 68, 235), 0):
+					sv.free(); return "moves BackButton plain colours mismatch"
 		else:
 			(canvas.get_node("BottomBox/MessagePanel") as Control).visible = true
 			scene.call("_render_msg_window_text", "Wild #384 appeared!", true)
-		# Verify text widths inside boxes.
 		var lv_s := "%s%d" % [str(font_scr.get("LV_TOKEN")), int(fd["level"])]
 		var hp_s := "%d/%d" % [int(md["hp"]), int(md["max_hp"])]
 		var nm_s := "#%d" % int(fd["dex"]) + ("♂" if int(fd["gender"]) == 1 else ("♀" if int(fd["gender"]) == 2 else ""))
-		if int(font_scr.call("measure_text", nm_s, "small", EMPTY_CACHE_DIR, true)) > 78 \
-			or int(font_scr.call("measure_text", lv_s, "small", EMPTY_CACHE_DIR, true)) > 30 \
-			or int(font_scr.call("measure_text", hp_s, "small", EMPTY_CACHE_DIR, true)) > 48:
+		if int(font_scr.call("measure_text", nm_s, "normal", EMPTY_CACHE_DIR, true)) > 126 \
+			or int(font_scr.call("measure_text", lv_s, "normal", EMPTY_CACHE_DIR, true)) > 32 \
+			or int(font_scr.call("measure_text", hp_s, "normal", EMPTY_CACHE_DIR, true)) > 64:
 			sv.free(); return "%s text width exceeded box" % str(st["id"])
 
-	# 4. Sampled bar filled-pixel counts & two-tone rows at 3 fractions each (HP, EXP, Weariness).
-	for hpv in [[100, 100, 64, Color8(112, 248, 168), Color8(88, 208, 128)], [45, 100, 28, Color8(248, 224, 56), Color8(200, 168, 8)], [15, 100, 9, Color8(248, 88, 56), Color8(168, 64, 72)]]:
+	# 4. Sampled bar filled-pixel counts & two-tone rows at 3+ fractions each (HP 116, EXP 160, Weariness 160).
+	for hpv in [[100, 100, 116, Color8(112, 248, 168), Color8(88, 208, 128)], [45, 100, 52, Color8(248, 224, 56), Color8(200, 168, 8)], [15, 100, 17, Color8(248, 88, 56), Color8(168, 64, 72)]]:
 		scene.call("_render_healthbox", false, {"dex": 327, "gender": 1, "level": 10, "hp": int(hpv[0]), "max_hp": int(hpv[1])})
 		var hi := (ehb.get_node("HpBar") as TextureRect).texture.get_image()
-		if hi.get_size() != Vector2i(64, 4) or _count_bar_filled(hi, 0, empty_c) != int(hpv[2]) \
+		if hi.get_size() != Vector2i(116, 4) or _count_bar_filled(hi, 0, empty_c) != int(hpv[2]) \
 			or not _col8_exact(hi.get_pixel(0, 0), hpv[3] as Color, 0) or not _col8_exact(hi.get_pixel(0, 2), hpv[3] as Color, 0) \
 			or not _col8_exact(hi.get_pixel(0, 3), hpv[4] as Color, 0):
 			sv.free(); return "HP bar pixels/two-tone mismatch for %d/%d" % [int(hpv[0]), int(hpv[1])]
-	for expv in [[0.3, 32], [0.55, 59], [0.85, 91]]:
+	for expv in [[0.1, 16], [0.3, 48], [0.7, 112], [0.85, 136]]:
 		scene.call("_render_healthbox", true, {"dex": 328, "gender": 1, "level": 10, "hp": 20, "max_hp": 20, "exp_ratio": float(expv[0]), "stamina": 100, "stamina_max": 100})
 		var ei := (phb.get_node("ExpBar") as TextureRect).texture.get_image()
-		if ei.get_size() != Vector2i(108, 2) or _count_bar_filled(ei, 0, empty_c) != int(expv[1]) \
+		if ei.get_size() != Vector2i(160, 2) or _count_bar_filled(ei, 0, empty_c) != int(expv[1]) \
 			or not _col8_exact(ei.get_pixel(0, 0), Color8(64, 200, 248), 0) or not _col8_exact(ei.get_pixel(0, 1), Color8(40, 128, 216), 0):
 			sv.free(); return "EXP bar pixels/colors mismatch for %.2f" % float(expv[0])
-	for wv in [[100, 108, Color8(115, 255, 173), Color8(90, 214, 132)], [30, 32, Color8(255, 231, 57), Color8(206, 173, 8)], [15, 16, Color8(255, 90, 57), Color8(173, 66, 74)]]:
+	for wv in [[100, 160, Color8(115, 255, 173), Color8(90, 214, 132)], [62, 99, Color8(115, 255, 173), Color8(90, 214, 132)], [30, 48, Color8(255, 231, 57), Color8(206, 173, 8)], [15, 24, Color8(255, 90, 57), Color8(173, 66, 74)]]:
 		scene.call("_render_healthbox", true, {"dex": 328, "gender": 1, "level": 10, "hp": 20, "max_hp": 20, "exp_ratio": 0.0, "stamina": int(wv[0]), "stamina_max": 100})
 		var wi := (phb.get_node("WearinessBar") as TextureRect).texture.get_image()
-		if wi.get_size() != Vector2i(108, 2) or _count_bar_filled(wi, 0, empty_c) != int(wv[1]) \
+		if wi.get_size() != Vector2i(160, 2) or _count_bar_filled(wi, 0, empty_c) != int(wv[1]) \
 			or not _col8_exact(wi.get_pixel(0, 0), wv[2] as Color, 0) or not _col8_exact(wi.get_pixel(0, 1), wv[3] as Color, 0):
 			sv.free(); return "Weariness bar mismatch for stamina=%d" % int(wv[0])
 
-	# 5. Optional read-only 905-species overflow report check when full sprite cache exists.
+	# 5. Optional read-only 905-species overflow report check (ALL ZEROS under Decision 113!).
 	var ov_cache := OS.get_environment("TENTH_SPRING_OVERFLOW_CACHE").strip_edges()
 	if not ov_cache.is_empty() and FileAccess.file_exists(ov_cache.path_join("sprites/front/716.png")) and FileAccess.file_exists(ov_cache.path_join("sprites/front/905.png")):
-		var foe_r := Rect2i(0, 24, 360, 72); var own_r := Rect2i(600, 388, 360, 114); var strip_r := Rect2i(0, 514, 960, 126)
-		var ft := 0; var f_foe := 0; var f_own := 0; var f_st := 0
-		var bt := 0; var b_foe := 0; var b_own := 0; var b_st := 0; var max_b := 0
+		var foe_r := Rect2i(0, 24, 176, 30); var own_r := Rect2i(784, 528, 176, 50); var strip_r := Rect2i(0, 584, 960, 56); var lu_r := Rect2i(864, 417, 96, 105)
+		var ft := 0; var f_foe := 0; var f_own := 0; var f_st := 0; var f_lu := 0
+		var bt := 0; var b_foe := 0; var b_own := 0; var b_st := 0; var b_lu := 0; var max_b := 0
 		var es_scale_s := int(round((canvas.get_node("EnemySprite") as Control).scale.x * 4.0))
 		for dex in range(1, 906):
 			var fi := (AssetDBRef.sprite_front(dex, false, "", ov_cache, false) as Texture2D).get_image()
@@ -649,16 +672,222 @@ func _case_decision110_five_mockup_states_and_bars() -> String:
 			if _opaque_overlap_area(fi, es_scale_s, fo, foe_r) > 0: f_foe += 1
 			if _opaque_overlap_area(fi, es_scale_s, fo, own_r) > 0: f_own += 1
 			if _opaque_overlap_area(fi, es_scale_s, fo, strip_r) > 0: f_st += 1
+			if _opaque_overlap_area(fi, es_scale_s, fo, lu_r) > 0: f_lu += 1
 			var ba := _opaque_overlap_area(bi, 4, bo, foe_r)
 			if ba > 0: b_foe += 1; max_b = maxi(max_b, ba)
 			if _opaque_overlap_area(bi, 4, bo, own_r) > 0: b_own += 1
 			if _opaque_overlap_area(bi, 4, bo, strip_r) > 0: b_st += 1
-		if ft != 0 or f_foe != 0 or f_own != 0 or f_st != 0 or bt != 0 or b_foe != 16 or b_own != 0 or b_st != 0 or max_b != 2000:
-			sv.free(); return "905 overflow mismatch: front=(%d,%d,%d,%d) back=(%d,%d,%d,%d) max=%d" % [ft, f_foe, f_own, f_st, bt, b_foe, b_own, b_st, max_b]
-		print("OVERFLOW_905_OK front=0/0/0/0 back=0/16/0/0 max_px=%d" % max_b)
+			if _opaque_overlap_area(bi, 4, bo, lu_r) > 0: b_lu += 1
+		if ft != 0 or f_foe != 0 or f_own != 0 or f_st != 0 or f_lu != 0 or bt != 0 or b_foe != 0 or b_own != 0 or b_st != 0 or b_lu != 0 or max_b != 0:
+			sv.free(); return "905 overflow expected all zeros: front=(%d,%d,%d,%d,lu=%d) back=(%d,%d,%d,%d,lu=%d) max=%d" % [ft, f_foe, f_own, f_st, f_lu, bt, b_foe, b_own, b_st, b_lu, max_b]
+		print("OVERFLOW_905_OK front=0/0/0/0 back=0/0/0/0 lu=0/0 max_px=0")
 	else:
 		print("SKIPPED 905 overflow check — TENTH_SPRING_OVERFLOW_CACHE not set")
 	sv.free()
+	return ""
+
+
+func _has_color_in_rect(img: Image, r: Rect2i, col: Color, tol: int = 0) -> bool:
+	var x1 := mini(img.get_width(), r.end.x); var y1 := mini(img.get_height(), r.end.y)
+	for py in range(maxi(0, r.position.y), y1):
+		for px in range(maxi(0, r.position.x), x1):
+			if _col8_exact(img.get_pixel(px, py), col, tol): return true
+	return false
+
+
+func _ink_y_span(img: Image, r: Rect2i, col: Color, tol: int = 0) -> Vector2i:
+	var top := -1; var bot := -1
+	var x1 := mini(img.get_width(), r.end.x); var y1 := mini(img.get_height(), r.end.y)
+	for py in range(maxi(0, r.position.y), y1):
+		for px in range(maxi(0, r.position.x), x1):
+			if _col8_exact(img.get_pixel(px, py), col, tol):
+				if top < 0: top = py
+				bot = py; break
+	return Vector2i(top, bot)
+
+
+func _first_glyph_y_span(img: Image, r: Rect2i, col: Color) -> Vector2i:
+	var x0 := -1; var x1 := mini(img.get_width(), r.end.x); var y1 := mini(img.get_height(), r.end.y)
+	for px in range(maxi(0, r.position.x), x1):
+		for py in range(maxi(0, r.position.y), y1):
+			if _col8_exact(img.get_pixel(px, py), col, 0): x0 = px; break
+		if x0 >= 0: break
+	if x0 < 0: return Vector2i(-1, -1)
+	return _ink_y_span(img, Rect2i(x0, r.position.y, mini(4, x1 - x0), r.size.y), col)
+
+
+func _verify_drawn_caps_and_font_sizes(cache_dir: String, tag: String) -> String:
+	var white := Color8(255, 255, 255, 255); var hp_ink := Color8(248, 176, 64, 255)
+	var pp_red := Color8(248, 88, 56, 255); var dark := Color8(66, 66, 66, 255); var dis := Color8(148, 148, 156, 255)
+	var mega_idle := Color8(200, 196, 212, 255)
+	AssetDBRef.clear_memory_cache()
+	var sv := SubViewport.new(); sv.size = Vector2i(960, 640); add_child(sv)
+	var scene: Control = (load("res://scenes/battle_scene.tscn") as PackedScene).instantiate() as Control
+	sv.add_child(scene); scene.call("set_battle_cache_dir", cache_dir, false)
+	var c := scene.get_node("EmeraldCanvas") as Control
+	var ehb := c.get_node("EnemyHealthbox") as Control; var phb := c.get_node("PlayerHealthbox") as Control
+	var snap := {
+		"is_wild": true, "can_flee": true, "can_mega_evo": true, "has_keystone": true,
+		"enemy": {"dex": 716, "name": "ALPHA", "gender": 0, "level": 50, "hp": 100, "max_hp": 100},
+		"player": {"dex": 328, "name": "BRAVO", "gender": 1, "level": 100, "hp": 245, "max_hp": 714, "exp_ratio": 0.3, "stamina": 100, "stamina_max": 100},
+		"moves": [
+			{"move_id": 707, "name": "ALPHA HIT", "type": "ground", "pp": 0, "max_pp": 10, "usable": false},
+			{"move_id": 717, "name": "BRAVO RAY", "type": "fairy", "pp": 5, "max_pp": 5, "usable": true},
+			{"move_id": 53, "name": "GAMMA BEAM", "type": "fire", "pp": 15, "max_pp": 15, "usable": true},
+		],
+	}
+	scene.set("_last_snapshot", snap)
+	scene.call("_render_healthbox", false, snap["enemy"]); scene.call("_render_healthbox", true, snap["player"])
+	# [label, TextureRect, screen_y, color, scan_rect, exp_caps_top, exp_h, first_glyph_only]
+	var checks: Array = [
+		["foe NameBox", ehb.get_node("NameBox"), 28, white, Rect2i(0, 0, 126, 16), 29, 9, false],
+		["foe LevelBox", ehb.get_node("LevelBox"), 28, white, Rect2i(0, 0, 32, 16), 29, 9, false],
+		["foe HpLabelTex", ehb.get_node("HpLabelTex"), 41, hp_ink, Rect2i(0, 0, 16, 13), 42, 7, false],
+		["player NameBox", phb.get_node("NameBox"), 532, white, Rect2i(0, 0, 126, 16), 533, 9, false],
+		["player LevelBox", phb.get_node("LevelBox"), 532, white, Rect2i(0, 0, 32, 16), 533, 9, false],
+		["player HpLabelTex", phb.get_node("HpLabelTex"), 545, hp_ink, Rect2i(0, 0, 16, 13), 546, 7, false],
+		["player HpNumbers", phb.get_node("HpNumbers"), 555, white, Rect2i(0, 0, 64, 16), 556, 9, true],
+	]
+	scene.call("_render_msg_window_text", "Wild ALPHA appeared!", true)
+	var mw_1 := (c.get_node("BottomBox/MessagePanel/MsgWindow") as TextureRect).texture.get_image()
+	var sp_w := _first_glyph_y_span(mw_1, Rect2i(0, 0, 16, 32), white)
+	if 598 + sp_w.x != 607 or (sp_w.y - sp_w.x + 1) != 9:
+		sv.free(); return "[%s] MsgWindow 1-line 'Wild' caps=%d span=%d != (607, 9)" % [tag, 598 + sp_w.x, sp_w.y - sp_w.x + 1]
+	scene.call("_render_msg_window_text", "FIRST LINE\nSECOND LINE", false)
+	var mw_2 := (c.get_node("BottomBox/MessagePanel/MsgWindow") as TextureRect).texture.get_image()
+	var s2a := _ink_y_span(mw_2, Rect2i(0, 0, 120, 16), white); var s2b := _ink_y_span(mw_2, Rect2i(0, 16, 120, 16), white)
+	if 598 + s2a.x != 599 or 598 + s2b.x != 615 or (s2a.y - s2a.x + 1) != 9 or (s2b.y - s2b.x + 1) != 9:
+		sv.free(); return "[%s] MsgWindow 2-line caps=(%d,%d) != (599,615)" % [tag, 598 + s2a.x, 598 + s2b.x]
+	scene.call("_render_main_menu", snap); scene.call("_focus_first_enabled")
+	var ap_i := (c.get_node("BottomBox/MainMenu/ActionPrompt") as TextureRect).texture.get_image()
+	var sp_ap := _first_glyph_y_span(ap_i, Rect2i(0, 0, 16, 32), white)
+	if 598 + sp_ap.x != 607 or (sp_ap.y - sp_ap.x + 1) != 9 or _has_color_in_rect(ap_i, Rect2i(0, 0, 600, 8), white) or _has_color_in_rect(ap_i, Rect2i(0, 22, 600, 10), white):
+		sv.free(); return "[%s] ActionPrompt single-line caps=%d span=%d != (607, 9)" % [tag, 598 + sp_ap.x, sp_ap.y - sp_ap.x + 1]
+	for bspec in [["FightButton", 588], ["BagButton", 588], ["PokemonButton", 614], ["RunButton", 614]]:
+		var b_tr := c.get_node("BottomBox/MainMenu/ActionMenu/%s/LabelTex" % str(bspec[0])) as TextureRect
+		var by := int(bspec[1])
+		checks.append([str(bspec[0]), b_tr, by, white, Rect2i(10, 1, 80, 20), by + 6, 9, false])
+	scene.set("_mega_armed", false); scene.call("_hide_menus"); (scene.get("_focus_buttons") as Array).clear()
+	scene.call("_render_fight_menu", snap); scene.call("_focus_first_enabled")
+	var mi_span := _ink_y_span((c.get_node("BottomBox/FightMenu/MegaLine/LabelTex") as TextureRect).texture.get_image(), Rect2i(10, 1, 80, 20), mega_idle)
+	if 588 + mi_span.x != 594 or (mi_span.y - mi_span.x + 1) != 9:
+		sv.free(); return "[%s] MegaLine idle caps=%d h=%d != (594, 9)" % [tag, 588 + mi_span.x, mi_span.y - mi_span.x + 1]
+	scene.set("_mega_armed", true); scene.call("_render_mega_line")
+	checks.append(["MoveButton0 name", c.get_node("BottomBox/FightMenu/MoveButton0/LabelTex"), 588, dis, Rect2i(10, 1, 100, 20), 594, 9, false])
+	checks.append(["MoveButton0 PP", c.get_node("BottomBox/FightMenu/MoveButton0/LabelTex"), 588, pp_red, Rect2i(122, 1, 48, 20), 596, 7, true])
+	checks.append(["MoveButton1 name", c.get_node("BottomBox/FightMenu/MoveButton1/LabelTex"), 588, white, Rect2i(10, 1, 100, 20), 594, 9, false])
+	checks.append(["MoveButton1 PP", c.get_node("BottomBox/FightMenu/MoveButton1/LabelTex"), 588, white, Rect2i(122, 1, 48, 20), 596, 7, true])
+	checks.append(["MoveButton2 name", c.get_node("BottomBox/FightMenu/MoveButton2/LabelTex"), 614, white, Rect2i(10, 1, 100, 20), 620, 9, false])
+	checks.append(["MoveButton2 PP", c.get_node("BottomBox/FightMenu/MoveButton2/LabelTex"), 614, white, Rect2i(122, 1, 48, 20), 622, 7, true])
+	checks.append(["MoveTypeLabel", c.get_node("BottomBox/FightMenu/MoveTypeLabel"), 588, white, Rect2i(10, 1, 80, 20), 594, 9, false])
+	checks.append(["MegaLine armed", c.get_node("BottomBox/FightMenu/MegaLine/LabelTex"), 588, dark, Rect2i(10, 1, 80, 20), 594, 9, false])
+	checks.append(["BackButton", c.get_node("BottomBox/FightMenu/BackButton/LabelTex"), 614, white, Rect2i(10, 1, 80, 20), 620, 9, false])
+	for ck in checks:
+		var tr := ck[1] as TextureRect
+		if tr == null or tr.texture == null:
+			sv.free(); return "[%s] %s texture is null" % [tag, str(ck[0])]
+		var img := tr.texture.get_image()
+		var span := _first_glyph_y_span(img, ck[4] as Rect2i, ck[3] as Color) if bool(ck[7]) else _ink_y_span(img, ck[4] as Rect2i, ck[3] as Color)
+		var got_cap := int(ck[2]) + span.x; var got_h := span.y - span.x + 1
+		if span.x < 0 or got_cap != int(ck[5]) or got_h != int(ck[6]):
+			sv.free(); return "[%s] %s caps=%d h=%d != expected (%d, %d)" % [tag, str(ck[0]), got_cap, got_h, int(ck[5]), int(ck[6])]
+	# Also verify dynamic _apply_visual_hp & _apply_visual_level_up stay in 'normal' (span=9).
+	scene.call("_apply_visual_hp", true, 123, 714, 20); scene.call("_apply_visual_level_up", 99, 123, 714)
+	var vhp_s := _first_glyph_y_span((phb.get_node("HpNumbers") as TextureRect).texture.get_image(), Rect2i(0, 0, 64, 16), white)
+	var vlv_s := _ink_y_span((phb.get_node("LevelBox") as TextureRect).texture.get_image(), Rect2i(0, 0, 32, 16), white)
+	if 555 + vhp_s.x != 556 or (vhp_s.y - vhp_s.x + 1) != 9 or 532 + vlv_s.x != 533 or (vlv_s.y - vlv_s.x + 1) != 9:
+		sv.free(); return "[%s] _apply_visual_hp/level_up font size regressed from normal" % tag
+	# Also verify LevelUpBox all 6 rows on page 1 & page 2 (caps 417 + 8 + 16*r, span 9).
+	var anim: RefCounted = scene.call("get_animator") as RefCounted
+	anim.call("enqueue_step", {"type": "level_up_box", "stat_deltas": {"hp": 99, "atk": 12, "def": 8, "spa": 5, "spd": 3, "spe": 1}, "new_stats": {"hp": 999, "atk": 300, "def": 250, "spa": 200, "spd": 180, "spe": 150}})
+	for pg in [1, 2]:
+		var st_i := (c.get_node("LevelUpBox/StatsText") as TextureRect).texture.get_image()
+		for r in range(6):
+			var ls := _ink_y_span(st_i, Rect2i(8, 7 + r * 16, 56, 16), white)
+			var vs := _ink_y_span(st_i, Rect2i(64, 7 + r * 16, 24, 16), white)
+			var exp_c := 417 + 8 + r * 16
+			if 417 + ls.x != exp_c or (ls.y - ls.x + 1) != 9 or 417 + vs.x != exp_c or (vs.y - vs.x + 1) != 9:
+				sv.free(); return "[%s] LevelUpBox p%d r%d label=(%d,%d) val=(%d,%d) != (%d,9)" % [tag, pg, r, 417 + ls.x, ls.y - ls.x + 1, 417 + vs.x, vs.y - vs.x + 1, exp_c]
+		anim.call("handle_confirm_input")
+	sv.free()
+	return ""
+
+
+func _case_decision113_caps_top_one_size_and_fit() -> String:
+	var font_scr: GDScript = load("res://ui/emerald_font.gd") as GDScript
+	var tok_scr: GDScript = load("res://ui/text_tokens.gd") as GDScript
+	# 1. Synthetic dual-height font cache (normal 9-px caps rows 3..11 -> 1..9; small 7-px caps rows 4..10 -> 1..7).
+	var abs_f := ProjectSettings.globalize_path(SYNTH_CACHE_DIR + "_d113_font")
+	DataPackImporterRef._remove_dir_recursive(abs_f)
+	DirAccess.make_dir_recursive_absolute(abs_f.path_join("battle_ui/font"))
+	var sn := Image.create(256, 256, false, Image.FORMAT_RGBA8); sn.fill(Color(0, 0, 0, 0))
+	var ss := Image.create(256, 256, false, Image.FORMAT_RGBA8); ss.fill(Color(0, 0, 0, 0))
+	for code in range(1, 256):
+		var gx := (code % 16) * 16; var gy := (code / 16) * 16
+		for py in range(3, 12): sn.set_pixel(gx + 1, gy + py, Color8(255, 255, 255, 255)); sn.set_pixel(gx + 2, gy + py + 1, Color8(128, 128, 128, 255))
+		for py in range(4, 11): ss.set_pixel(gx + 1, gy + py, Color8(255, 255, 255, 255)); ss.set_pixel(gx + 2, gy + py + 1, Color8(128, 128, 128, 255))
+	sn.save_png(abs_f.path_join("battle_ui/font/font_normal.png")); ss.save_png(abs_f.path_join("battle_ui/font/font_small.png"))
+	var wn: Array[int] = []; var ws: Array[int] = []
+	for _i in range(256): wn.append(6); ws.append(5)
+	wn[0] = 3; ws[0] = 3
+	var cmap := {" ": 0, "é": 1, "♂": 2, "♀": 3, "▼": 4, "\u2460": 5}
+	for ac in range(33, 127): cmap[char(ac)] = ac
+	var fh := FileAccess.open(abs_f.path_join("battle_ui/font/font_metrics.json"), FileAccess.WRITE)
+	fh.store_string(JSON.stringify({"normal": {"height": 15, "widths": wn}, "small": {"height": 12, "widths": ws}, "charmap": cmap})); fh.close()
+	var serr := _verify_drawn_caps_and_font_sizes(SYNTH_CACHE_DIR + "_d113_font", "synth_font")
+	if serr != "": return serr
+
+	# 2. Exhaustive fit check with stand-in font (runs in CI without ROMs) + optional full ROM cache check.
+	var meta_moves: Dictionary = (AssetDBRef.move_meta_doc() as Dictionary).get("moves", {}) as Dictionary
+	var types_18 := ["normal", "fire", "water", "electric", "grass", "ice", "fighting", "poison", "ground", "flying", "psychic", "bug", "rock", "ghost", "dragon", "dark", "steel", "fairy"]
+	var lu_labels := ["MAX. HP", "ATTACK", "DEFENSE", "SP. ATK", "SP. DEF", "SPEED"]
+	var check_fit := func(cdir: String, no_rom: bool, has_names: bool) -> Dictionary:
+		var sp_max := 0; var mv_max := 0
+		for d in range(1, 906):
+			var nm := str(tok_scr.call("resolve", "{species:%d}" % d, cdir))
+			var gs: Array = ["", "♂", "♀"]
+			if has_names:
+				var gr := int((AssetDBRef.species(d, "", cdir) as Dictionary).get("gender_rate", 4))
+				gs = [""] if gr == -1 else (["♂"] if gr == 0 else (["♀"] if gr == 8 else ["♂", "♀"]))
+			for g in gs:
+				var w := int(font_scr.call("measure_text", nm + str(g), "normal", cdir, no_rom))
+				sp_max = maxi(sp_max, w)
+				if w > 126: return {"err": "species #%d width %d > 126" % [d, w]}
+			var pw := int(font_scr.call("measure_text", "What will %s do?" % nm, "normal", cdir, no_rom))
+			if pw > 600: return {"err": "prompt #%d width %d > 600" % [d, pw]}
+		for lv in [1, 50, 100]:
+			var lw := int(font_scr.call("measure_text", "%s%d" % [str(font_scr.get("LV_TOKEN")), lv], "normal", cdir, no_rom))
+			if lw > 32: return {"err": "Lv%d width %d > 32" % [lv, lw]}
+		if int(font_scr.call("measure_text", "999/999", "normal", cdir, no_rom)) > 64: return {"err": "999/999 > 64"}
+		for mk in meta_moves.keys():
+			var mid := int(mk); var mn := str(tok_scr.call("resolve", "{move:%d}" % mid, cdir))
+			var mw := int(font_scr.call("measure_text", mn, "normal", cdir, no_rom))
+			mv_max = maxi(mv_max, mw)
+			if mw > 112: return {"err": "move #%d width %d > 112" % [mid, mw]}
+			var mpp := int((AssetDBRef.move(mid, cdir) as Dictionary).get("pp", 40)) if has_names else 40
+			for pps in ["PP 0/%d" % mpp, "PP 64/64"]:
+				var ppw := int(font_scr.call("measure_text", pps, "small", cdir, no_rom))
+				if ppw > 48: return {"err": "%s width %d > 48" % [pps, ppw]}
+		for ty in types_18:
+			if int(font_scr.call("measure_text", str(ty).to_upper(), "normal", cdir, no_rom)) > 100: return {"err": "type %s > 100" % str(ty)}
+		for bw in ["FIGHT", "BAG", "POKéMON", "RUN", "MEGA", "BACK"]:
+			if int(font_scr.call("measure_text", bw, "normal", cdir, no_rom)) > 100: return {"err": "btn %s > 100" % bw}
+		for ll in lu_labels:
+			if int(font_scr.call("measure_text", ll, "normal", cdir, no_rom)) > 56: return {"err": "lu %s > 56" % ll}
+		for lv_s in ["+99", "999"]:
+			if int(font_scr.call("measure_text", lv_s, "normal", cdir, no_rom)) > 24: return {"err": "lu val %s > 24" % lv_s}
+		return {"err": "", "sp_max": sp_max, "mv_max": mv_max}
+	var ci_res: Dictionary = check_fit.call(EMPTY_CACHE_DIR, true, false) as Dictionary
+	if str(ci_res.get("err", "")) != "": return "stand-in fit: " + str(ci_res["err"])
+	var ov_cache := OS.get_environment("TENTH_SPRING_OVERFLOW_CACHE").strip_edges()
+	if not ov_cache.is_empty() and bool(font_scr.call("has_rom_font", ov_cache, false)):
+		var rerr := _verify_drawn_caps_and_font_sizes(ov_cache, "rom_live")
+		if rerr != "": return rerr
+		var rr: Dictionary = check_fit.call(ov_cache, false, true) as Dictionary
+		if str(rr.get("err", "")) != "": return "ROM fit: " + str(rr["err"])
+		var fr: Dictionary = check_fit.call(ov_cache, true, true) as Dictionary
+		if str(fr.get("err", "")) != "": return "stand-in real-names fit: " + str(fr["err"])
+		print("ROM_FONT_CAPS_AND_FIT_OK species=905 moves=%d sp_max=%d/%d mv_max=%d/%d" % [meta_moves.size(), int(rr["sp_max"]), int(fr["sp_max"]), int(rr["mv_max"]), int(fr["mv_max"])])
 	return ""
 
 
@@ -754,6 +983,7 @@ func run_test() -> bool:
 		["shared_dialogue_box_emerald_style_and_fallback", Callable(self, "_case_shared_dialogue_box_emerald_style_and_fallback")],
 		["decision110_sprite_origin_x3_and_animations", Callable(self, "_case_decision110_sprite_origin_x3_and_animations")],
 		["decision110_five_mockup_states_and_bars", Callable(self, "_case_decision110_five_mockup_states_and_bars")],
+		["decision113_caps_top_one_size_and_fit", Callable(self, "_case_decision113_caps_top_one_size_and_fit")],
 		["f142_no_battle_ended_text_and_fade_out", Callable(self, "_case_f142_no_battle_ended_text_and_fade_out")],
 		["env_gated_battle_ui_rom_extraction", Callable(self, "_case_env_gated_battle_ui_rom_extraction")],
 	]:

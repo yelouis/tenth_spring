@@ -29,16 +29,19 @@ const STAT_TINTS: Dictionary = {
 	"spa": Color8(56, 216, 248, 255), "spd": Color8(200, 136, 240, 255), "accuracy": Color8(72, 192, 56, 255), "evasion": Color8(72, 232, 184, 255),
 }
 const OPP_BASE_SCALE := Vector2(0.75, 0.75); const PLAYER_BASE_SCALE := Vector2.ONE
-const OPP_HB_REST_POS := Vector2(0.0, 6.0); const PLAYER_HB_REST_POS := Vector2(150.0, 97.0)
-const OPP_FOOT_Y := 72.0; const PLAYER_FOOT_Y := 112.0; const EXP_BAR_MAX_PX := 108
+const OPP_HB_REST_POS := Vector2(0.0, 6.0); const PLAYER_HB_REST_POS := Vector2(196.0, 132.0)
+const OPP_FOOT_Y := 72.0; const PLAYER_FOOT_Y := 112.0; const TRAINER_BACK_Y := 82.0
+const HP_TIMING_BAR_PX := 64; const EXP_TIMING_BAR_PX := 108; const EXP_BAR_MAX_PX := 160
+const LEVEL_UP_BOX_POS := Vector2(216.0, 104.25); const LEVEL_UP_BOX_SIZE := Vector2(96.0, 105.0); const LEVEL_UP_BOX_SCALE := Vector2(0.25, 0.25)
 const STAT_LABELS_LU := [["hp", "MAX. HP"], ["atk", "ATTACK"], ["def", "DEFENSE"], ["spa", "SP. ATK"], ["spd", "SP. DEF"], ["spe", "SPEED"]]
-const INK_DARK := Color8(66, 66, 66, 255); const SHADOW_LIGHT := Color8(214, 206, 214, 255)
+const INK_WHITE := Color8(255, 255, 255, 255); const SHADOW_DARK := Color8(40, 40, 56, 255)
+const PANEL_FILL := Color8(18, 22, 34, 205); const PANEL_EDGE := Color8(110, 120, 150, 230)
 
 var _scene: Control; var _canvas: Control; var _cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR; var _no_rom: bool = false
 var _move_effect_hook: Callable = Callable(); var _on_queue_drained: Callable = Callable()
 var trainer_sprite: TextureRect; var anim_fx_layer: Control; var ball_sprite: TextureRect; var burst_layer: Control
 var flash_overlay: ColorRect; var stat_mask_enemy: TextureRect; var stat_mask_player: TextureRect
-var level_up_box: NinePatchRect; var level_up_text: TextureRect
+var level_up_box: TextureRect; var level_up_text: TextureRect
 
 var _queue: Array[Dictionary] = []; var _cur: Dictionary = {}; var _step_f: int = 0; var _step_total: int = 0; var _accum: float = 0.0
 var _tw_text: String = ""; var _tw_is_last: bool = true; var _tw_auto: bool = false
@@ -58,9 +61,24 @@ func _mk_tex(parent: Node, n: String, r: Rect2, vis: bool = false) -> TextureRec
 	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_SCALE
 	parent.add_child(tr); return tr
 
+static func _build_cut_left_panel_tex(w: int, h: int) -> ImageTexture:
+	var img := Image.create(w, h, false, Image.FORMAT_RGBA8); img.fill(Color(0, 0, 0, 0))
+	if h > 2: img.fill_rect(Rect2i(0, 1, w, h - 2), PANEL_FILL)
+	if w > 1:
+		img.fill_rect(Rect2i(1, 0, w - 1, 1), PANEL_EDGE)
+		img.fill_rect(Rect2i(1, h - 1, w - 1, 1), PANEL_EDGE)
+	if h > 2: img.fill_rect(Rect2i(0, 1, 1, h - 2), PANEL_EDGE)
+	return ImageTexture.create_from_image(img)
+
+static func _interp_px_toward_from(fpx: int, tpx: int, f: int, frames: int) -> int:
+	if frames <= 0 or f >= frames: return tpx
+	var delta := tpx - fpx
+	if delta == 0 or f <= 0: return fpx
+	return fpx + (1 if delta > 0 else -1) * int((absi(delta) * f) / frames)
+
 func _build_nodes() -> void:
 	var ps := _canvas.get_node_or_null("PlayerSprite") as TextureRect; var es := _canvas.get_node_or_null("EnemySprite") as TextureRect
-	trainer_sprite = _mk_tex(_canvas, "TrainerBackSprite", Rect2(40, 48, 64, 64), false)
+	trainer_sprite = _mk_tex(_canvas, "TrainerBackSprite", Rect2(40, TRAINER_BACK_Y, 64, 64), false)
 	if ps != null: _canvas.move_child(trainer_sprite, ps.get_index())
 	if es != null: stat_mask_enemy = _mk_tex(es, "StatMask", Rect2(0, 0, 96, 96), false); stat_mask_enemy.stretch_mode = TextureRect.STRETCH_TILE
 	if ps != null: stat_mask_player = _mk_tex(ps, "StatMask", Rect2(0, 0, 96, 96), false); stat_mask_player.stretch_mode = TextureRect.STRETCH_TILE
@@ -75,22 +93,15 @@ func _build_nodes() -> void:
 	flash_overlay = ColorRect.new(); flash_overlay.name = "FlashOverlay"; flash_overlay.size = Vector2(240, 160)
 	flash_overlay.visible = false; flash_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE; flash_overlay.color = Color(1, 1, 1, 0)
 	anim_fx_layer.add_child(flash_overlay)
-	# Emerald B_WIN_LEVEL_UP_BOX: tile (19,8) 10x11 = Rect2(152, 64, 80, 88) (battle_bg.c:250-260)
-	level_up_box = NinePatchRect.new(); level_up_box.name = "LevelUpBox"
-	level_up_box.position = Vector2(152, 64); level_up_box.size = Vector2(80, 88); level_up_box.visible = false
-	level_up_box.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; level_up_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	for m in ["patch_margin_left", "patch_margin_top", "patch_margin_right", "patch_margin_bottom"]: level_up_box.set(m, 8)
-	_canvas.add_child(level_up_box)
-	level_up_text = _mk_tex(level_up_box, "StatsText", Rect2(6, 7, 68, 76), true); level_up_text.stretch_mode = TextureRect.STRETCH_KEEP
+	# Dark LevelUpBox: 96x105 at screen (864, 417) = canvas (216, 104.25) scale 0.25 (Item 151, marked "new").
+	level_up_box = _mk_tex(_canvas, "LevelUpBox", Rect2(LEVEL_UP_BOX_POS, LEVEL_UP_BOX_SIZE), false)
+	level_up_box.scale = LEVEL_UP_BOX_SCALE; level_up_box.stretch_mode = TextureRect.STRETCH_KEEP
+	level_up_box.texture = _build_cut_left_panel_tex(int(LEVEL_UP_BOX_SIZE.x), int(LEVEL_UP_BOX_SIZE.y))
+	level_up_text = _mk_tex(level_up_box, "StatsText", Rect2(Vector2.ZERO, LEVEL_UP_BOX_SIZE), true); level_up_text.stretch_mode = TextureRect.STRETCH_KEEP
 
 func set_cache(cache_dir: String, no_rom: bool) -> void:
 	_cache_dir = cache_dir if not cache_dir.strip_edges().is_empty() else AssetDBRef.DEFAULT_CACHE_DIR; _no_rom = no_rom
-	var wf := AssetDBRef.battle_ui_texture("hud/window_frame.png", _cache_dir, _no_rom)
-	if wf != null: level_up_box.texture = wf; return
-	var img := Image.create(24, 24, false, Image.FORMAT_RGBA8); img.fill(Color8(248, 248, 240, 255))
-	for i in range(24):
-		for w in [0, 1, 22, 23]: img.set_pixel(i, w, Color8(74, 74, 107, 255)); img.set_pixel(w, i, Color8(74, 74, 107, 255))
-	level_up_box.texture = ImageTexture.create_from_image(img)
+	if level_up_box != null and level_up_box.visible: _render_level_up_box_page()
 
 func set_move_effect_hook(cb: Callable) -> void: _move_effect_hook = cb
 func set_queue_drained_cb(cb: Callable) -> void: _on_queue_drained = cb
@@ -275,13 +286,13 @@ func _init_step(t: String) -> void:
 			_step_total = INTRO_SLIDE_FRAMES; _opp_rest_pos = es.position; _pl_rest_pos = ps.position
 			es.visible = true; ps.visible = false; ehb.visible = false; phb.visible = false
 			trainer_sprite.texture = _get_trainer_frame(int(_cur.get("sprite_index", 0)), 0)
-			trainer_sprite.visible = true; trainer_sprite.position = Vector2(280, 48)
+			trainer_sprite.visible = true; trainer_sprite.position = Vector2(280, TRAINER_BACK_Y)
 			_emit_cue("intro_slide", {"sprite_index": int(_cur.get("sprite_index", 0))})
 		"intro_sendout":
 			_step_total = TRAINER_BALL_LAUNCH_FRAME + SENDOUT_ARC_FRAMES + SENDOUT_BURST_FRAMES + HEALTHBOX_SLIDE_FRAMES
 			_pl_rest_pos = ps.position; ps.visible = false; phb.visible = false
 			trainer_sprite.texture = _get_trainer_frame(int(_cur.get("sprite_index", 0)), 0)
-			trainer_sprite.position = Vector2(40, 48); trainer_sprite.visible = true
+			trainer_sprite.position = Vector2(40, TRAINER_BACK_Y); trainer_sprite.visible = true
 		"hit_blink":
 			_step_total = HIT_BLINK_FRAMES; _cur_hb_y = phb.position.y if int(_cur.get("side", 1)) == 0 else ehb.position.y
 			_emit_cue("hit", {"side": int(_cur.get("side", 1)), "effectiveness": str(_cur.get("effectiveness", "normal"))})
@@ -289,7 +300,9 @@ func _init_step(t: String) -> void:
 			var fhp := int(_cur.get("from_hp", 0)); var thp := int(_cur.get("to_hp", 0)); var mhp := maxi(1, int(_cur.get("max_hp", 1)))
 			var fpx := int((_scene.call("compute_hp_bar_metrics", fhp, mhp) as Dictionary)["pixels"])
 			var tpx := int((_scene.call("compute_hp_bar_metrics", thp, mhp) as Dictionary)["pixels"])
-			_cur["from_px"] = fpx; _cur["to_px"] = tpx; _step_total = maxi(1, absi(tpx - fpx)) if fhp != thp else 0
+			var fpx_t := int((_scene.call("compute_hp_bar_metrics", fhp, mhp, HP_TIMING_BAR_PX) as Dictionary)["pixels"])
+			var tpx_t := int((_scene.call("compute_hp_bar_metrics", thp, mhp, HP_TIMING_BAR_PX) as Dictionary)["pixels"])
+			_cur["from_px"] = fpx; _cur["to_px"] = tpx; _step_total = maxi(1, absi(tpx_t - fpx_t)) if fhp != thp else 0
 		"faint":
 			var is_p := int(_cur.get("side", 1)) == 0; var sp := ps if is_p else es
 			_faint_orig_tex = sp.texture; _faint_orig_pos = sp.position
@@ -320,7 +333,13 @@ func _init_step(t: String) -> void:
 		"mega":
 			_step_total = MEGA_EVO_FRAMES; _emit_cue("mega", {"side": int(_cur.get("side", 0)), "pokemon_id": int(_cur.get("pokemon_id", 0))})
 		"exp_fill":
-			_step_total = EXP_PRE_DELAY_FRAMES + maxi(1, clampi(int(_cur.get("to_px", 0)), 0, EXP_BAR_MAX_PX) - clampi(int(_cur.get("from_px", 0)), 0, EXP_BAR_MAX_PX))
+			var ef_from := clampi(int(_cur.get("from_px", 0)), 0, EXP_BAR_MAX_PX)
+			var ef_to := clampi(int(_cur.get("to_px", 0)), 0, EXP_BAR_MAX_PX)
+			var ef_tf := clampi(int(_cur.get("timing_from_px", int((ef_from * EXP_TIMING_BAR_PX) / EXP_BAR_MAX_PX))), 0, EXP_TIMING_BAR_PX)
+			var ef_tt := clampi(int(_cur.get("timing_to_px", int((ef_to * EXP_TIMING_BAR_PX) / EXP_BAR_MAX_PX))), 0, EXP_TIMING_BAR_PX)
+			var ef_frames := maxi(1, absi(ef_tt - ef_tf))
+			_cur["from_px"] = ef_from; _cur["to_px"] = ef_to; _cur["fill_frames"] = ef_frames
+			_step_total = EXP_PRE_DELAY_FRAMES + ef_frames
 		"level_up_flash":
 			_step_total = LEVEL_UP_FLASH_FRAMES
 			if _cur.has("new_level") and _scene.has_method("_apply_visual_level_up"):
@@ -336,14 +355,14 @@ func _step_intro_slide() -> void:
 	var op := _canvas.get_node_or_null("BackgroundLayer/OpponentPlatform") as Control
 	var pp := _canvas.get_node_or_null("BackgroundLayer/PlayerPlatform") as Control
 	var dx := (1.0 - clampf(float(_step_f) / 48.0, 0.0, 1.0)) * 240.0
-	es.position = Vector2(_opp_rest_pos.x - dx, _opp_rest_pos.y); trainer_sprite.position = Vector2(40.0 + dx, 48.0)
+	es.position = Vector2(_opp_rest_pos.x - dx, _opp_rest_pos.y); trainer_sprite.position = Vector2(40.0 + dx, TRAINER_BACK_Y)
 	if op != null: op.position = Vector2(112.0 - dx, 48.0)
 	if pp != null: pp.position = Vector2(0.0 + dx, 96.0)
 	if _step_f == 48: _emit_cue("cry", {"side": 1, "dex": int(_cur.get("enemy_dex", 0))})
 	if _step_f >= INTRO_SLIDE_FRAMES - HEALTHBOX_SLIDE_FRAMES:
 		ehb.visible = true; ehb.position = Vector2(OPP_HB_REST_POS.x - float((INTRO_SLIDE_FRAMES - _step_f) * 5), OPP_HB_REST_POS.y)
 	if _step_f >= _step_total:
-		es.position = _opp_rest_pos; trainer_sprite.position = Vector2(40, 48); ehb.position = OPP_HB_REST_POS
+		es.position = _opp_rest_pos; trainer_sprite.position = Vector2(40, TRAINER_BACK_Y); ehb.position = OPP_HB_REST_POS
 		if op != null: op.position = Vector2(112, 48)
 		if pp != null: pp.position = Vector2(0, 96)
 		_finish_current_step()
@@ -354,14 +373,14 @@ func _step_sendout_common(f: int, ball_id: int, sprite_idx: int, has_trainer: bo
 	if has_trainer and f <= TRAINER_THROW_FRAMES:
 		var tf := 0 if f < 10 else (1 if f < 20 else (2 if f < TRAINER_BALL_LAUNCH_FRAME else 3))
 		trainer_sprite.texture = _get_trainer_frame(sprite_idx, tf)
-		trainer_sprite.position = Vector2(lerpf(40.0, -40.0, float(f) / float(TRAINER_THROW_FRAMES)), 48.0)
+		trainer_sprite.position = Vector2(lerpf(40.0, -40.0, float(f) / float(TRAINER_THROW_FRAMES)), TRAINER_BACK_Y)
 		trainer_sprite.visible = f < TRAINER_THROW_FRAMES
 	if f == launch:
 		if has_trainer: _emit_cue("ball_throw", {"side": 0})
 		ball_sprite.texture = _get_ball_frame(ball_id, 0); ball_sprite.visible = true; ball_sprite.rotation = 0.0
 	if f >= launch and f < launch + SENDOUT_ARC_FRAMES:
 		var u := float(f - launch) / float(SENDOUT_ARC_FRAMES)
-		ball_sprite.position = Vector2(lerpf(24.0, 64.0, u), lerpf(68.0, 94.0, u) - sin(u * PI) * 34.0); ball_sprite.rotation = u * TAU * 1.5
+		ball_sprite.position = Vector2(lerpf(24.0, 64.0, u), lerpf(102.0, 94.0, u) - sin(u * PI) * 34.0); ball_sprite.rotation = u * TAU * 1.5
 	elif f >= launch + SENDOUT_ARC_FRAMES and f < launch + SENDOUT_ARC_FRAMES + SENDOUT_BURST_FRAMES:
 		var bf := f - (launch + SENDOUT_ARC_FRAMES); var bu := float(bf) / float(SENDOUT_BURST_FRAMES)
 		if bf == 0:
@@ -403,8 +422,7 @@ func _step_hit_blink() -> void:
 
 func _step_hp_change() -> void:
 	var is_p := int(_cur.get("side", 1)) == 0; var fhp := int(_cur.get("from_hp", 0)); var thp := int(_cur.get("to_hp", 0)); var mhp := maxi(1, int(_cur.get("max_hp", 1)))
-	var fpx := int(_cur.get("from_px", 0)); var tpx := int(_cur.get("to_px", 0)); var dir := 1 if tpx > fpx else (-1 if tpx < fpx else 0)
-	var cur_px := clampi(fpx + dir * _step_f, mini(fpx, tpx), maxi(fpx, tpx))
+	var cur_px := _interp_px_toward_from(int(_cur.get("from_px", 0)), int(_cur.get("to_px", 0)), _step_f, _step_total)
 	var cur_hp := int(round(lerpf(float(fhp), float(thp), clampf(float(_step_f) / float(maxi(1, _step_total)), 0.0, 1.0)))) if _step_f < _step_total else thp
 	if _scene.has_method("_apply_visual_hp"): _scene.call("_apply_visual_hp", is_p, cur_hp, mhp, cur_px)
 	if _step_f >= _step_total: _finish_current_step()
@@ -510,7 +528,8 @@ func _step_mega() -> void:
 func _step_exp_fill() -> void:
 	if _step_f == EXP_PRE_DELAY_FRAMES: _emit_cue("exp", {})
 	if _step_f >= EXP_PRE_DELAY_FRAMES and _scene.has_method("_apply_visual_exp_px"):
-		_scene.call("_apply_visual_exp_px", clampi(int(_cur.get("from_px", 0)) + (_step_f - EXP_PRE_DELAY_FRAMES), 0, int(_cur.get("to_px", 0))))
+		var cur_px := _interp_px_toward_from(int(_cur.get("from_px", 0)), int(_cur.get("to_px", 0)), _step_f - EXP_PRE_DELAY_FRAMES, int(_cur.get("fill_frames", 1)))
+		_scene.call("_apply_visual_exp_px", cur_px)
 	if _step_f >= _step_total:
 		if int(_cur.get("to_px", 0)) >= EXP_BAR_MAX_PX: _emit_cue("exp_max", {})
 		_finish_current_step()
@@ -522,15 +541,16 @@ func _step_level_up_flash() -> void:
 	if _step_f >= _step_total: _finish_current_step()
 
 func _render_level_up_box_page() -> void:
-	_lu_lines.clear(); var img := Image.create(68, 76, false, Image.FORMAT_RGBA8); img.fill(Color(0, 0, 0, 0))
+	_lu_lines.clear(); var img := Image.create(96, 105, false, Image.FORMAT_RGBA8); img.fill(Color(0, 0, 0, 0))
 	for i in range(STAT_LABELS_LU.size()):
 		var sk: String = str(STAT_LABELS_LU[i][0]); var sl: String = str(STAT_LABELS_LU[i][1])
 		var val_s := ("+%d" % int(_lu_deltas.get(sk, 0))) if _lu_page == 1 else ("%d" % int(_lu_stats.get(sk, 0)))
 		_lu_lines.append("%s %s" % [sl, val_s])
-		var l_img := EmeraldFontRef.render_text_image(sl, INK_DARK, SHADOW_LIGHT, "small", 46, 12, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
-		var r_img := EmeraldFontRef.render_text_image(val_s, INK_DARK, SHADOW_LIGHT, "small", 22, 12, HORIZONTAL_ALIGNMENT_RIGHT, _cache_dir, _no_rom)
-		img.blend_rect(l_img, Rect2i(0, 0, mini(46, l_img.get_width()), mini(12, l_img.get_height())), Vector2i(0, i * 12))
-		img.blend_rect(r_img, Rect2i(0, 0, mini(22, r_img.get_width()), mini(12, r_img.get_height())), Vector2i(46, i * 12))
+		var row_y := 7 + i * 16
+		var l_img := EmeraldFontRef.render_text_image(sl, INK_WHITE, SHADOW_DARK, "normal", 0, 0, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
+		var r_img := EmeraldFontRef.render_text_image(val_s, INK_WHITE, SHADOW_DARK, "normal", 24, 0, HORIZONTAL_ALIGNMENT_RIGHT, _cache_dir, _no_rom)
+		img.blend_rect(l_img, Rect2i(0, 0, mini(56, l_img.get_width()), mini(105 - row_y, l_img.get_height())), Vector2i(8, row_y))
+		img.blend_rect(r_img, Rect2i(0, 0, mini(24, r_img.get_width()), mini(105 - row_y, r_img.get_height())), Vector2i(64, row_y))
 	level_up_text.texture = ImageTexture.create_from_image(img)
 
 func _on_burst_draw() -> void:

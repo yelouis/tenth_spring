@@ -114,6 +114,14 @@ func _case_transition_selection_and_exact_frames() -> String:
 	return ""
 
 
+func _count_filled_px(tr: TextureRect) -> int:
+	if tr == null or tr.texture == null: return -1
+	var img := tr.texture.get_image(); var n := 0
+	for x in range(img.get_width()):
+		var c := img.get_pixel(x, 0)
+		if c.r8 != 64 or c.g8 != 64 or c.b8 != 80: n += 1
+	return n
+
 func _case_battle_animations_exact_frame_timings() -> String:
 	if not ResourceLoader.exists(ANIMATOR_SCRIPT_PATH): return "missing %s" % ANIMATOR_SCRIPT_PATH
 	var scene: Control = (load(BATTLE_SCENE_PATH) as PackedScene).instantiate() as Control; add_child(scene)
@@ -158,11 +166,29 @@ func _case_battle_animations_exact_frame_timings() -> String:
 	if blink_f != 32 or vis_toggles != 8 or not es.visible:
 		var evis := es.visible; scene.free(); return "hit_blink expected 32f & 8 visibility toggles ending visible, got f=%d toggles=%d vis=%s" % [blink_f, vis_toggles, str(evis)]
 
-	# HP drain (1 px/f, HP_BAR_PIXELS=64): 100->50 (32f), heal 50->75 (16f), drain 100->0 (64f)
-	for hv in [[100, 50, 100, 32], [50, 75, 100, 16], [100, 0, 100, 64]]:
+	# HP drain keeps 64-px frame counts (32 / 16 / 64) while drawing the 116-px bar rounded toward from (Item 151)
+	var foe_hp_bar := scene.get_node("EmeraldCanvas/EnemyHealthbox/HpBar") as TextureRect
+	for hv in [[100, 50, 100, 32, 58, 1, 115, 16, 87], [50, 75, 100, 16, 87, 1, 59, 8, 72], [100, 0, 100, 64, 0, 1, 115, 32, 58]]:
 		anim.call("enqueue_step", {"type": "hp_change", "side": 1, "from_hp": hv[0], "to_hp": hv[1], "max_hp": hv[2]})
-		var hf: int = step_until_idle.call(120)
-		if hf != int(hv[3]): scene.free(); return "hp_change %d->%d/%d took %df, expected %df" % [hv[0], hv[1], hv[2], hf, hv[3]]
+		var hf := 0; var mid_a := -1; var mid_b := -1
+		while bool(anim.call("is_busy")) and hf < 150:
+			anim.call("step_frame"); hf += 1
+			if hf == int(hv[5]): mid_a = _count_filled_px(foe_hp_bar)
+			if hf == int(hv[7]): mid_b = _count_filled_px(foe_hp_bar)
+		var end_px := _count_filled_px(foe_hp_bar)
+		if hf != int(hv[3]) or end_px != int(hv[4]) or mid_a != int(hv[6]) or mid_b != int(hv[8]):
+			scene.free(); return "hp_change %d->%d/%d got %df end=%d mid=(%d,%d), expected %df end=%d mid=(%d,%d)" % [hv[0], hv[1], hv[2], hf, end_px, mid_a, mid_b, hv[3], hv[4], hv[6], hv[8]]
+
+	# EXP fill from 0 to 160 keeps 108-px frame count: 13 + 108 = 121f, ending exact at 160 px + exp_max cue
+	var pl_exp_bar := scene.get_node("EmeraldCanvas/PlayerHealthbox/ExpBar") as TextureRect
+	cues.clear(); anim.call("enqueue_step", {"type": "exp_fill", "from_px": 0, "to_px": 160})
+	var exp_f := 0; var exp_mid := -1
+	while bool(anim.call("is_busy")) and exp_f < 250:
+		anim.call("step_frame"); exp_f += 1
+		if exp_f == 13 + 54: exp_mid = _count_filled_px(pl_exp_bar)
+	var exp_end := _count_filled_px(pl_exp_bar)
+	if exp_f != 121 or exp_end != 160 or exp_mid != 80 or not cues.has("exp") or not cues.has("exp_max"):
+		scene.free(); return "exp_fill 0->160 expected 121f end=160 mid=80 cues=[exp,exp_max], got %df end=%d mid=%d cues=%s" % [exp_f, exp_end, exp_mid, str(cues)]
 
 	# Faint drop (opp 16f, player 13f) clipped cleanly at platform baseline
 	anim.call("enqueue_step", {"type": "faint", "side": 1})
@@ -203,16 +229,39 @@ func _case_battle_animations_exact_frame_timings() -> String:
 	anim.call("enqueue_step", {"type": "mega", "side": 0, "dex": 94, "pokemon_id": 10038})
 	var mega_f: int = step_until_idle.call(120)
 	if mega_f != 48: scene.free(); return "mega evolution expected 48f, got %df" % mega_f
+	var tr_sp := scene.get_node("EmeraldCanvas/TrainerBackSprite") as Control
+	var opp_pl := scene.get_node("EmeraldCanvas/BackgroundLayer/OpponentPlatform") as Control
+	var ball_sp := scene.get_node("EmeraldCanvas/AnimFxLayer/BallSprite") as Control
+	if absf(tr_sp.get_global_rect().end.y - 584.0) > 0.01:
+		var tb0 := tr_sp.get_global_rect().end.y; scene.free(); return "TrainerBackSprite initial bottom %.2f != 584" % tb0
 	anim.call("enqueue_step", {"type": "intro_slide", "sprite_index": 0})
-	var intro_f: int = step_until_idle.call(150)
+	var intro_f := 0
+	if tr_sp.visible and absf(tr_sp.get_global_rect().end.y - 584.0) > 0.01:
+		var tbi := tr_sp.get_global_rect().end.y; scene.free(); return "intro_slide init trainer bottom %.2f != 584" % tbi
+	while bool(anim.call("is_busy")) and intro_f < 150:
+		anim.call("step_frame"); intro_f += 1
+		if tr_sp.visible and absf(tr_sp.get_global_rect().end.y - 584.0) > 0.01:
+			var tbf := tr_sp.get_global_rect().end.y; scene.free(); return "intro_slide f%d trainer bottom %.2f != 584" % [intro_f, tbf]
+		if absf(opp_pl.position.y - 48.0) > 0.01:
+			var opy := opp_pl.position.y; scene.free(); return "intro_slide f%d OpponentPlatform y=%.2f != 48" % [intro_f, opy]
 	var ehb_gr := (scene.get_node("EmeraldCanvas/EnemyHealthbox") as Control).get_global_rect()
-	if intro_f != 80 or not _rect_exact(ehb_gr, Rect2(0, 24, 360, 72)):
-		scene.free(); return "intro_slide expected 80f ending at (0,24,360,72), got %df rect=%s" % [intro_f, str(ehb_gr)]
+	if intro_f != 80 or not _rect_exact(ehb_gr, Rect2(0, 24, 176, 30)) or absf(tr_sp.get_global_rect().end.y - 584.0) > 0.01:
+		scene.free(); return "intro_slide expected 80f ending at (0,24,176,30), got %df rect=%s" % [intro_f, str(ehb_gr)]
 	anim.call("enqueue_step", {"type": "intro_sendout", "sprite_index": 0})
-	var send_f: int = step_until_idle.call(200)
+	if tr_sp.visible and absf(tr_sp.get_global_rect().end.y - 584.0) > 0.01:
+		var tbs0 := tr_sp.get_global_rect().end.y; scene.free(); return "intro_sendout init trainer bottom %.2f != 584" % tbs0
+	var send_f := 0; var first_ball_pos := Vector2(-1, -1)
+	while bool(anim.call("is_busy")) and send_f < 200:
+		anim.call("step_frame"); send_f += 1
+		if tr_sp.visible and absf(tr_sp.get_global_rect().end.y - 584.0) > 0.01:
+			var tbs := tr_sp.get_global_rect().end.y; scene.free(); return "intro_sendout f%d trainer bottom %.2f != 584" % [send_f, tbs]
+		if send_f == 31 and ball_sp.visible:
+			first_ball_pos = ball_sp.position
 	var phb_gr := (scene.get_node("EmeraldCanvas/PlayerHealthbox") as Control).get_global_rect()
-	if send_f != 105 or not _rect_exact(phb_gr, Rect2(600, 388, 360, 114)):
-		scene.free(); return "intro_sendout expected 105f ending at (600,388,360,114), got %df rect=%s" % [send_f, str(phb_gr)]
+	if send_f != 105 or not _rect_exact(phb_gr, Rect2(784, 528, 176, 50)):
+		scene.free(); return "intro_sendout expected 105f ending at (784,528,176,50), got %df rect=%s" % [send_f, str(phb_gr)]
+	if not first_ball_pos.is_equal_approx(Vector2(24.0, 102.0)):
+		scene.free(); return "intro_sendout ball first pos %s != canvas (24, 102)" % str(first_ball_pos)
 
 	# Item 129 play_move_effect hook strictly between move message and hit blink
 	var hook_order: Array[String] = []
@@ -266,19 +315,19 @@ func _case_exp_bar_and_two_page_level_up_box() -> String:
 		if bool(anim.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
 	# One-shot KO triggers EXP fill + level-up flash + 2-page B_WIN_LEVEL_UP_BOX!
 	scene.call("_submit_choice", "move 1")
-	var saw_p1 := false; var saw_p2 := false; var box_rect_ok := false; var p1_lines: Array = []; var p2_lines: Array = []
+	var saw_p1 := false; var saw_p2 := false; var p1_rect_ok := false; var p2_rect_ok := false; var p1_lines: Array = []; var p2_lines: Array = []
 	for _i in range(1200):
 		if not bool(scene.call("is_animating")): break
 		scene.call("step_anim_frame")
 		var lu_state: Dictionary = anim.call("get_level_up_box_state") as Dictionary
 		if bool(lu_state.get("visible", false)):
 			var box_node := scene.get_node_or_null("EmeraldCanvas/LevelUpBox") as Control
-			if box_node != null and _rect_exact(box_node.get_rect(), Rect2(152, 64, 80, 88)): box_rect_ok = true
+			var rok := box_node != null and _rect_exact(box_node.get_global_rect(), Rect2(864, 417, 96, 105))
 			if int(lu_state.get("page", 0)) == 1 and not saw_p1:
-				saw_p1 = true; p1_lines = (lu_state.get("lines", []) as Array).duplicate()
+				saw_p1 = true; p1_rect_ok = rok; p1_lines = (lu_state.get("lines", []) as Array).duplicate()
 				_push_key(KEY_ENTER)
 			elif int(lu_state.get("page", 0)) == 2 and not saw_p2:
-				saw_p2 = true; p2_lines = (lu_state.get("lines", []) as Array).duplicate()
+				saw_p2 = true; p2_rect_ok = rok; p2_lines = (lu_state.get("lines", []) as Array).duplicate()
 				_push_key(KEY_ENTER)
 		elif bool(anim.call("is_waiting_for_confirm")):
 			_push_key(KEY_ENTER)
@@ -287,8 +336,8 @@ func _case_exp_bar_and_two_page_level_up_box() -> String:
 	scene.free()
 	if exp_res.is_empty() or not (exp_res[0] as Dictionary).has("stat_deltas") or not (exp_res[0] as Dictionary).has("new_stats"):
 		return "BattleEngine snapshot last_outcome missing stat_deltas/new_stats: %s" % str(exp_res)
-	if not box_rect_ok or not saw_p1 or not saw_p2:
-		return "B_WIN_LEVEL_UP_BOX failed: rect_ok=%s p1=%s p2=%s" % [str(box_rect_ok), str(saw_p1), str(saw_p2)]
+	if not p1_rect_ok or not p2_rect_ok or not saw_p1 or not saw_p2:
+		return "LevelUpBox (864,417,96,105) failed: p1_rect=%s p2_rect=%s p1=%s p2=%s" % [str(p1_rect_ok), str(p2_rect_ok), str(saw_p1), str(saw_p2)]
 	if p1_lines.size() != 6 or not str(p1_lines[0]).contains("+") or p2_lines.size() != 6 or str(p2_lines[0]).contains("+"):
 		return "B_WIN_LEVEL_UP_BOX page content mismatch: p1=%s p2=%s" % [str(p1_lines), str(p2_lines)]
 	return ""

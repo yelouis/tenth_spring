@@ -58,26 +58,26 @@ stretch_mode = 0
 [node name="EnemyHealthbox" type="Control" parent="EmeraldCanvas"]
 layout_mode = 0
 offset_top = 6.0
-offset_right = 120.0
-offset_bottom = 30.0
-scale = Vector2(0.75, 0.75)
+offset_right = 176.0
+offset_bottom = 36.0
+scale = Vector2(0.25, 0.25)
 mouse_filter = 2
 
 [node name="PlayerHealthbox" type="Control" parent="EmeraldCanvas"]
 layout_mode = 0
-offset_left = 150.0
-offset_top = 97.0
-offset_right = 270.0
-offset_bottom = 135.0
-scale = Vector2(0.75, 0.75)
+offset_left = 196.0
+offset_top = 132.0
+offset_right = 372.0
+offset_bottom = 182.0
+scale = Vector2(0.25, 0.25)
 mouse_filter = 2
 
 [node name="BottomBox" type="Control" parent="EmeraldCanvas"]
 layout_mode = 0
-offset_top = 128.5
-offset_right = 320.0
-offset_bottom = 170.5
-scale = Vector2(0.75, 0.75)
+offset_top = 146.0
+offset_right = 960.0
+offset_bottom = 202.0
+scale = Vector2(0.25, 0.25)
 
 [node name="BattleDialogueBox" parent="." instance=ExtResource("2_dlg")]
 visible = false
