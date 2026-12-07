@@ -372,6 +372,165 @@ func _case_env_gated_anim_rom_extraction() -> String:
 	return ""
 
 
+func _case_f145_catch_enemy_visibility() -> String:
+	## Item 150 (M211 / F145): Wild foe stays visible through _submit_choice, "You threw...",
+	## throw arc, and absorb shrink (af 1..38), hides from af 39 through step end & final drain
+	## on catch, and re-emerges at full x3 rest rect on breakout.
+	if not ResourceLoader.exists(ANIMATOR_SCRIPT_PATH): return "missing %s" % ANIMATOR_SCRIPT_PATH
+	var anim_scr: GDScript = load(ANIMATOR_SCRIPT_PATH) as GDScript
+	var throw_f: int = int(anim_scr.get("CATCH_THROW_FRAMES"))
+	var exp_a20_scale: float = 0.75 * (19.0 / 28.0)
+	var exp_a20_px: float = 1368.0 / 7.0
+	_sp_ovr = {
+		328: {"hp": 80, "spe": 90, "types": ["ground"], "catch_rate": 255},
+		327: {"hp": 80, "spe": 40, "types": ["normal"], "catch_rate": 45, "base_exp": 60},
+	}
+	var cases := [
+		{
+			"label": "caught_3_shakes",
+			"expect_caught": true,
+			"exp_shakes": 3,
+			"exp_frames": 444,
+			"seed": 15001,
+			"draws": [
+				{"d": "crit_capture", "v": 255},
+				{"d": "catch_shake", "v": 0}, {"d": "catch_shake", "v": 0},
+				{"d": "catch_shake", "v": 0}, {"d": "catch_shake", "v": 0},
+			],
+		},
+		{
+			"label": "breakout_2_shakes",
+			"expect_caught": false,
+			"exp_shakes": 2,
+			"exp_frames": 332,
+			"seed": 15002,
+			"draws": [
+				{"d": "crit_capture", "v": 255},
+				{"d": "catch_shake", "v": 0}, {"d": "catch_shake", "v": 0},
+				{"d": "catch_shake", "v": 65535},
+			],
+		},
+	]
+	for tc in cases:
+		var label := str(tc["label"])
+		var expect_caught := bool(tc["expect_caught"])
+		var rng_seq: RefCounted = BattleRandomRef.create_sequence(tc["draws"] as Array)
+		var eng: RefCounted = (load(ENGINE_PATH) as GDScript).new(rng_seq, EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+		eng.call("start_wild_battle", [_make_mon("f145_p", 328, 20, [33], {"gender": 1})], _make_mon("f145_w", 327, 20, [150], {"gender": 1}), {"field_effects_enabled": 0}, {"seed": int(tc["seed"]), "bag_items": {4: 5}, "read_only_preview": true})
+		var scene: Control = (load(BATTLE_SCENE_PATH) as PackedScene).instantiate() as Control; add_child(scene)
+		scene.call("set_animations_enabled", true)
+		scene.call("start_with_engine", eng, null, true, true)
+		var anim: RefCounted = scene.call("get_animator") as RefCounted
+		for _i in range(500):
+			if not bool(scene.call("is_animating")): break
+			scene.call("step_anim_frame")
+			if bool(anim.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+		if bool(scene.call("is_animating")):
+			scene.free(); return "F145 (%s): intro did not finish within 500f" % label
+		var es := scene.get_node("EmeraldCanvas/EnemySprite") as TextureRect
+		var rest_rect := es.get_global_rect()
+		if not es.visible or not es.scale.is_equal_approx(Vector2(0.75, 0.75)) or not _rect_exact(Rect2(Vector2.ZERO, rest_rect.size), Rect2(0, 0, 288, 288)):
+			var rv := es.visible; var rs := es.scale; scene.free()
+			return "F145 (%s): unexpected pre-throw rest state vis=%s scale=%s rect=%s" % [label, str(rv), str(rs), str(rest_rect)]
+		var cues: Array[String] = []
+		scene.connect("anim_cue", func(cn: String, _p: Dictionary): cues.append(cn))
+		var res: Dictionary = scene.call("_submit_choice", "ball 4") as Dictionary
+		if not bool(res.get("ok", false)) or bool(res.get("ended", false)) != expect_caught or str(res.get("end_reason", "")) != ("caught" if expect_caught else ""):
+			scene.free(); return "F145 (%s): unexpected _submit_choice result=%s" % [label, str(res)]
+		# 1. Right after _submit_choice returns, foe MUST still be visible (F145 falsifier check).
+		if not es.visible:
+			scene.free(); return "F145 (%s): EnemySprite hidden right after _submit_choice" % label
+		# 2. Every frame of "You threw..." message: foe MUST stay visible.
+		var tw_txt := str(anim.get("_tw_text"))
+		if str(anim.call("get_current_step_type")) != "message" or not tw_txt.begins_with("You threw"):
+			var st0 := str(anim.call("get_current_step_type")); scene.free()
+			return "F145 (%s): expected 'You threw...' message step, got step=%s text='%s'" % [label, st0, tw_txt]
+		var exp_threw_f := tw_txt.length() * 4 + 8
+		var threw_f := 0
+		while str(anim.call("get_current_step_type")) == "message" and threw_f < 300:
+			scene.call("step_anim_frame"); threw_f += 1
+			if not es.visible:
+				scene.free(); return "F145 (%s): EnemySprite hidden during 'You threw...' at f=%d" % [label, threw_f]
+		if threw_f != exp_threw_f or str(anim.call("get_current_step_type")) != "catch":
+			var st1 := str(anim.call("get_current_step_type")); scene.free()
+			return "F145 (%s): expected catch step after %df, got %df step=%s" % [label, exp_threw_f, threw_f, st1]
+		# 3. Catch step: f1 rest x3, absorb f20 smaller, absorb f39..end hidden (or until breakout).
+		var cf := 0; var saw_f1 := false; var saw_a20 := false
+		while str(anim.call("get_current_step_type")) == "catch" and cf < 600:
+			scene.call("step_anim_frame"); cf += 1
+			if cf == 1:
+				saw_f1 = true
+				var gr1 := es.get_global_rect()
+				if not es.visible or not es.scale.is_equal_approx(Vector2(0.75, 0.75)) or not _rect_exact(gr1, rest_rect):
+					var v1 := es.visible; var s1 := es.scale; scene.free()
+					return "F145 (%s): catch f1 mismatch vis=%s scale=%s rect=%s rest=%s" % [label, str(v1), str(s1), str(gr1), str(rest_rect)]
+			elif cf < throw_f + 39:
+				if not es.visible:
+					scene.free(); return "F145 (%s): EnemySprite hidden early at catch f=%d" % [label, cf]
+				if cf == throw_f + 20:
+					saw_a20 = true
+					var gr20 := es.get_global_rect()
+					if gr20.size.x >= rest_rect.size.x or gr20.size.y >= rest_rect.size.y \
+						or absf(es.scale.x - exp_a20_scale) > 0.001 or absf(es.scale.y - exp_a20_scale) > 0.001 \
+						or absf(gr20.size.x - exp_a20_px) > 0.15 or absf(gr20.size.y - exp_a20_px) > 0.15:
+						var s20 := es.scale; scene.free()
+						return "F145 (%s): absorb f20 mismatch scale=%s rect=%s rest=%s" % [label, str(s20), str(gr20), str(rest_rect)]
+			elif expect_caught or cf <= 316:
+				if es.visible:
+					scene.free(); return "F145 (%s): EnemySprite visible after absorb f39 at catch f=%d" % [label, cf]
+		if not saw_f1 or not saw_a20 or cf != int(tc["exp_frames"]) or cues.count("ball_shake") != int(tc["exp_shakes"]):
+			scene.free(); return "F145 (%s): catch timing mismatch f=%d (exp %d) shakes=%d saw_f1=%s saw_a20=%s" % [label, cf, int(tc["exp_frames"]), cues.count("ball_shake"), str(saw_f1), str(saw_a20)]
+		if expect_caught:
+			if not cues.has("ball_click") or es.visible:
+				var vc := es.visible; scene.free(); return "F145 (%s): expected ball_click & hidden at step end, vis=%s cues=%s" % [label, str(vc), str(cues)]
+		else:
+			var gr_bo := es.get_global_rect()
+			if not cues.has("ball_breakout") or not es.visible or not es.scale.is_equal_approx(Vector2(0.75, 0.75)) or not _rect_exact(gr_bo, rest_rect):
+				var vb := es.visible; var sb := es.scale; scene.free()
+				return "F145 (%s): breakout mismatch vis=%s scale=%s rect=%s rest=%s cues=%s" % [label, str(vb), str(sb), str(gr_bo), str(rest_rect), str(cues)]
+		# 4. Drain remaining queue -> _on_anim_queue_drained -> _refresh_from_engine(false) (final_state=true).
+		for _i in range(1200):
+			if not bool(anim.call("is_busy")): break
+			scene.call("step_anim_frame")
+			if expect_caught and es.visible:
+				scene.free(); return "F145 (%s): EnemySprite became visible during post-catch messages" % label
+			if bool(anim.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+		if bool(anim.call("is_busy")):
+			scene.free(); return "F145 (%s): animator queue did not drain" % label
+		if expect_caught:
+			if es.visible: scene.free(); return "F145 (%s): EnemySprite visible after queue drain" % label
+		else:
+			var gr_d := es.get_global_rect()
+			if not es.visible or not es.scale.is_equal_approx(Vector2(0.75, 0.75)) or not _rect_exact(gr_d, rest_rect):
+				var vd := es.visible; var sd := es.scale; scene.free()
+				return "F145 (%s): post-drain breakout mismatch vis=%s scale=%s rect=%s rest=%s" % [label, str(vd), str(sd), str(gr_d), str(rest_rect)]
+		for _i in range(100):
+			if not bool(scene.call("is_animating")): break
+			scene.call("step_anim_frame")
+		if expect_caught and es.visible:
+			scene.free(); return "F145 (%s): EnemySprite visible after end fade" % label
+		var lo: Array = rng_seq.call("leftover_draws") as Array
+		var uf: Array = rng_seq.get("unforced_draws") as Array
+		scene.free()
+		if not lo.is_empty() or not uf.is_empty():
+			return "F145 (%s): RNG sequence mismatch leftover=%s unforced=%s" % [label, str(lo), str(uf)]
+
+	# 5. Direct guard check in _init_step("catch"): pre-hidden EnemySprite must become visible on throw setup.
+	var g_scene: Control = (load(BATTLE_SCENE_PATH) as PackedScene).instantiate() as Control; add_child(g_scene)
+	g_scene.call("set_animations_enabled", true)
+	var g_anim: RefCounted = g_scene.call("get_animator") as RefCounted
+	var g_es := g_scene.get_node("EmeraldCanvas/EnemySprite") as TextureRect
+	g_es.visible = false
+	g_anim.call("enqueue_step", {"type": "catch", "item_id": 4, "shakes": 3, "caught": true, "enemy_dex": 327})
+	var vis_setup := g_es.visible
+	g_anim.call("step_frame")
+	var vis_f1 := g_es.visible
+	g_scene.free()
+	if not vis_setup or not vis_f1:
+		return "F145 (catch_setup_guard): pre-hidden EnemySprite stayed hidden setup=%s f1=%s" % [str(vis_setup), str(vis_f1)]
+	return ""
+
+
 func run_test() -> bool:
 	var ok := true
 	for row in [
@@ -380,6 +539,7 @@ func run_test() -> bool:
 		["exp_bar_and_two_page_level_up_box", Callable(self, "_case_exp_bar_and_two_page_level_up_box")],
 		["headless_skip_parity_and_input_lock", Callable(self, "_case_headless_skip_parity_and_input_lock")],
 		["env_gated_anim_rom_extraction", Callable(self, "_case_env_gated_anim_rom_extraction")],
+		["f145_catch_enemy_visibility", Callable(self, "_case_f145_catch_enemy_visibility")],
 	]:
 		_sp_ovr.clear()
 		var err := str((row[1] as Callable).call())

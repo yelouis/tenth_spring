@@ -752,7 +752,7 @@ func _get_snapshot() -> Dictionary:
 	var v: Variant = _engine.call("get_ui_snapshot")
 	return v as Dictionary if v is Dictionary else {}
 
-func _apply_snapshot_background_and_cards(snap: Dictionary, cards: Dictionary, trigger_ghost_intro: bool) -> void:
+func _apply_snapshot_background_and_cards(snap: Dictionary, cards: Dictionary, trigger_ghost_intro: bool, final_state: bool = true) -> void:
 	var fd: Dictionary = snap.get("field", {}) if snap.get("field") is Dictionary else {}
 	var zid := str(fd.get("zone", snap.get("zone", "cemetery")))
 	apply_zone_background(zid, bool(fd.get("in_distortion_field", snap.get("in_distortion_field", false))), bool(fd.get("is_haunted_interior", snap.get("is_haunted_interior", false))))
@@ -761,8 +761,8 @@ func _apply_snapshot_background_and_cards(snap: Dictionary, cards: Dictionary, t
 	_vis_hp = [int(pc.get("hp", 0)), int(ec.get("hp", 0))]
 	_vis_max_hp = [maxi(1, int(pc.get("max_hp", 1))), maxi(1, int(ec.get("max_hp", 1)))]
 	_vis_exp_px = clampi(int(floor(clampf(float(pc.get("exp_ratio", 0.0)), 0.0, 1.0) * float(EXP_BAR_PIXELS))), 0, EXP_BAR_PIXELS)
-	_render_healthbox(false, ec)
-	_render_healthbox(true, pc)
+	_render_healthbox(false, ec, final_state)
+	_render_healthbox(true, pc, final_state)
 	if trigger_ghost_intro and animations_enabled and bool(snap.get("is_ghost_encounter", false)) and _ghost_fog_hold_alpha < 0.0:
 		_ghost_fog_active = true; _ghost_fog_elapsed = 0.0; enemy_sprite.self_modulate = compute_ghost_fog_modulate(0.0)
 	elif _ghost_fog_hold_alpha >= 0.0:
@@ -962,7 +962,7 @@ func _render_status_icon(tr: TextureRect, status_label: String) -> bool:
 		tex = ImageTexture.create_from_image(img)
 	tr.texture = tex; tr.visible = true; return true
 
-func _render_healthbox(is_player: bool, bd: Dictionary) -> void:
+func _render_healthbox(is_player: bool, bd: Dictionary, final_state: bool = true) -> void:
 	var hb := player_hb if is_player else enemy_hb; var g := int(bd.get("gender", 0))
 	var nm_full := _resolve_healthbox_name(bd) + ("♂" if g == 1 else ("♀" if g == 2 else ""))
 	(hb.get_node("NameBox") as TextureRect).texture = EmeraldFontRef.render_text_texture(nm_full, INK_WHITE, SHADOW_DARK, "small", 0, 0, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom, true)
@@ -980,7 +980,7 @@ func _render_healthbox(is_player: bool, bd: Dictionary) -> void:
 		(hb.get_node("ExpBar") as TextureRect).texture = _build_two_tone_bar_texture(EXP_BAR_PIXELS, 2, exp_px, EXP_BAR_COLORS[0], EXP_BAR_COLORS[1])
 		(hb.get_node("WearinessBar") as TextureRect).texture = _build_weariness_bar_texture(int(bd.get("stamina", 100)), int(bd.get("stamina_max", 100)))
 	var sp_rect := player_sprite if is_player else enemy_sprite
-	sp_rect.visible = not (bool(bd.get("fainted", false)) or hp <= 0 or ((not is_player) and str(_last_snapshot.get("end_reason", "")) == "caught"))
+	sp_rect.visible = not (bool(bd.get("fainted", false)) or hp <= 0 or (final_state and (not is_player) and str(_last_snapshot.get("end_reason", "")) == "caught"))
 	var tex := _load_battler_sprite(not is_player, bd)
 	sp_rect.texture = tex; sp_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sp_rect.self_modulate = Color.WHITE; sp_rect.size = Vector2(96.0, 96.0)
@@ -1192,7 +1192,7 @@ func _submit_choice(choice_str: String) -> Dictionary:
 		if bool(res.get("ended", false)): _commit_if_ended()
 		var snap := _get_snapshot(); _last_snapshot = snap
 		if animations_enabled and _animator != null:
-			_apply_snapshot_background_and_cards(snap, snap.get("pre_turn_cards", {}) as Dictionary, false)
+			_apply_snapshot_background_and_cards(snap, snap.get("pre_turn_cards", {}) as Dictionary, false, false)
 			_hide_menus(); msg_panel.visible = true
 			_enqueuing_timeline = true
 			_enqueue_timeline(snap.get("last_timeline", []) as Array, snap)

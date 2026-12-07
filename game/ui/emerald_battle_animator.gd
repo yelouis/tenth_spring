@@ -313,7 +313,7 @@ func _init_step(t: String) -> void:
 			var shakes := clampi(int(_cur.get("shakes", 0)), 0, 3); var caught := bool(_cur.get("caught", false))
 			var tail := (CATCH_CLICK_WAIT_FRAMES + CATCH_CLICK_STARS_FRAMES) if caught else (CATCH_BREAKOUT_WAIT_FRAMES + CATCH_BREAKOUT_EMERGE_FRAMES)
 			_step_total = CATCH_THROW_FRAMES + CATCH_ABSORB_FRAMES + CATCH_DROP_FRAMES + CATCH_PRE_WOBBLE_FRAMES + shakes * (CATCH_WOBBLE_ACTIVE_FRAMES + CATCH_WOBBLE_PAUSE_FRAMES) + tail
-			_opp_rest_pos = es.position; _last_catch_shake_idx = -1; _keep_caught_ball = false
+			_opp_rest_pos = es.position; es.visible = true; _last_catch_shake_idx = -1; _keep_caught_ball = false
 			ball_sprite.texture = _get_ball_frame(int(_cur.get("item_id", 4)), 0)
 			ball_sprite.visible = true; ball_sprite.rotation = 0.0; ball_sprite.modulate = Color.WHITE
 			_emit_cue("ball_throw", {"item_id": int(_cur.get("item_id", 4)), "catch": true})
