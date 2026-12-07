@@ -247,7 +247,8 @@ func _build_ui_once() -> void:
 		_mk_tex(player_hb, str(sp[0]), sp[1] as Rect2, bool(sp[2]), bool(sp[3]), bool(sp[4]))
 
 	# Bottom strip at x1 frame pixels (960x56 at y=584): MessagePanel, MainMenu, FightMenu
-	msg_panel = Control.new(); msg_panel.name = "MessagePanel"; msg_panel.size = Vector2(960, 56); msg_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE; bottom_box.add_child(msg_panel)
+	msg_panel = Control.new(); msg_panel.name = "MessagePanel"; msg_panel.size = Vector2(960, 56); msg_panel.mouse_filter = Control.MOUSE_FILTER_STOP
+	msg_panel.gui_input.connect(_on_dialogue_panel_gui_input); bottom_box.add_child(msg_panel)
 	_mk_tex(msg_panel, "PanelTex", Rect2(0, 0, 960, 56)); msg_window = _mk_tex(msg_panel, "MsgWindow", Rect2(16, 14, 700, 32), true, true)
 	main_menu = Control.new(); main_menu.name = "MainMenu"; main_menu.size = Vector2(960, 56); main_menu.visible = false; bottom_box.add_child(main_menu)
 	_mk_tex(main_menu, "PanelTex", Rect2(0, 0, 960, 56)); action_prompt = _mk_tex(main_menu, "ActionPrompt", Rect2(16, 14, 600, 32), true, true)
@@ -877,7 +878,7 @@ func _enqueue_timeline(timeline: Array, snap: Dictionary) -> void:
 			"switch", "drag":
 				var s := clampi(int(ev.get("side", 0)), 0, 1); var dx := int(ev.get("dex", 0))
 				if dx > 0: cur_dex[s] = dx
-				var card: Dictionary = pre_party.get(dx, snap.get("player" if s == 0 else "enemy", {})) as Dictionary
+				var card: Dictionary = (pre_party.get(dx, snap.get("player", {})) if s == 0 else snap.get("enemy", {})) as Dictionary
 				if not card.is_empty(): _vis_hp[s] = int(card.get("hp", _vis_hp[s])); _vis_max_hp[s] = maxi(1, int(card.get("max_hp", _vis_max_hp[s])))
 				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false, "auto_advance": true})
 				if s == 0: _animator.call("enqueue_step", {"type": "switch_in", "side": 0, "dex": dx, "card": card})
@@ -992,8 +993,11 @@ func _render_healthbox(is_player: bool, bd: Dictionary, final_state: bool = true
 		var exp_px := clampi(int(floor(clampf(float(bd.get("exp_ratio", 0.0)), 0.0, 1.0) * float(EXP_BAR_PIXELS))), 0, EXP_BAR_PIXELS)
 		(hb.get_node("ExpBar") as TextureRect).texture = _build_two_tone_bar_texture(EXP_BAR_PIXELS, 2, exp_px, EXP_BAR_COLORS[0], EXP_BAR_COLORS[1])
 		(hb.get_node("WearinessBar") as TextureRect).texture = _build_weariness_bar_texture(int(bd.get("stamina", 100)), int(bd.get("stamina_max", 100)))
+	var is_fainted := bool(bd.get("fainted", false)) or hp <= 0
+	if is_fainted:
+		hb.visible = false
 	var sp_rect := player_sprite if is_player else enemy_sprite
-	sp_rect.visible = not (bool(bd.get("fainted", false)) or hp <= 0 or (final_state and (not is_player) and str(_last_snapshot.get("end_reason", "")) == "caught"))
+	sp_rect.visible = not (is_fainted or (final_state and (not is_player) and str(_last_snapshot.get("end_reason", "")) == "caught"))
 	var tex := _load_battler_sprite(not is_player, bd)
 	sp_rect.texture = tex; sp_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	sp_rect.self_modulate = Color.WHITE; sp_rect.size = Vector2(96.0, 96.0)
@@ -1262,14 +1266,21 @@ func _focus_first_enabled() -> void:
 			break
 	_update_focus_visuals()
 
-func _move_focus(step: int) -> void:
-	if _focus_buttons.is_empty(): return
-	var start := _focus_index if _focus_index >= 0 else 0
-	for k in range(1, _focus_buttons.size() + 1):
-		var idx := posmod(start + step * k, _focus_buttons.size())
-		var b := _focus_buttons[idx]
-		if b != null and is_instance_valid(b) and b.visible and not b.disabled:
-			_focus_index = idx; _update_focus_visuals(); anim_cue.emit("menu_move", {"index": idx}); return
+func _move_focus(dx: int, dy: int) -> void:
+	if _focus_buttons.is_empty() or _focus_index < 0 or _focus_index >= _focus_buttons.size(): return
+	var col := _focus_index & 1
+	var row := _focus_index >> 1
+	var next := -1
+	if dx > 0 and dy == 0 and col == 0: next = _focus_index ^ 1
+	elif dx < 0 and dy == 0 and col == 1: next = _focus_index ^ 1
+	elif dy > 0 and dx == 0 and row == 0: next = _focus_index ^ 2
+	elif dy < 0 and dx == 0 and row == 1: next = _focus_index ^ 2
+	else: return
+	if next < 0 or next >= _focus_buttons.size(): return
+	var b := _focus_buttons[next]
+	if b == null or not is_instance_valid(b) or not b.visible: return
+	if not fight_menu.visible and b.disabled: return
+	_focus_index = next; _update_focus_visuals(); anim_cue.emit("menu_move", {"index": next})
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible or _engine == null or not (event is InputEventKey): return
@@ -1290,10 +1301,10 @@ func _unhandled_input(event: InputEvent) -> void:
 		if bool(_submenus.call("handle_party_key", ke.keycode)) or bool(_submenus.call("handle_bag_key", ke.keycode)):
 			get_viewport().set_input_as_handled(); return
 	match ke.keycode:
-		KEY_RIGHT, KEY_D: _move_focus(1); get_viewport().set_input_as_handled()
-		KEY_LEFT, KEY_A: _move_focus(-1); get_viewport().set_input_as_handled()
-		KEY_DOWN, KEY_S: _move_focus(2); get_viewport().set_input_as_handled()
-		KEY_UP, KEY_W: _move_focus(-2); get_viewport().set_input_as_handled()
+		KEY_RIGHT, KEY_D: _move_focus(1, 0); get_viewport().set_input_as_handled()
+		KEY_LEFT, KEY_A: _move_focus(-1, 0); get_viewport().set_input_as_handled()
+		KEY_DOWN, KEY_S: _move_focus(0, 1); get_viewport().set_input_as_handled()
+		KEY_UP, KEY_W: _move_focus(0, -1); get_viewport().set_input_as_handled()
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z:
 			if _focus_index >= 0 and _focus_index < _focus_buttons.size():
 				var b := _focus_buttons[_focus_index]

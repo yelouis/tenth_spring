@@ -974,12 +974,65 @@ func _case_f142_no_battle_ended_text_and_fade_out() -> String:
 	return ""
 
 
+func _case_item154_non_wrap_disabled_move_look_and_strip_filter() -> String:
+	## Item 154 (M215 / F149 & F150): non-wrapping 2x2 grid in BattleScene, disabled 0-PP move
+	## accepts arrow highlight with grey ink + orange border + updated type tag, ignores hover,
+	## and MessagePanel has MOUSE_FILTER_STOP.
+	_sp_ovr = {
+		94: {"hp": 120, "types": ["ghost", "poison"]},
+		92: {"hp": 120, "types": ["normal"]},
+	}
+	var scene: Control = (load("res://scenes/battle_scene.tscn") as PackedScene).instantiate() as Control
+	add_child(scene)
+	var eng: RefCounted = (load("res://battle/battle_engine.gd") as GDScript).new(null, EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+	var p0: RefCounted = _make_mon("i154_p0", 94, 30, [247, 188, 33])
+	(p0.get("moves")[0] as Dictionary)["pp"] = 0 # Slot 0 (ghost) 0-PP unusable
+	eng.call("start_wild_battle", [p0], _make_mon("i154_w0", 92, 10, [33]), {"field_effects_enabled": 0}, {"seed": 15409, "read_only_preview": true})
+	scene.call("set_animations_enabled", false)
+	scene.call("start_with_engine", eng, null, true, true)
+	for _k in range(8):
+		if not bool((scene.call("get_submenus_state") as Dictionary).get("dialogue_open", false)): break
+		_push_key(KEY_ENTER)
+	var canvas := scene.get_node("EmeraldCanvas") as Control
+	var mp := canvas.get_node("BottomBox/MessagePanel") as Control
+	# MainMenu non-wrap check: Up & Left on FightButton stay FightButton.
+	_push_key(KEY_UP); _push_key(KEY_LEFT)
+	if str((scene.call("get_submenus_state") as Dictionary).get("focus_button_name", "")) != "FightButton":
+		var got_fb := str((scene.call("get_submenus_state") as Dictionary).get("focus_button_name", ""))
+		scene.free(); return "Item 154: Up/Left wrapped off FightButton to %s" % got_fb
+	if mp.mouse_filter != Control.MOUSE_FILTER_STOP:
+		var mf := mp.mouse_filter; scene.free(); return "Item 154: MessagePanel mouse_filter=%d != MOUSE_FILTER_STOP" % mf
+	# FightMenu opens on first enabled move (MoveButton1, poison); Left reaches 0-PP MoveButton0 (ghost).
+	_push_key(KEY_ENTER)
+	if str((scene.call("get_submenus_state") as Dictionary).get("focus_button_name", "")) != "MoveButton1":
+		scene.free(); return "Item 154: FightMenu did not open on first usable MoveButton1"
+	# Hover on disabled MoveButton0 must NOT move focus off MoveButton1.
+	scene.call("_on_button_hovered", canvas.get_node("BottomBox/FightMenu/MoveButton0") as Button)
+	if str((scene.call("get_submenus_state") as Dictionary).get("focus_button_name", "")) != "MoveButton1":
+		scene.free(); return "Item 154: hover on disabled MoveButton0 moved focus"
+	# Arrow Left lands on disabled MoveButton0 with orange border, grey ink, red PP, and ghost type tag.
+	_push_key(KEY_LEFT)
+	if str((scene.call("get_submenus_state") as Dictionary).get("focus_button_name", "")) != "MoveButton0":
+		scene.free(); return "Item 154: Left did not move to disabled MoveButton0"
+	var m0_img := (canvas.get_node("BottomBox/FightMenu/MoveButton0/LabelTex") as TextureRect).texture.get_image()
+	var tag_img := (canvas.get_node("BottomBox/FightMenu/MoveTypeLabel") as TextureRect).texture.get_image()
+	var ghost_c: Color = (scene.get("TYPE_COLORS") as Dictionary)["ghost"] as Color
+	if not _col8_exact(m0_img.get_pixel(5, 0), Color8(255, 115, 49, 255), 0) \
+		or not _has_color_in_rect(m0_img, Rect2i(10, 1, 110, 20), Color8(148, 148, 156, 255)) \
+		or not _has_color_in_rect(m0_img, Rect2i(122, 6, 48, 14), Color8(248, 88, 56, 255)) \
+		or not _col8_exact(tag_img.get_pixel(1, 1), ghost_c, 0):
+		scene.free(); return "Item 154: disabled MoveButton0 highlight/grey-ink/red-PP/ghost-tag mismatch"
+	scene.free()
+	return ""
+
+
 func run_test() -> bool:
 	var ok := true
 	for row in [
 		["background_table_and_zone_mapping", Callable(self, "_case_background_table_and_zone_mapping")],
 		["emerald_battle_canvas_pixel_exact_coords", Callable(self, "_case_emerald_battle_canvas_pixel_exact_coords")],
 		["f137_real_input_keyboard_and_mega", Callable(self, "_case_f137_real_input_keyboard_and_mega")],
+		["item154_non_wrap_disabled_move_look_and_strip_filter", Callable(self, "_case_item154_non_wrap_disabled_move_look_and_strip_filter")],
 		["shared_dialogue_box_emerald_style_and_fallback", Callable(self, "_case_shared_dialogue_box_emerald_style_and_fallback")],
 		["decision110_sprite_origin_x3_and_animations", Callable(self, "_case_decision110_sprite_origin_x3_and_animations")],
 		["decision110_five_mockup_states_and_bars", Callable(self, "_case_decision110_five_mockup_states_and_bars")],

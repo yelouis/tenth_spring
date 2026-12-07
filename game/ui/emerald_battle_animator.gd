@@ -254,7 +254,12 @@ func _begin_next_step() -> void:
 			if _scene.has_method("_apply_visual_status"): _scene.call("_apply_visual_status", int(_cur.get("side", 1)) == 0, int(_cur.get("status", 0)))
 			_cur.clear(); continue
 		if t == "apply_card":
-			if _scene.has_method("_apply_visual_card"): _scene.call("_apply_visual_card", int(_cur.get("side", 0)) == 0, _cur.get("card", {}))
+			var is_p := int(_cur.get("side", 0)) == 0
+			var card: Dictionary = _cur.get("card", {}) if _cur.get("card") is Dictionary else {}
+			if _scene.has_method("_apply_visual_card"): _scene.call("_apply_visual_card", is_p, card)
+			if not is_p and not card.is_empty() and not (bool(card.get("fainted", false)) or int(card.get("hp", 0)) <= 0):
+				var ehb := _canvas.get_node_or_null("EnemyHealthbox") as Control
+				if ehb != null: ehb.visible = true
 			_cur.clear(); continue
 		if t == "cue": _emit_cue(str(_cur.get("cue", "")), _cur.get("payload", {})); _cur.clear(); continue
 		if t == "move_effect":
@@ -443,6 +448,8 @@ func _step_faint() -> void:
 			sp.texture = at
 		sp.size = Vector2(96.0, float(vis_h))
 	if _step_f >= _step_total:
+		var hb := _canvas.get_node_or_null("PlayerHealthbox" if is_p else "EnemyHealthbox") as Control
+		if hb != null: hb.visible = false
 		sp.texture = _faint_orig_tex; sp.size = Vector2(96.0, 96.0); sp.scale = PLAYER_BASE_SCALE if is_p else OPP_BASE_SCALE
 		sp.position = _faint_orig_pos; sp.visible = false; _finish_current_step()
 

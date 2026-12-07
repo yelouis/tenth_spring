@@ -112,6 +112,42 @@ func _push_key(kc: Key) -> void:
 	Input.flush_buffered_events()
 
 
+func _push_click(pos: Vector2) -> void:
+	for pf in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT
+		ev.pressed = pf
+		ev.position = pos
+		ev.global_position = pos
+		Input.parse_input_event(ev)
+		Input.flush_buffered_events()
+
+
+func _drain_anim(scene: Control, max_frames: int = 800) -> bool:
+	var anim: RefCounted = scene.call("get_animator") as RefCounted
+	for _i in range(max_frames):
+		if not bool(scene.call("is_animating")):
+			return true
+		scene.call("step_anim_frame")
+		if anim != null and bool(anim.call("is_waiting_for_confirm")):
+			_push_key(KEY_ENTER)
+	return not bool(scene.call("is_animating"))
+
+
+func _col8_exact(a: Color, b: Color, tol: int = 0) -> bool:
+	return absi(a.r8 - b.r8) <= tol and absi(a.g8 - b.g8) <= tol and absi(a.b8 - b.b8) <= tol and absi(a.a8 - b.a8) <= tol
+
+
+func _has_color_in_rect(img: Image, r: Rect2i, col: Color, tol: int = 0) -> bool:
+	var x1 := mini(img.get_width(), r.end.x)
+	var y1 := mini(img.get_height(), r.end.y)
+	for py in range(maxi(0, r.position.y), y1):
+		for px in range(maxi(0, r.position.x), x1):
+			if _col8_exact(img.get_pixel(px, py), col, tol):
+				return true
+	return false
+
+
 func _has_unresolved_token(txt: String) -> bool:
 	return txt.contains("{") or txt.contains("}")
 
@@ -714,6 +750,347 @@ func _case_f142_catch_no_shake_text_and_four_break_free_lines() -> String:
 	return ""
 
 
+func _case_f149_emerald_battle_menu_grid_and_reachability() -> String:
+	## Item 154 (M215 / F149): 2x2 Emerald menu grid without wrap or diagonal,
+	## RUN-disabled blocking, menu_move cue counting, 4/3/1 move layouts,
+	## all 15 usable/unusable patterns reachability, and disabled-move highlight/Enter/hover.
+	var packed: PackedScene = load(BATTLE_SCENE_PATH) as PackedScene
+	var eng_script: GDScript = load(ENGINE_PATH) as GDScript
+	_sp_ovr = {
+		607: {"hp": 120, "atk": 70, "def": 80, "spa": 90, "spd": 80, "spe": 95, "types": ["fire"]},
+		92: {"hp": 120, "atk": 60, "def": 80, "spa": 60, "spd": 80, "spe": 40, "types": ["normal"]},
+	}
+	var mk_scene := func(moves: Array, opts_extra: Dictionary = {}, pp_mask: int = 15) -> Array:
+		var pol := BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "secondary": 0})
+		var eng: RefCounted = eng_script.new(pol, EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+		var typed_moves: Array[int] = []
+		for mv_v in moves:
+			typed_moves.append(int(mv_v))
+		var p0: RefCounted = _make_mon("f149_p", 607, 20, typed_moves)
+		var pm: Array = p0.get("moves") as Array
+		for bi in range(pm.size()):
+			if (pp_mask & (1 << bi)) == 0:
+				(pm[bi] as Dictionary)["pp"] = 0
+		var w0: RefCounted = _make_mon("f149_w", 92, 15, [150])
+		var opts: Dictionary = {"seed": 15401, "read_only_preview": true}
+		for k in opts_extra.keys():
+			opts[k] = opts_extra[k]
+		eng.call("start_wild_battle", [p0], w0, {"field_effects_enabled": 0}, opts)
+		var sc: Control = packed.instantiate() as Control
+		add_child(sc)
+		sc.call("set_animations_enabled", true)
+		sc.call("start_with_engine", eng, null, true, true)
+		return [sc, eng]
+
+	# 1. Action menu (wild battle, RUN enabled): all 16 arrow cases + menu_move cue counts.
+	var pair1: Array = mk_scene.call([33, 52, 73, 247]) as Array
+	var sc1: Control = pair1[0] as Control
+	var move_cues := [0]
+	sc1.connect("anim_cue", func(cn: String, _p: Dictionary): if cn == "menu_move": move_cues[0] = int(move_cues[0]) + 1)
+	if not _drain_anim(sc1):
+		sc1.free(); return "F149: intro did not drain (action 16)"
+	var act_names: Array[String] = ["FightButton", "BagButton", "PokemonButton", "RunButton"]
+	var act_table: Array = [
+		[0, KEY_UP, 0, 0], [0, KEY_LEFT, 0, 0], [0, KEY_RIGHT, 1, 1], [0, KEY_DOWN, 2, 1],
+		[1, KEY_UP, 1, 0], [1, KEY_RIGHT, 1, 0], [1, KEY_LEFT, 0, 1], [1, KEY_DOWN, 3, 1],
+		[2, KEY_LEFT, 2, 0], [2, KEY_DOWN, 2, 0], [2, KEY_UP, 0, 1], [2, KEY_RIGHT, 3, 1],
+		[3, KEY_RIGHT, 3, 0], [3, KEY_DOWN, 3, 0], [3, KEY_LEFT, 2, 1], [3, KEY_UP, 1, 1],
+	]
+	for row in act_table:
+		var s_idx: int = int(row[0]); var kc: Key = row[1] as Key; var e_idx: int = int(row[2]); var e_cues: int = int(row[3])
+		# Navigate cleanly from slot 0 -> s_idx
+		if (s_idx & 1) == 1: _push_key(KEY_RIGHT)
+		if (s_idx >> 1) == 1: _push_key(KEY_DOWN)
+		if str((sc1.call("get_submenus_state") as Dictionary).get("focus_button_name", "")) != act_names[s_idx]:
+			var got_s := str((sc1.call("get_submenus_state") as Dictionary).get("focus_button_name", ""))
+			sc1.free(); return "F149 action setup expected %s, got %s" % [act_names[s_idx], got_s]
+		move_cues[0] = 0
+		_push_key(kc)
+		var st_a: Dictionary = sc1.call("get_submenus_state") as Dictionary
+		if str(st_a.get("focus_button_name", "")) != act_names[e_idx] or int(move_cues[0]) != e_cues:
+			sc1.free(); return "F149 action %s + key %d: got %s (cues=%d), expected %s (cues=%d)" % [act_names[s_idx], int(kc), str(st_a.get("focus_button_name", "")), int(move_cues[0]), act_names[e_idx], e_cues]
+		# Return cleanly to slot 0
+		var cur_i: int = int(st_a.get("focus_index", 0))
+		if (cur_i & 1) == 1: _push_key(KEY_LEFT)
+		if (cur_i >> 1) == 1: _push_key(KEY_UP)
+	# WASD check on FightButton (W stays, A stays, D moves to Bag, D stays)
+	move_cues[0] = 0; _push_key(KEY_W); _push_key(KEY_A)
+	if str((sc1.call("get_submenus_state") as Dictionary).get("focus_button_name", "")) != "FightButton" or int(move_cues[0]) != 0:
+		sc1.free(); return "F149 WASD wrap detected on FightButton"
+	_push_key(KEY_D); _push_key(KEY_D)
+	if str((sc1.call("get_submenus_state") as Dictionary).get("focus_button_name", "")) != "BagButton" or int(move_cues[0]) != 1:
+		sc1.free(); return "F149 KEY_D mismatch on BagButton"
+	_push_key(KEY_A)
+
+	# 2. Moves menu (4 moves): all 16 cases + menu_move cue counts.
+	_push_key(KEY_ENTER)
+	if not bool((sc1.call("get_submenus_state") as Dictionary).get("fight_visible", false)):
+		sc1.free(); return "F149 failed to open 4-move FightMenu"
+	var mv_names: Array[String] = ["MoveButton0", "MoveButton1", "MoveButton2", "MoveButton3"]
+	for row in act_table:
+		var s_idx: int = int(row[0]); var kc: Key = row[1] as Key; var e_idx: int = int(row[2]); var e_cues: int = int(row[3])
+		if (s_idx & 1) == 1: _push_key(KEY_RIGHT)
+		if (s_idx >> 1) == 1: _push_key(KEY_DOWN)
+		move_cues[0] = 0
+		_push_key(kc)
+		var st_m: Dictionary = sc1.call("get_submenus_state") as Dictionary
+		if str(st_m.get("focus_button_name", "")) != mv_names[e_idx] or int(move_cues[0]) != e_cues:
+			sc1.free(); return "F149 4-move %s + key %d: got %s (cues=%d), expected %s (cues=%d)" % [mv_names[s_idx], int(kc), str(st_m.get("focus_button_name", "")), int(move_cues[0]), mv_names[e_idx], e_cues]
+		var cur_m: int = int(st_m.get("focus_index", 0))
+		if (cur_m & 1) == 1: _push_key(KEY_LEFT)
+		if (cur_m >> 1) == 1: _push_key(KEY_UP)
+	sc1.free()
+
+	# 3. Action menu with RUN disabled (can_flee = false): Down on BAG stays BAG, Right on POKEMON stays POKEMON.
+	var pair_nr: Array = mk_scene.call([33], {"can_flee": false, "seed": 15402}) as Array
+	var sc_nr: Control = pair_nr[0] as Control
+	var nr_cues := [0]
+	sc_nr.connect("anim_cue", func(cn: String, _p: Dictionary): if cn == "menu_move": nr_cues[0] = int(nr_cues[0]) + 1)
+	if not _drain_anim(sc_nr):
+		sc_nr.free(); return "F149: intro did not drain (RUN disabled)"
+	var run_btn := sc_nr.find_child("RunButton", true, false) as Button
+	if run_btn == null or not run_btn.disabled:
+		sc_nr.free(); return "F149 expected RunButton disabled when can_flee=false"
+	_push_key(KEY_RIGHT)
+	nr_cues[0] = 0
+	_push_key(KEY_DOWN)
+	if str((sc_nr.call("get_submenus_state") as Dictionary).get("focus_button_name", "")) != "BagButton" or int(nr_cues[0]) != 0:
+		sc_nr.free(); return "F149 RUN-disabled Down on BAG did not stay on BagButton w/ 0 cues"
+	_push_key(KEY_LEFT)
+	_push_key(KEY_DOWN)
+	nr_cues[0] = 0
+	_push_key(KEY_RIGHT)
+	if str((sc_nr.call("get_submenus_state") as Dictionary).get("focus_button_name", "")) != "PokemonButton" or int(nr_cues[0]) != 0:
+		sc_nr.free(); return "F149 RUN-disabled Right on POKEMON did not stay on PokemonButton w/ 0 cues"
+	# 1-move menu on the same scene: every arrow stays on MoveButton0 w/ 0 cues.
+	_push_key(KEY_UP); _push_key(KEY_ENTER)
+	nr_cues[0] = 0
+	for k1 in [KEY_UP, KEY_DOWN, KEY_LEFT, KEY_RIGHT]:
+		_push_key(k1)
+		if str((sc_nr.call("get_submenus_state") as Dictionary).get("focus_button_name", "")) != "MoveButton0":
+			sc_nr.free(); return "F149 1-move arrow %d left MoveButton0" % int(k1)
+	if int(nr_cues[0]) != 0:
+		sc_nr.free(); return "F149 1-move emitted %d menu_move cues, expected 0" % int(nr_cues[0])
+	sc_nr.free()
+
+	# 4. 3-move menu: Down on M1 stays M1, Right on M2 stays M2 (0 cues).
+	var pair3: Array = mk_scene.call([33, 52, 73], {"seed": 15403}) as Array
+	var sc3: Control = pair3[0] as Control
+	var c3 := [0]
+	sc3.connect("anim_cue", func(cn: String, _p: Dictionary): if cn == "menu_move": c3[0] = int(c3[0]) + 1)
+	if not _drain_anim(sc3):
+		sc3.free(); return "F149: intro did not drain (3-move)"
+	_push_key(KEY_ENTER)
+	_push_key(KEY_RIGHT)
+	c3[0] = 0; _push_key(KEY_DOWN)
+	if str((sc3.call("get_submenus_state") as Dictionary).get("focus_button_name", "")) != "MoveButton1" or int(c3[0]) != 0:
+		sc3.free(); return "F149 3-move Down on M1 did not stay M1 w/ 0 cues"
+	_push_key(KEY_LEFT); _push_key(KEY_DOWN)
+	c3[0] = 0; _push_key(KEY_RIGHT)
+	if str((sc3.call("get_submenus_state") as Dictionary).get("focus_button_name", "")) != "MoveButton2" or int(c3[0]) != 0:
+		sc3.free(); return "F149 3-move Right on M2 did not stay M2 w/ 0 cues"
+	sc3.free()
+
+	# 5. ALL 15 patterns (mask 1..15) of usable/unusable over 4 moves:
+	#    every usable move reachable from _focus_first_enabled using arrows alone (both axis orders),
+	#    plus disabled move keeps grey ink, updates type tag, and ignores Enter/Z/Space/KP_Enter.
+	var move_types: Array[String] = ["normal", "fire", "grass", "ghost"]
+	for mask in range(1, 16):
+		var pm_pair: Array = mk_scene.call([33, 52, 73, 247], {"seed": 15410 + mask}, mask) as Array
+		var scp: Control = pm_pair[0] as Control
+		var engp: RefCounted = pm_pair[1] as RefCounted
+		if not _drain_anim(scp):
+			scp.free(); return "F149 mask %d: intro did not drain" % mask
+		_push_key(KEY_ENTER)
+		var first_u: int = -1
+		for b in range(4):
+			if (mask & (1 << b)) != 0:
+				first_u = b; break
+		if int((scp.call("get_submenus_state") as Dictionary).get("focus_index", -1)) != first_u:
+			var gi := int((scp.call("get_submenus_state") as Dictionary).get("focus_index", -1))
+			scp.free(); return "F149 mask %d: _focus_first_enabled got %d != %d" % [mask, gi, first_u]
+		for target in range(4):
+			if (mask & (1 << target)) == 0:
+				continue
+			for horiz_first in [true, false]:
+				_push_key(KEY_ESCAPE); _push_key(KEY_ENTER)
+				var h_key: Key = KEY_RIGHT if (first_u & 1) == 0 else KEY_LEFT
+				var v_key: Key = KEY_DOWN if (first_u >> 1) == 0 else KEY_UP
+				if horiz_first:
+					if (first_u & 1) != (target & 1): _push_key(h_key)
+					if (first_u >> 1) != (target >> 1): _push_key(v_key)
+				else:
+					if (first_u >> 1) != (target >> 1): _push_key(v_key)
+					if (first_u & 1) != (target & 1): _push_key(h_key)
+				var got_t := int((scp.call("get_submenus_state") as Dictionary).get("focus_index", -1))
+				if got_t != target:
+					scp.free(); return "F149 mask %d: usable slot %d unreachable from %d (hf=%s), landed on %d" % [mask, target, first_u, str(horiz_first), got_t]
+		if mask < 15:
+			var dis_slot: int = -1
+			for b in range(4):
+				if (mask & (1 << b)) == 0:
+					dis_slot = b; break
+			_push_key(KEY_ESCAPE); _push_key(KEY_ENTER)
+			if (first_u & 1) != (dis_slot & 1): _push_key(KEY_RIGHT if (first_u & 1) == 0 else KEY_LEFT)
+			if (first_u >> 1) != (dis_slot >> 1): _push_key(KEY_DOWN if (first_u >> 1) == 0 else KEY_UP)
+			var st_d: Dictionary = scp.call("get_submenus_state") as Dictionary
+			if int(st_d.get("focus_index", -1)) != dis_slot:
+				scp.free(); return "F149 mask %d: failed to highlight disabled slot %d (got %s)" % [mask, dis_slot, str(st_d)]
+			var m_img := (scp.get_node("EmeraldCanvas/BottomBox/FightMenu/MoveButton%d/LabelTex" % dis_slot) as TextureRect).texture.get_image()
+			var t_img := (scp.get_node("EmeraldCanvas/BottomBox/FightMenu/MoveTypeLabel") as TextureRect).texture.get_image()
+			var tc: Color = (scp.get("TYPE_COLORS") as Dictionary)[move_types[dis_slot]] as Color
+			if not _col8_exact(m_img.get_pixel(5, 0), Color8(255, 115, 49, 255), 0) \
+				or not _has_color_in_rect(m_img, Rect2i(10, 1, 110, 20), Color8(148, 148, 156, 255)) \
+				or not _col8_exact(t_img.get_pixel(1, 1), tc, 0):
+				scp.free(); return "F149 mask %d: disabled slot %d visual/type-tag mismatch" % [mask, dis_slot]
+			var bstate: Object = engp.get("battle") as Object
+			var turn_before: int = int(bstate.get("turn"))
+			var msgs_before: int = (scp.call("get_recorded_messages") as Array).size()
+			for ck in [KEY_ENTER, KEY_Z, KEY_SPACE, KEY_KP_ENTER]:
+				_push_key(ck)
+				var st_after: Dictionary = scp.call("get_submenus_state") as Dictionary
+				if not bool(st_after.get("fight_visible", false)) or bool(scp.call("is_animating")) \
+					or int(bstate.get("turn")) != turn_before or (scp.call("get_recorded_messages") as Array).size() != msgs_before:
+					scp.free(); return "F149 mask %d: confirm key %d on disabled slot %d mutated turn/menu/msgs" % [mask, int(ck), dis_slot]
+			if mask == 6:
+				# Hover on disabled slot 0 must NOT pull focus off usable slot 1.
+				_push_key(KEY_ESCAPE); _push_key(KEY_ENTER)
+				var dis_btn := scp.get_node("EmeraldCanvas/BottomBox/FightMenu/MoveButton0") as Button
+				scp.call("_on_button_hovered", dis_btn)
+				if str((scp.call("get_submenus_state") as Dictionary).get("focus_button_name", "")) != "MoveButton1":
+					scp.free(); return "F149 mask 6: hover on disabled MoveButton0 stole highlight"
+		scp.free()
+	return ""
+
+
+func _case_f150_message_panel_click_and_field_noop() -> String:
+	## Item 154 (M215 / F150): MessagePanel click at (480, 612) finishes typing & advances waiting
+	## identically to Enter; field click at (480, 300) does nothing; FIGHT click at (794, 599) opens moves.
+	var packed: PackedScene = load(BATTLE_SCENE_PATH) as PackedScene
+	var eng_script: GDScript = load(ENGINE_PATH) as GDScript
+	_sp_ovr = {
+		607: {"hp": 120, "atk": 60, "def": 80, "spa": 65, "spd": 80, "spe": 95, "types": ["fire"]},
+		92: {"hp": 150, "atk": 50, "def": 80, "spa": 50, "spd": 80, "spe": 40, "types": ["normal"]},
+	}
+	var start_turn1_to_wait_msg := func() -> Array:
+		var pol := BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "secondary": 0})
+		var eng: RefCounted = eng_script.new(pol, EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+		eng.call("start_wild_battle", [_make_mon("f150_p", 607, 20, [52, 33])], _make_mon("f150_w", 92, 20, [33]), {"field_effects_enabled": 0}, {"seed": 15450, "read_only_preview": true})
+		var sc: Control = packed.instantiate() as Control
+		add_child(sc)
+		sc.call("set_animations_enabled", true)
+		sc.call("start_with_engine", eng, null, true, true)
+		return [sc, eng]
+
+	# 1. Enter baseline: record exact step state after finishing typing and after advancing waiting message.
+	var pa: Array = start_turn1_to_wait_msg.call() as Array
+	var sca: Control = pa[0] as Control
+	var anima: RefCounted = sca.call("get_animator") as RefCounted
+	if not _drain_anim(sca):
+		sca.free(); return "F150 (enter): intro did not drain"
+	_push_key(KEY_ENTER); _push_key(KEY_ENTER) # FightMenu -> move 1 (move 52, 100% burn)
+	var found_a := false
+	for _i in range(600):
+		if str(anima.call("get_current_step_type")) == "message" and not bool(anima.get("_tw_auto")):
+			found_a = true; break
+		sca.call("step_anim_frame")
+	if not found_a:
+		sca.free(); return "F150 (enter): never reached waiting burn message"
+	var msg_txt: String = str(anima.get("_tw_text"))
+	for _f in range(8): sca.call("step_anim_frame")
+	if not bool(anima.call("is_typing")) or int(anima.call("get_typed_chars")) != 2:
+		sca.free(); return "F150 (enter): expected typing at 2 chars, got typing=%s chars=%d" % [str(anima.call("is_typing")), int(anima.call("get_typed_chars"))]
+	_push_key(KEY_ENTER)
+	if bool(anima.call("is_typing")) or not bool(anima.call("is_waiting_for_confirm")) or int(anima.call("get_typed_chars")) != msg_txt.length():
+		sca.free(); return "F150 (enter): Enter while typing did not finish line"
+	_push_key(KEY_ENTER)
+	var enter_next_step := str(anima.call("get_current_step_type"))
+	var enter_next_text := str(anima.get("_tw_text"))
+	var enter_next_typing := bool(anima.call("is_typing"))
+	var enter_next_waiting := bool(anima.call("is_waiting_for_confirm"))
+	var enter_next_busy := bool(anima.call("is_busy"))
+	sca.free()
+	if enter_next_step == "message" and enter_next_text == msg_txt:
+		return "F150 (enter): Enter while waiting did not advance past '%s'" % msg_txt
+
+	# 2. Mouse click path on identical battle: FIGHT click (794, 599), field noop (480, 300), strip click (480, 612).
+	var pb: Array = start_turn1_to_wait_msg.call() as Array
+	var scb: Control = pb[0] as Control
+	var animb: RefCounted = scb.call("get_animator") as RefCounted
+	if not _drain_anim(scb):
+		scb.free(); return "F150 (click): intro did not drain"
+	var msg_panel := scb.get_node("EmeraldCanvas/BottomBox/MessagePanel") as Control
+	if msg_panel.visible:
+		scb.free(); return "F150 (click): MessagePanel should be hidden on MainMenu"
+	# Click FIGHT centre (794, 599) opens moves.
+	_push_click(Vector2(794, 599))
+	if not bool((scb.call("get_submenus_state") as Dictionary).get("fight_visible", false)):
+		scb.free(); return "F150 (click): click at FIGHT centre (794, 599) did not open FightMenu"
+	_push_key(KEY_ENTER)
+	var found_b := false
+	for _i in range(600):
+		if str(animb.call("get_current_step_type")) == "message" and not bool(animb.get("_tw_auto")):
+			found_b = true; break
+		scb.call("step_anim_frame")
+	if not found_b or not msg_panel.visible or str(animb.get("_tw_text")) != msg_txt:
+		scb.free(); return "F150 (click): failed to reach identical waiting message"
+	# Let line finish naturally first so we test waiting-click (exact §3.3 falsifier), then test typing-click on next waiting message!
+	for _f in range(msg_txt.length() * 4 + 4):
+		if not bool(animb.call("is_typing")): break
+		scb.call("step_anim_frame")
+	if not bool(animb.call("is_waiting_for_confirm")):
+		scb.free(); return "F150 (click): expected animator waiting for confirm"
+	# Click on field (480, 300) while waiting -> does nothing.
+	_push_click(Vector2(480, 300))
+	if not bool(animb.call("is_waiting_for_confirm")) or str(animb.call("get_current_step_type")) != "message" or str(animb.get("_tw_text")) != msg_txt:
+		scb.free(); return "F150 (click): field click (480, 300) advanced waiting message"
+	# Click on MessagePanel strip (480, 612) while waiting -> moves to EXACT same next step as Enter.
+	_push_click(Vector2(480, 612))
+	if bool(animb.call("is_waiting_for_confirm")) and str(animb.call("get_current_step_type")) == "message" and str(animb.get("_tw_text")) == msg_txt:
+		scb.free(); return "F150 (click): strip click (480, 612) left animator waiting on '%s'" % msg_txt
+	var clk_step := str(animb.call("get_current_step_type"))
+	var clk_text := str(animb.get("_tw_text"))
+	var clk_typing := bool(animb.call("is_typing"))
+	var clk_waiting := bool(animb.call("is_waiting_for_confirm"))
+	var clk_busy := bool(animb.call("is_busy"))
+	if clk_step != enter_next_step or clk_text != enter_next_text or clk_typing != enter_next_typing or clk_waiting != enter_next_waiting or clk_busy != enter_next_busy:
+		scb.free()
+		return "F150 (click): strip click next step mismatch click=(%s,'%s',t=%s,w=%s,b=%s) vs enter=(%s,'%s',t=%s,w=%s,b=%s)" % [
+			clk_step, clk_text, str(clk_typing), str(clk_waiting), str(clk_busy),
+			enter_next_step, enter_next_text, str(enter_next_typing), str(enter_next_waiting), str(enter_next_busy),
+		]
+	if msg_panel.mouse_filter != Control.MOUSE_FILTER_STOP:
+		var mf := msg_panel.mouse_filter; scb.free()
+		return "F150 (click): MessagePanel mouse_filter=%d != MOUSE_FILTER_STOP" % mf
+	scb.free()
+
+	# 3. Click on strip (480, 612) while a line is still typing finishes it as Enter does; field click (480, 300) while typing does nothing.
+	var pc: Array = start_turn1_to_wait_msg.call() as Array
+	var scc: Control = pc[0] as Control
+	var animc: RefCounted = scc.call("get_animator") as RefCounted
+	if not _drain_anim(scc):
+		scc.free(); return "F150 (typing-click): intro did not drain"
+	_push_key(KEY_ENTER); _push_key(KEY_ENTER)
+	var found_c := false
+	for _i in range(600):
+		if str(animc.call("get_current_step_type")) == "message" and not bool(animc.get("_tw_auto")):
+			found_c = true; break
+		scc.call("step_anim_frame")
+	if not found_c:
+		scc.free(); return "F150 (typing-click): failed to reach message"
+	for _f in range(8): scc.call("step_anim_frame")
+	# Click on field (480, 300) while typing -> does nothing.
+	_push_click(Vector2(480, 300))
+	if not bool(animc.call("is_typing")) or int(animc.call("get_typed_chars")) != 2:
+		scc.free(); return "F150 (typing-click): field click (480, 300) interfered while typing"
+	# Click on MessagePanel strip (480, 612) while typing -> finishes line identically to Enter.
+	_push_click(Vector2(480, 612))
+	if bool(animc.call("is_typing")) or not bool(animc.call("is_waiting_for_confirm")) or int(animc.call("get_typed_chars")) != msg_txt.length():
+		scc.free(); return "F150 (typing-click): strip click (480, 612) while typing did not finish line"
+	scc.free()
+	return ""
+
+
 func run_test() -> bool:
 	var all_ok := true
 	for row in [
@@ -723,6 +1100,8 @@ func run_test() -> bool:
 		["f136_fresh_dice_and_deterministic_replay", Callable(self, "_case_f136_fresh_dice_and_deterministic_replay")],
 		["f137_battle_scene_real_input_events_and_trapped_run", Callable(self, "_case_f137_battle_scene_real_input_events_and_trapped_run")],
 		["f137_starter_pick_real_input_events", Callable(self, "_case_f137_starter_pick_real_input_events")],
+		["f149_emerald_battle_menu_grid_and_reachability", Callable(self, "_case_f149_emerald_battle_menu_grid_and_reachability")],
+		["f150_message_panel_click_and_field_noop", Callable(self, "_case_f150_message_panel_click_and_field_noop")],
 		["fuzz_220_random_wild_battles", Callable(self, "_case_fuzz_220_random_wild_battles")],
 	]:
 		_sp_ovr.clear()

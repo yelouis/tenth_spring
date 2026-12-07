@@ -5,6 +5,7 @@ extends Node
 ## MID-speed typewriter + Enter finish-then-advance, headless skip parity, and BPEE anim extraction.
 
 const AssetDBRef := preload("res://rom/asset_db.gd")
+const EmeraldFontRef := preload("res://ui/emerald_font.gd")
 const RomImporterRef := preload("res://rom/importer.gd")
 const EmeraldBattleUiRef := preload("res://rom/emerald_battle_ui.gd")
 const GbaRomRef := preload("res://rom/gba_rom.gd")
@@ -580,6 +581,216 @@ func _case_f145_catch_enemy_visibility() -> String:
 	return ""
 
 
+func _case_f151_fainted_healthbox_hide_and_restore() -> String:
+	## Item 154 (M215 / F151): fainted Pokemon's healthbox hides on faint's last frame, stays
+	## hidden through "fainted", EXP, and post-drain refresh; player bar returns on next send-out
+	## burst end at (784, 528); 2-foe opponent shows EnemyHealthbox with new name on apply_card.
+	if not ResourceLoader.exists(ANIMATOR_SCRIPT_PATH): return "missing %s" % ANIMATOR_SCRIPT_PATH
+	var anim_scr: GDScript = load(ANIMATOR_SCRIPT_PATH) as GDScript
+	var burst_end_f: int = int(anim_scr.get("SENDOUT_ARC_FRAMES")) + int(anim_scr.get("SENDOUT_BURST_FRAMES"))
+
+	# 1. Wild foe faint: EnemyHealthbox.visible == false from faint last frame through "fainted", EXP & post-drain.
+	_sp_ovr = {
+		607: {"hp": 100, "atk": 70, "def": 80, "spa": 140, "spd": 80, "spe": 120, "types": ["fire"]},
+		92: {"hp": 30, "atk": 40, "def": 30, "spa": 40, "spd": 30, "spe": 20, "types": ["ghost"], "base_exp": 120},
+	}
+	var pol1 := BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "secondary": 0})
+	var eng1: RefCounted = (load(ENGINE_PATH) as GDScript).new(pol1, EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+	eng1.call("start_wild_battle", [_make_mon("f151_p1", 607, 30, [247])], _make_mon("f151_w1", 92, 10, [150]), {"field_effects_enabled": 0}, {"seed": 15411, "read_only_preview": true})
+	var sc1: Control = (load(BATTLE_SCENE_PATH) as PackedScene).instantiate() as Control; add_child(sc1)
+	sc1.call("set_animations_enabled", true)
+	sc1.call("start_with_engine", eng1, null, true, true)
+	var anim1: RefCounted = sc1.call("get_animator") as RefCounted
+	for _i in range(500):
+		if not bool(sc1.call("is_animating")): break
+		sc1.call("step_anim_frame")
+		if bool(anim1.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+	var ehb1 := sc1.get_node("EmeraldCanvas/EnemyHealthbox") as Control
+	var phb1 := sc1.get_node("EmeraldCanvas/PlayerHealthbox") as Control
+	if not ehb1.visible or not phb1.visible:
+		sc1.free(); return "F151 (wild): expected both healthboxes visible after intro"
+	sc1.call("_submit_choice", "move 1")
+	var opp_faint_f := 0; var opp_faint_done := false; var saw_fainted_msg := false; var saw_exp := false
+	for _i in range(1200):
+		if not bool(anim1.call("is_busy")): break
+		var prev_s := str(anim1.call("get_current_step_type"))
+		sc1.call("step_anim_frame")
+		if prev_s == "faint":
+			opp_faint_f += 1
+			if opp_faint_f < 16 and not ehb1.visible:
+				sc1.free(); return "F151 (wild): EnemyHealthbox hid too early at faint f=%d" % opp_faint_f
+			if opp_faint_f == 16:
+				opp_faint_done = true
+				if ehb1.visible:
+					sc1.free(); return "F151 (wild): EnemyHealthbox still visible on faint last frame (f=16)"
+		if opp_faint_done:
+			if ehb1.visible:
+				var cs := str(anim1.call("get_current_step_type"))
+				sc1.free(); return "F151 (wild): EnemyHealthbox reappeared during step '%s'" % cs
+			var cur_s := str(anim1.call("get_current_step_type"))
+			var tw_t := str(anim1.get("_tw_text"))
+			if cur_s == "message" and tw_t.contains("fainted"): saw_fainted_msg = true
+			if cur_s == "exp_fill" or (cur_s == "message" and tw_t.contains("EXP")): saw_exp = true
+		if bool(anim1.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+	if opp_faint_f != 16 or not opp_faint_done or not saw_fainted_msg or not saw_exp or ehb1.visible or not phb1.visible:
+		var ev := ehb1.visible; var pv := phb1.visible; sc1.free()
+		return "F151 (wild): faint_f=%d done=%s fmsg=%s exp=%s ehb=%s phb=%s" % [opp_faint_f, str(opp_faint_done), str(saw_fainted_msg), str(saw_exp), str(ev), str(pv)]
+	for _i in range(30):
+		if not bool(sc1.call("is_animating")): break
+		sc1.call("step_anim_frame")
+	if ehb1.visible:
+		sc1.free(); return "F151 (wild): EnemyHealthbox visible after end fade"
+	sc1.free()
+
+	# 2. Player faint w/ 2nd party mon: PlayerHealthbox.visible == false from faint end until next send-out burst ends, then true at (784, 528).
+	_sp_ovr = {
+		607: {"hp": 40, "atk": 40, "def": 30, "spa": 40, "spd": 30, "spe": 20, "types": ["normal"]},
+		708: {"hp": 100, "atk": 70, "def": 80, "spa": 70, "spd": 80, "spe": 60, "types": ["grass"]},
+		92: {"hp": 120, "atk": 140, "def": 80, "spa": 80, "spd": 80, "spe": 120, "types": ["normal"]},
+	}
+	var pol2 := BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "secondary": 0})
+	var eng2: RefCounted = (load(ENGINE_PATH) as GDScript).new(pol2, EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+	var pp0 := _make_mon("f151_p2a", 607, 5, [150], {"current_hp": 1})
+	var pp1 := _make_mon("f151_p2b", 708, 20, [33])
+	var pw0 := _make_mon("f151_w2", 92, 30, [33])
+	eng2.call("start_wild_battle", [pp0, pp1], pw0, {"field_effects_enabled": 0}, {"seed": 15412, "read_only_preview": true})
+	var sc2: Control = (load(BATTLE_SCENE_PATH) as PackedScene).instantiate() as Control; add_child(sc2)
+	sc2.call("set_animations_enabled", true)
+	sc2.call("start_with_engine", eng2, null, true, true)
+	var anim2: RefCounted = sc2.call("get_animator") as RefCounted
+	for _i in range(500):
+		if not bool(sc2.call("is_animating")): break
+		sc2.call("step_anim_frame")
+		if bool(anim2.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+	var ehb2 := sc2.get_node("EmeraldCanvas/EnemyHealthbox") as Control
+	var phb2 := sc2.get_node("EmeraldCanvas/PlayerHealthbox") as Control
+	sc2.call("_submit_choice", "move 1")
+	var pl_faint_f := 0; var pl_faint_done := false; var saw_pl_fmsg := false
+	for _i in range(1000):
+		if not bool(anim2.call("is_busy")): break
+		var prev_s := str(anim2.call("get_current_step_type"))
+		sc2.call("step_anim_frame")
+		if prev_s == "faint":
+			pl_faint_f += 1
+			if pl_faint_f < 13 and not phb2.visible:
+				sc2.free(); return "F151 (player): PlayerHealthbox hid too early at faint f=%d" % pl_faint_f
+			if pl_faint_f == 13:
+				pl_faint_done = true
+				if phb2.visible:
+					sc2.free(); return "F151 (player): PlayerHealthbox still visible on faint last frame (f=13)"
+		if pl_faint_done:
+			if phb2.visible:
+				sc2.free(); return "F151 (player): PlayerHealthbox visible after faint during '%s'" % str(anim2.call("get_current_step_type"))
+			if str(anim2.call("get_current_step_type")) == "message" and str(anim2.get("_tw_text")).contains("fainted"):
+				saw_pl_fmsg = true
+		if bool(anim2.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+	if pl_faint_f != 13 or not pl_faint_done or not saw_pl_fmsg or phb2.visible or not ehb2.visible \
+		or not bool((sc2.call("get_submenus_state") as Dictionary).get("party_visible", false)):
+		var pv2 := phb2.visible; sc2.free()
+		return "F151 (player): post-faint mismatch f=%d done=%s fmsg=%s phb=%s" % [pl_faint_f, str(pl_faint_done), str(saw_pl_fmsg), str(pv2)]
+	# Send out 2nd party mon: PlayerHealthbox stays false until burst ends (f=51), then true at (784, 528).
+	sc2.call("_submit_choice", "switch 2")
+	if phb2.visible:
+		sc2.free(); return "F151 (player): PlayerHealthbox visible immediately after switch 2 submit"
+	var sw_in_f := 0; var saw_burst_show := false
+	for _i in range(600):
+		if not bool(anim2.call("is_busy")): break
+		var cur_s := str(anim2.call("get_current_step_type"))
+		sc2.call("step_anim_frame")
+		if cur_s == "message":
+			if phb2.visible:
+				sc2.free(); return "F151 (player): PlayerHealthbox visible during 'Go!...' send-out message"
+		elif cur_s == "switch_in":
+			sw_in_f += 1
+			if sw_in_f < burst_end_f and phb2.visible:
+				sc2.free(); return "F151 (player): PlayerHealthbox visible before burst end at sw_in f=%d" % sw_in_f
+			if sw_in_f >= burst_end_f:
+				if not phb2.visible:
+					sc2.free(); return "F151 (player): PlayerHealthbox not visible after burst end at sw_in f=%d" % sw_in_f
+				if sw_in_f == burst_end_f: saw_burst_show = true
+		if bool(anim2.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+	var phb2_rect := phb2.get_global_rect()
+	var phb2_vis := phb2.visible
+	sc2.free()
+	if sw_in_f != 74 or not saw_burst_show or not phb2_vis or not _rect_exact(phb2_rect, Rect2(784, 528, 176, 50)):
+		return "F151 (player): send-out restore mismatch sw_f=%d burst=%s vis=%s rect=%s" % [sw_in_f, str(saw_burst_show), str(phb2_vis), str(phb2_rect)]
+
+	# 3. 2-foe opponent: after 1st foe faints (EnemyHealthbox hidden) and 2nd foe's apply_card runs,
+	#    EnemyHealthbox.visible == true with the 2nd foe's new name rendered.
+	var f151_cache := TEST_ROOT + "/f151_cache"
+	var abs_f151 := ProjectSettings.globalize_path(f151_cache)
+	DirAccess.make_dir_recursive_absolute(abs_f151.path_join("text/en"))
+	var fh := FileAccess.open(abs_f151.path_join("text/en/species.json"), FileAccess.WRITE)
+	fh.store_string(JSON.stringify({"92": "ALPHA", "708": "BRAVO", "607": "GAMMA"})); fh.close()
+	AssetDBRef.clear_memory_cache()
+	_sp_ovr = {
+		607: {"hp": 120, "atk": 70, "def": 80, "spa": 140, "spd": 80, "spe": 120, "types": ["fire"]},
+		92: {"hp": 30, "atk": 40, "def": 30, "spa": 40, "spd": 30, "spe": 20, "types": ["ghost"]},
+		708: {"hp": 120, "atk": 60, "def": 80, "spa": 60, "spd": 80, "spe": 40, "types": ["grass"]},
+	}
+	var pol3 := BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "secondary": 0})
+	var eng3: RefCounted = (load(ENGINE_PATH) as GDScript).new(pol3, f151_cache, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+	var tp0 := _make_mon("f151_t_p0", 607, 40, [247], {"gender": 1})
+	var te0 := _make_mon("f151_t_e0", 92, 5, [150], {"gender": 1})
+	var te1 := _make_mon("f151_t_e1", 708, 12, [150], {"gender": 2})
+	eng3.call("start_wild_battle", [tp0], te0, {"field_effects_enabled": 0}, {"seed": 15413, "read_only_preview": true})
+	var bs3: Object = eng3.get("battle") as Object
+	bs3.set("is_wild", false); bs3.set("can_flee", false)
+	var ml := Callable(self, "_synth_mv")
+	bs3.call("setup_sides", [tp0.call("to_battle_spec", ml, f151_cache)], [te0.call("to_battle_spec", ml, f151_cache), te1.call("to_battle_spec", ml, f151_cache)])
+	var sc3: Control = (load(BATTLE_SCENE_PATH) as PackedScene).instantiate() as Control; add_child(sc3)
+	sc3.call("set_animations_enabled", true)
+	sc3.call("start_with_engine", eng3, null, true, true)
+	var anim3: RefCounted = sc3.call("get_animator") as RefCounted
+	for _i in range(500):
+		if not bool(sc3.call("is_animating")): break
+		sc3.call("step_anim_frame")
+		if bool(anim3.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+	var ehb3 := sc3.get_node("EmeraldCanvas/EnemyHealthbox") as Control
+	var name_box3 := ehb3.get_node("NameBox") as TextureRect
+	if not ehb3.visible:
+		sc3.free(); return "F151 (2-foe): EnemyHealthbox not visible after intro"
+	var foe1_name_bytes: PackedByteArray = name_box3.texture.get_image().get_data()
+	# Turn 1: KO foe 1 (#92 ALPHA) -> EnemyHealthbox hides and stays hidden post-drain.
+	sc3.call("_submit_choice", "move 1")
+	for _i in range(1000):
+		if not bool(anim3.call("is_busy")): break
+		sc3.call("step_anim_frame")
+		if bool(anim3.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+	if bool(eng3.call("is_ended")) or ehb3.visible or str((bs3.get("sides")[1] as Object).get("request_state")) != "switch":
+		var ev3 := ehb3.visible; sc3.free()
+		return "F151 (2-foe): expected foe 1 fainted with EnemyHealthbox hidden & foe switch requested, vis=%s" % str(ev3)
+	# Foe 2 send-out: pass -> BattleAI switches to #708 BRAVO -> apply_card restores EnemyHealthbox with new name!
+	sc3.call("_submit_choice", "pass")
+	if ehb3.visible:
+		sc3.free(); return "F151 (2-foe): EnemyHealthbox visible before foe 2 apply_card"
+	for _i in range(600):
+		if not bool(anim3.call("is_busy")): break
+		var cur_s := str(anim3.call("get_current_step_type"))
+		if cur_s == "message" and ehb3.visible:
+			sc3.free(); return "F151 (2-foe): EnemyHealthbox visible during foe 2 send-out message"
+		sc3.call("step_anim_frame")
+		if bool(anim3.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+	var snap3: Dictionary = eng3.call("get_ui_snapshot") as Dictionary
+	var foe2_name := str((snap3.get("enemy", {}) as Dictionary).get("name", ""))
+	var foe2_name_bytes: PackedByteArray = name_box3.texture.get_image().get_data()
+	var exp_foe2_bytes: PackedByteArray = EmeraldFontRef.render_text_image("BRAVO♀", Color8(255, 255, 255, 255), Color8(40, 40, 56, 255), "normal", 0, 0, HORIZONTAL_ALIGNMENT_LEFT, f151_cache, true, true).get_data()
+	if not ehb3.visible or not _rect_exact(ehb3.get_global_rect(), Rect2(0, 24, 176, 30)) \
+		or foe2_name != "BRAVO" or foe2_name_bytes == foe1_name_bytes or foe2_name_bytes != exp_foe2_bytes:
+		var ev3b := ehb3.visible; sc3.free()
+		return "F151 (2-foe): after apply_card expected visible EnemyHealthbox with 'BRAVO', got vis=%s name='%s' changed=%s match=%s" % [str(ev3b), foe2_name, str(foe2_name_bytes != foe1_name_bytes), str(foe2_name_bytes == exp_foe2_bytes)]
+	# Negative guards: _render_healthbox never shows a hidden bar; apply_card with fainted card stays hidden.
+	ehb3.visible = false
+	sc3.call("_render_healthbox", false, {"dex": 708, "gender": 2, "level": 12, "hp": 50, "max_hp": 50, "fainted": false})
+	if ehb3.visible:
+		sc3.free(); return "F151 (guard): _render_healthbox unexpectedly showed a hidden EnemyHealthbox"
+	anim3.call("enqueue_step", {"type": "apply_card", "side": 1, "card": {"dex": 92, "gender": 1, "level": 5, "hp": 0, "max_hp": 30, "fainted": true}})
+	if ehb3.visible:
+		sc3.free(); return "F151 (guard): apply_card with fainted foe card showed EnemyHealthbox"
+	sc3.free()
+	return ""
+
+
 func run_test() -> bool:
 	var ok := true
 	for row in [
@@ -589,6 +800,7 @@ func run_test() -> bool:
 		["headless_skip_parity_and_input_lock", Callable(self, "_case_headless_skip_parity_and_input_lock")],
 		["env_gated_anim_rom_extraction", Callable(self, "_case_env_gated_anim_rom_extraction")],
 		["f145_catch_enemy_visibility", Callable(self, "_case_f145_catch_enemy_visibility")],
+		["f151_fainted_healthbox_hide_and_restore", Callable(self, "_case_f151_fainted_healthbox_hide_and_restore")],
 	]:
 		_sp_ovr.clear()
 		var err := str((row[1] as Callable).call())
