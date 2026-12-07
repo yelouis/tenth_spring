@@ -12,6 +12,7 @@ If no local data cache is present (e.g. on CI runners), prints
 """
 
 import argparse
+import importlib.util
 import json
 import os
 import re
@@ -26,19 +27,28 @@ FORBIDDEN_CHARACTER_NAMES = {
 }
 
 
-def get_godot_user_dir():
-    """Computes Godot user data directory for project name 'Tenth Spring'."""
-    app_name = "Tenth Spring"
-    if sys.platform.startswith("linux"):
-        xdg_data = os.environ.get("XDG_DATA_HOME") or os.path.expanduser("~/.local/share")
-        return os.path.join(xdg_data, "godot", "app_userdata", app_name)
-    if sys.platform == "darwin":
-        return os.path.expanduser(f"~/Library/Application Support/Godot/app_userdata/{app_name}")
-    if sys.platform == "win32":
-        appdata = os.environ.get("APPDATA") or os.path.expanduser("~\\AppData\\Roaming")
-        return os.path.join(appdata, "Godot", "app_userdata", app_name)
-    xdg_data = os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
-    return os.path.join(xdg_data, "godot", "app_userdata", app_name)
+_GODOT_USER_DIR_MOD = None
+
+
+def _get_godot_user_dir_module():
+    global _GODOT_USER_DIR_MOD
+    if _GODOT_USER_DIR_MOD is None:
+        mod_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "godot_user_dir.py")
+        spec = importlib.util.spec_from_file_location("_tenth_spring_godot_user_dir", mod_path)
+        if spec is None or spec.loader is None:
+            raise RuntimeError(f"Unable to load {mod_path}")
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        _GODOT_USER_DIR_MOD = mod
+    return _GODOT_USER_DIR_MOD
+
+
+def get_godot_user_dir(project_godot_path=None):
+    """Computes Godot user data directory from game/project.godot's config/name."""
+    if project_godot_path is None:
+        repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+        project_godot_path = os.path.join(repo_root, "game", "project.godot")
+    return _get_godot_user_dir_module().get_godot_user_dir(project_godot_path)
 
 
 def is_special_name(name):
@@ -265,7 +275,7 @@ def main():
     parser.add_argument("--rev", default=None, help="Scan tracked files at a specific git revision.")
     parser.add_argument(
         "--cache-dir",
-        default=os.path.join(get_godot_user_dir(), "rom_cache"),
+        default=None,
         help="Path to local rom_cache directory containing text/en/*.json."
     )
     parser.add_argument(
@@ -279,10 +289,14 @@ def main():
         help="Repository root directory (defaults to this script's parent repo)."
     )
     args = parser.parse_args()
+    cache_dir = args.cache_dir
+    if cache_dir is None:
+        project_godot_path = os.path.join(args.repo_root, "game", "project.godot")
+        cache_dir = os.path.join(get_godot_user_dir(project_godot_path), "rom_cache")
 
     result = run_guard(
         args.repo_root,
-        args.cache_dir,
+        cache_dir,
         args.allowlist,
         staged=args.staged,
         rev=args.rev,

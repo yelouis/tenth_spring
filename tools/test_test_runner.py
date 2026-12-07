@@ -15,6 +15,7 @@ import unittest
 import uuid
 from contextlib import redirect_stdout
 from pathlib import Path
+from unittest import mock
 
 REPO_ROOT = Path(__file__).resolve().parent.parent
 MEMGUARD_PATH = REPO_ROOT / "tools" / "memguard.py"
@@ -307,6 +308,188 @@ class TestRunnerGuardTests(unittest.TestCase):
                 "[SLOWEST] alpha_test 120",
             ],
         )
+
+
+class TestRunnerUserDirTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.runner = _load_test_runner()
+
+    def _expected_host_path(self, app_name: str, xdg_dir: Path, appdata_dir: Path) -> str:
+        if sys.platform.startswith("linux"):
+            return os.path.join(str(xdg_dir), "godot", "app_userdata", app_name)
+        if sys.platform == "darwin":
+            return os.path.join(
+                os.path.expanduser("~/Library/Application Support/Godot/app_userdata"),
+                app_name,
+            )
+        if sys.platform == "win32":
+            return os.path.join(str(appdata_dir), "Godot", "app_userdata", app_name)
+        return os.path.join(str(xdg_dir), "godot", "app_userdata", app_name)
+
+    def test_renamed_project_godot_host_platform(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            proj = tmp / "project.godot"
+            proj.write_text(
+                'config_version=5\n\n[application]\n\n'
+                'config/name="Tenth Spring Item153 Test"\n'
+                'run/main_scene="res://scenes/main.tscn"\n',
+                encoding="utf-8",
+            )
+            xdg_dir = tmp / "xdg_data"
+            appdata_dir = tmp / "appdata"
+            with mock.patch.dict(
+                os.environ,
+                {"XDG_DATA_HOME": str(xdg_dir), "APPDATA": str(appdata_dir)},
+                clear=False,
+            ):
+                got = self.runner.get_godot_user_dir(str(proj))
+            expected = self._expected_host_path("Tenth Spring Item153 Test", xdg_dir, appdata_dir)
+            self.assertEqual(got, expected)
+            self.assertTrue(got.endswith(os.path.join("app_userdata", "Tenth Spring Item153 Test")))
+
+    def test_renamed_project_godot_all_platforms(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            proj = tmp / "project.godot"
+            proj.write_text(
+                'config_version=5\n\n[application]\n\nconfig/name="Tenth Spring Item153 Test"\n',
+                encoding="utf-8",
+            )
+            xdg_dir = tmp / "xdg_data"
+            appdata_dir = tmp / "appdata"
+
+            with mock.patch.object(sys, "platform", "darwin"):
+                got_mac = self.runner.get_godot_user_dir(str(proj))
+            self.assertEqual(
+                got_mac,
+                os.path.join(
+                    os.path.expanduser("~/Library/Application Support/Godot/app_userdata"),
+                    "Tenth Spring Item153 Test",
+                ),
+            )
+
+            with (
+                mock.patch.object(sys, "platform", "linux"),
+                mock.patch.dict(os.environ, {"XDG_DATA_HOME": str(xdg_dir)}, clear=False),
+            ):
+                got_linux_xdg = self.runner.get_godot_user_dir(str(proj))
+            self.assertEqual(
+                got_linux_xdg,
+                os.path.join(str(xdg_dir), "godot", "app_userdata", "Tenth Spring Item153 Test"),
+            )
+
+            env_no_xdg = {k: v for k, v in os.environ.items() if k != "XDG_DATA_HOME"}
+            with (
+                mock.patch.object(sys, "platform", "linux"),
+                mock.patch.dict(os.environ, env_no_xdg, clear=True),
+            ):
+                got_linux_default = self.runner.get_godot_user_dir(str(proj))
+            self.assertEqual(
+                got_linux_default,
+                os.path.join(
+                    os.path.expanduser("~/.local/share"),
+                    "godot",
+                    "app_userdata",
+                    "Tenth Spring Item153 Test",
+                ),
+            )
+
+            with (
+                mock.patch.object(sys, "platform", "win32"),
+                mock.patch.dict(os.environ, {"APPDATA": str(appdata_dir)}, clear=False),
+            ):
+                got_win = self.runner.get_godot_user_dir(str(proj))
+            self.assertEqual(
+                got_win,
+                os.path.join(str(appdata_dir), "Godot", "app_userdata", "Tenth Spring Item153 Test"),
+            )
+
+    def test_missing_name_or_wrong_section_falls_back_to_tenth_spring(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            xdg_dir = tmp / "xdg_data"
+            appdata_dir = tmp / "appdata"
+            cases = [
+                'config_version=5\n\n[application]\nrun/main_scene="res://scenes/main.tscn"\n\n'
+                '[display]\nconfig/name="Wrong Section Name"\n',
+                '[application]\n; config/name="Commented Out"\nconfig/name=""\n',
+            ]
+            for idx, content in enumerate(cases):
+                proj = tmp / f"project_{idx}.godot"
+                proj.write_text(content, encoding="utf-8")
+                with mock.patch.dict(
+                    os.environ,
+                    {"XDG_DATA_HOME": str(xdg_dir), "APPDATA": str(appdata_dir)},
+                    clear=False,
+                ):
+                    got = self.runner.get_godot_user_dir(str(proj))
+                self.assertEqual(
+                    got,
+                    self._expected_host_path("Tenth Spring", xdg_dir, appdata_dir),
+                )
+                with (
+                    mock.patch.object(sys, "platform", "linux"),
+                    mock.patch.dict(os.environ, {"XDG_DATA_HOME": str(xdg_dir)}, clear=False),
+                ):
+                    self.assertEqual(
+                        self.runner.get_godot_user_dir(str(proj)),
+                        os.path.join(str(xdg_dir), "godot", "app_userdata", "Tenth Spring"),
+                    )
+                with mock.patch.object(sys, "platform", "darwin"):
+                    self.assertEqual(
+                        self.runner.get_godot_user_dir(str(proj)),
+                        os.path.join(
+                            os.path.expanduser("~/Library/Application Support/Godot/app_userdata"),
+                            "Tenth Spring",
+                        ),
+                    )
+
+    def test_missing_project_godot_falls_back_to_tenth_spring(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            missing = tmp / "no_such_dir" / "project.godot"
+            xdg_dir = tmp / "xdg_data"
+            appdata_dir = tmp / "appdata"
+            with mock.patch.dict(
+                os.environ,
+                {"XDG_DATA_HOME": str(xdg_dir), "APPDATA": str(appdata_dir)},
+                clear=False,
+            ):
+                got = self.runner.get_godot_user_dir(str(missing))
+            self.assertEqual(got, self._expected_host_path("Tenth Spring", xdg_dir, appdata_dir))
+            with (
+                mock.patch.object(sys, "platform", "linux"),
+                mock.patch.dict(os.environ, {"XDG_DATA_HOME": str(xdg_dir)}, clear=False),
+            ):
+                self.assertEqual(
+                    self.runner.get_godot_user_dir(str(missing)),
+                    os.path.join(str(xdg_dir), "godot", "app_userdata", "Tenth Spring"),
+                )
+
+    def test_zero_arg_reads_repo_project_godot(self) -> None:
+        proj_path = REPO_ROOT / "game" / "project.godot"
+        expected_name = "Tenth Spring"
+        in_app = False
+        for raw_line in proj_path.read_text(encoding="utf-8").splitlines():
+            s = raw_line.strip()
+            if s.startswith("[") and s.endswith("]"):
+                in_app = s == "[application]"
+            elif in_app and s.startswith('config/name="') and s.endswith('"'):
+                expected_name = s[len('config/name="'):-1]
+                break
+        with tempfile.TemporaryDirectory() as td:
+            tmp = Path(td)
+            xdg_dir = tmp / "xdg_data"
+            appdata_dir = tmp / "appdata"
+            with mock.patch.dict(
+                os.environ,
+                {"XDG_DATA_HOME": str(xdg_dir), "APPDATA": str(appdata_dir)},
+                clear=False,
+            ):
+                got = self.runner.get_godot_user_dir()
+            self.assertEqual(got, self._expected_host_path(expected_name, xdg_dir, appdata_dir))
 
 
 if __name__ == "__main__":

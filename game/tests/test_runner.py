@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import argparse
 from collections import namedtuple
+import importlib.util
 import os
 import re
 import signal
@@ -248,24 +249,29 @@ def check_vendored_checksums(game_dir):
 					print(f"\n[VENDORED CHECK FAIL] File under bin/ not listed in VENDORED.sha256: {file_rel}")
 					sys.exit(1)
 
-def get_godot_user_dir():
-	"""Computes Godot user data directory for project name 'Tenth Spring'."""
-	app_name = "Tenth Spring"
-	if sys.platform.startswith("linux"):
-		xdg_data = os.environ.get("XDG_DATA_HOME")
-		if not xdg_data:
-			xdg_data = os.path.expanduser("~/.local/share")
-		return os.path.join(xdg_data, "godot", "app_userdata", app_name)
-	elif sys.platform == "darwin":
-		return os.path.expanduser(f"~/Library/Application Support/Godot/app_userdata/{app_name}")
-	elif sys.platform == "win32":
-		appdata = os.environ.get("APPDATA")
-		if not appdata:
-			appdata = os.path.expanduser("~\\AppData\\Roaming")
-		return os.path.join(appdata, "Godot", "app_userdata", app_name)
-	else:
-		xdg_data = os.environ.get("XDG_DATA_HOME", os.path.expanduser("~/.local/share"))
-		return os.path.join(xdg_data, "godot", "app_userdata", app_name)
+_GODOT_USER_DIR_MOD = None
+
+
+def _get_godot_user_dir_module():
+	global _GODOT_USER_DIR_MOD
+	if _GODOT_USER_DIR_MOD is None:
+		repo_root = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+		mod_path = os.path.join(repo_root, "tools", "godot_user_dir.py")
+		spec = importlib.util.spec_from_file_location("_tenth_spring_godot_user_dir", mod_path)
+		if spec is None or spec.loader is None:
+			raise RuntimeError(f"Unable to load {mod_path}")
+		mod = importlib.util.module_from_spec(spec)
+		spec.loader.exec_module(mod)
+		_GODOT_USER_DIR_MOD = mod
+	return _GODOT_USER_DIR_MOD
+
+
+def get_godot_user_dir(project_godot_path=None):
+	"""Computes Godot user data directory from game/project.godot's config/name."""
+	if project_godot_path is None:
+		game_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+		project_godot_path = os.path.join(game_dir, "project.godot")
+	return _get_godot_user_dir_module().get_godot_user_dir(project_godot_path)
 
 PROTECTED_SAVE_FILES = [
 	"tenth_spring.db",
@@ -389,7 +395,7 @@ def main():
 		if args.only not in EXPECTED or args.only == "real_save_untouched":
 			print(f"test_runner: no test named {args.only} (see EXPECTED)", file=sys.stderr)
 			sys.exit(2)
-		user_dir = get_godot_user_dir()
+		user_dir = get_godot_user_dir(os.path.join(game_dir, "project.godot"))
 		pre_snap = snapshot_protected_files(user_dir)
 		only_cmd = [
 			sys.executable, "-I", godot_wrapper,
@@ -710,7 +716,7 @@ def main():
 	print(f"=== Game Runtime Test Suite (Headless Godot) ===")
 
 	# F29 Runner-level snapshot: snapshot protected save files before first Godot invocation
-	user_dir = get_godot_user_dir()
+	user_dir = get_godot_user_dir(os.path.join(game_dir, "project.godot"))
 	pre_snap = snapshot_protected_files(user_dir)
 
 	# 1. Harness self-test (TENTH_SPRING_HARNESS_SELFTEST=1 must exit 1 and report FAIL harness_selftest)
