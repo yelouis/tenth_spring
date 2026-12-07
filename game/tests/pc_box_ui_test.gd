@@ -1,6 +1,7 @@
 extends Node
 
-## Item 142 (M203, Phase 6 Slice P6-6): PC Box Screen & Remote "Send to PC" F137 UI tests.
+## Item 155 (M216, Decision 115): PC Box 960x640 1:1 Emerald letter size, dark panels,
+## single-page summary, dynamic menu placement, caps-top/fit checks & F137 real-input tests.
 
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const DataPackRef := preload("res://rom/data_pack.gd")
@@ -12,8 +13,9 @@ const NeighbourhoodsRef := preload("res://world/neighbourhoods.gd")
 const InteriorViewRef := preload("res://world/interior/interior_view.gd")
 const PlayerWalkerRef := preload("res://world/player_walker.gd")
 
-const TEST_ROOT := "user://test/item142_pc_box_ui_test"
+const TEST_ROOT := "user://test/item155_pc_box_ui_test"
 const SYNTH_CACHE := TEST_ROOT + "/synth_cache"
+const SYNTH_FONT_CACHE := TEST_ROOT + "/synth_font_cache"
 const TEST_DB := TEST_ROOT + "/pc_box.db"
 
 func _cleanup() -> void:
@@ -49,15 +51,56 @@ func _build_synth_cache() -> void:
 		},
 		"mega_forms": {}, "gender_forms": {},
 	})
+	var smoves := {
+		"33": {"id": 33, "type": "normal", "pp": 35}, "52": {"id": 52, "type": "fire", "pp": 25},
+		"93": {"id": 93, "type": "psychic", "pp": 25}, "247": {"id": 247, "type": "ghost", "pp": 15},
+	}
+	for ov_k in (AssetDBRef.battle_data_overrides().get("moves", {}) as Dictionary).keys():
+		if not smoves.has(str(ov_k)): smoves[str(ov_k)] = {"id": int(ov_k), "type": "normal", "pp": 10, "power": 0, "accuracy": 100}
+	_write_json(root.path_join("data/moves.json"), smoves)
 	_write_png(root.path_join("icons/pokemon_box/328.png"), 32, 32, Color8(204, 148, 68, 255))
 	_write_png(root.path_join("icons/pokemon_box/607.png"), 32, 32, Color8(136, 98, 214, 255))
 	_write_png(root.path_join("icons/pokemon_box/92.png"), 32, 32, Color8(92, 64, 148, 255))
 	_write_png(root.path_join("sprites/front/328.png"), 96, 96, Color8(204, 148, 68, 255))
 	_write_png(root.path_join("sprites/front/607.png"), 96, 96, Color8(136, 98, 214, 255))
 	_write_png(root.path_join("sprites/front/856.png"), 96, 96, Color8(224, 118, 168, 255))
-	_write_png(root.path_join("battle_ui/hud/window_frame.png"), 24, 24, Color8(248, 248, 244, 255))
-	_write_png(root.path_join("battle_ui/hud/cursor_arrow.png"), 8, 16, Color8(66, 66, 66, 255))
-	_write_png(root.path_join("battle_ui/hud/party_bg.png"), 240, 160, Color8(72, 128, 96, 255))
+	_write_png(root.path_join("sprites/front/92.png"), 96, 96, Color8(92, 64, 148, 255))
+	_write_png(root.path_join("sprites/front/355.png"), 220, 220, Color8(112, 88, 152, 255))
+	_write_png(root.path_join("battle_ui/hud/status_par.png"), 24, 8, Color8(184, 184, 24, 255))
+	AssetDBRef.clear_memory_cache(); PcBoxScreenRef.clear_icon_cache()
+
+func _build_synth_dual_height_font_cache() -> void:
+	var root := ProjectSettings.globalize_path(SYNTH_FONT_CACHE)
+	DataPackRef._remove_dir_recursive(root)
+	DirAccess.make_dir_recursive_absolute(root.path_join("battle_ui/font"))
+	_write_json(root.path_join("text/en/species.json"), {"92": "ALPHA", "328": "BRAVO", "607": "CHARLIE", "856": "DELTA"})
+	_write_json(root.path_join("text/en/moves.json"), {"33": "BUMP HIT", "52": "CINDER POP", "93": "MIND TAP", "247": "DUSK ORB"})
+	_write_json(root.path_join("text/en/abilities.json"), {"18": "HEARTH", "26": "FLOAT", "52": "GRIP", "131": "WARD"})
+	_write_json(root.path_join("text/en/items.json"), {"4": "ORB", "234": "CHARM"})
+	_write_json(root.path_join("data/species.json"), {
+		"species": {
+			"92": {"dex": 92, "types": ["ghost", "poison"], "base_stats": {"hp": 30, "atk": 35, "def": 30, "spa": 100, "spd": 35, "spe": 80}},
+			"328": {"dex": 328, "types": ["ground"], "base_stats": {"hp": 45, "atk": 100, "def": 45, "spa": 45, "spd": 45, "spe": 10}},
+			"607": {"dex": 607, "types": ["ghost", "fire"], "base_stats": {"hp": 50, "atk": 30, "def": 55, "spa": 65, "spd": 55, "spe": 20}},
+		}, "mega_forms": {}, "gender_forms": {},
+	})
+	var fmoves := {"33": {"id": 33, "type": "normal", "pp": 35}, "247": {"id": 247, "type": "ghost", "pp": 15}}
+	for ov_k in (AssetDBRef.battle_data_overrides().get("moves", {}) as Dictionary).keys():
+		if not fmoves.has(str(ov_k)): fmoves[str(ov_k)] = {"id": int(ov_k), "type": "normal", "pp": 10, "power": 0, "accuracy": 100}
+	_write_json(root.path_join("data/moves.json"), fmoves)
+	var sn := Image.create(256, 256, false, Image.FORMAT_RGBA8); sn.fill(Color(0, 0, 0, 0))
+	var ss := Image.create(256, 256, false, Image.FORMAT_RGBA8); ss.fill(Color(0, 0, 0, 0))
+	for code in range(1, 256):
+		var gx := (code % 16) * 16; var gy := (code / 16) * 16
+		for py in range(3, 12): sn.set_pixel(gx + 1, gy + py, Color8(255, 255, 255, 255)); sn.set_pixel(gx + 2, gy + py + 1, Color8(128, 128, 128, 255))
+		for py in range(4, 11): ss.set_pixel(gx + 1, gy + py, Color8(255, 255, 255, 255)); ss.set_pixel(gx + 2, gy + py + 1, Color8(128, 128, 128, 255))
+	sn.save_png(root.path_join("battle_ui/font/font_normal.png")); ss.save_png(root.path_join("battle_ui/font/font_small.png"))
+	var wn: Array[int] = []; var ws: Array[int] = []
+	for _i in range(256): wn.append(6); ws.append(5)
+	wn[0] = 3; ws[0] = 3
+	var cmap := {" ": 0, "é": 1, "♂": 2, "♀": 3, "■": 4, "\u2460": 5, "…": 6, "•": 7}
+	for ac in range(33, 127): cmap[char(ac)] = ac
+	_write_json(root.path_join("battle_ui/font/font_metrics.json"), {"normal": {"height": 15, "widths": wn}, "small": {"height": 12, "widths": ws}, "charmap": cmap})
 	AssetDBRef.clear_memory_cache(); PcBoxScreenRef.clear_icon_cache()
 
 func _open_fresh_db() -> String:
@@ -113,27 +156,24 @@ func _push_left_click(screen_pos: Vector2) -> void:
 		mb.button_index = MOUSE_BUTTON_LEFT; mb.position = screen_pos; mb.global_position = screen_pos
 		mb.pressed = pf; Input.parse_input_event(mb); Input.flush_buffered_events()
 
-func _last_opaque_x(tr: TextureRect) -> int:
-	if tr == null or tr.texture == null: return -1
-	var img := tr.texture.get_image()
-	if img == null or img.is_empty(): return -1
-	var lim_x := mini(img.get_width(), int(round(tr.size.x)))
-	var lim_y := mini(img.get_height(), int(round(tr.size.y)))
-	for x in range(lim_x - 1, -1, -1):
-		for y in range(lim_y):
-			if img.get_pixel(x, y).a >= 0.5: return int(round(tr.position.x)) + x
-	return -1
+func _col8_eq(a: Color, b: Color, tol: int = 0) -> bool:
+	return absi(a.r8 - b.r8) <= tol and absi(a.g8 - b.g8) <= tol and absi(a.b8 - b.b8) <= tol and absi(a.a8 - b.a8) <= tol
 
-func _first_opaque_x(tr: TextureRect) -> int:
-	if tr == null or tr.texture == null: return -1
-	var img := tr.texture.get_image()
-	if img == null or img.is_empty(): return -1
-	var lim_x := mini(img.get_width(), int(round(tr.size.x)))
-	var lim_y := mini(img.get_height(), int(round(tr.size.y)))
-	for x in range(lim_x):
-		for y in range(lim_y):
-			if img.get_pixel(x, y).a >= 0.5: return int(round(tr.position.x)) + x
-	return -1
+func _ink_y_span(img: Image, r: Rect2i, col: Color, tol: int = 0) -> Vector2i:
+	var top := -1; var bot := -1
+	var x1 := mini(img.get_width(), r.end.x); var y1 := mini(img.get_height(), r.end.y)
+	for py in range(maxi(0, r.position.y), y1):
+		for px in range(maxi(0, r.position.x), x1):
+			if _col8_eq(img.get_pixel(px, py), col, tol):
+				if top < 0: top = py
+				bot = py; break
+	return Vector2i(top, bot)
+
+func _count_bar_filled(img: Image, empty_col: Color) -> int:
+	var cnt := 0
+	for x in range(img.get_width()):
+		if not _col8_eq(img.get_pixel(x, 0), empty_col, 0): cnt += 1
+	return cnt
 
 func _has_ellipsis(txt: String) -> bool:
 	return txt.contains("…") or txt.ends_with("..")
@@ -167,34 +207,101 @@ func _rect_eq(a: Rect2, b: Rect2) -> bool:
 func _case_layout_icons_tokens_and_nature() -> String:
 	var err := _open_fresh_db()
 	if err != "": return err
-	_seed_roster(); var sc := _spawn(true, false); var lr: Dictionary = sc.call("get_layout_rects") as Dictionary
-	if not _rect_eq(lr["root"] as Rect2, Rect2(0, 0, 960, 640)) or not _rect_eq(lr["emerald_canvas"] as Rect2, Rect2(0, 0, 240, 160)) or (lr["emerald_scale"] as Vector2) != Vector2(4, 4):
-		_free_node(sc); return "root or EmeraldCanvas 240x160 x4 mismatch"
-	var p_slots: Array = lr["party_slots"]; var b_slots: Array = lr["box_slots"]
-	var p_panel := lr["party_panel"] as Rect2; var b_panel := lr["box_panel"] as Rect2; var s_panel := lr["summary_panel"] as Rect2
-	if p_slots.size() != 6 or b_slots.size() != 30 or not _rect_eq(p_panel, Rect2(2, 17, 76, 88)) or not _rect_eq(b_panel, Rect2(80, 17, 158, 88)) or not _rect_eq(s_panel, Rect2(2, 106, 236, 52)):
-		_free_node(sc); return "panel rect or slot count mismatch"
-	for i in range(6):
-		var r: Rect2 = p_slots[i]
-		if r.position.x < 0 or r.position.y < 0 or r.end.x > p_panel.size.x or r.end.y > p_panel.size.y: _free_node(sc); return "PartySlot%d OOB" % i
-		for j in range(i + 1, 6):
-			if r.intersects(p_slots[j] as Rect2): _free_node(sc); return "PartySlot overlap %d/%d" % [i, j]
-	for i in range(30):
-		var r: Rect2 = b_slots[i]
-		if r.position.x < 0 or r.position.y < 0 or r.end.x > b_panel.size.x or r.end.y > b_panel.size.y: _free_node(sc); return "BoxSlot%d OOB" % i
-		for j in range(i + 1, 30):
-			if r.intersects(b_slots[j] as Rect2): _free_node(sc); return "BoxSlot overlap %d/%d" % [i, j]
-	if absf((p_slots[5] as Rect2).end.y - 85.0) > 0.01 or absf((b_slots[29] as Rect2).end.x - 156.0) > 0.01 or absf((b_slots[29] as Rect2).end.y - 86.0) > 0.01:
-		_free_node(sc); return "V-Layout endpoint mismatch"
+	_seed_roster()
+	# Add party slots 3..5 & box slots 4, 5, 29 so all 8 pinned menu places can open live.
+	for pk in [["p3", 328], ["p4", 607], ["p5", 856]]:
+		DB.add_to_party_or_box(_make_mon(str(pk[0]), int(pk[1]), 10, 25))
+	for bk in [["b0_4", 92, 0, 4], ["b0_5", 92, 0, 5], ["b0_29", 92, 0, 29]]:
+		var bm := _make_mon(str(bk[0]), int(bk[1]), 10, 25); bm.location = "pc_box"; bm.box_index = int(bk[2]); bm.box_slot = int(bk[3]); DB.save_pokemon_instance(bm)
+	var sv := SubViewport.new(); sv.size = Vector2i(960, 640); add_child(sv)
+	var sc := (load("res://scenes/pc_box_screen.tscn") as PackedScene).instantiate() as Control
+	sv.add_child(sc); sc.call("open_for_db", DB, true, SYNTH_CACHE, false, false)
+	var lr: Dictionary = sc.call("get_layout_rects") as Dictionary
+	if not _rect_eq(lr["root"] as Rect2, Rect2(0, 0, 960, 640)) or not _rect_eq(lr["emerald_canvas"] as Rect2, Rect2(0, 0, 960, 640)) or (lr["emerald_scale"] as Vector2) != Vector2(1, 1):
+		sv.free(); return "root or EmeraldCanvas 960x640 x1 mismatch: canvas=%s scale=%s" % [str(lr["emerald_canvas"]), str(lr["emerald_scale"])]
 	var canvas := sc.get_node("EmeraldCanvas") as Control
-	if str((canvas.get_node("PartyPanel/PartySlot0/IconTex") as TextureRect).get_meta("icon_source")) != "bw_box_icon": _free_node(sc); return "expected bw_box_icon for #328"
-	if str((canvas.get_node("PartyPanel/PartySlot2/IconTex") as TextureRect).get_meta("icon_source")) != "fan_sprite": _free_node(sc); return "expected fan_sprite for #856"
-	if not (canvas.get_node("PartyPanel/PartySlot0/ItemPip") as Control).visible or not (canvas.get_node("PartyPanel/PartySlot1/FaintPip") as Control).visible:
-		_free_node(sc); return "held item or fainted pip not visible"
+	var exp_nodes := [
+		["PartyHeader", "party_header", Rect2(8, 8, 304, 24)], ["BoxHeader", "box_header", Rect2(320, 8, 440, 24)],
+		["PrevBoxBtn", "prev_box_btn", Rect2(320, 8, 32, 24)], ["NextBoxBtn", "next_box_btn", Rect2(728, 8, 32, 24)],
+		["FilterButton", "filter_btn", Rect2(768, 8, 184, 24)], ["PartyPanel", "party_panel", Rect2(8, 40, 304, 384)],
+		["BoxPanel", "box_panel", Rect2(320, 40, 632, 384)], ["BoxPanel/LockedBadge", "locked_badge", Rect2(576, 402, 120, 20)],
+		["SummaryPanel", "summary_panel", Rect2(8, 432, 944, 200)], ["SummaryPanel/SummaryPortrait", "summary_portrait", Rect2(24, 448, 104, 176)],
+		["SummaryPanel/SummaryShinyPip", "summary_shiny_pip", Rect2(12, 436, 8, 8)], ["SummaryPanel/SummaryName", "summary_name", Rect2(136, 447, 152, 16)],
+		["SummaryPanel/SummaryLevel", "summary_level", Rect2(288, 447, 32, 16)], ["SummaryPanel/SummaryType1", "summary_type1", Rect2(136, 466, 64, 16)],
+		["SummaryPanel/SummaryType2", "summary_type2", Rect2(204, 466, 64, 16)], ["SummaryPanel/SummaryHpLabel", "summary_hp_label", Rect2(136, 492, 16, 13)],
+		["SummaryPanel/SummaryHpBar", "summary_hp_bar", Rect2(152, 494, 104, 4)], ["SummaryPanel/SummaryHpText", "summary_hp_text", Rect2(256, 489, 64, 16)],
+		["SummaryPanel/SummaryStaminaLabel", "summary_stamina_label", Rect2(136, 511, 120, 16)], ["SummaryPanel/SummaryStamina", "summary_stamina", Rect2(256, 511, 64, 16)],
+		["SummaryPanel/SummaryNatureLabel", "summary_nature_label", Rect2(136, 527, 64, 16)], ["SummaryPanel/SummaryNature", "summary_nature", Rect2(200, 527, 120, 16)],
+		["SummaryPanel/SummaryAbility", "summary_ability", Rect2(360, 463, 216, 16)], ["SummaryPanel/SummaryItem", "summary_item", Rect2(360, 503, 216, 16)],
+		["SummaryPanel/SummaryMemoir", "summary_memoir", Rect2(360, 543, 216, 16)], ["SummaryPanel/SummaryKeyLine", "summary_key_line", Rect2(24, 611, 912, 13)],
+		["StatusBanner", "status_banner", Rect2(16, 600, 928, 24)], ["FilterPopup", "filter_popup", Rect2(344, 120, 400, 160)],
+		["FilterPopup/FilterNameBg", "filter_name_bg", Rect2(360, 154, 368, 20)], ["FilterPopup/FilterTypeBg", "filter_type_bg", Rect2(360, 182, 368, 20)],
+		["ConfirmMsgBox", "confirm_msg_box", Rect2(8, 432, 944, 200)], ["ConfirmChoiceBox", "confirm_choice_box", Rect2(816, 448, 120, 64)],
+		["ConfirmChoiceBox/YesButton", "confirm_yes_btn", Rect2(824, 456, 104, 22)], ["ConfirmChoiceBox/NoButton", "confirm_no_btn", Rect2(824, 482, 104, 22)],
+	]
+	for row in exp_nodes:
+		var nd := canvas.get_node_or_null(str(row[0])) as Control
+		var er: Rect2 = row[2] as Rect2
+		if nd == null or not _rect_eq(lr[str(row[1])] as Rect2, er) or not _rect_eq(nd.get_global_rect(), er):
+			var got_g := str(nd.get_global_rect()) if nd != null else "null"
+			sv.free(); return "node '%s' rect mismatch: lr=%s global=%s exp=%s" % [str(row[0]), str(lr.get(str(row[1]), null)), got_g, str(er)]
+	for mi in range(4):
+		var em := Rect2(584, 462 + 22 * mi, 352, 20)
+		if not _rect_eq((lr["summary_moves"] as Array)[mi] as Rect2, em) or not _rect_eq((canvas.get_node("SummaryPanel/SummaryMove%d" % mi) as Control).get_global_rect(), em):
+			sv.free(); return "SummaryMove%d rect mismatch" % mi
+	for fi in range(3):
+		var ef := Rect2(360 + 128 * fi, 240, 112, 24)
+		if not _rect_eq((lr["filter_action_btns"] as Array)[fi] as Rect2, ef) or not _rect_eq((canvas.get_node("FilterPopup/FilterAct%d" % fi) as Control).get_global_rect(), ef):
+			sv.free(); return "FilterAct%d rect mismatch" % fi
+	var p_slots: Array = lr["party_slots"]; var b_slots: Array = lr["box_slots"]
+	if p_slots.size() != 6 or b_slots.size() != 30: sv.free(); return "slot count mismatch"
+	for i in range(6):
+		var er := Rect2(16, 49 + 62 * i, 288, 56)
+		if not _rect_eq(p_slots[i] as Rect2, er) or not _rect_eq((canvas.get_node("PartyPanel/PartySlot%d" % i) as Control).get_global_rect(), er):
+			sv.free(); return "PartySlot%d rect mismatch: %s != %s" % [i, str(p_slots[i]), str(er)]
+	for s in range(30):
+		var er := Rect2(338 + (s % 6) * 100, 64 + (s / 6) * 68, 96, 64)
+		if not _rect_eq(b_slots[s] as Rect2, er) or not _rect_eq((canvas.get_node("BoxPanel/BoxSlot%d" % s) as Control).get_global_rect(), er):
+			sv.free(); return "BoxSlot%d rect mismatch: %s != %s" % [s, str(b_slots[s]), str(er)]
+	for legacy_path in ["SummaryPanel/SummaryPageHint", "ActionPopup/ActionCursor", "FilterPopup/FilterCursor", "ConfirmChoiceBox/ConfirmCursor"]:
+		if canvas.get_node_or_null(legacy_path) != null:
+			sv.free(); return "legacy node '%s' must be removed" % legacy_path
+	# Verify all 8 pinned menu places live via ActionPopup global rect!
+	var menu_vecs := [
+		[true, "box", 0, Rect2(440, 72, 120, 84), "home box slot 1"],
+		[true, "box", 4, Rect2(612, 72, 120, 84), "home box slot 5"],
+		[true, "box", 5, Rect2(712, 72, 120, 84), "home box slot 6"],
+		[true, "box", 29, Rect2(712, 340, 120, 84), "home box slot 30"],
+		[true, "party", 0, Rect2(310, 57, 120, 102), "home party slot 1"],
+		[true, "party", 5, Rect2(310, 322, 120, 102), "home party slot 6"],
+		[false, "box", 29, Rect2(712, 344, 120, 66), "remote box slot 30"],
+		[false, "party", 0, Rect2(310, 57, 120, 84), "remote party slot 1"],
+	]
+	for mv in menu_vecs:
+		sc.call("open_for_db", DB, bool(mv[0]), SYNTH_CACHE, false, false)
+		sc.set("_zone", str(mv[1]))
+		if str(mv[1]) == "party": sc.set("_party_idx", int(mv[2]))
+		else: sc.set("_box_slot", int(mv[2]))
+		sc.call("_open_action_menu")
+		var got_ar := (canvas.get_node("ActionPopup") as Control).get_global_rect()
+		if not _rect_eq(got_ar, mv[3] as Rect2):
+			sv.free(); return "ActionPopup %s got %s != expected %s" % [str(mv[4]), str(got_ar), str(mv[3])]
+	# Verify icons, status, pips, oversized portrait shrink, and nature labels:
+	sc.call("open_for_db", DB, true, SYNTH_CACHE, false, false)
+	if str((canvas.get_node("PartyPanel/PartySlot0/IconTex") as TextureRect).get_meta("icon_source")) != "bw_box_icon": sv.free(); return "expected bw_box_icon for #328"
+	if str((canvas.get_node("PartyPanel/PartySlot2/IconTex") as TextureRect).get_meta("icon_source")) != "fan_sprite": sv.free(); return "expected fan_sprite for #856"
+	if not (canvas.get_node("PartyPanel/PartySlot0/ItemPip") as Control).visible or not (canvas.get_node("PartyPanel/PartySlot1/StatusTex") as Control).visible or not (canvas.get_node("PartyPanel/PartySlot1/ShinyPip") as Control).visible:
+		sv.free(); return "held item, FNT status, or shiny pip not visible"
+	if str((canvas.get_node("PartyPanel/PartySlot2/StatusTex") as TextureRect).get_meta("status_source")) != "rom_hud":
+		sv.free(); return "expected rom_hud 24x8 status_par.png on party slot 2"
+	# Box slot 1 (#355) has a 220x220 synthetic front sprite -> must shrink by integer k=3 to <=104x176:
+	sc.set("_zone", "box"); sc.set("_box_slot", 1); sc.call("_refresh_all")
+	var ptex := (canvas.get_node("SummaryPanel/SummaryPortrait") as TextureRect).texture
+	if ptex == null or ptex.get_width() > 104 or ptex.get_height() > 176:
+		sv.free(); return "oversized SummaryPortrait not shrunk to <=104x176"
 	if PcBoxScreenRef.format_nature_label(3, -1, SYNTH_CACHE) != "Bravo" or PcBoxScreenRef.format_nature_label(15, 3, SYNTH_CACHE) != "Bravo (M)" or PcBoxScreenRef.format_nature_label(0, -1, SYNTH_CACHE) != "Hardy":
-		_free_node(sc); return "nature label mismatch"
-	_push_key(KEY_DOWN); _push_key(KEY_DOWN) # focus long-named dual-type #856
-	var aerr := _check_text_audit(sc); var ferr := _check_f137(sc); _free_node(sc)
+		sv.free(); return "nature label mismatch"
+	var aerr := _check_text_audit(sc); var ferr := _check_f137(sc); sv.free()
 	if aerr != "" or ferr != "": return aerr if aerr != "" else ferr
 	var sc_nr := _spawn(true, true); var nr_err := _check_text_audit(sc_nr); _free_node(sc_nr); return nr_err
 
@@ -232,6 +339,21 @@ func _case_box_switch_and_atomic_moves_reload() -> String:
 	_push_key(KEY_Q); _push_key(KEY_UP); _push_key(KEY_ENTER); _push_key(KEY_ENTER); _push_key(KEY_RIGHT); _push_key(KEY_RIGHT); _push_key(KEY_ENTER)
 	if DB.get_party_uids() != ["p2", "p1"] or not str((sc.call("get_ui_state") as Dictionary)["last_message"]).contains("healthy"):
 		_free_node(sc); return "zero-able swap not blocked"
+	# Real mouse clicks at the new 960x640 rectangles: NextBoxBtn (744,20), PrevBoxBtn (336,20), FilterButton (860,20):
+	var b_before := int((sc.call("get_ui_state") as Dictionary)["box_idx"])
+	_push_left_click(Vector2(744.0, 20.0))
+	if int((sc.call("get_ui_state") as Dictionary)["box_idx"]) != posmod(b_before + 1, 18): _free_node(sc); return "NextBoxBtn click failed"
+	_push_left_click(Vector2(336.0, 20.0))
+	if int((sc.call("get_ui_state") as Dictionary)["box_idx"]) != b_before: _free_node(sc); return "PrevBoxBtn click failed"
+	_push_left_click(Vector2(860.0, 20.0))
+	if str((sc.call("get_ui_state") as Dictionary)["mode"]) != "filter": _free_node(sc); return "FilterButton click failed"
+	_push_key(KEY_ESCAPE)
+	_push_left_click(Vector2(160.0, 77.0))
+	if str((sc.call("get_ui_state") as Dictionary)["mode"]) != "action" or str((sc.call("get_ui_state") as Dictionary)["zone"]) != "party": _free_node(sc); return "PartySlot0 click failed"
+	_push_key(KEY_ESCAPE)
+	_push_left_click(Vector2(386.0, 96.0))
+	if str((sc.call("get_ui_state") as Dictionary)["mode"]) != "action" or str((sc.call("get_ui_state") as Dictionary)["zone"]) != "box": _free_node(sc); return "BoxSlot0 click failed"
+	_push_key(KEY_ESCAPE)
 	var ferr := _check_f137(sc); _free_node(sc)
 	if ferr != "": return ferr
 	DB.close(); DB.configure_paths(TEST_DB, TEST_DB + ".tmp"); DB.init_db()
@@ -295,8 +417,8 @@ func _case_double_confirm_release() -> String:
 		_free_node(sc); return "release step 2 prompt or default NO wrong"
 	var aerr := _check_text_audit(sc)
 	if aerr != "": _free_node(sc); return aerr
-	_push_key(KEY_ENTER) # NO aborts
-	if DB.load_pokemon_instance("p2") == null: _free_node(sc); return "step 2 NO deleted mon"
+	_push_left_click(Vector2(876.0, 493.0)) # real click on NoButton (824,482,104,22) aborts step 2
+	if DB.load_pokemon_instance("p2") == null or str((sc.call("get_ui_state") as Dictionary)["mode"]) != "browse": _free_node(sc); return "step 2 NoButton click failed"
 	# YES -> YES deletes p2; cursor clamps 2->1:
 	_push_key(KEY_ENTER); _push_key(KEY_DOWN); _push_key(KEY_DOWN); _push_key(KEY_DOWN); _push_key(KEY_ENTER)
 	_push_key(KEY_UP); _push_key(KEY_ENTER); _push_key(KEY_UP); _push_key(KEY_ENTER)
@@ -389,287 +511,346 @@ func _case_home_hub_and_overlay_hooks() -> String:
 	mv.set("_repel_prompt", null); mv.set("_player_walker", null); rp.free(); w_dummy.free(); _free_node(mv)
 	return "" if mv_sig[0] == 1 else "MapView KEY_P modal-lock check failed (got %d)" % mv_sig[0]
 
-func _audit_party_strip_sweep(cache_dir: String, no_rom: bool, tag: String) -> String:
+func _first_glyph_y_span(img: Image, r: Rect2i, col: Color) -> Vector2i:
+	var x0 := -1; var x1 := mini(img.get_width(), r.end.x); var y1 := mini(img.get_height(), r.end.y)
+	for px in range(maxi(0, r.position.x), x1):
+		for py in range(maxi(0, r.position.y), y1):
+			if _col8_eq(img.get_pixel(px, py), col, 0): x0 = px; break
+		if x0 >= 0: break
+	if x0 < 0: return Vector2i(-1, -1)
+	return _ink_y_span(img, Rect2i(x0, r.position.y, mini(4, x1 - x0), r.size.y), col)
+
+func _verify_caps_and_sizes(cache_dir: String, tag: String) -> String:
 	var err := _open_fresh_db()
 	if err != "": return err
+	var m_p := _make_mon("cp0", 328, 12, 34, {"ability_id": 52, "held_item_id": 234, "nature": 3, "gender": 1, "moves": [{"move_id": 33, "pp": 35, "pp_max": 35}, {"move_id": 247, "pp": 15, "pp_max": 15}]})
+	var m_b := _make_mon("cb0", 92, 10, 28, {"ability_id": 26, "held_item_id": 4, "nature": 10, "gender": 1, "moves": [{"move_id": 247, "pp": 15, "pp_max": 15}]})
+	DB.add_to_party_or_box(m_p)
+	m_b.location = "pc_box"; m_b.box_index = 0; m_b.box_slot = 0; DB.save_pokemon_instance(m_b)
+	AssetDBRef.clear_memory_cache(); PcBoxScreenRef.clear_icon_cache()
+	var sv := SubViewport.new(); sv.size = Vector2i(960, 640); add_child(sv)
 	var sc := (load("res://scenes/pc_box_screen.tscn") as PackedScene).instantiate() as Control
-	add_child(sc); sc.call("open_for_db", DB, true, cache_dir, no_rom, false)
-	var canvas := sc.get_node("EmeraldCanvas") as Control
-	var is_rom := EmeraldFontRef.has_rom_font(cache_dir, no_rom)
-	var ell := "…" if is_rom else ".."
-	# Direct check of #328 at Lv.12 & Lv.100 first so falsifiers report crisp F144 lines.
-	var probe_mons: Array = [_make_mon("pr_328_12", 328, 12, 34), _make_mon("pr_740_100", 740, 100, 200)]
-	sc.set("_party_mons", probe_mons); sc.call("_refresh_party")
-	var pr0 := canvas.get_node("PartyPanel/PartySlot0") as Button
-	var pr0_gap := _first_opaque_x(pr0.get_node("LevelTex") as TextureRect) - _last_opaque_x(pr0.get_node("NameTex") as TextureRect) - 1
-	var pr1_lv := canvas.get_node("PartyPanel/PartySlot1/LevelTex") as TextureRect
-	var lv100_str := "%s100" % EmeraldFontRef.LV_TOKEN
-	var lv100_mw := EmeraldFontRef.measure_text(lv100_str, "small", cache_dir, no_rom)
-	if absf(pr1_lv.size.x - float(lv100_mw)) > 0.01:
-		var pr1_w := pr1_lv.size.x
-		_free_node(sc); return "%s dex=#740 lv=100: LevelTex width %.0f != measured %d (Lv100 clipped)" % [tag, pr1_w, lv100_mw]
-	if pr0_gap < 2:
-		_free_node(sc); return "%s dex=#328 lv=12: opaque pixel gap %d < 2" % [tag, pr0_gap]
-	if is_rom:
-		for lv_exp in [[5, 13], [12, 18], [100, 23]]:
-			var lvs := "%s%d" % [EmeraldFontRef.LV_TOKEN, int(lv_exp[0])]
-			var mw := EmeraldFontRef.measure_text(lvs, "small", cache_dir, false)
-			if mw != int(lv_exp[1]):
-				_free_node(sc); return "%s ROM small width for %s = %d != expected %d" % [tag, lvs, mw, int(lv_exp[1])]
-			var unc := EmeraldFontRef.render_text_image(lvs, Color.WHITE, Color.BLACK, "small", 0, 10, HORIZONTAL_ALIGNMENT_LEFT, cache_dir, false)
-			var used := unc.get_used_rect()
-			if used.size.x > 0 and used.end.x > mw:
-				_free_node(sc); return "%s ROM glyph drop-shadow clipped for %s: used_end=%d > mw=%d" % [tag, lvs, used.end.x, mw]
-	var lv_list: Array[int] = [5, 12, 100]
-	var min_gap := 999; var checked := 0
-	for base_dex in range(1, 906, 6):
-		var batch: Array = []
-		var count := mini(6, 906 - base_dex)
-		for bi in range(count):
-			batch.append(_make_mon("sw_%d" % (base_dex + bi), base_dex + bi, 5, 30))
-		sc.set("_party_mons", batch)
-		for lv in lv_list:
-			var lvs := "%s%d" % [EmeraldFontRef.LV_TOKEN, lv]
-			var lv_mw := EmeraldFontRef.measure_text(lvs, "small", cache_dir, no_rom)
-			for bi in range(count): (batch[bi] as Object).set("level", lv)
-			sc.call("_refresh_party")
-			var audit: Dictionary = sc.call("get_rendered_text_audit") as Dictionary
-			for bi in range(count):
-				var dex := base_dex + bi
-				var btn := canvas.get_node("PartyPanel/PartySlot%d" % bi) as Button
-				var n_tr := btn.get_node("NameTex") as TextureRect
-				var l_tr := btn.get_node("LevelTex") as TextureRect
-				if absf(l_tr.size.x - float(lv_mw)) > 0.01 or absf(l_tr.position.x + l_tr.size.x - 69.0) > 0.01:
-					var got_lr := str(l_tr.get_rect())
-					_free_node(sc); return "%s dex=#%d lv=%d: LevelTex rect %s != (%d,0,%d,10)" % [tag, dex, lv, got_lr, 69 - lv_mw, lv_mw]
-				if l_tr.texture == null or l_tr.texture.get_width() != lv_mw:
-					_free_node(sc); return "%s dex=#%d lv=%d: LevelTex drawn width != measured %d" % [tag, dex, lv, lv_mw]
-				var lv_rec: Dictionary = audit.get("party_lv_%d" % bi, {})
-				if str(lv_rec.get("text", "")) != lvs:
-					_free_node(sc); return "%s dex=#%d lv=%d: level text truncated '%s'" % [tag, dex, lv, str(lv_rec.get("text", ""))]
-				var exp_nw := int(round(l_tr.position.x)) - 2 - 13
-				if absf(n_tr.position.x - 13.0) > 0.01 or absf(n_tr.size.x - float(exp_nw)) > 0.01:
-					var got_nr := str(n_tr.get_rect())
-					_free_node(sc); return "%s dex=#%d lv=%d: NameTex rect %s != (13,0,%d,10)" % [tag, dex, lv, got_nr, exp_nw]
-				var full_nm := str(sc.call("_sanitize_text", TextTokensRef.resolve("{species:%d}" % dex, cache_dir)))
-				var drawn_nm := str((audit.get("party_name_%d" % bi, {}) as Dictionary).get("text", ""))
-				if drawn_nm != full_nm and not drawn_nm.ends_with(ell):
-					_free_node(sc); return "%s dex=#%d lv=%d: name '%s' neither whole nor ends in '%s'" % [tag, dex, lv, drawn_nm, ell]
-				if EmeraldFontRef.measure_text(drawn_nm, "small", cache_dir, no_rom) > exp_nw:
-					_free_node(sc); return "%s dex=#%d lv=%d: name '%s' overflows %d" % [tag, dex, lv, drawn_nm, exp_nw]
-				var lx := _last_opaque_x(n_tr); var fx := _first_opaque_x(l_tr)
-				if lx < 13 or fx < 13:
-					_free_node(sc); return "%s dex=#%d lv=%d: missing opaque pixels (name=%d lv=%d)" % [tag, dex, lv, lx, fx]
-				var gap := fx - lx - 1
-				if gap < 2:
-					_free_node(sc); return "%s dex=#%d lv=%d: opaque pixel gap %d < 2 (name_end=%d lv_start=%d)" % [tag, dex, lv, gap, lx, fx]
-				if gap < min_gap: min_gap = gap
-				checked += 1
-	_free_node(sc)
-	if checked != 2715: return "%s expected 2715 combos, got %d" % [tag, checked]
-	print("[PC BOX F144 PARTY] %s checked=%d/2715 min_gap=%dpx" % [tag, checked, min_gap])
-	return ""
-
-func _case_party_strip_all_species_levels_f144() -> String:
-	var has_real_sp := FileAccess.file_exists(AssetDBRef.DEFAULT_CACHE_DIR + "/text/en/species.json")
-	var std_cache := AssetDBRef.DEFAULT_CACHE_DIR if has_real_sp else SYNTH_CACHE
-	var e1 := _audit_party_strip_sweep(std_cache, true, "standin")
-	if e1 != "": return e1
-	if EmeraldFontRef.has_rom_font(AssetDBRef.DEFAULT_CACHE_DIR, false):
-		var e2 := _audit_party_strip_sweep(AssetDBRef.DEFAULT_CACHE_DIR, false, "rom")
-		if e2 != "": return e2
-	return ""
-
-func _case_summary_two_pages_moves_and_memoir_f144() -> String:
-	var err := _open_fresh_db()
-	if err != "": return err
-	# 142_02-like 4-move mon (long synthetic moves when no real text cache), plus 2-move & 0-move mons.
-	var has_real_mv := FileAccess.file_exists(AssetDBRef.DEFAULT_CACHE_DIR + "/text/en/moves.json")
-	var has_rom_font := EmeraldFontRef.has_rom_font(AssetDBRef.DEFAULT_CACHE_DIR, false)
-	var test_cache := AssetDBRef.DEFAULT_CACHE_DIR if has_real_mv else SYNTH_CACHE
-	if not has_real_mv:
-		var root := ProjectSettings.globalize_path(SYNTH_CACHE)
-		_write_json(root.path_join("text/en/moves.json"), {
-			"33": "BumpHit", "52": "CinderPop", "93": "MindTap", "247": "DuskOrb",
-			"310": "StartleStrike", "673": "FocusSightBeam", "44": "ChompFang", "189": "SiltSplash",
-		})
-		AssetDBRef.clear_memory_cache()
-	var m_four := _make_mon("m4", 328, 12, 35, {
-		"ability_id": 71 if has_real_mv else 52, "held_item_id": 234, "nature": 3, "gender": 1,
-		"caught_area_id": "hood:washington-dc:national-mall", "caught_category": "parkland", "caught_game_day": 1,
-		"moves": [{"move_id": 310, "pp": 15, "pp_max": 15}, {"move_id": 673, "pp": 30, "pp_max": 30}, {"move_id": 44, "pp": 25, "pp_max": 25}, {"move_id": 189, "pp": 10, "pp_max": 10}],
-	})
-	var m_two := _make_mon("m2", 607, 14, 38, {
-		"ability_id": 18, "gender": 2, "caught_area_id": "", "caught_category": "", "caught_game_day": 7,
-		"moves": [{"move_id": 33, "pp": 35, "pp_max": 35}, {"move_id": 52, "pp": 25, "pp_max": 25}],
-	})
-	var m_zero := _make_mon("m0", 856, 15, 36, {
-		"ability_id": 131, "gender": 2, "caught_area_id": "hood:washington-dc:dupont-circle", "caught_category": "", "caught_game_day": 0,
-		"moves": [],
-	})
-	var m_leg := _make_mon("ml", 92, 10, 28, {
-		"ability_id": 26, "gender": 1, "caught_area_id": "route:washington-dc:west-potomac-park#1", "caught_category": "parkland", "caught_game_day": 4,
-		"moves": [{"move_id": 93, "pp": 25, "pp_max": 25}],
-	})
-	DB.add_to_party_or_box(m_four); DB.add_to_party_or_box(m_two); DB.add_to_party_or_box(m_zero)
-	m_leg.location = "pc_box"; m_leg.box_index = 0; m_leg.box_slot = 0; DB.save_pokemon_instance(m_leg)
-	var sc := (load("res://scenes/pc_box_screen.tscn") as PackedScene).instantiate() as Control
-	add_child(sc); sc.call("open_for_db", DB, true, test_cache, not has_rom_font, false)
-	var sp := sc.get_node("EmeraldCanvas/SummaryPanel") as Control
-	# Fail crisply on old single-line SummaryMoves (R1 RED & R2 falsifier #2):
-	var old_mv := sp.get_node_or_null("SummaryMoves") as TextureRect
-	if old_mv != null:
-		var old_txt := str(((sc.call("get_rendered_text_audit") as Dictionary).get("summary_moves", {}) as Dictionary).get("text", ""))
-		_free_node(sc); return "legacy single-line SummaryMoves still present (ellipsis=%s text='%s')" % [str(_has_ellipsis(old_txt)), old_txt]
-	var portrait := sp.get_node_or_null("SummaryPortrait") as TextureRect
-	var hint := sp.get_node_or_null("SummaryPageHint") as TextureRect
-	var ab_tr := sp.get_node_or_null("SummaryAbility") as TextureRect
-	var it_tr := sp.get_node_or_null("SummaryItem") as TextureRect
-	var mem_tr := sp.get_node_or_null("SummaryMemoir") as TextureRect
-	if portrait == null or not _rect_eq(portrait.get_rect(), Rect2(8, 4, 32, 32)):
-		var got_pr := str(portrait.get_rect()) if portrait != null else "null"
-		_free_node(sc); return "SummaryPortrait rect mismatch: %s" % got_pr
-	if hint == null or not _rect_eq(hint.get_rect(), Rect2(6, 37, 37, 10)):
-		var got_hr := str(hint.get_rect()) if hint != null else "null"
-		_free_node(sc); return "SummaryPageHint rect mismatch: %s" % got_hr
-	if ab_tr == null or not _rect_eq(ab_tr.get_rect(), Rect2(45, 25, 92, 10)) or it_tr == null or not _rect_eq(it_tr.get_rect(), Rect2(139, 25, 90, 10)):
-		_free_node(sc); return "SummaryAbility/Item rect mismatch"
-	if mem_tr == null or not _rect_eq(mem_tr.get_rect(), Rect2(45, 35, 184, 10)):
-		var got_mr := str(mem_tr.get_rect()) if mem_tr != null else "null"
-		_free_node(sc); return "SummaryMemoir rect mismatch: %s" % got_mr
-	var exp_mrects: Array[Rect2] = [Rect2(45, 25, 92, 10), Rect2(139, 25, 90, 10), Rect2(45, 35, 92, 10), Rect2(139, 35, 90, 10)]
-	var m_trs: Array[TextureRect] = []
-	for mi in range(4):
-		var mt := sp.get_node_or_null("SummaryMove%d" % mi) as TextureRect
-		if mt == null or not _rect_eq(mt.get_rect(), exp_mrects[mi]):
-			_free_node(sc); return "SummaryMove%d rect mismatch" % mi
-		m_trs.append(mt)
-	# Opens on Page 1:
+	sv.add_child(sc); sc.call("open_for_db", DB, true, cache_dir, false, false)
+	var c := sc.get_node("EmeraldCanvas") as Control
+	var white := Color8(255, 255, 255, 255); var hp_ink := Color8(248, 176, 64, 255); var muted := Color8(168, 172, 190, 255)
+	# [label, TextureRect, screen_y, color, scan_rect, exp_caps_top, exp_h, first_glyph]
+	var checks: Array = [
+		["PartyHeader", c.get_node("PartyHeader/LabelTex"), 15, white, Rect2i(0, 0, 304, 16), 16, 9, true],
+		["BoxTitle", c.get_node("BoxTitle"), 15, white, Rect2i(0, 0, 440, 16), 16, 9, true],
+		["FilterButton", c.get_node("FilterButton/LabelTex"), 15, white, Rect2i(0, 0, 184, 16), 16, 9, true],
+		["PartySlot0 Name", c.get_node("PartyPanel/PartySlot0/NameTex"), 58, white, Rect2i(0, 0, 200, 16), 59, 9, true],
+		["PartySlot0 Level", c.get_node("PartyPanel/PartySlot0/LevelTex"), 58, white, Rect2i(0, 0, 32, 16), 59, 9, false],
+		["PartySlot0 HpText", c.get_node("PartyPanel/PartySlot0/HpText"), 76, white, Rect2i(0, 0, 64, 16), 77, 9, true],
+		["PartySlot0 HpLabel", c.get_node("PartyPanel/PartySlot0/HpLabelTex"), 78, hp_ink, Rect2i(0, 0, 16, 13), 79, 7, true],
+		["SummaryName", c.get_node("SummaryPanel/SummaryName"), 447, white, Rect2i(0, 0, 152, 16), 448, 9, true],
+		["SummaryStamina", c.get_node("SummaryPanel/SummaryStaminaLabel"), 511, white, Rect2i(0, 0, 120, 16), 512, 9, true],
+		["SummaryMove0 Name", c.get_node("SummaryPanel/SummaryMove0"), 462, white, Rect2i(10, 0, 180, 20), 468, 9, true],
+		["SummaryMove0 PP", c.get_node("SummaryPanel/SummaryMove0"), 462, white, Rect2i(296, 0, 48, 20), 470, 7, true],
+		["SummaryKeyLine", c.get_node("SummaryPanel/SummaryKeyLine"), 611, muted, Rect2i(0, 0, 912, 13), 612, 7, true],
+	]
+	for ck in checks:
+		var tr := ck[1] as TextureRect
+		if tr == null or tr.texture == null: sv.free(); return "[%s] missing tex for %s" % [tag, str(ck[0])]
+		var img := tr.texture.get_image()
+		var sp := _first_glyph_y_span(img, ck[4] as Rect2i, ck[3] as Color) if bool(ck[7]) else _ink_y_span(img, ck[4] as Rect2i, ck[3] as Color)
+		var got_cap := int(ck[2]) + sp.x; var got_h := sp.y - sp.x + 1
+		if sp.x < 0 or got_cap != int(ck[5]) or got_h != int(ck[6]):
+			sv.free(); return "[%s] %s caps=%d h=%d != expected (%d, %d)" % [tag, str(ck[0]), got_cap, got_h, int(ck[5]), int(ck[6])]
+	# ActionPopup row 0, FilterPopup title, ConfirmChoiceBox YES caps-top checks:
+	sc.set("_zone", "box"); sc.set("_box_slot", 0); sc.call("_open_action_menu")
+	var act_tr := c.get_node("ActionPopup/ActBtn_move/LabelTex") as TextureRect
+	var sp_a := _first_glyph_y_span(act_tr.texture.get_image(), Rect2i(0, 0, 104, 16), white)
+	if 81 + sp_a.x != 82 or (sp_a.y - sp_a.x + 1) != 9:
+		sv.free(); return "[%s] ActionPopup row0 caps=%d h=%d != (82, 9)" % [tag, 81 + sp_a.x, sp_a.y - sp_a.x + 1]
+	sc.call("open_filter_popup")
+	var ft_tr := c.get_node("FilterPopup/FilterTitle") as TextureRect
+	var sp_f := _first_glyph_y_span(ft_tr.texture.get_image(), Rect2i(0, 0, 400, 16), white)
+	if 131 + sp_f.x != 132 or (sp_f.y - sp_f.x + 1) != 9:
+		sv.free(); return "[%s] FilterTitle caps=%d h=%d != (132, 9)" % [tag, 131 + sp_f.x, sp_f.y - sp_f.x + 1]
+	sc.call("close_filter_popup")
+	sc.call("_begin_release_prompt", m_b)
+	var yes_tr := c.get_node("ConfirmChoiceBox/YesButton/LabelTex") as TextureRect
+	var sp_y := _first_glyph_y_span(yes_tr.texture.get_image(), Rect2i(0, 0, 104, 16), white)
+	if 461 + sp_y.x != 462 or (sp_y.y - sp_y.x + 1) != 9:
+		sv.free(); return "[%s] YesButton caps=%d h=%d != (462, 9)" % [tag, 461 + sp_y.x, sp_y.y - sp_y.x + 1]
+	# One size per row audit across all audited keys:
+	sc.call("_cancel_release"); sc.call("_show_message", "Status check.")
 	var audit: Dictionary = sc.call("get_rendered_text_audit") as Dictionary
-	if int((sc.call("get_ui_state") as Dictionary).get("summary_page", 0)) != 1 or not ab_tr.visible or not it_tr.visible or not mem_tr.visible or not hint.visible:
-		_free_node(sc); return "screen did not open on page 1"
-	for mt in m_trs:
-		if mt.visible: _free_node(sc); return "move cell visible on page 1"
-	if str((audit.get("summary_page_hint", {}) as Dictionary).get("text", "")) != "M:MOVES":
-		_free_node(sc); return "page 1 hint mismatch: '%s'" % str((audit.get("summary_page_hint", {}) as Dictionary).get("text", ""))
-	var mem1 := str((audit.get("summary_memoir", {}) as Dictionary).get("text", ""))
-	if mem1 != "Day 1, National Mall" or _has_ellipsis(mem1):
-		_free_node(sc); return "memoir day+area mismatch: '%s'" % mem1
-	# Check Day-only, area-only, and route-leg memoir formatting:
-	_push_key(KEY_DOWN)
-	if str(((sc.call("get_rendered_text_audit") as Dictionary).get("summary_memoir", {}) as Dictionary).get("text", "")) != "Day 7":
-		_free_node(sc); return "memoir day-only mismatch"
-	_push_key(KEY_DOWN)
-	if str(((sc.call("get_rendered_text_audit") as Dictionary).get("summary_memoir", {}) as Dictionary).get("text", "")) != "Dupont Circle":
-		_free_node(sc); return "memoir area-only mismatch"
-	_push_key(KEY_UP); _push_key(KEY_UP); _push_key(KEY_RIGHT)
-	if str(((sc.call("get_rendered_text_audit") as Dictionary).get("summary_memoir", {}) as Dictionary).get("text", "")) != "Day 4, West Potomac Park":
-		_free_node(sc); return "memoir route-leg mismatch"
-	_push_key(KEY_LEFT)
-	# Flip to Page 2 via real KEY_M (F137):
+	for k in audit.keys():
+		var ks := str(k); var st := str((audit[k] as Dictionary).get("style", ""))
+		var want_small := (ks == "party_hp_label" or ks == "summary_hp_label" or ks == "summary_key_line" or ks.begins_with("summary_move_pp_") or ks.begins_with("party_status_") or ks == "summary_status")
+		var exp_st := "small" if want_small else "normal"
+		if st != exp_st:
+			sv.free(); return "[%s] one-size-per-row violation on '%s': style='%s' != '%s'" % [tag, ks, st, exp_st]
+	sv.free(); return ""
+
+func _case_caps_top_and_font_sizes_per_row() -> String:
+	_build_synth_dual_height_font_cache()
+	var e1 := _verify_caps_and_sizes(SYNTH_FONT_CACHE, "synth_font")
+	if e1 != "": return e1
+	var rom_caches: Array[String] = []
+	var ov := OS.get_environment("TENTH_SPRING_OVERFLOW_CACHE").strip_edges()
+	if not ov.is_empty() and EmeraldFontRef.has_rom_font(ov, false): rom_caches.append(ov)
+	if EmeraldFontRef.has_rom_font(AssetDBRef.DEFAULT_CACHE_DIR, false) and not rom_caches.has(AssetDBRef.DEFAULT_CACHE_DIR):
+		rom_caches.append(AssetDBRef.DEFAULT_CACHE_DIR)
+	for rc in rom_caches:
+		var er := _verify_caps_and_sizes(rc, "rom_live")
+		if er != "": return er
+		print("[PC BOX D115 CAPS] rom_live 15/15 caps-top + one-size-per-row OK")
+	return ""
+
+func _audit_exhaustive_fit(cdir: String, no_rom: bool, has_real: bool, tag: String) -> String:
+	var err := _open_fresh_db()
+	if err != "": return err
+	var sc := (load("res://scenes/pc_box_screen.tscn") as PackedScene).instantiate() as Control
+	add_child(sc); sc.call("open_for_db", DB, true, cdir, no_rom, false)
+	var sp_max := 0; var ab_max := 0; var it_max := 0; var mv_max := 0; var nat_max := 0
+	for d in range(1, 906):
+		var nm := str(sc.call("_sanitize_text", TextTokensRef.resolve("{species:%d}" % d, cdir)))
+		var gs: Array = ["", "♂", "♀"]
+		if has_real:
+			var gr := int((AssetDBRef.species(d, "", cdir) as Dictionary).get("gender_rate", 4))
+			gs = [""] if gr == -1 else (["♂"] if gr == 0 else (["♀"] if gr == 8 else ["♂", "♀"]))
+		for g in gs:
+			var w := EmeraldFontRef.measure_text(nm + str(g), "normal", cdir, no_rom)
+			sp_max = maxi(sp_max, w)
+			if w > 152 or w > 200: _free_node(sc); return "[%s] species #%d '%s' w=%d > 152" % [tag, d, nm + str(g), w]
+	for lv in [1, 50, 100]:
+		var lw := EmeraldFontRef.measure_text("%s%d" % [EmeraldFontRef.LV_TOKEN, lv], "normal", cdir, no_rom)
+		if lw > 32: _free_node(sc); return "[%s] Lv%d w=%d > 32" % [tag, lv, lw]
+	var w10 := "WWWWWWWWWW♂"
+	if EmeraldFontRef.measure_text(w10, "normal", cdir, no_rom) > 152:
+		_free_node(sc); return "[%s] 10xW+male > 152" % tag
+	var ab_ids: Array = ((AssetDBRef.ability_meta_doc() as Dictionary).get("abilities", {}) as Dictionary).keys()
+	if has_real and FileAccess.file_exists(cdir.path_join("text/en/abilities.json")):
+		var ab_raw := FileAccess.get_file_as_string(cdir.path_join("text/en/abilities.json"))
+		var ab_p: Variant = JSON.parse_string(ab_raw)
+		if ab_p is Dictionary: ab_ids = (ab_p as Dictionary).keys()
+	for ak in ab_ids:
+		var an := str(sc.call("_sanitize_text", TextTokensRef.resolve("{ability:%d}" % int(ak), cdir)))
+		var aw := EmeraldFontRef.measure_text(an, "normal", cdir, no_rom)
+		ab_max = maxi(ab_max, aw)
+		if aw > 216: _free_node(sc); return "[%s] ability #%s w=%d > 216" % [tag, str(ak), aw]
+	var it_ids: Array = ((AssetDBRef.item_meta_doc() as Dictionary).get("items", {}) as Dictionary).keys()
+	if has_real and FileAccess.file_exists(cdir.path_join("text/en/items.json")):
+		var it_raw := FileAccess.get_file_as_string(cdir.path_join("text/en/items.json"))
+		var it_p: Variant = JSON.parse_string(it_raw)
+		if it_p is Dictionary: it_ids = (it_p as Dictionary).keys()
+	for ik in it_ids:
+		var itn := str(sc.call("_sanitize_text", TextTokensRef.resolve("{item:%d}" % int(ik), cdir)))
+		var iw := EmeraldFontRef.measure_text(itn, "normal", cdir, no_rom)
+		it_max = maxi(it_max, iw)
+		if iw > 216: _free_node(sc); return "[%s] item #%s w=%d > 216" % [tag, str(ik), iw]
+	var mv_meta: Dictionary = (AssetDBRef.move_meta_doc() as Dictionary).get("moves", {}) as Dictionary
+	if mv_meta.size() != 778: _free_node(sc); return "[%s] expected 778 moves, got %d" % [tag, mv_meta.size()]
+	for mk in mv_meta.keys():
+		var mn := str(sc.call("_sanitize_text", TextTokensRef.resolve("{move:%d}" % int(mk), cdir)))
+		var mw := EmeraldFontRef.measure_text(mn, "normal", cdir, no_rom)
+		mv_max = maxi(mv_max, mw)
+		if mw > 286: _free_node(sc); return "[%s] move #%s w=%d > 286" % [tag, str(mk), mw]
+	for pps in ["PP 0/64", "PP 64/64"]:
+		if EmeraldFontRef.measure_text(pps, "small", cdir, no_rom) > 48: _free_node(sc); return "[%s] %s > 48" % [tag, pps]
+	for ty in PcBoxScreenRef.TYPE_ORDER:
+		if EmeraldFontRef.measure_text(str(ty).to_upper(), "normal", cdir, no_rom) > 60: _free_node(sc); return "[%s] type %s > 60" % [tag, str(ty)]
+	for nat in range(25):
+		for mint_n in [-1, (nat + 1) % 25]:
+			var nl := PcBoxScreenRef.format_nature_label(nat, mint_n, cdir)
+			var nw := EmeraldFontRef.measure_text(nl, "normal", cdir, no_rom)
+			nat_max = maxi(nat_max, nw)
+			if nw > 120: _free_node(sc); return "[%s] nature '%s' w=%d > 120" % [tag, nl, nw]
+	for vec in [["999/999", 64], ["BOX 18/18 (30)", 384], ["BOX 18 SEALED", 384], ["REMOTE 6/6", 304], ["PARTY 6/6", 304], ["F:546", 184], ["HOME ONLY", 120],
+		["MOVE/SWAP", 104], ["WITHDRAW", 104], ["DEPOSIT", 104], ["SEND TO PC", 104], ["REORDER", 104], ["RELEASE", 104], ["SWAP", 104], ["CANCEL", 104],
+		["Release WWWWWWWWWW?", 776], ["Are you sure? It cannot come back.", 776]]:
+		var vw := EmeraldFontRef.measure_text(str(vec[0]), "normal", cdir, no_rom)
+		if vw > int(vec[1]): _free_node(sc); return "[%s] '%s' w=%d > %d" % [tag, str(vec[0]), vw, int(vec[1])]
+	var wname := "WWWWWWWWWW"
+	var msgs: Array[String] = [
+		"No Pokémon match this filter.", "Holding %s - pick target slot." % wname, "Reorder %s - pick party slot." % wname,
+		"Sent %s to Box 18!" % wname, "Withdrew %s to party!" % wname, "Goodbye, %s!" % wname, "Pick a party slot to reorder.",
+		"Move cancelled.", "Reordered party.", "Swapped %s!" % wname, "Swapped in Box 18!", "Moved %s to Box 18!" % wname,
+	]
+	for r_v in [["stranded_not_at_home", "withdraw"], ["pc_sealed", "move"], ["cannot_leave_zero_able", "deposit"], ["cannot_leave_zero_able", "release"], ["cannot_leave_zero_able", "swap"], ["party_full", "withdraw"], ["pc_boxes_full", "deposit"], ["box_full", "move"], ["box_slot_empty", "move"], ["box_slot_occupied", "move"], ["database_not_open", "move"], ["unknown", "move"]]:
+		msgs.append(PcBoxScreenRef.reason_to_message(str(r_v[0]), str(r_v[1])))
+	for msg in msgs:
+		if EmeraldFontRef.measure_text(msg, "normal", cdir, no_rom) > 912: _free_node(sc); return "[%s] msg '%s' > 912" % [tag, msg]
+	# Truncation check for caught note (216 px) and filter count line (384 px):
+	var ell := "…" if EmeraldFontRef.has_rom_font(cdir, no_rom) else ".."
+	var long_met := str(sc.call("_fit_text", "Day 999, Very Long Synthetic Neighbourhood Area Name That Overflows", 216, "normal"))
+	var long_cnt := str(sc.call("_fit_text", "Matches: 546 (P,B1,B2,B3,B4,B5,B6,B7,B8,B9,B10,B11,B12,B13,B14,B15,B16,B17,B18)", 384, "normal"))
+	if not long_met.ends_with(ell) or EmeraldFontRef.measure_text(long_met, "normal", cdir, no_rom) > 216:
+		_free_node(sc); return "[%s] long caught note not truncated cleanly: '%s'" % [tag, long_met]
+	if not long_cnt.ends_with(ell) or EmeraldFontRef.measure_text(long_cnt, "normal", cdir, no_rom) > 384:
+		_free_node(sc); return "[%s] long count line not truncated cleanly: '%s'" % [tag, long_cnt]
+	_free_node(sc)
+	print("[PC BOX D115 FIT] %s sp=%d<=152 ab=%d<=216 it=%d<=216 mv=%d<=286 nat=%d<=120" % [tag, sp_max, ab_max, it_max, mv_max, nat_max])
+	return ""
+
+func _case_exhaustive_text_fit() -> String:
+	var e1 := _audit_exhaustive_fit(SYNTH_CACHE, true, false, "standin_synth")
+	if e1 != "": return e1
+	var rom_caches: Array[String] = []
+	var ov := OS.get_environment("TENTH_SPRING_OVERFLOW_CACHE").strip_edges()
+	if not ov.is_empty() and EmeraldFontRef.has_rom_font(ov, false): rom_caches.append(ov)
+	if EmeraldFontRef.has_rom_font(AssetDBRef.DEFAULT_CACHE_DIR, false) and not rom_caches.has(AssetDBRef.DEFAULT_CACHE_DIR):
+		rom_caches.append(AssetDBRef.DEFAULT_CACHE_DIR)
+	for rc in rom_caches:
+		var has_real := FileAccess.file_exists(rc.path_join("text/en/species.json"))
+		var e2 := _audit_exhaustive_fit(rc, false, has_real, "rom_live")
+		if e2 != "": return e2
+		var e3 := _audit_exhaustive_fit(rc, true, has_real, "standin_real")
+		if e3 != "": return e3
+	return ""
+
+func _case_six_mockup_states_colors_bars_stripes_x2() -> String:
+	var err := _open_fresh_db()
+	if err != "": return err
+	_seed_roster()
+	var sc := _spawn(true, false); var c := sc.get_node("EmeraldCanvas") as Control
+	# 1. Background stripe rows:
+	var bg := (c.get_node("BgTex") as TextureRect).texture.get_image()
+	for ry in [0, 4, 8, 636]:
+		if not _col8_eq(bg.get_pixel(10, ry), Color8(28, 32, 46, 255)): _free_node(sc); return "bg stripe row %d mismatch" % ry
+	for ry in [1, 2, 3, 5, 639]:
+		if not _col8_eq(bg.get_pixel(10, ry), Color8(24, 28, 40, 255)): _free_node(sc); return "bg base row %d mismatch" % ry
+	# 2. Browse state (box slot 0 selected -> 2-px orange cut-corner edge, x2 icon 64x64 2x2 blocks):
+	sc.set("_zone", "box"); sc.set("_box_slot", 0); sc.call("_refresh_all")
+	var ph := (c.get_node("PartyHeader") as TextureRect).texture.get_image()
+	if ph.get_pixel(0, 0).a8 != 0 or not _col8_eq(ph.get_pixel(1, 0), Color8(110, 120, 150, 255)) or not _col8_eq(ph.get_pixel(5, 5), Color8(18, 22, 34, 255)):
+		_free_node(sc); return "PartyHeader cut-corner/edge/fill mismatch"
+	var ps0 := (c.get_node("PartyPanel/PartySlot0/SlotBg") as TextureRect).texture.get_image()
+	var ps1 := (c.get_node("PartyPanel/PartySlot1/SlotBg") as TextureRect).texture.get_image()
+	var ps3 := (c.get_node("PartyPanel/PartySlot3/SlotBg") as TextureRect).texture.get_image()
+	if not _col8_eq(ps0.get_pixel(5, 5), Color8(44, 50, 68, 255)) or not _col8_eq(ps0.get_pixel(5, 0), Color8(96, 106, 134, 255)) \
+		or not _col8_eq(ps1.get_pixel(5, 5), Color8(92, 52, 40, 255)) or not _col8_eq(ps3.get_pixel(5, 5), Color8(30, 34, 48, 255)):
+		_free_node(sc); return "PartySlot normal/fainted/empty fill mismatch"
+	var bc0 := (c.get_node("BoxPanel/BoxSlot0/SlotBg") as TextureRect).texture.get_image()
+	var bc1 := (c.get_node("BoxPanel/BoxSlot1/SlotBg") as TextureRect).texture.get_image()
+	if bc0.get_pixel(0, 0).a8 != 0 or not _col8_eq(bc0.get_pixel(2, 0), Color8(255, 115, 49, 255)) or not _col8_eq(bc0.get_pixel(2, 1), Color8(255, 115, 49, 255)) \
+		or not _col8_eq(bc0.get_pixel(1, 1), Color8(36, 42, 58, 255)) or not _col8_eq(bc1.get_pixel(2, 0), Color8(60, 68, 90, 255)):
+		_free_node(sc); return "BoxSlot 2-px orange cursor / cell edge mismatch"
+	var bi0 := (c.get_node("BoxPanel/BoxSlot0/IconTex") as TextureRect).texture.get_image()
+	if bi0.get_size() != Vector2i(64, 64): _free_node(sc); return "BoxSlot0 icon not 64x64"
+	var opaque_blocks := 0
+	for by in range(0, 64, 2):
+		for bx in range(0, 64, 2):
+			var p00 := bi0.get_pixel(bx, by)
+			if p00.a8 > 0: opaque_blocks += 1
+			if not (_col8_eq(p00, bi0.get_pixel(bx + 1, by)) and _col8_eq(p00, bi0.get_pixel(bx, by + 1)) and _col8_eq(p00, bi0.get_pixel(bx + 1, by + 1))):
+				_free_node(sc); return "BoxSlot0 icon not exact x2 (2x2 block broken at %d,%d)" % [bx, by]
+	if opaque_blocks == 0: _free_node(sc); return "BoxSlot0 icon empty"
+	var mv0 := (c.get_node("SummaryPanel/SummaryMove0") as TextureRect).texture.get_image()
+	if not _col8_eq(mv0.get_pixel(5, 0), Color8(96, 106, 134, 255)) or not _col8_eq(mv0.get_pixel(2, 2), Color8(168, 168, 120, 255)):
+		_free_node(sc); return "SummaryMove0 edge/type stripe mismatch"
+	# 3. Party fainted-selected state:
+	sc.set("_zone", "party"); sc.set("_party_idx", 1); sc.call("_refresh_all")
+	var ps1_s := (c.get_node("PartyPanel/PartySlot1/SlotBg") as TextureRect).texture.get_image()
+	if not _col8_eq(ps1_s.get_pixel(5, 5), Color8(120, 70, 52, 255)) or not _col8_eq(ps1_s.get_pixel(5, 0), Color8(255, 115, 49, 255)):
+		_free_node(sc); return "Party fainted-selected fill/edge mismatch"
+	# 4. Action popup state:
+	sc.set("_zone", "box"); sc.set("_box_slot", 0); sc.call("_open_action_menu")
+	var ap := (c.get_node("ActionPopup") as TextureRect).texture.get_image()
+	var ab0 := (c.get_node("ActionPopup/ActBtn_move/BgTex") as TextureRect).texture.get_image()
+	if not _col8_eq(ap.get_pixel(5, 5), Color8(30, 34, 48, 255)) or not _col8_eq(ap.get_pixel(5, 0), Color8(110, 120, 150, 255)) \
+		or not _col8_eq(ab0.get_pixel(5, 5), Color8(70, 66, 60, 255)) or not _col8_eq(ab0.get_pixel(5, 0), Color8(255, 115, 49, 255)):
+		_free_node(sc); return "ActionPopup fill/edge/highlight mismatch"
+	# 5. Filter popup state (ghost type):
+	sc.call("set_filter", "", "ghost"); sc.call("open_filter_popup")
+	var fn_i := (c.get_node("FilterPopup/FilterNameBg") as TextureRect).texture.get_image()
+	var ft_i := (c.get_node("FilterPopup/FilterTypeBg") as TextureRect).texture.get_image()
+	var fa0_i := (c.get_node("FilterPopup/FilterAct0/BgTex") as TextureRect).texture.get_image()
+	if not _col8_eq(fn_i.get_pixel(5, 0), Color8(255, 115, 49, 255)) or not _col8_eq(ft_i.get_pixel(5, 5), Color8(112, 88, 152, 255)) \
+		or not _col8_eq(ft_i.get_pixel(5, 0), Color8(110, 120, 150, 255)) or not _col8_eq(fa0_i.get_pixel(5, 0), Color8(110, 120, 150, 255)):
+		_free_node(sc); return "FilterPopup name/type/btn colours mismatch"
+	sc.call("clear_filter"); sc.call("close_filter_popup")
+	# 6. Confirm release state (NO highlighted, YES idle):
+	sc.call("_begin_release_prompt", sc.call("_get_focused_mon"))
+	var yes_i := (c.get_node("ConfirmChoiceBox/YesButton/BgTex") as TextureRect).texture.get_image()
+	var no_i := (c.get_node("ConfirmChoiceBox/NoButton/BgTex") as TextureRect).texture.get_image()
+	if not _col8_eq(yes_i.get_pixel(5, 5), Color8(44, 50, 68, 255)) or not _col8_eq(yes_i.get_pixel(5, 0), Color8(96, 106, 134, 255)) \
+		or not _col8_eq(no_i.get_pixel(5, 5), Color8(70, 66, 60, 255)) or not _col8_eq(no_i.get_pixel(5, 0), Color8(255, 115, 49, 255)):
+		_free_node(sc); return "ConfirmChoiceBox YES/NO colours mismatch"
+	# 7. Remote state (HOME ONLY badge + 45% box icon alpha):
+	sc.call("open_for_db", DB, false, SYNTH_CACHE, false, false)
+	var lb_i := (c.get_node("BoxPanel/LockedBadge") as TextureRect).texture.get_image()
+	if not (c.get_node("BoxPanel/LockedBadge") as Control).visible or not _col8_eq(lb_i.get_pixel(5, 5), Color8(68, 44, 38, 255)) \
+		or not _col8_eq(lb_i.get_pixel(5, 0), Color8(224, 168, 92, 255)) or absf((c.get_node("BoxPanel/BoxSlot0/IconTex") as Control).modulate.a - 0.45) > 0.01:
+		_free_node(sc); return "Remote LockedBadge or 45%% box icon opacity mismatch"
+	# 8. HP bars at 3 fractions + 0 on both 120x4 (party) and 104x4 (details):
+	var empty_c := Color8(64, 64, 80, 255)
+	for bar_w in [120, 104]:
+		for vec in [
+			[100, 100, bar_w, Color8(112, 248, 168, 255), Color8(88, 208, 128, 255)],
+			[40, 100, (40 * bar_w) / 100, Color8(248, 224, 56, 255), Color8(200, 168, 8, 255)],
+			[15, 100, (15 * bar_w) / 100, Color8(248, 88, 56, 255), Color8(168, 64, 72, 255)],
+		]:
+			var hi := (sc.call("_make_hp_bar_tex", int(vec[0]), int(vec[1]), bar_w, 4) as ImageTexture).get_image()
+			if hi.get_size() != Vector2i(bar_w, 4) or _count_bar_filled(hi, empty_c) != int(vec[2]) \
+				or not _col8_eq(hi.get_pixel(0, 0), vec[3] as Color) or not _col8_eq(hi.get_pixel(0, 2), vec[3] as Color) \
+				or not _col8_eq(hi.get_pixel(0, 3), vec[4] as Color):
+				_free_node(sc); return "HP bar %dx4 %d/%d mismatch" % [bar_w, int(vec[0]), int(vec[1])]
+		var h0 := (sc.call("_make_hp_bar_tex", 0, 100, bar_w, 4) as ImageTexture).get_image()
+		if _count_bar_filled(h0, empty_c) != 0: _free_node(sc); return "HP bar %dx4 0/100 not empty" % bar_w
+	_free_node(sc); return ""
+
+func _snapshot_summary_bytes(sp: Control) -> PackedByteArray:
+	var out := PackedByteArray()
+	for ch in sp.get_children():
+		out.append(1 if (ch as Control).visible else 0)
+		if ch is TextureRect and (ch as TextureRect).texture != null:
+			out.append_array((ch as TextureRect).texture.get_image().get_data())
+	return out
+
+func _case_one_page_and_m_click_noop() -> String:
+	var err := _open_fresh_db()
+	if err != "": return err
+	_seed_roster()
+	var sc := _spawn(true, false); var c := sc.get_node("EmeraldCanvas") as Control
+	var sp := c.get_node("SummaryPanel") as Control
+	# Legacy two-page API & state gone:
+	if sc.has_method("toggle_summary_page") or sc.has_method("set_summary_page") or sc.has_method("get_summary_page") \
+		or (sc.call("get_ui_state") as Dictionary).has("summary_page") or sp.get_node_or_null("SummaryPageHint") != null:
+		_free_node(sc); return "legacy two-page summary method/state/hint still present"
+	# Ability, item, caught note & all 4 move rows show at once on one page:
+	for nm in ["SummaryAbility", "SummaryItem", "SummaryMemoir", "SummaryMove0", "SummaryMove1", "SummaryMove2", "SummaryMove3", "SummaryKeyLine"]:
+		if not (sp.get_node(nm) as Control).visible:
+			_free_node(sc); return "one-page detail '%s' not visible simultaneously" % nm
+	# M and click on SummaryPanel leave the drawn screen & state identical, with zero SFX:
+	var sfx_n := [0]; sc.connect("anim_cue", func(_k: String, _p: Dictionary): sfx_n[0] += 1)
+	var before := _snapshot_summary_bytes(sp); var st_before := str(sc.call("get_ui_state"))
 	_push_key(KEY_M)
-	audit = sc.call("get_rendered_text_audit") as Dictionary
-	if int((sc.call("get_ui_state") as Dictionary).get("summary_page", 0)) != 2 or ab_tr.visible or it_tr.visible or mem_tr.visible or not hint.visible:
-		_free_node(sc); return "KEY_M did not flip to page 2"
-	if str((audit.get("summary_page_hint", {}) as Dictionary).get("text", "")) != "M:INFO":
-		_free_node(sc); return "page 2 hint mismatch: '%s'" % str((audit.get("summary_page_hint", {}) as Dictionary).get("text", ""))
-	for mi in range(4):
-		var mtxt := str((audit.get("summary_move_%d" % mi, {}) as Dictionary).get("text", ""))
-		if not m_trs[mi].visible or mtxt.is_empty() or mtxt == "-" or _has_ellipsis(mtxt):
-			_free_node(sc); return "page 2 move %d invalid/ellipsis: '%s'" % [mi, mtxt]
-	# Move ink matches light cream window_frame contrast (not invisible white-on-white):
-	var mv0_img := m_trs[0].texture.get_image()
-	var found_dark := false
-	for py in range(mv0_img.get_height()):
-		for px in range(mv0_img.get_width()):
-			var c := mv0_img.get_pixel(px, py)
-			if c.a >= 0.9 and c.r < 0.4 and c.g < 0.4 and c.b < 0.4: found_dark = true; break
-		if found_dark: break
-	if not found_dark: _free_node(sc); return "SummaryMove0 missing dark readable ink on cream panel"
-	# Page holds across cursor moves (2-move -> 0-move -> empty -> box -> back):
-	_push_key(KEY_DOWN)
-	audit = sc.call("get_rendered_text_audit") as Dictionary
-	if int((sc.call("get_ui_state") as Dictionary).get("summary_page", 0)) != 2 or str(audit["summary_move_2"]["text"]) != "-" or str(audit["summary_move_3"]["text"]) != "-":
-		_free_node(sc); return "page 2 did not hold or empty move '-' missing"
-	_push_key(KEY_DOWN)
-	audit = sc.call("get_rendered_text_audit") as Dictionary
-	for mi in range(4):
-		if str(audit["summary_move_%d" % mi]["text"]) != "-": _free_node(sc); return "0-move slot %d != '-'" % mi
-	_push_key(KEY_DOWN) # empty slot 3
-	if hint.visible or m_trs[0].visible: _free_node(sc); return "empty slot left page 2 nodes visible"
-	_push_key(KEY_UP); _push_key(KEY_UP); _push_key(KEY_UP) # back to slot 0
-	if int((sc.call("get_ui_state") as Dictionary).get("summary_page", 0)) != 2 or not m_trs[0].visible:
-		_free_node(sc); return "page 2 lost after visiting empty slot"
-	# StatusBanner hides active page 2 rows & hint cleanly:
+	if _snapshot_summary_bytes(sp) != before or str(sc.call("get_ui_state")) != st_before or sfx_n[0] != 0:
+		_free_node(sc); return "KEY_M changed screen or emitted SFX (must be no-op)"
+	_push_left_click(Vector2(480.0, 520.0))
+	if _snapshot_summary_bytes(sp) != before or str(sc.call("get_ui_state")) != st_before or sfx_n[0] != 0:
+		_free_node(sc); return "click on SummaryPanel changed screen or emitted SFX (must be no-op)"
+	# StatusBanner covers key line while keeping all details visible:
 	sc.call("_show_message", "Status check.")
-	if hint.visible or m_trs[0].visible or ab_tr.visible or mem_tr.visible:
-		_free_node(sc); return "StatusBanner did not hide page 2 rows and hint"
-	# Mouse click on SummaryPanel flips page 2 -> 1 (and clears banner without taking focus):
-	_push_left_click(Vector2(480.0, 520.0))
-	if int((sc.call("get_ui_state") as Dictionary).get("summary_page", 0)) != 1 or not mem_tr.visible or m_trs[0].visible:
-		_free_node(sc); return "click on SummaryPanel did not flip page 2->1"
-	_push_left_click(Vector2(480.0, 520.0))
-	if int((sc.call("get_ui_state") as Dictionary).get("summary_page", 0)) != 2 or not m_trs[0].visible:
-		_free_node(sc); return "click on SummaryPanel did not flip page 1->2"
-	# FilterPopup Name typing 'm' must type into filter instead of flipping summary page:
+	if not (c.get_node("StatusBanner") as Control).visible or (sp.get_node("SummaryKeyLine") as Control).visible \
+		or not (sp.get_node("SummaryAbility") as Control).visible or not (sp.get_node("SummaryMove0") as Control).visible:
+		_free_node(sc); return "StatusBanner must hide only SummaryKeyLine and keep details visible"
+	# FilterPopup row 0 still accepts 'm' cleanly; active filter updates FilterButton & key line + keeps cursor orange on dimmed slot:
 	_push_key(KEY_F); _push_key(KEY_M, 109)
-	var fst: Dictionary = sc.call("get_ui_state") as Dictionary
-	if str(fst["mode"]) != "filter" or str(fst["filter_name"]) != "m" or int(fst["summary_page"]) != 2:
-		_free_node(sc); return "FilterPopup 'm' leaked into summary page flip: %s" % str(fst)
+	if str((sc.call("get_ui_state") as Dictionary)["filter_name"]) != "m": _free_node(sc); return "FilterPopup 'm' failed"
 	_push_key(KEY_ESCAPE)
-	# Reopening resets to page 1:
-	sc.call("open_for_db", DB, true, test_cache, not has_rom_font, false)
-	if int((sc.call("get_ui_state") as Dictionary).get("summary_page", 0)) != 1 or not mem_tr.visible or m_trs[0].visible:
-		_free_node(sc); return "reopening screen did not reset to page 1"
-	# Sweep ALL 778 moves in battle_move_meta_gen8.json & ALL DC area names (stand-in + ROM when present):
-	var mm_raw := FileAccess.get_file_as_string("res://config/battle_move_meta_gen8.json")
-	var mm_parsed: Variant = JSON.parse_string(mm_raw)
-	if not (mm_parsed is Dictionary) or not ((mm_parsed as Dictionary).get("moves") is Dictionary):
-		_free_node(sc); return "failed to parse battle_move_meta_gen8.json"
-	var moves_dict: Dictionary = (mm_parsed as Dictionary)["moves"]
-	if moves_dict.size() != 778: _free_node(sc); return "expected 778 moves, got %d" % moves_dict.size()
-	var area_names: Array[String] = []
-	for a_v in NeighbourhoodsRef.areas_of("city:washington-dc"):
-		var nm := str((a_v as Dictionary).get("name", "")).strip_edges()
-		if not nm.is_empty() and not area_names.has(nm): area_names.append(nm)
-	for r_v in NeighbourhoodsRef.routes_of("city:washington-dc"):
-		var rnm := str((r_v as Dictionary).get("name", "")).strip_edges()
-		if not rnm.is_empty() and not area_names.has(rnm): area_names.append(rnm)
-	if area_names.size() < 19: _free_node(sc); return "expected >=19 DC area names, got %d" % area_names.size()
-	var modes: Array = [[test_cache, true, "standin"]]
-	if has_rom_font: modes.append([AssetDBRef.DEFAULT_CACHE_DIR, false, "rom"])
-	for md in modes:
-		var cdir := str(md[0]); var nr := bool(md[1]); var mtag := str(md[2])
-		sc.set("_cache_dir", cdir); sc.set("_no_rom", nr)
-		for htxt in ["M:MOVES", "M:INFO"]:
-			var hw := EmeraldFontRef.measure_text(htxt, "small", cdir, nr)
-			var hf := str(sc.call("_fit_text", htxt, 37, "small"))
-			if hw > 37 or hf != htxt or _has_ellipsis(hf):
-				_free_node(sc); return "%s hint '%s' overflow (%d > 37)" % [mtag, htxt, hw]
-		var max_mw := 0
-		for mid_k in moves_dict.keys():
-			var mn := str(sc.call("_sanitize_text", TextTokensRef.resolve("{move:%d}" % int(mid_k), cdir)))
-			var mw := EmeraldFontRef.measure_text(mn, "small", cdir, nr)
-			var mf := str(sc.call("_fit_text", mn, 90, "small"))
-			if mw > 90 or mf != mn or _has_ellipsis(mf):
-				_free_node(sc); return "%s move #%s '%s' overflows 90px (%d)" % [mtag, str(mid_k), mn, mw]
-			if mw > max_mw: max_mw = mw
-		# Synthetic 16-char upper bound probe for CI without text/en/moves.json:
-		if EmeraldFontRef.measure_text("Abcdefghijklmnop", "small", cdir, nr) > 90:
-			_free_node(sc); return "%s 16-char move probe exceeded 90px" % mtag
-		var max_aw := 0
-		for anm in area_names:
-			var full_m := "Day 999, %s" % anm
-			var aw := EmeraldFontRef.measure_text(full_m, "small", cdir, nr)
-			var af := str(sc.call("_fit_text", full_m, 184, "small"))
-			if aw > 184 or af != full_m or _has_ellipsis(af):
-				_free_node(sc); return "%s DC memoir '%s' overflows 184px (%d)" % [mtag, full_m, aw]
-			if aw > max_aw: max_aw = aw
-		print("[PC BOX F144 SUMMARY] %s moves=778/778 max_move_w=%d<=90 areas=%d max_memoir_w=%d<=184 hint_moves_w=%d<=37 hint_info_w=%d<=37" % [
-			mtag, max_mw, area_names.size(), max_aw, EmeraldFontRef.measure_text("M:MOVES", "small", cdir, nr), EmeraldFontRef.measure_text("M:INFO", "small", cdir, nr)])
-	var ferr := _check_f137(sc); var aerr := _check_text_audit(sc); _free_node(sc)
-	_build_synth_cache() # restore clean synthetic move map
-	return aerr if aerr != "" else ferr
+	sc.call("set_filter", "", "ghost")
+	var fb_bg := (c.get_node("FilterButton/BgTex") as TextureRect).texture.get_image()
+	if not _col8_eq(fb_bg.get_pixel(5, 5), Color8(186, 128, 24, 255)) or not str((sc.call("get_rendered_text_audit") as Dictionary)["summary_key_line"]["text"]).contains("Tab"):
+		_free_node(sc); return "active filter header or Tab key line missing"
+	# Party slot 0 (#328, non-ghost) is under cursor: SlotBg stays bright (btn.modulate.a == 1) while IconTex dims!
+	if (c.get_node("PartyPanel/PartySlot0") as Control).modulate.a < 0.99 or (c.get_node("PartyPanel/PartySlot0/IconTex") as Control).modulate.a > 0.7:
+		_free_node(sc); return "dimmed slot under cursor did not keep crisp border + dimmed content"
+	sc.call("clear_filter")
+	# Empty slot shows new line + keeps key line visible:
+	sc.set("_zone", "party"); sc.set("_party_idx", 4); sc.call("_refresh_all")
+	var emp_txt := str((sc.call("get_rendered_text_audit") as Dictionary).get("summary_empty", {}).get("text", ""))
+	if not (sp.get_node("SummaryEmpty") as Control).visible or not (sp.get_node("SummaryKeyLine") as Control).visible or not emp_txt.begins_with("Empty slot"):
+		_free_node(sc); return "empty slot line or key line wrong: '%s'" % emp_txt
+	# Holding mode shows teal edge and holding key line:
+	sc.set("_party_idx", 0); sc.call("_open_action_menu"); _push_key(KEY_ENTER)
+	var held_bg := (c.get_node("PartyPanel/PartySlot0/SlotBg") as TextureRect).texture.get_image()
+	if not _col8_eq(held_bg.get_pixel(5, 0), Color8(64, 232, 192, 255)) or str((sc.call("get_rendered_text_audit") as Dictionary)["summary_key_line"]["text"]) != "Enter  place       X  cancel":
+		_free_node(sc); return "holding teal edge or key line mismatch"
+	var ferr := _check_f137(sc); _free_node(sc); return ferr
 
 func run_test() -> bool:
 	_build_synth_cache(); var ok := true
@@ -680,8 +861,10 @@ func run_test() -> bool:
 		["double_confirm_release", Callable(self, "_case_double_confirm_release")],
 		["remote_send_to_pc_and_stranded_rule", Callable(self, "_case_remote_send_to_pc_and_stranded_rule")],
 		["home_hub_and_overlay_hooks", Callable(self, "_case_home_hub_and_overlay_hooks")],
-		["party_strip_all_species_levels_f144", Callable(self, "_case_party_strip_all_species_levels_f144")],
-		["summary_two_pages_moves_and_memoir_f144", Callable(self, "_case_summary_two_pages_moves_and_memoir_f144")],
+		["caps_top_and_font_sizes_per_row", Callable(self, "_case_caps_top_and_font_sizes_per_row")],
+		["exhaustive_text_fit", Callable(self, "_case_exhaustive_text_fit")],
+		["six_mockup_states_colors_bars_stripes_x2", Callable(self, "_case_six_mockup_states_colors_bars_stripes_x2")],
+		["one_page_and_m_click_noop", Callable(self, "_case_one_page_and_m_click_noop")],
 	]:
 		var err := str((row[1] as Callable).call())
 		if err != "": push_error("pc_box_ui_test [%s]: %s" % [str(row[0]), err]); ok = false
