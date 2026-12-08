@@ -1,0 +1,77 @@
+{
+  "schema": 1,
+  "id": "dc_side_mall_surveyor_lens",
+  "kind": "side",
+  "side_kind": "lost_item",
+  "place_id": "city:washington-dc",
+  "area_id": "hood:washington-dc:national-mall",
+  "giver_npc": "nm_docent_arthur",
+  "giver_name": "Arthur",
+  "title": "The Surveyor's Brass Lens",
+  "summary": "Track down Arthur's missing brass transit lens between the Surveyor's Workshop and Castle Gatehouse on the National Mall.",
+  "requires": [],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "I used to sight the Mall elm rows from the Surveyor's Workshop so the lawns stayed clear.",
+    "When vines crept in, I packed fast and lost my brass transit lens. Check the workshop for me?"
+  ],
+  "completed_lines": [
+    "With my brass lens back, the Mall sightline from the Capitol to the obelisk reads crisp again."
+  ],
+  "steps": [
+    {
+      "id": "check_surveyor_workshop",
+      "trigger": "interact_spot",
+      "location_id": "dc:nm-instrument-shop",
+      "floor_id": "1F",
+      "at": [3, 5],
+      "tiles": [[3, 5], [4, 5], [3, 6], [4, 6]],
+      "objective": "Check the instrument case inside the Surveyor's Workshop on the National Mall.",
+      "reminder_lines": [
+        "Check the Surveyor's Workshop on the central Mall — my lens was kept in a velvet case."
+      ],
+      "advance_lines": [
+        "Only a plumb bob sits inside, with a note: 'Moved the transit lens west to Castle Gatehouse.'"
+      ]
+    },
+    {
+      "id": "recover_lens_gatehouse",
+      "trigger": "interact_spot",
+      "location_id": "dc:nm-archivist-cottage",
+      "floor_id": "1F",
+      "at": [3, 5],
+      "tiles": [[3, 5], [4, 5], [3, 6], [4, 6]],
+      "objective": "Recover Arthur's brass transit lens from the Castle Gatehouse display cabinet.",
+      "reminder_lines": [
+        "Check the Castle Gatehouse on the Mall — my transit lens was carried west before the ivy grew."
+      ],
+      "advance_lines": [
+        "Wrapped in dry linen inside the cabinet sits Arthur's brass transit lens, clean and whole.",
+        "Bring the brass transit lens back to Arthur outside the Air and Space Museum."
+      ]
+    },
+    {
+      "id": "return_lens_arthur",
+      "trigger": "talk_npc",
+      "npc_id": "nm_docent_arthur",
+      "speaker": "Arthur",
+      "area_id": "hood:washington-dc:national-mall",
+      "objective": "Return the brass transit lens to Arthur outside Air and Space.",
+      "advance_lines": [
+        "My brass lens — still clear as ever! Straight sightlines keep the Mall lawns from blurring."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {"item_id": 2, "qty": 2},
+      {"item_id": 26, "qty": 2}
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "Take these field supplies from my pack — travelers earn their keep out on the Mall."
+    ]
+  }
+}

@@ -370,6 +370,7 @@ def main():
 		"neighbourhoods_test",
 		"pc_box_ui_test",
 		"phase6_encounters_sim_test",
+		"phase7_exploration_exit_test",
 		"player_walker_test",
 		"post_battle_flow_test",
 		"profile_paths_test",
@@ -1108,6 +1109,7 @@ def main():
 							"completed_lines", "advance_lines", "wrong_time_lines", "pass_lines", "fail_lines",
 							"intro_lines", "decline_lines", "win_lines", "after_win_lines", "not_yet_lines",
 							"restart_lines", "reward_lines", "first_lines", "after_lines", "lines",
+							"paragraphs", "dialogue_pages", "completion_title", "completion_text", "spot_label", "rule",
 						}
 						def _walk_quest_text(obj, prefix):
 							if isinstance(obj, dict):

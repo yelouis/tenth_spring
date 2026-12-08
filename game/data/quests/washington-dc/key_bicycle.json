@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "id": "dc_key_bicycle",
+  "kind": "key_item",
+  "place_id": "city:washington-dc",
+  "area_id": "camp:washington-dc",
+  "giver_npc": "npc_camp_owen_bell",
+  "giver_name": "Owen Bell",
+  "title": "The Bicycle",
+  "summary": "Find a spare drive chain at a shuttered Dupont Circle hardware door so Owen Bell can finish a road bicycle.",
+  "requires": [
+    {"type": "has_key_item_flag", "flag": "field_kit"}
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Glad that field kit holds up. I have a road frame behind the bench missing its drive chain.",
+    "A scout spotted boxed bicycle parts behind a shuttered hardware door on Dupont's north side.",
+    "Bring back that chain and the bicycle is yours — every trip between Wayposts halves in time."
+  ],
+  "steps": [
+    {
+      "id": "find_dupont_chain",
+      "trigger": "search_site",
+      "speaker": "Hardware Doorway",
+      "site_key": "hood:washington-dc:dupont-circle:53,46",
+      "area_id": "hood:washington-dc:dupont-circle",
+      "quest_step_only": true,
+      "objective": "Search the shuttered hardware doorway on Dupont Circle's north block for the drive chain.",
+      "reminder_lines": [
+        "Check that shuttered hardware doorway on Dupont Circle's north block for the boxed chain."
+      ],
+      "advance_lines": [
+        "Behind the shuttered hardware door, you find an oiled bicycle drive chain in waxed paper.",
+        "Owen Bell at the camp workshop can finish assembling the road bicycle with this."
+      ]
+    },
+    {
+      "id": "return_chain_to_owen",
+      "trigger": "talk_npc",
+      "npc_id": "npc_camp_owen_bell",
+      "speaker": "Owen Bell",
+      "location_id": "dc:camp-workshop",
+      "objective": "Bring the drive chain back to Owen Bell at the Lamplighter Workshop.",
+      "advance_lines": [
+        "Right size, clean teeth, not a speck of rust! Give me a minute with the tension wrench..."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {"item_id": 427, "qty": 1}
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "Sturdy as new. Every road across the city will feel half as long with this frame."
+    ]
+  }
+}

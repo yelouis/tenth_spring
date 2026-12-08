@@ -1,0 +1,78 @@
+{
+  "schema": 1,
+  "id": "dc_side_station_dispatch",
+  "kind": "side",
+  "side_kind": "delivery",
+  "place_id": "city:washington-dc",
+  "area_id": "hood:washington-dc:union-station",
+  "giver_npc": "us_porter_miles",
+  "giver_name": "Miles",
+  "title": "The Unsent Dispatch",
+  "summary": "Carry an unsent canvas dispatch pouch from Union Station's Express Parcel Room to Owen at the East Capitol Watch House.",
+  "requires": [],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Found an old canvas pouch in the Express Parcel Room stamped for the East Capitol Watch House.",
+    "Dated the morning the trains stopped. Pick it up inside and carry it to Owen on the Hill?"
+  ],
+  "completed_lines": [
+    "Owen's chalked receipt sits pinned behind the counter — at least one pouch reached the Hill."
+  ],
+  "steps": [
+    {
+      "id": "pickup_dispatch_pouch",
+      "trigger": "interact_spot",
+      "location_id": "dc:us-parcel-room",
+      "floor_id": "1F",
+      "at": [3, 5],
+      "tiles": [[3, 5], [4, 5], [3, 6], [4, 6]],
+      "objective": "Collect the waxed-canvas dispatch pouch inside Union Station's Express Parcel Room.",
+      "reminder_lines": [
+        "The waxed-canvas pouch should still sit on the shelf inside the Express Parcel Room."
+      ],
+      "advance_lines": [
+        "You lift the waxed-canvas dispatch pouch stamped 'Union Station — East Capitol Watch.'",
+        "Carry the pouch south to Owen inside the East Capitol Watch House on Capitol Hill."
+      ]
+    },
+    {
+      "id": "deliver_to_watch_owen",
+      "trigger": "talk_npc",
+      "npc_id": "npc_ch_owen",
+      "speaker": "Owen",
+      "location_id": "dc:ch-watch-house",
+      "objective": "Deliver the dispatch pouch to Owen at the East Capitol Watch House.",
+      "reminder_lines": [
+        "Bring that canvas dispatch pouch to Owen at the East Capitol Watch House on Capitol Hill."
+      ],
+      "advance_lines": [
+        "A railhead pouch from Union Station? Inside is the last roster — crews lit lamps three weeks.",
+        "Once nobody walked the tracks, clover took the switches. Take my chalked receipt to Miles."
+      ]
+    },
+    {
+      "id": "return_receipt_miles",
+      "trigger": "talk_npc",
+      "npc_id": "us_porter_miles",
+      "speaker": "Miles",
+      "area_id": "hood:washington-dc:union-station",
+      "objective": "Bring Owen's receipt back to Miles outside Union Station.",
+      "advance_lines": [
+        "Owen signed for it, ten springs late. Funny how a dry pouch outlasts the whole timetable."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {"item_id": 78, "qty": 2},
+      {"item_id": 76, "qty": 2},
+      {"item_id": 28, "qty": 1}
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "Take this travel gear from the dock locker — handy for long stretches past the lamps."
+    ]
+  }
+}

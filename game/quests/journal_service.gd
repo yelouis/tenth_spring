@@ -110,5 +110,23 @@ static func get_familiarity_and_interiors(db: Object, place_id: String = "city:w
 			if r_v is Dictionary: cleared_ids.append(str((r_v as Dictionary).get("interior_id", "")))
 	return {"place_id": place_id, "familiarity": fam, "cleared_interiors": cleared_ids, "cleared_count": cleared_ids.size(), "total_interiors": DC_SIGNATURE_INTERIOR_IDS.size()}
 
+static func get_unlocked_move_tutors(db: Object, place_id: String = "city:washington-dc") -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for qd in QuestEngineRef.list_quest_defs(place_id):
+		var rew: Variant = qd.get("rewards", null)
+		if not (rew is Dictionary) or not ((rew as Dictionary).get("move_tutor") is Dictionary): continue
+		var mt: Dictionary = (rew as Dictionary)["move_tutor"] as Dictionary
+		var fk := str(mt.get("flag", "")).strip_edges()
+		if fk.is_empty(): continue
+		var moves_arr: Array[int] = []
+		for mv in (mt.get("moves", []) if mt.get("moves") is Array else []):
+			if int(mv) > 0: moves_arr.append(int(mv))
+		out.append({
+			"flag": fk, "quest_id": str(qd.get("id", "")), "npc_id": str(mt.get("npc_id", "")),
+			"interior_id": str(mt.get("interior_id", "")), "moves": moves_arr,
+			"unlocked": _db_open(db) and bool(db.call("has_key_item_flag", fk)),
+		})
+	return out
+
 static func get_full_snapshot(db: Object, place_id: String = "city:washington-dc", cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR) -> Dictionary:
-	return {"place_id": place_id, "quests": get_quests_summary(db, place_id, cache_dir), "city_progress": get_city_progress(db, place_id), "calder_logs": get_calder_logs(db, place_id), "postcards": get_postcards(db, place_id), "familiarity_and_interiors": get_familiarity_and_interiors(db, place_id)}
+	return {"place_id": place_id, "quests": get_quests_summary(db, place_id, cache_dir), "city_progress": get_city_progress(db, place_id), "calder_logs": get_calder_logs(db, place_id), "postcards": get_postcards(db, place_id), "move_tutors": get_unlocked_move_tutors(db, place_id), "familiarity_and_interiors": get_familiarity_and_interiors(db, place_id)}

@@ -1,0 +1,120 @@
+{
+  "schema": 1,
+  "id": "dc_side_lost_signal",
+  "kind": "side",
+  "side_kind": "move_tutor",
+  "place_id": "city:washington-dc",
+  "area_id": "hood:washington-dc:national-mall",
+  "giver_npc": "npc_telemetry_curator",
+  "giver_name": "Curator Lin",
+  "title": "The Lost Signal",
+  "summary": "Rebuild the National Air and Space Museum's emergency radio from three atrium exhibits and tune the relay console.",
+  "requires": [
+    {"type": "has_key_item_flag", "flag": "field_kit"}
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "You brought Owen's field kit? Good — help me bring the museum's emergency radio back on air.",
+    "Gather three parts from the atrium: the west display case, the return capsule, and east case.",
+    "Then clear the west rubble, throw the east-wing lever, and tune the relay console."
+  ],
+  "steps": [
+    {
+      "id": "gather_exhibit_parts",
+      "trigger": "interact_spots",
+      "location_id": "dc:air-and-space",
+      "floor_id": "1F",
+      "objective": "Salvage 3 radio parts from exhibits in the Air and Space Museum atrium.",
+      "reminder_lines": [
+        "Three radio parts sit in the atrium: the west display case, the return capsule, and east case."
+      ],
+      "spots": [
+        {
+          "id": "west_glass_case",
+          "at": [7, 10],
+          "tiles": [[7, 10], [8, 10], [7, 11], [8, 11]],
+          "line": "You lift a braided copper tuning coil from the early-radio display case."
+        },
+        {
+          "id": "return_capsule",
+          "at": [10, 8],
+          "tiles": [[9, 7], [10, 7], [11, 7], [9, 8], [10, 8], [11, 8]],
+          "line": "You unscrew a silver-contact relay switch from the return capsule's telemetry bay."
+        },
+        {
+          "id": "east_glass_case",
+          "at": [13, 10],
+          "tiles": [[13, 10], [14, 10], [13, 11], [14, 11]],
+          "line": "You take a sealed quartz crystal from the flight-instrument display case."
+        }
+      ],
+      "complete_line": "All three radio parts gathered. Clear the west rubble, flip the lever, and tune the console."
+    },
+    {
+      "id": "open_relay_wing",
+      "trigger": "flip_switch",
+      "interior_id": "dc:air-and-space",
+      "floor_id": "1F",
+      "switch_id": "sw_relay_wing",
+      "gate_id": "gate_relay_wing",
+      "objective": "Clear the west rubble with the field kit and flip the east-wing security lever.",
+      "reminder_lines": [
+        "Break the cracked rubble west of the atrium and throw the lever to open the relay wing."
+      ],
+      "advance_lines": [
+        "The east security gate retracts. Head across to the relay console with the radio parts."
+      ]
+    },
+    {
+      "id": "tune_relay_console",
+      "trigger": "interact_capstone",
+      "speaker": "Relay Console",
+      "interior_id": "dc:air-and-space",
+      "floor_id": "1F",
+      "stamp_id": 122,
+      "require_gate_open": "gate_relay_wing",
+      "objective": "Install the salvaged parts and tune the east-wing relay console.",
+      "reminder_lines": [
+        "The east wing is open — install the three parts at the relay console and sweep the dial."
+      ],
+      "advance_lines": [
+        "You fit the coil, switch, and crystal into the console. Static clears into a looping voice:",
+        "We're still growing. Come and eat.",
+        "The signal loops from Lucía Reyes's garden far south. Tell Curator Lin what came through."
+      ]
+    },
+    {
+      "id": "report_to_lin",
+      "trigger": "talk_npc",
+      "npc_id": "npc_telemetry_curator",
+      "speaker": "Curator Lin",
+      "location_id": "dc:air-and-space",
+      "objective": "Report the looping broadcast to Curator Lin.",
+      "advance_lines": [
+        "Lucía Reyes's garden — still broadcasting after ten quiet springs! Somebody kept weeds back."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {"item_id": 1258, "qty": 1}
+    ],
+    "key_item_flags": [
+      {"flag": "air_space_tutor", "value": 1}
+    ],
+    "journal_logs": [],
+    "move_tutor": {
+      "flag": "air_space_tutor",
+      "npc_id": "npc_telemetry_curator",
+      "interior_id": "dc:air-and-space",
+      "moves": [351, 355, 366, 393]
+    },
+    "reward_lines": [
+      "Take this spare machine for rebuilding the radio. I logged your team on our flight-drill list."
+    ]
+  },
+  "completed_lines": [
+    "The east console still holds Lucía's loop. Once our hangar benches are set, we'll run drills."
+  ]
+}

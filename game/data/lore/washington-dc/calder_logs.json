@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "place_id": "city:washington-dc",
+  "region": "South Atlantic",
+  "logs": [
+    {
+      "id": "calder_the_untended",
+      "entry_id": "calder_the_untended",
+      "kind": "calder_log",
+      "place_id": "city:washington-dc",
+      "region": "South Atlantic",
+      "title": "The Untended",
+      "author": "Dr. Ruth Calder",
+      "rule": "It hides in what grows untended.",
+      "quest_id": "dc_truth_long_summer",
+      "rollout_flag": "long_summer_dc_done",
+      "text": "Field Log — South Atlantic: The Untended. Dr. Ruth Calder, Washington DC. Every city south of the Potomac tells the same quiet story. Where people stopped cutting back the alleys, the fog moved in behind the ivy. That is the rule I am sure of here: it hides in what grows untended. Fallen porches, forgotten lots, and knee-high grass give the Distortion cover. Wherever grass grows past a boot top, wild creatures gather in the mist, drawn to ground nobody claims. Where somebody sweeps a step or weeds a bed, the street holds firm. A tended garden stays clear even when the block beside it blurs. I am following the old rail corridor south next — Atlanta's conservatory, then Miami's tower.",
+      "paragraphs": [
+        "Field Log — South Atlantic: The Untended. Dr. Ruth Calder, Washington DC.",
+        "Every city south of the Potomac tells the same quiet story. Where people stopped cutting back the alleys, the fog moved in behind the ivy.",
+        "That is the rule I am sure of here: it hides in what grows untended. Fallen porches, forgotten lots, and knee-high grass give the Distortion cover.",
+        "Wherever grass grows past a boot top, wild creatures gather in the mist, drawn to ground nobody claims. Where somebody sweeps a step or weeds a bed, the street holds firm.",
+        "A tended garden stays clear even when the block beside it blurs. I am following the old rail corridor south next — Atlanta's conservatory, then Miami's tower."
+      ],
+      "lines": [
+        "Dr. Ruth Calder — South Atlantic Field Log: The Untended.",
+        "Where people stopped cutting back the alleys, the fog moved in behind the ivy.",
+        "It hides in what grows untended. Fallen porches and tall grass give the Distortion cover.",
+        "Wild creatures gather where nobody walks, while a swept step or tended garden holds firm.",
+        "Recorded 'The Untended' in your journal. Calder's trail continues south to Atlanta and Miami."
+      ]
+    }
+  ]
+}

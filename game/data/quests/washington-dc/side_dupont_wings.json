@@ -1,0 +1,50 @@
+{
+  "schema": 1,
+  "id": "dc_side_dupont_wings",
+  "kind": "side",
+  "side_kind": "show_me",
+  "place_id": "city:washington-dc",
+  "area_id": "hood:washington-dc:dupont-circle",
+  "giver_npc": "dc_chess_diana",
+  "giver_name": "Diana",
+  "title": "Ring-Road Wings",
+  "summary": "Show Diana a Flying-type partner at Dupont Circle so she can finish her sketch of the circle's flocks.",
+  "requires": [],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Ever notice how the stone chess tables stay dry? The roosting birds keep the canopy open.",
+    "I'm sketching the flocks around Dupont's fountain. Show me a Flying-type partner in your team?"
+  ],
+  "completed_lines": [
+    "My fountain-flock sketch is framed inside now — those wings still circle every morning."
+  ],
+  "steps": [
+    {
+      "id": "show_flying_type",
+      "trigger": "party_check",
+      "npc_id": "dc_chess_diana",
+      "area_id": "hood:washington-dc:dupont-circle",
+      "min_count": 1,
+      "required_type": "flying",
+      "objective": "Show Diana a Flying-type partner in your party at Dupont Circle.",
+      "fail_lines": [
+        "No Flying-type with you yet. Plenty of winged creatures still perch along Dupont's ring road."
+      ],
+      "pass_lines": [
+        "What a crisp wing line — built for riding updrafts above the trimmed fountain lawns."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {"item_id": 12, "qty": 2},
+      {"item_id": 135, "qty": 2}
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "That finishes my sketch. Take these spare supplies from my last market trade."
+    ]
+  }
+}

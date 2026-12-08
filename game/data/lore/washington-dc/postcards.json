@@ -1,0 +1,65 @@
+{
+  "schema": 1,
+  "place_id": "city:washington-dc",
+  "completion_title": "3/3 Washington DC Postcards",
+  "completion_text": "Three ordinary mornings before the Stillness — the Mall lawn in April, the canal towpath in August, and Track 2 in October.",
+  "postcards": [
+    {
+      "id": "dc_postcard_01",
+      "entry_id": "dc_postcard_01",
+      "kind": "postcard",
+      "place_id": "city:washington-dc",
+      "area_id": "hood:washington-dc:national-mall",
+      "location_id": "hood:washington-dc:national-mall",
+      "at": [68, 42],
+      "spot_label": "Smithsonian Castle South Bench",
+      "title": "Postcard — National Mall",
+      "postmark": "Washington, DC — April",
+      "text": "Walked the whole lawn from the red sandstone towers to the marble obelisk before lunch. The elms are finally leafing out, and a school group tried to count all fifty flagpoles without losing track. Wish you were here to argue over which museum to visit first.",
+      "lines": [
+        "You found a Lost Postcard tucked beneath the bench slats!",
+        "Postcard — National Mall (April): 'Walked from the red towers to the obelisk before lunch.'",
+        "'The elms are leafing out, and a class tried to count all fifty flagpoles. Wish you were here.'",
+        "Saved to your journal under Lost Postcards."
+      ]
+    },
+    {
+      "id": "dc_postcard_02",
+      "entry_id": "dc_postcard_02",
+      "kind": "postcard",
+      "place_id": "city:washington-dc",
+      "area_id": "hood:washington-dc:georgetown",
+      "location_id": "hood:washington-dc:georgetown",
+      "at": [66, 62],
+      "spot_label": "C&O Canal Towpath Bench",
+      "title": "Postcard — Georgetown",
+      "postmark": "Georgetown, DC — August",
+      "text": "Sat by the canal lock for an hour watching flat-bottomed skiffs drift past the old brick mill. The water smells like wet cedar and warm stone after a summer shower. Bringing home a bag of cinnamon rolls from the M Street corner bakery if they survive the train.",
+      "lines": [
+        "You found a Lost Postcard wedged beside the towpath bench!",
+        "Postcard — Georgetown (August): 'Sat by the canal lock watching skiffs pass the brick mill.'",
+        "'Wet cedar and warm stone after rain. Bringing cinnamon rolls from M Street if they last.'",
+        "Saved to your journal under Lost Postcards."
+      ]
+    },
+    {
+      "id": "dc_postcard_03",
+      "entry_id": "dc_postcard_03",
+      "kind": "postcard",
+      "place_id": "city:washington-dc",
+      "area_id": "hood:washington-dc:union-station",
+      "location_id": "hood:washington-dc:union-station",
+      "at": [68, 53],
+      "spot_label": "Union Station Concourse Plinth",
+      "title": "Postcard — Union Station",
+      "postmark": "Union Station, DC — October",
+      "text": "Ten minutes before the northbound express boards on Track 2. The vaulted hall echoes with luggage wheels and the flip of the departure board, and the coffee kiosk still remembers how I take my cup. Keep the porch light on tonight — I am finally headed home.",
+      "lines": [
+        "You found a Lost Postcard slipped behind the concourse plinth!",
+        "Postcard — Union Station (October): 'Ten minutes till Track 2 boards. The hall hums.'",
+        "'The board flips and the kiosk knows my cup. Keep the porch light on — headed home tonight.'",
+        "Saved to your journal under Lost Postcards."
+      ]
+    }
+  ]
+}

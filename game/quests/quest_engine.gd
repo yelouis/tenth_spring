@@ -417,7 +417,7 @@ static func on_switch_toggled(db: Object, interior_id: String, switch_id: String
 	for e in _active_entries(db, ctx):
 		var s: Dictionary = e["step"]
 		if str(s.get("trigger", "")) == "flip_switch" and str(s.get("interior_id", "")) == interior_id and str(s.get("switch_id", "")) == switch_id:
-			return _advance_step(db, e["qd"], e["st"], ctx, _str_lines(s.get("advance_lines", [])))
+			return _advance_step(db, e["qd"], e["st"], ctx, _str_lines(s.get("advance_lines", [])), str(s.get("speaker", "")))
 	return {"handled": false}
 
 static func on_interior_capstone(db: Object, interior_id: String, stamp_id: int, _newly_cleared: bool, ctx: Dictionary = {}) -> Dictionary:
@@ -426,13 +426,20 @@ static func on_interior_capstone(db: Object, interior_id: String, stamp_id: int,
 		var s: Dictionary = e["step"]
 		if str(s.get("trigger", "")) == "interact_capstone" and str(s.get("interior_id", "")) == interior_id and int(s.get("stamp_id", -1)) == stamp_id:
 			var rg := str(s.get("require_gate_open", ""))
-			if rg.is_empty() or bool(db.call("is_gate_opened", interior_id, rg)): return _advance_step(db, e["qd"], e["st"], ctx, _str_lines(s.get("advance_lines", [])))
+			if rg.is_empty() or bool(db.call("is_gate_opened", interior_id, rg)): return _advance_step(db, e["qd"], e["st"], ctx, _str_lines(s.get("advance_lines", [])), str(s.get("speaker", "")))
 	for qd in list_quest_defs(str(ctx.get("place_id", "city:washington-dc"))):
 		if str(qd.get("start_trigger", "talk_npc")) != "interact_capstone": continue
 		var tgt: Dictionary = qd.get("start_target", {}) if qd.get("start_target") is Dictionary else {}
-		if str(tgt.get("interior_id", "")) == interior_id and int(tgt.get("stamp_id", -1)) == stamp_id and str(get_quest_status(db, str(qd["id"]), ctx).get("status", "")) == "available":
+		if str(tgt.get("interior_id", "")) != interior_id or int(tgt.get("stamp_id", -1)) != stamp_id: continue
+		var rg0 := str(tgt.get("require_gate_open", ""))
+		if not rg0.is_empty() and not bool(db.call("is_gate_opened", interior_id, rg0)): continue
+		var qst0 := str(get_quest_status(db, str(qd["id"]), ctx).get("status", ""))
+		if qst0 == "available":
 			_activate_quest(db, qd, ctx)
 			return {"handled": true, "quest_id": str(qd["id"]), "started": true, "lines": _str_lines(qd.get("start_lines", []))}
+		if qst0 == "active":
+			var rl := _str_lines(qd.get("reminder_lines", []))
+			if not rl.is_empty(): return {"handled": true, "quest_id": str(qd["id"]), "lines": rl}
 	return {"handled": false}
 
 static func _handle_unordered_spots(db: Object, qd: Dictionary, st: Dictionary, step: Dictionary, tile: Vector2i, ctx: Dictionary) -> Dictionary:
@@ -545,7 +552,7 @@ static func on_doorway_searched(db: Object, site_key: String, ctx: Dictionary = 
 	for e in _active_entries(db, ctx):
 		var s: Dictionary = e["step"]
 		if str(s.get("trigger", "")) == "search_site" and str(s.get("site_key", "")) == site_key:
-			return _advance_step(db, e["qd"], e["st"], ctx, _str_lines(s.get("advance_lines", [])))
+			return _advance_step(db, e["qd"], e["st"], ctx, _str_lines(s.get("advance_lines", [])), str(s.get("speaker", "")))
 	return {"handled": false}
 static func on_interact_spot(db: Object, location_id: String, floor_id: String, local_tile: Vector2i, ctx: Dictionary = {}) -> Dictionary:
 	if not _db_open(db): return {"handled": false}
@@ -562,7 +569,7 @@ static func on_enter_area(db: Object, area_id: String, ctx: Dictionary = {}) -> 
 	for e in _active_entries(db, ctx):
 		var s: Dictionary = e["step"]
 		if str(s.get("trigger", "")) == "enter_area" and str(s.get("area_id", "")) == area_id:
-			return _advance_step(db, e["qd"], e["st"], ctx, _str_lines(s.get("advance_lines", [])))
+			return _advance_step(db, e["qd"], e["st"], ctx, _str_lines(s.get("advance_lines", [])), str(s.get("speaker", "")))
 	return {"handled": false}
 static func try_interact_postcard(db: Object, location_id: String, local_tile: Vector2i, ctx: Dictionary = {}) -> Dictionary:
 	if not _db_open(db) or location_id.is_empty(): return {"handled": false}

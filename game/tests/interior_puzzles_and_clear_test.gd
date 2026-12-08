@@ -330,7 +330,9 @@ func _walk_and_clear_interior(iid: String, stair_tile: Variant, sw_stand: Vector
 	if not _walk_indoor_bfs(iv, cap_stand): _drop_interior(iv); return false
 	iv.get_player_walker().place_at(cap_stand, cap_face, false)
 	iv.trigger_interact_for_walker()
-	var ok: bool = DB.is_interior_cleared(iid) and (iv.get_dialogue_box().get_all_lines() as Array).size() == 2
+	var cap_lines: Array = iv.get_dialogue_box().get_all_lines() as Array
+	var cap_sz_ok: bool = cap_lines.size() == 2 or (iid == "dc:library-of-congress" and cap_lines.size() >= 2 and str(DB.get_quest_state("dc_truth_long_summer").get("status", "")) == "active")
+	var ok: bool = DB.is_interior_cleared(iid) and cap_sz_ok
 	iv.get_dialogue_box().close()
 	_drop_interior(iv)
 	return ok
@@ -389,7 +391,9 @@ func run_test() -> bool:
 	if not DB.has_key_item_flag("field_kit") or gp.size() != 3 or str(gp[1]) != "You received the Field Kit!":
 		return _fail("FAIL [Owen Bell grant]: %s" % str(gp), [iv_cw, mv, main_node], clear_svc)
 	iv_cw.get_dialogue_box().close(); iv_cw.trigger_interact_for_walker()
-	if not str(iv_cw.get_dialogue_box().get_all_lines()[0]).contains("Waypost lamp"):
+	var rep_lines: Array = iv_cw.get_dialogue_box().get_all_lines()
+	var rep_ok: bool = not rep_lines.is_empty() and not rep_lines.has("You received the Field Kit!") and (str(rep_lines[0]).contains("Waypost lamp") or str(DB.get_quest_state("dc_key_bicycle").get("status", "")) == "active")
+	if not rep_ok:
 		return _fail("FAIL [Owen Bell repeat]", [iv_cw, mv, main_node], clear_svc)
 	iv_cw.get_dialogue_box().close(); _drop_interior(iv_cw)
 
