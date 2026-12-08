@@ -928,6 +928,9 @@ def main():
 		"neighbourhood_state", "collected_item", "opened_gate", "player_session",
 		"pokemon_instance", "party_slot", "pokedex_entry", "battle_settings",
 		"cleared_street_pokemon",
+		"site_search_state", "cleared_interior", "quest_state", "journal_log",
+		"key_item_flag", "place_familiarity", "bag_cache", "garden_plot",
+		"waypost_bed_rest", "trip_progress",
 		"grant_pokemon", "add_pokemon", "upsert_pokemon",
 		"save_pokemon_instance", "add_to_party_or_box",
 	]

@@ -5,7 +5,7 @@ extends Node
 # Uses WAL journal mode, synchronous FULL, bound parameters on all queries,
 # and one-time legacy JSON import without runtime fallback.
 
-const CURRENT_SCHEMA_VERSION: int = 9
+const CURRENT_SCHEMA_VERSION: int = 10
 const DEFAULT_DB_PATH: String = "user://tenth_spring.db"
 const DEFAULT_DB_TMP_PATH: String = "user://tenth_spring.db.tmp"
 const JSON_BAK_PATH: String = "user://tenth_spring.db.jsonbak"
@@ -83,6 +83,11 @@ const MIGRATIONS: Array = [
 			"CREATE TABLE IF NOT EXISTS cleared_street_pokemon (street_key TEXT PRIMARY KEY, area_id TEXT NOT NULL, cleared_game_day INTEGER NOT NULL DEFAULT 0);"
 		],
 		"custom": "_apply_migration_9"
+	},
+	{
+		"version": 10,
+		"statements": [],
+		"custom": "_migrate_v9_to_v10"
 	}
 ]
 
@@ -1319,6 +1324,438 @@ func increment_pokedex_search_level(dex_id: int, delta: int = 1) -> int:
 	if not set_pokedex_search_level(dex_id, next_level):
 		return cur
 	return next_level
+
+# --- Migration 10: Exploration, interiors, quests, journal, familiarity, bag cache, garden & trip progress (Decision 124) ---
+
+const MIGRATION_10_STATEMENTS: Array[String] = [
+	"CREATE TABLE IF NOT EXISTS site_search_state (site_key TEXT PRIMARY KEY, area_id TEXT NOT NULL, category TEXT NOT NULL, state INTEGER NOT NULL DEFAULT 0, search_count INTEGER NOT NULL DEFAULT 0, last_search_day INTEGER NOT NULL DEFAULT 0);",
+	"CREATE INDEX IF NOT EXISTS idx_site_search_area ON site_search_state(area_id);",
+	"CREATE TABLE IF NOT EXISTS cleared_interior (interior_id TEXT PRIMARY KEY, place_id TEXT NOT NULL, cleared_game_day INTEGER NOT NULL, capstone_stamp_id INTEGER NOT NULL DEFAULT 0);",
+	"CREATE TABLE IF NOT EXISTS quest_state (quest_id TEXT PRIMARY KEY, status TEXT NOT NULL DEFAULT 'locked', step_index INTEGER NOT NULL DEFAULT 0, progress_json TEXT NOT NULL DEFAULT '{}', accepted_game_day INTEGER NOT NULL DEFAULT 0, completed_game_day INTEGER NOT NULL DEFAULT 0);",
+	"CREATE TABLE IF NOT EXISTS journal_log (entry_id TEXT PRIMARY KEY, kind TEXT NOT NULL, place_id TEXT NOT NULL DEFAULT '', collected_game_day INTEGER NOT NULL);",
+	"CREATE TABLE IF NOT EXISTS key_item_flag (flag_key TEXT PRIMARY KEY, value_int INTEGER NOT NULL DEFAULT 1, acquired_game_day INTEGER NOT NULL DEFAULT 0);",
+	"CREATE TABLE IF NOT EXISTS place_familiarity (place_id TEXT NOT NULL, game_day INTEGER NOT NULL, PRIMARY KEY (place_id, game_day));",
+	"CREATE TABLE IF NOT EXISTS bag_cache (id INTEGER PRIMARY KEY CHECK (id = 1), place_id TEXT NOT NULL, area_id TEXT NOT NULL, interior_id TEXT NOT NULL DEFAULT '', tile_x INTEGER NOT NULL, tile_y INTEGER NOT NULL, dropped_game_day INTEGER NOT NULL, items_json TEXT NOT NULL DEFAULT '[]');",
+	"CREATE TABLE IF NOT EXISTS garden_plot (plot_index INTEGER PRIMARY KEY, berry_item_id INTEGER NOT NULL DEFAULT 0, planted_game_day INTEGER NOT NULL DEFAULT 0, growth_days_required INTEGER NOT NULL DEFAULT 0, water_count INTEGER NOT NULL DEFAULT 0, last_watered_day INTEGER NOT NULL DEFAULT 0);",
+	"CREATE TABLE IF NOT EXISTS waypost_bed_rest (place_id TEXT NOT NULL, game_day INTEGER NOT NULL, PRIMARY KEY (place_id, game_day));",
+	"CREATE TABLE IF NOT EXISTS trip_progress (id INTEGER PRIMARY KEY CHECK (id = 1), main_quests_this_trip INTEGER NOT NULL DEFAULT 0, trip_start_game_day INTEGER NOT NULL DEFAULT 0);"
+]
+
+func _migrate_v9_to_v10() -> bool:
+	for stmt in MIGRATION_10_STATEMENTS:
+		if not _q(stmt):
+			return false
+	return true
+
+# 1. site_search_state
+func get_site_search_state(site_key: String) -> Dictionary:
+	var clean_key: String = site_key.strip_edges()
+	if _db == null or clean_key.is_empty():
+		return {}
+	var rows: Array = _rows("SELECT site_key, area_id, category, state, search_count, last_search_day FROM site_search_state WHERE site_key = ?;", [clean_key])
+	return rows[0] if not rows.is_empty() else {}
+
+func get_site_search_states_in_area(area_id: String) -> Array:
+	var clean_area: String = area_id.strip_edges()
+	if _db == null or clean_area.is_empty():
+		return []
+	return _rows("SELECT site_key, area_id, category, state, search_count, last_search_day FROM site_search_state WHERE area_id = ? ORDER BY site_key ASC;", [clean_area])
+
+func upsert_site_search_state(site_key: String, area_id: String, category: String, state: int, search_count: int, last_search_day: int) -> bool:
+	last_error = ""
+	var clean_key: String = site_key.strip_edges()
+	var clean_area: String = area_id.strip_edges()
+	var clean_cat: String = category.strip_edges().to_lower()
+	if _db == null or clean_key.is_empty() or clean_area.is_empty() or clean_cat.is_empty():
+		return false
+	return _q("INSERT INTO site_search_state (site_key, area_id, category, state, search_count, last_search_day) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(site_key) DO UPDATE SET area_id = excluded.area_id, category = excluded.category, state = excluded.state, search_count = excluded.search_count, last_search_day = excluded.last_search_day;", [
+		clean_key, clean_area, clean_cat, clampi(state, 0, 3), maxi(0, search_count), maxi(0, last_search_day),
+	])
+
+func clear_site_search_state(site_key: String) -> bool:
+	last_error = ""
+	var clean_key: String = site_key.strip_edges()
+	if _db == null or clean_key.is_empty():
+		return false
+	return _q("DELETE FROM site_search_state WHERE site_key = ?;", [clean_key])
+
+# 2. cleared_interior
+func is_interior_cleared(interior_id: String) -> bool:
+	var clean_id: String = interior_id.strip_edges()
+	if _db == null or clean_id.is_empty():
+		return false
+	var rows: Array = _rows("SELECT 1 FROM cleared_interior WHERE interior_id = ?;", [clean_id])
+	return not rows.is_empty()
+
+func get_cleared_interior(interior_id: String) -> Dictionary:
+	var clean_id: String = interior_id.strip_edges()
+	if _db == null or clean_id.is_empty():
+		return {}
+	var rows: Array = _rows("SELECT interior_id, place_id, cleared_game_day, capstone_stamp_id FROM cleared_interior WHERE interior_id = ?;", [clean_id])
+	return rows[0] if not rows.is_empty() else {}
+
+func get_cleared_interiors_for_place(place_id: String = "") -> Array:
+	if _db == null:
+		return []
+	var clean_place: String = place_id.strip_edges()
+	if clean_place.is_empty():
+		return _rows("SELECT interior_id, place_id, cleared_game_day, capstone_stamp_id FROM cleared_interior ORDER BY interior_id ASC;")
+	return _rows("SELECT interior_id, place_id, cleared_game_day, capstone_stamp_id FROM cleared_interior WHERE place_id = ? ORDER BY interior_id ASC;", [clean_place])
+
+func mark_interior_cleared(interior_id: String, place_id: String, cleared_game_day: int, capstone_stamp_id: int = 0) -> bool:
+	last_error = ""
+	var clean_id: String = interior_id.strip_edges()
+	var clean_place: String = place_id.strip_edges()
+	if _db == null or clean_id.is_empty() or clean_place.is_empty():
+		return false
+	return _q("INSERT OR IGNORE INTO cleared_interior (interior_id, place_id, cleared_game_day, capstone_stamp_id) VALUES (?, ?, ?, ?);", [
+		clean_id, clean_place, maxi(0, cleared_game_day), maxi(0, capstone_stamp_id),
+	])
+
+func clear_cleared_interior(interior_id: String) -> bool:
+	last_error = ""
+	var clean_id: String = interior_id.strip_edges()
+	if _db == null or clean_id.is_empty():
+		return false
+	return _q("DELETE FROM cleared_interior WHERE interior_id = ?;", [clean_id])
+
+# 3. quest_state
+func get_quest_state(quest_id: String) -> Dictionary:
+	var clean_id: String = quest_id.strip_edges()
+	if _db == null or clean_id.is_empty():
+		return {}
+	var rows: Array = _rows("SELECT quest_id, status, step_index, progress_json, accepted_game_day, completed_game_day FROM quest_state WHERE quest_id = ?;", [clean_id])
+	return rows[0] if not rows.is_empty() else {}
+
+func get_all_quest_states(status_filter: String = "") -> Array:
+	if _db == null:
+		return []
+	var clean_status: String = status_filter.strip_edges().to_lower()
+	if clean_status.is_empty():
+		return _rows("SELECT quest_id, status, step_index, progress_json, accepted_game_day, completed_game_day FROM quest_state ORDER BY quest_id ASC;")
+	if clean_status != "locked" and clean_status != "available" and clean_status != "active" and clean_status != "completed":
+		return []
+	return _rows("SELECT quest_id, status, step_index, progress_json, accepted_game_day, completed_game_day FROM quest_state WHERE status = ? ORDER BY quest_id ASC;", [clean_status])
+
+func upsert_quest_state(quest_id: String, status: String, step_index: int = 0, progress_json: String = "{}", accepted_game_day: int = 0, completed_game_day: int = 0) -> bool:
+	last_error = ""
+	var clean_id: String = quest_id.strip_edges()
+	var clean_status: String = status.strip_edges().to_lower()
+	if _db == null or clean_id.is_empty():
+		return false
+	if clean_status != "locked" and clean_status != "available" and clean_status != "active" and clean_status != "completed":
+		last_error = "invalid quest status"
+		return false
+	var prog_str: String = progress_json if not progress_json.strip_edges().is_empty() else "{}"
+	return _q("INSERT INTO quest_state (quest_id, status, step_index, progress_json, accepted_game_day, completed_game_day) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(quest_id) DO UPDATE SET status = excluded.status, step_index = excluded.step_index, progress_json = excluded.progress_json, accepted_game_day = excluded.accepted_game_day, completed_game_day = excluded.completed_game_day;", [
+		clean_id, clean_status, maxi(0, step_index), prog_str, maxi(0, accepted_game_day), maxi(0, completed_game_day),
+	])
+
+func clear_quest_state(quest_id: String) -> bool:
+	last_error = ""
+	var clean_id: String = quest_id.strip_edges()
+	if _db == null or clean_id.is_empty():
+		return false
+	return _q("DELETE FROM quest_state WHERE quest_id = ?;", [clean_id])
+
+# 4. journal_log
+func has_journal_log(entry_id: String) -> bool:
+	var clean_id: String = entry_id.strip_edges()
+	if _db == null or clean_id.is_empty():
+		return false
+	var rows: Array = _rows("SELECT 1 FROM journal_log WHERE entry_id = ?;", [clean_id])
+	return not rows.is_empty()
+
+func get_journal_log(entry_id: String) -> Dictionary:
+	var clean_id: String = entry_id.strip_edges()
+	if _db == null or clean_id.is_empty():
+		return {}
+	var rows: Array = _rows("SELECT entry_id, kind, place_id, collected_game_day FROM journal_log WHERE entry_id = ?;", [clean_id])
+	return rows[0] if not rows.is_empty() else {}
+
+func get_journal_logs(kind: String = "", place_id: String = "") -> Array:
+	if _db == null:
+		return []
+	var clean_kind: String = kind.strip_edges().to_lower()
+	var clean_place: String = place_id.strip_edges()
+	if not clean_kind.is_empty() and clean_kind != "calder_log" and clean_kind != "postcard":
+		return []
+	if clean_kind.is_empty() and clean_place.is_empty():
+		return _rows("SELECT entry_id, kind, place_id, collected_game_day FROM journal_log ORDER BY collected_game_day ASC, entry_id ASC;")
+	if not clean_kind.is_empty() and clean_place.is_empty():
+		return _rows("SELECT entry_id, kind, place_id, collected_game_day FROM journal_log WHERE kind = ? ORDER BY collected_game_day ASC, entry_id ASC;", [clean_kind])
+	if clean_kind.is_empty() and not clean_place.is_empty():
+		return _rows("SELECT entry_id, kind, place_id, collected_game_day FROM journal_log WHERE place_id = ? ORDER BY collected_game_day ASC, entry_id ASC;", [clean_place])
+	return _rows("SELECT entry_id, kind, place_id, collected_game_day FROM journal_log WHERE kind = ? AND place_id = ? ORDER BY collected_game_day ASC, entry_id ASC;", [clean_kind, clean_place])
+
+func add_journal_log(entry_id: String, kind: String, place_id: String, collected_game_day: int) -> bool:
+	last_error = ""
+	var clean_id: String = entry_id.strip_edges()
+	var clean_kind: String = kind.strip_edges().to_lower()
+	var clean_place: String = place_id.strip_edges()
+	if _db == null or clean_id.is_empty():
+		return false
+	if clean_kind != "calder_log" and clean_kind != "postcard":
+		last_error = "invalid journal_log kind"
+		return false
+	return _q("INSERT OR IGNORE INTO journal_log (entry_id, kind, place_id, collected_game_day) VALUES (?, ?, ?, ?);", [
+		clean_id, clean_kind, clean_place, maxi(0, collected_game_day),
+	])
+
+func clear_journal_log(entry_id: String) -> bool:
+	last_error = ""
+	var clean_id: String = entry_id.strip_edges()
+	if _db == null or clean_id.is_empty():
+		return false
+	return _q("DELETE FROM journal_log WHERE entry_id = ?;", [clean_id])
+
+# 5. key_item_flag
+func has_key_item_flag(flag_key: String) -> bool:
+	var clean_key: String = flag_key.strip_edges()
+	if _db == null or clean_key.is_empty():
+		return false
+	var rows: Array = _rows("SELECT value_int FROM key_item_flag WHERE flag_key = ?;", [clean_key])
+	return not rows.is_empty() and int((rows[0] as Dictionary).get("value_int", 0)) != 0
+
+func get_key_item_flag(flag_key: String) -> Dictionary:
+	var clean_key: String = flag_key.strip_edges()
+	if _db == null or clean_key.is_empty():
+		return {}
+	var rows: Array = _rows("SELECT flag_key, value_int, acquired_game_day FROM key_item_flag WHERE flag_key = ?;", [clean_key])
+	return rows[0] if not rows.is_empty() else {}
+
+func get_key_item_flag_value(flag_key: String, default_val: int = 0) -> int:
+	var row: Dictionary = get_key_item_flag(flag_key)
+	if row.is_empty():
+		return default_val
+	return int(row.get("value_int", default_val))
+
+func get_all_key_item_flags() -> Array:
+	if _db == null:
+		return []
+	return _rows("SELECT flag_key, value_int, acquired_game_day FROM key_item_flag ORDER BY flag_key ASC;")
+
+func set_key_item_flag(flag_key: String, value_int: int = 1, acquired_game_day: int = 0) -> bool:
+	last_error = ""
+	var clean_key: String = flag_key.strip_edges()
+	if _db == null or clean_key.is_empty():
+		return false
+	return _q("INSERT INTO key_item_flag (flag_key, value_int, acquired_game_day) VALUES (?, ?, ?) ON CONFLICT(flag_key) DO UPDATE SET value_int = excluded.value_int, acquired_game_day = CASE WHEN key_item_flag.acquired_game_day > 0 THEN key_item_flag.acquired_game_day ELSE excluded.acquired_game_day END;", [
+		clean_key, value_int, maxi(0, acquired_game_day),
+	])
+
+func clear_key_item_flag(flag_key: String) -> bool:
+	last_error = ""
+	var clean_key: String = flag_key.strip_edges()
+	if _db == null or clean_key.is_empty():
+		return false
+	return _q("DELETE FROM key_item_flag WHERE flag_key = ?;", [clean_key])
+
+# 6. place_familiarity
+func record_place_familiarity_day(place_id: String, game_day: int) -> bool:
+	last_error = ""
+	var clean_place: String = place_id.strip_edges()
+	if _db == null or clean_place.is_empty() or game_day < 0:
+		return false
+	return _q("INSERT OR IGNORE INTO place_familiarity (place_id, game_day) VALUES (?, ?);", [clean_place, game_day])
+
+func get_place_familiarity_days(place_id: String) -> int:
+	var clean_place: String = place_id.strip_edges()
+	if _db == null or clean_place.is_empty():
+		return 0
+	var rows: Array = _rows("SELECT COUNT(*) AS c FROM place_familiarity WHERE place_id = ?;", [clean_place])
+	return int((rows[0] as Dictionary).get("c", 0)) if not rows.is_empty() else 0
+
+func get_place_familiarity_day_list(place_id: String) -> Array[int]:
+	var out: Array[int] = []
+	var clean_place: String = place_id.strip_edges()
+	if _db == null or clean_place.is_empty():
+		return out
+	var rows: Array = _rows("SELECT game_day FROM place_familiarity WHERE place_id = ? ORDER BY game_day ASC;", [clean_place])
+	for r in rows:
+		if r is Dictionary:
+			out.append(int((r as Dictionary).get("game_day", 0)))
+	return out
+
+func clear_place_familiarity(place_id: String) -> bool:
+	last_error = ""
+	var clean_place: String = place_id.strip_edges()
+	if _db == null or clean_place.is_empty():
+		return false
+	return _q("DELETE FROM place_familiarity WHERE place_id = ?;", [clean_place])
+
+# 7. bag_cache (singleton id = 1; stacks capped at MAX_ITEM_STACK = 999)
+static func _sanitize_bag_cache_items(raw_items: Variant) -> Dictionary:
+	var arr: Array = []
+	if raw_items == null:
+		arr = []
+	elif raw_items is String:
+		var trimmed: String = (raw_items as String).strip_edges()
+		if trimmed.is_empty():
+			arr = []
+		else:
+			var parsed: Variant = JSON.parse_string(trimmed)
+			if typeof(parsed) != TYPE_ARRAY:
+				return {"ok": false, "items": []}
+			arr = parsed as Array
+	elif raw_items is Array:
+		arr = raw_items as Array
+	else:
+		return {"ok": false, "items": []}
+	var merged: Dictionary = {}
+	for entry in arr:
+		if not (entry is Dictionary):
+			continue
+		var d: Dictionary = entry as Dictionary
+		var iid: int = int(d.get("item_id", 0))
+		var pid: int = int(d.get("pocket_id", d.get("pocket", -1)))
+		var qty_val: int = int(d.get("qty", 0))
+		if iid <= 0 or pid < 0 or qty_val <= 0:
+			continue
+		var k: String = str(pid) + ":" + str(iid)
+		var prev: Dictionary = merged.get(k, {"item_id": iid, "pocket_id": pid, "qty": 0})
+		prev["qty"] = mini(MAX_ITEM_STACK, int(prev["qty"]) + qty_val)
+		merged[k] = prev
+	var clean: Array = merged.values()
+	clean.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var ai: int = int(a["item_id"])
+		var bi: int = int(b["item_id"])
+		if ai != bi:
+			return ai < bi
+		return int(a["pocket_id"]) < int(b["pocket_id"])
+	)
+	return {"ok": true, "items": clean}
+
+func get_bag_cache() -> Dictionary:
+	if _db == null:
+		return {}
+	var rows: Array = _rows("SELECT id, place_id, area_id, interior_id, tile_x, tile_y, dropped_game_day, items_json FROM bag_cache WHERE id = 1;")
+	return rows[0] if not rows.is_empty() else {}
+
+func save_bag_cache(cache: Dictionary) -> bool:
+	last_error = ""
+	if _db == null:
+		return false
+	var clean_place: String = str(cache.get("place_id", "")).strip_edges()
+	var clean_area: String = str(cache.get("area_id", "")).strip_edges()
+	var clean_interior: String = str(cache.get("interior_id", "")).strip_edges()
+	if clean_place.is_empty() or clean_area.is_empty():
+		return false
+	var raw_items: Variant = cache["items"] if cache.has("items") else cache.get("items_json", [])
+	var sanitized: Dictionary = _sanitize_bag_cache_items(raw_items)
+	if not bool(sanitized.get("ok", false)):
+		last_error = "invalid bag_cache items_json"
+		return false
+	var items_str: String = JSON.stringify(sanitized["items"], "", true)
+	return _q("INSERT INTO bag_cache (id, place_id, area_id, interior_id, tile_x, tile_y, dropped_game_day, items_json) VALUES (1, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET place_id = excluded.place_id, area_id = excluded.area_id, interior_id = excluded.interior_id, tile_x = excluded.tile_x, tile_y = excluded.tile_y, dropped_game_day = excluded.dropped_game_day, items_json = excluded.items_json;", [
+		clean_place,
+		clean_area,
+		clean_interior,
+		int(cache.get("tile_x", 0)),
+		int(cache.get("tile_y", 0)),
+		maxi(0, int(cache.get("dropped_game_day", 0))),
+		items_str,
+	])
+
+func clear_bag_cache() -> bool:
+	last_error = ""
+	if _db == null:
+		return false
+	return _q("DELETE FROM bag_cache WHERE id = 1;")
+
+# 8. garden_plot (0..7 in Phase 7; 8..9 reserved for Phase 8 Anchor perk)
+func get_garden_plot(plot_index: int) -> Dictionary:
+	if _db == null or plot_index < 0 or plot_index > 9:
+		return {}
+	var rows: Array = _rows("SELECT plot_index, berry_item_id, planted_game_day, growth_days_required, water_count, last_watered_day FROM garden_plot WHERE plot_index = ?;", [plot_index])
+	return rows[0] if not rows.is_empty() else {}
+
+func get_all_garden_plots() -> Array:
+	if _db == null:
+		return []
+	return _rows("SELECT plot_index, berry_item_id, planted_game_day, growth_days_required, water_count, last_watered_day FROM garden_plot ORDER BY plot_index ASC;")
+
+func upsert_garden_plot(plot_index: int, berry_item_id: int, planted_game_day: int, growth_days_required: int, water_count: int = 0, last_watered_day: int = 0) -> bool:
+	last_error = ""
+	if _db == null or plot_index < 0 or plot_index > 9:
+		return false
+	return _q("INSERT INTO garden_plot (plot_index, berry_item_id, planted_game_day, growth_days_required, water_count, last_watered_day) VALUES (?, ?, ?, ?, ?, ?) ON CONFLICT(plot_index) DO UPDATE SET berry_item_id = excluded.berry_item_id, planted_game_day = excluded.planted_game_day, growth_days_required = excluded.growth_days_required, water_count = excluded.water_count, last_watered_day = excluded.last_watered_day;", [
+		plot_index, maxi(0, berry_item_id), maxi(0, planted_game_day), maxi(0, growth_days_required), maxi(0, water_count), maxi(0, last_watered_day),
+	])
+
+func clear_garden_plot(plot_index: int) -> bool:
+	last_error = ""
+	if _db == null or plot_index < 0 or plot_index > 9:
+		return false
+	return _q("DELETE FROM garden_plot WHERE plot_index = ?;", [plot_index])
+
+# 9. waypost_bed_rest
+func has_waypost_bed_rested(place_id: String, game_day: int) -> bool:
+	var clean_place: String = place_id.strip_edges()
+	if _db == null or clean_place.is_empty() or game_day < 0:
+		return false
+	var rows: Array = _rows("SELECT 1 FROM waypost_bed_rest WHERE place_id = ? AND game_day = ?;", [clean_place, game_day])
+	return not rows.is_empty()
+
+func record_waypost_bed_rest(place_id: String, game_day: int) -> bool:
+	last_error = ""
+	var clean_place: String = place_id.strip_edges()
+	if _db == null or clean_place.is_empty() or game_day < 0:
+		return false
+	return _q("INSERT OR IGNORE INTO waypost_bed_rest (place_id, game_day) VALUES (?, ?);", [clean_place, game_day])
+
+func get_waypost_bed_rest_days(place_id: String) -> Array[int]:
+	var out: Array[int] = []
+	var clean_place: String = place_id.strip_edges()
+	if _db == null or clean_place.is_empty():
+		return out
+	var rows: Array = _rows("SELECT game_day FROM waypost_bed_rest WHERE place_id = ? ORDER BY game_day ASC;", [clean_place])
+	for r in rows:
+		if r is Dictionary:
+			out.append(int((r as Dictionary).get("game_day", 0)))
+	return out
+
+func clear_waypost_bed_rest(place_id: String, game_day: int = -1) -> bool:
+	last_error = ""
+	var clean_place: String = place_id.strip_edges()
+	if _db == null or clean_place.is_empty():
+		return false
+	if game_day >= 0:
+		return _q("DELETE FROM waypost_bed_rest WHERE place_id = ? AND game_day = ?;", [clean_place, game_day])
+	return _q("DELETE FROM waypost_bed_rest WHERE place_id = ?;", [clean_place])
+
+# 10. trip_progress (singleton id = 1)
+func get_trip_progress() -> Dictionary:
+	if _db == null:
+		return {}
+	var rows: Array = _rows("SELECT id, main_quests_this_trip, trip_start_game_day FROM trip_progress WHERE id = 1;")
+	return rows[0] if not rows.is_empty() else {}
+
+func set_trip_progress(main_quests_this_trip: int, trip_start_game_day: int = 0) -> bool:
+	last_error = ""
+	if _db == null:
+		return false
+	return _q("INSERT INTO trip_progress (id, main_quests_this_trip, trip_start_game_day) VALUES (1, ?, ?) ON CONFLICT(id) DO UPDATE SET main_quests_this_trip = excluded.main_quests_this_trip, trip_start_game_day = excluded.trip_start_game_day;", [
+		maxi(0, main_quests_this_trip), maxi(0, trip_start_game_day),
+	])
+
+func increment_trip_main_quests(current_game_day: int = 0) -> int:
+	last_error = ""
+	if _db == null:
+		return -1
+	var cur: Dictionary = get_trip_progress()
+	var next_count: int = maxi(0, int(cur.get("main_quests_this_trip", 0))) + 1
+	var cur_start: int = int(cur.get("trip_start_game_day", 0))
+	var start_day: int = cur_start if (not cur.is_empty() and cur_start > 0) else maxi(0, current_game_day)
+	if not set_trip_progress(next_count, start_day):
+		return -1
+	return next_count
+
+func clear_trip_progress() -> bool:
+	last_error = ""
+	if _db == null:
+		return false
+	return _q("DELETE FROM trip_progress WHERE id = 1;")
 
 func close() -> void:
 	if _db != null:

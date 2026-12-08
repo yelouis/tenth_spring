@@ -41,21 +41,21 @@ func run_test() -> bool:
 		return false
 
 	var version = DB.get_schema_version()
-	if version != 9:
-		push_error("FAIL: Expected schema_version 9, got %d" % version)
+	if version != 10:
+		push_error("FAIL: Expected schema_version 10, got %d" % version)
 		_cleanup_test_files()
 		return false
 
-	# 2. Verify sqlite_master lists exactly the twenty-one v9 tables
+	# 2. Verify sqlite_master lists exactly the thirty-one v10 tables
 	var master_rows = DB._rows("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%';")
 	var table_names = []
 	for r in master_rows:
 		table_names.append(r.get("name", ""))
 	table_names.sort()
-	var expected_tables = ["area_reveal", "base_state", "battle_settings", "cleared_street_pokemon", "collected_item", "distort_list", "inventory_item", "map_cell", "meta", "neighbourhood_state", "opened_gate", "osm_cache", "party_slot", "place_node", "player_profile", "player_session", "pokedex_entry", "pokemon_instance", "sync_peer", "visit_log", "world_clock"]
+	var expected_tables = ["area_reveal", "bag_cache", "base_state", "battle_settings", "cleared_interior", "cleared_street_pokemon", "collected_item", "distort_list", "garden_plot", "inventory_item", "journal_log", "key_item_flag", "map_cell", "meta", "neighbourhood_state", "opened_gate", "osm_cache", "party_slot", "place_familiarity", "place_node", "player_profile", "player_session", "pokedex_entry", "pokemon_instance", "quest_state", "site_search_state", "sync_peer", "trip_progress", "visit_log", "waypost_bed_rest", "world_clock"]
 	expected_tables.sort()
 	if table_names != expected_tables:
-		push_error("FAIL: Tables in sqlite_master do not match expected 21 tables: " + str(table_names))
+		push_error("FAIL: Tables in sqlite_master do not match expected 31 tables: " + str(table_names))
 		_cleanup_test_files()
 		return false
 
@@ -102,6 +102,73 @@ func run_test() -> bool:
 		return false
 	if not bool(DB.call("is_street_pokemon_cleared", sk_mall)) or (DB.call("get_cleared_street_pokemon_for_area", "hood:washington-dc:national-mall") as Array) != [sk_mall_early, sk_mall]:
 		push_error("FAIL: cleared_street_pokemon tile-key lookup/sort mismatch")
+		_cleanup_test_files()
+		return false
+
+	# 2d. Verify Migration 10 ten tables (PRAGMA table_info zero REAL cols for GI2, index, CRUD & 999 clamp)
+	var mig10_col_counts: Dictionary = {
+		"site_search_state": 6, "cleared_interior": 4, "quest_state": 6,
+		"journal_log": 4, "key_item_flag": 3, "place_familiarity": 2,
+		"bag_cache": 8, "garden_plot": 6, "waypost_bed_rest": 2, "trip_progress": 3,
+	}
+	for mt_name in mig10_col_counts.keys():
+		var m_cols: Array = DB._rows("PRAGMA table_info(" + str(mt_name) + ");")
+		if m_cols.size() != int(mig10_col_counts[mt_name]):
+			push_error("FAIL: Migration 10 table %s expected %d cols, got %d" % [str(mt_name), int(mig10_col_counts[mt_name]), m_cols.size()])
+			_cleanup_test_files()
+			return false
+		for m_col in m_cols:
+			var m_type: String = str((m_col as Dictionary).get("type", "")).to_upper()
+			if m_type.contains("REAL"):
+				push_error("FAIL: Golden Invariant 2 violated — REAL column in %s: %s" % [str(mt_name), str(m_col)])
+				_cleanup_test_files()
+				return false
+	if DB._rows("SELECT name FROM sqlite_master WHERE type = 'index' AND name = 'idx_site_search_area';").is_empty():
+		push_error("FAIL: idx_site_search_area missing in sqlite_master")
+		_cleanup_test_files()
+		return false
+	if not bool(DB.call("upsert_site_search_state", "hood:dc:mall:10,20", "hood:dc:mall", "medical", 1, 1, 2)) or int((DB.call("get_site_search_state", "hood:dc:mall:10,20") as Dictionary).get("state", -1)) != 1:
+		push_error("FAIL: site_search_state CRUD failed")
+		_cleanup_test_files()
+		return false
+	if not bool(DB.call("mark_interior_cleared", "dc:washington-monument", "city:washington-dc", 2, 119)) or not bool(DB.call("is_interior_cleared", "dc:washington-monument")):
+		push_error("FAIL: cleared_interior CRUD failed")
+		_cleanup_test_files()
+		return false
+	if not bool(DB.call("upsert_quest_state", "dc_main_national_mall", "active", 1, "{\"a\":1}", 2, 0)) or str((DB.call("get_quest_state", "dc_main_national_mall") as Dictionary).get("status", "")) != "active":
+		push_error("FAIL: quest_state CRUD failed")
+		_cleanup_test_files()
+		return false
+	if not bool(DB.call("add_journal_log", "calder_the_untended", "calder_log", "city:washington-dc", 3)) or not bool(DB.call("has_journal_log", "calder_the_untended")):
+		push_error("FAIL: journal_log CRUD failed")
+		_cleanup_test_files()
+		return false
+	if not bool(DB.call("set_key_item_flag", "field_kit", 1, 2)) or not bool(DB.call("has_key_item_flag", "field_kit")):
+		push_error("FAIL: key_item_flag CRUD failed")
+		_cleanup_test_files()
+		return false
+	if not bool(DB.call("record_place_familiarity_day", "city:washington-dc", 1)) or not bool(DB.call("record_place_familiarity_day", "city:washington-dc", 2)) or int(DB.call("get_place_familiarity_days", "city:washington-dc")) != 2:
+		push_error("FAIL: place_familiarity CRUD failed")
+		_cleanup_test_files()
+		return false
+	if not bool(DB.call("save_bag_cache", {"place_id": "city:washington-dc", "area_id": "hood:dc:mall", "tile_x": 3, "tile_y": 4, "dropped_game_day": 2, "items": [{"item_id": 17, "pocket_id": 2, "qty": 1500}]})) or str((DB.call("get_bag_cache") as Dictionary).get("items_json", "")) != "[{\"item_id\":17,\"pocket_id\":2,\"qty\":999}]":
+		push_error("FAIL: bag_cache CRUD or MAX_ITEM_STACK 999 clamp failed")
+		_cleanup_test_files()
+		return false
+	if not bool(DB.call("upsert_garden_plot", 0, 158, 2, 3, 1, 2)) or int((DB.call("get_garden_plot", 0) as Dictionary).get("berry_item_id", 0)) != 158:
+		push_error("FAIL: garden_plot CRUD failed")
+		_cleanup_test_files()
+		return false
+	if not bool(DB.call("record_waypost_bed_rest", "city:washington-dc", 2)) or not bool(DB.call("has_waypost_bed_rested", "city:washington-dc", 2)):
+		push_error("FAIL: waypost_bed_rest CRUD failed")
+		_cleanup_test_files()
+		return false
+	if int(DB.call("increment_trip_main_quests", 2)) != 1 or int((DB.call("get_trip_progress") as Dictionary).get("main_quests_this_trip", 0)) != 1:
+		push_error("FAIL: trip_progress CRUD failed")
+		_cleanup_test_files()
+		return false
+	if not bool(DB.call("clear_site_search_state", "hood:dc:mall:10,20")) or not bool(DB.call("clear_cleared_interior", "dc:washington-monument")) or not bool(DB.call("clear_quest_state", "dc_main_national_mall")) or not bool(DB.call("clear_journal_log", "calder_the_untended")) or not bool(DB.call("clear_key_item_flag", "field_kit")) or not bool(DB.call("clear_place_familiarity", "city:washington-dc")) or not bool(DB.call("clear_bag_cache")) or not bool(DB.call("clear_garden_plot", 0)) or not bool(DB.call("clear_waypost_bed_rest", "city:washington-dc")) or not bool(DB.call("clear_trip_progress")):
+		push_error("FAIL: Migration 10 clear helpers failed")
 		_cleanup_test_files()
 		return false
 
