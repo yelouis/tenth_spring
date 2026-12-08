@@ -371,14 +371,14 @@ func run_test() -> bool:
 		_cleanup([mv2, main2])
 		return false
 
-	# 10. Item 81 / F101: All outdoor obstacle & locked-door exact strings across DC
+	# 10. Item 81 / F101 + Item 162: All outdoor obstacle exact strings & locked-door search lines across DC
 	var dlg2: Control = mv2.get_dialogue_box()
 	var grid2: CaricatureWalkerGrid = mv2.get_walker_grid()
 	var f101_targets := {
 		TileSynth2.TILE_CUT_TREE: "Tangled brush blocks the path. Something sharp could clear it.",
 		TileSynth2.TILE_SMASH_ROCK: "A cracked rock blocks the path. A strong blow could break it.",
 		TileSynth2.TILE_BOULDER: "A heavy boulder blocks the way. It won't move by hand.",
-		TileSynth2.TILE_DOOR: "The door is locked.",
+		TileSynth2.TILE_DOOR: "__DOORWAY_SEARCH__",
 	}
 	var f101_seen := {}
 	for aid_v in mv2._caricature_compiled_by_area.keys():
@@ -404,8 +404,23 @@ func run_test() -> bool:
 				if nb_s.is_empty():
 					continue
 				mv2.place_player_in_area(aid_s, nb_s["stand"], nb_s["facing"])
-				if not mv2.trigger_interact_for_walker() or dlg2.current_text() != str(f101_targets[tc]):
-					push_error("FAIL [F101]: Tile class %d in %s gave '%s', expected '%s'" % [tc, aid_s, dlg2.current_text(), str(f101_targets[tc])])
+				if not mv2.trigger_interact_for_walker():
+					push_error("FAIL [F101]: Tile class %d in %s interact returned false" % [tc, aid_s])
+					_cleanup([mv2, main2])
+					return false
+				var got_f101: String = str(dlg2.current_text())
+				var exp_f101: String = str(f101_targets[tc])
+				if exp_f101 == "__DOORWAY_SEARCH__":
+					if not got_f101.begins_with("You found ") and got_f101 == "The door is locked.":
+						push_error("FAIL [F101/Item162]: Locked door in %s still gave old stub '%s'" % [aid_s, got_f101])
+						_cleanup([mv2, main2])
+						return false
+					if got_f101.is_empty():
+						push_error("FAIL [F101/Item162]: Locked door in %s gave empty dialogue" % aid_s)
+						_cleanup([mv2, main2])
+						return false
+				elif got_f101 != exp_f101:
+					push_error("FAIL [F101]: Tile class %d in %s gave '%s', expected '%s'" % [tc, aid_s, got_f101, exp_f101])
 					_cleanup([mv2, main2])
 					return false
 				dlg2.close()

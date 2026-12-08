@@ -35,6 +35,8 @@ const EmeraldYesNoPrompt := preload("res://ui/emerald_yes_no_prompt.gd")
 const PlayerSprites := preload("res://world/player_sprites.gd")
 const DexNavService := preload("res://encounters/dexnav_service.gd")
 const DexNavBarScene := preload("res://ui/dexnav_bar.tscn")
+const FieldBagService := preload("res://inventory/field_bag_service.gd")
+const DoorwaySearchService := preload("res://explore/doorway_search_service.gd")
 
 signal door_entered(interior_id: String, return_info: Dictionary)
 signal wild_encounter_triggered(encounter_payload: Dictionary)
@@ -1483,6 +1485,10 @@ func _rebuild_walker_grid() -> void:
 func enable_walk_mode(area_id: String = "", local_tile: Vector2i = Vector2i(-1, -1), facing_str: String = "S") -> bool:
 	if not _is_caricature_place:
 		return false
+	if not _screenshot_mode:
+		var bg_db = _get_db()
+		if bg_db != null and bg_db.is_open():
+			FieldBagService.backgrant_collected_pickups_if_needed(bg_db, _data_cache_dir, _current_game_day())
 	if _walker_grid == null:
 		_rebuild_walker_grid()
 	var target_aid := area_id if not area_id.is_empty() else _caricature_camp_id
@@ -2260,11 +2266,18 @@ static func opposite_facing(dir_str: String) -> String:
 static func hidden_item_key(area_id: String, lx: int, ly: int) -> String:
 	return "hidden:%s:%d:%d" % [area_id, lx, ly]
 
-static func resolve_outdoor_ball_item_name(area_id: String, lx: int, ly: int, cache_dir: String = AssetDB.DEFAULT_CACHE_DIR) -> String:
+static func resolve_outdoor_ball_item_id(area_id: String, lx: int, ly: int) -> int:
 	var raw := "%s|%d|%d|%d" % [area_id, lx, ly, MapConstants.MAP_SEED]
 	var h: int = abs(raw.hash())
-	var iid: int = OUTDOOR_BALL_ITEM_IDS[h % OUTDOOR_BALL_ITEM_IDS.size()]
-	return TextTokens.resolve("{item:%d}" % iid, cache_dir)
+	return OUTDOOR_BALL_ITEM_IDS[h % OUTDOOR_BALL_ITEM_IDS.size()]
+
+static func resolve_outdoor_ball_item_name(area_id: String, lx: int, ly: int, cache_dir: String = AssetDB.DEFAULT_CACHE_DIR) -> String:
+	return TextTokens.resolve("{item:%d}" % resolve_outdoor_ball_item_id(area_id, lx, ly), cache_dir)
+
+func _current_game_day() -> int:
+	if _world_clock != null and _world_clock.has_method("day_number"):
+		return maxi(1, int(_world_clock.day_number()))
+	return 1
 
 func trigger_interact_for_walker() -> bool:
 	if _player_walker == null or not _walk_mode_active:
@@ -2542,10 +2555,12 @@ func _try_collect_hidden_item_at(global_tile: Vector2i) -> bool:
 			if already:
 				return false
 			_collected_hidden_keys[hkey] = true
-			var iname := TextTokens.resolve(str(hi.get("item", "Item")), _data_cache_dir)
+			var raw_item_tok := str(hi.get("item", "Item"))
+			var hi_iid: int = FieldBagService.parse_item_token_id(raw_item_tok)
+			var iname := TextTokens.resolve(raw_item_tok, _data_cache_dir)
 			var inote := TextTokens.resolve(str(hi.get("note", "")), _data_cache_dir)
 			if db != null and db.is_open() and db.has_method("mark_item_collected"):
-				db.mark_item_collected(hkey, aid, "hidden", iname)
+				FieldBagService.collect_pickup_atomic(db, hkey, aid, "hidden", iname, hi_iid, "", _data_cache_dir, _current_game_day())
 			var msg := ("Found a hidden %s! — %s" % [iname, inote]) if not inote.is_empty() else ("Found a hidden %s!" % iname)
 			open_dialogue([msg])
 			return true
@@ -2613,10 +2628,11 @@ func _dispatch_walker_interact(facing_tile: Vector2i, standing_tile: Vector2i, f
 			var f_cls: int = cls_buf[f_local.y * w + f_local.x]
 			if f_cls == TileSynth2.TILE_ITEM_BALL and not _walker_grid.is_ball_collected(aid, f_local.x, f_local.y):
 				var bkey := CaricatureWalkerGrid.ball_item_key(aid, f_local.x, f_local.y)
-				var bname := resolve_outdoor_ball_item_name(aid, f_local.x, f_local.y, _data_cache_dir)
+				var b_iid := resolve_outdoor_ball_item_id(aid, f_local.x, f_local.y)
+				var bname := TextTokens.resolve("{item:%d}" % b_iid, _data_cache_dir)
 				var db = _get_db()
 				if db != null and db.is_open() and db.has_method("mark_item_collected"):
-					db.mark_item_collected(bkey, aid, "ball", bname)
+					FieldBagService.collect_pickup_atomic(db, bkey, aid, "ball", bname, b_iid, "", _data_cache_dir, _current_game_day())
 				_walker_grid.mark_ball_collected(aid, f_local.x, f_local.y)
 				_erase_collected_ball_visual(facing_tile)
 				open_dialogue(["Found %s!" % bname])
@@ -2663,7 +2679,13 @@ func _dispatch_walker_interact(facing_tile: Vector2i, standing_tile: Vector2i, f
 							is_enterable = true
 						break
 				if not is_enterable:
-					open_dialogue(["The door is locked."])
+					var s_db = _get_db()
+					var s_res := DoorwaySearchService.interact_locked_door(
+						s_db, aid, comp, f_local, _current_game_day(),
+						_data_cache_dir, int(comp.get("world_seed", MapConstants.MAP_SEED))
+					)
+					var s_lines: Array = s_res.get("lines", [DoorwaySearchService.FALLBACK_LOCKED_LINE])
+					open_dialogue(s_lines)
 					return true
 
 	# 9. Hidden Item at standing tile

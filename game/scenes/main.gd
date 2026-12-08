@@ -17,6 +17,7 @@ const Phase6InterimRecovery := preload("res://encounters/phase6_interim_recovery
 const BattleTransitionRef := preload("res://scenes/battle_transition.gd")
 const PokemonInstanceRef := preload("res://creatures/pokemon.gd")
 const DistortionFieldsRef := preload("res://world/distortion_fields.gd")
+const FieldBagService := preload("res://inventory/field_bag_service.gd")
 
 signal walking_battle_completed(summary: Dictionary)
 
@@ -255,6 +256,10 @@ func _finish_boot_after_rom_gate(profile: Dictionary, s_cfg: Dictionary) -> void
 	DB.configure_paths(profile.db_path, profile.db_tmp_path)
 	DB.init_db()
 	RevealEngine.apply(DB)
+	if not bool(s_cfg.get("is_screenshot", false)):
+		var clk_row: Dictionary = DB.get_world_clock()
+		var boot_day: int = int(maxi(0, int(clk_row.get("game_epoch_minutes", WorldClock.DEFAULT_START_MINUTES))) / WorldClock.MINUTES_PER_DAY) + 1
+		FieldBagService.backgrant_collected_pickups_if_needed(DB, AssetDB.DEFAULT_CACHE_DIR, boot_day)
 
 	if bool(s_cfg.get("is_walk_bench", false)):
 		_start_walk_bench(s_cfg)

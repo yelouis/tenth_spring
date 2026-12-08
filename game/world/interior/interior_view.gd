@@ -22,6 +22,7 @@ const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
 const RepelService := preload("res://encounters/repel_service.gd")
 const PcBoxService := preload("res://home/pc_box_service.gd")
 const EmeraldYesNoPrompt := preload("res://ui/emerald_yes_no_prompt.gd")
+const FieldBagService := preload("res://inventory/field_bag_service.gd")
 
 const TILE_PX: int = 32
 const STAMP_SCALE: float = 2.0
@@ -748,6 +749,11 @@ func is_tile_passable_for_walker(x: int, y: int) -> bool:
 		return false
 	return InteriorCheck._is_tile_passable(floors[_floor_index] as Dictionary, _block_mask, x, y)
 
+func _current_game_day() -> int:
+	if _world_clock != null and _world_clock.has_method("day_number"):
+		return maxi(1, int(_world_clock.day_number()))
+	return 1
+
 func mark_indoor_item_collected(pos: Vector2i) -> void:
 	var floors: Array = _compiled.get("floors", [])
 	if _floor_index < 0 or _floor_index >= floors.size() or not _item_defs_by_pos.has(pos):
@@ -762,7 +768,10 @@ func mark_indoor_item_collected(pos: Vector2i) -> void:
 	_collected_item_keys[ikey] = true
 	var db = _get_db()
 	if db != null and db.is_open() and db.has_method("mark_item_collected"):
-		db.mark_item_collected(ikey, interior_id, "indoor", TextTokens.resolve(str(it_d.get("name", "Item")), _cache_dir))
+		var raw_nm := str(it_d.get("name", "Item"))
+		var flag_k := FieldBagService.FLAG_MOVE_SCROLL_533 if (str(it_d.get("id", "")) == "dc_lincoln_b1_sacred" or raw_nm.contains("{move:533}")) else ""
+		var iid: int = 0 if not flag_k.is_empty() else FieldBagService.parse_item_token_id(raw_nm)
+		FieldBagService.collect_pickup_atomic(db, ikey, interior_id, "indoor", TextTokens.resolve(raw_nm, _cache_dir), iid, flag_k, _cache_dir, _current_game_day())
 	if _item_sprites_by_pos.has(pos) and is_instance_valid(_item_sprites_by_pos[pos]):
 		(_item_sprites_by_pos[pos] as Sprite2D).visible = false
 	_rebuild_block_mask()
@@ -833,6 +842,10 @@ func enable_walking(spawn_tile: Vector2i = Vector2i(-1, -1), facing_str: String 
 
 	_load_collected_indoor_items()
 	_open_gates.clear()
+	if not _screenshot_active:
+		var bg_db = _get_db()
+		if bg_db != null and bg_db.is_open():
+			FieldBagService.backgrant_collected_pickups_if_needed(bg_db, _cache_dir, _current_game_day())
 	_load_opened_gates()
 	_rebuild_block_mask()
 
