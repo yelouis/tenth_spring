@@ -54,9 +54,11 @@ func _synth_sp(dex: int) -> Dictionary:
 
 func _synth_mv(mid: int) -> Dictionary:
 	match mid:
+		19: return {"id": 19, "effect_type": "Move", "type": "flying", "damage_class": "physical", "power": 90, "accuracy": 95, "pp": 15, "priority": 0, "target": "normal", "flags": ["charge", "contact", "gravity", "protect"], "meta": {"crit_rate": 0}}
 		33: return {"id": 33, "effect_type": "Move", "type": "normal", "damage_class": "physical", "power": 40, "accuracy": 100, "pp": 35, "priority": 0, "target": "normal", "flags": ["contact", "protect"], "meta": {"crit_rate": 0}}
 		39: return {"id": 39, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 100, "pp": 30, "priority": 0, "target": "normal", "flags": ["protect"], "boosts": {"def": -1}, "meta": {"crit_rate": 0}}
 		45: return {"id": 45, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 100, "pp": 40, "priority": 0, "target": "normal", "flags": ["protect", "sound"], "boosts": {"atk": -1}, "meta": {"crit_rate": 0}}
+		50: return {"id": 50, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 100, "pp": 20, "priority": 0, "target": "normal", "flags": ["bypasssub", "protect"], "volatile": "cond_50", "meta": {"crit_rate": 0}}
 		52: return {"id": 52, "effect_type": "Move", "type": "fire", "damage_class": "special", "power": 40, "accuracy": 100, "pp": 25, "priority": 0, "target": "normal", "flags": ["protect"], "secondaries": [{"chance": 100, "status": 4}], "meta": {"crit_rate": 0}}
 		73: return {"id": 73, "effect_type": "Move", "type": "grass", "damage_class": "status", "power": 0, "accuracy": 90, "pp": 10, "priority": 0, "target": "normal", "flags": ["protect"], "volatile_status": "cond_73", "meta": {"crit_rate": 0}}
 		95: return {"id": 95, "effect_type": "Move", "type": "psychic", "damage_class": "status", "power": 0, "accuracy": 100, "pp": 20, "priority": 0, "target": "normal", "flags": ["protect"], "status": 2, "meta": {"crit_rate": 0}}
@@ -69,7 +71,12 @@ func _synth_mv(mid: int) -> Dictionary:
 		191: return {"id": 191, "effect_type": "Move", "type": "ground", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 20, "priority": 0, "target": "foe_side", "flags": [], "side_condition": "cond_191", "meta": {"crit_rate": 0}}
 		240: return {"id": 240, "effect_type": "Move", "type": "water", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 5, "priority": 0, "target": "all", "flags": [], "weather": 1, "meta": {"crit_rate": 0}}
 		247: return {"id": 247, "effect_type": "Move", "type": "ghost", "damage_class": "special", "power": 80, "accuracy": 100, "pp": 15, "priority": 0, "target": "normal", "flags": ["protect"], "meta": {"crit_rate": 0}}
+		259: return {"id": 259, "effect_type": "Move", "type": "dark", "damage_class": "status", "power": 0, "accuracy": 100, "pp": 15, "priority": 0, "target": "normal", "flags": ["bypasssub", "protect"], "volatile": "cond_259", "meta": {"crit_rate": 0}}
 		269: return {"id": 269, "effect_type": "Move", "type": "dark", "damage_class": "status", "power": 0, "accuracy": 100, "pp": 20, "priority": 0, "target": "normal", "flags": ["protect"], "volatile_status": "cond_269", "meta": {"crit_rate": 0}}
+		286: return {"id": 286, "effect_type": "Move", "type": "psychic", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 10, "priority": 0, "target": "self", "flags": ["bypasssub"], "volatile": "cond_286", "meta": {"crit_rate": 0}}
+		356: return {"id": 356, "effect_type": "Move", "type": "psychic", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 5, "priority": 0, "target": "all", "flags": ["nonsky"], "pseudo_weather": "cond_356", "meta": {"crit_rate": 0}}
+		377: return {"id": 377, "effect_type": "Move", "type": "psychic", "damage_class": "status", "power": 0, "accuracy": 100, "pp": 15, "priority": 0, "target": "normal", "flags": ["protect"], "volatile": "cond_377", "meta": {"crit_rate": 0}}
+		675: return {"id": 675, "effect_type": "Move", "type": "dark", "damage_class": "physical", "power": 80, "accuracy": 100, "pp": 15, "priority": 0, "target": "normal", "flags": ["contact", "protect"], "secondaries": [{"chance": 100}], "meta": {"crit_rate": 0}}
 		_: return {"id": mid, "effect_type": "Move", "type": "normal", "damage_class": "physical", "power": 40, "accuracy": 100, "pp": 30, "priority": 0, "target": "normal", "flags": ["protect"], "meta": {"crit_rate": 0}}
 
 
@@ -946,12 +953,23 @@ func _case_f149_emerald_battle_menu_grid_and_reachability() -> String:
 			var bstate: Object = engp.get("battle") as Object
 			var turn_before: int = int(bstate.get("turn"))
 			var msgs_before: int = (scp.call("get_recorded_messages") as Array).size()
+			var animp: RefCounted = scp.call("get_animator") as RefCounted
+			# Updated for Item 159 (M220 / F152): confirm key on 0-PP move shows refusal line,
+			# never advances turn or mutates engine, then confirm returns highlight to same move.
 			for ck in [KEY_ENTER, KEY_Z, KEY_SPACE, KEY_KP_ENTER]:
 				_push_key(ck)
+				var st_ref: Dictionary = scp.call("get_submenus_state") as Dictionary
+				if bool(st_ref.get("fight_visible", true)) or not bool(scp.call("is_animating")) \
+					or str(animp.call("get_current_step_type")) != "message" \
+					or str(animp.get("_tw_text")) != "There's no PP left for this move!" \
+					or int(bstate.get("turn")) != turn_before or (scp.call("get_recorded_messages") as Array).size() != msgs_before:
+					scp.free(); return "F149/F152 mask %d: confirm key %d on 0-PP slot %d bad refusal state" % [mask, int(ck), dis_slot]
+				_push_key(ck); _push_key(ck)
 				var st_after: Dictionary = scp.call("get_submenus_state") as Dictionary
 				if not bool(st_after.get("fight_visible", false)) or bool(scp.call("is_animating")) \
+					or int(st_after.get("focus_index", -1)) != dis_slot \
 					or int(bstate.get("turn")) != turn_before or (scp.call("get_recorded_messages") as Array).size() != msgs_before:
-					scp.free(); return "F149 mask %d: confirm key %d on disabled slot %d mutated turn/menu/msgs" % [mask, int(ck), dis_slot]
+					scp.free(); return "F149/F152 mask %d: dismissing refusal for key %d did not restore slot %d with no turn" % [mask, int(ck), dis_slot]
 			if mask == 6:
 				# Hover on disabled slot 0 must NOT pull focus off usable slot 1.
 				_push_key(KEY_ESCAPE); _push_key(KEY_ENTER)
@@ -1091,6 +1109,396 @@ func _case_f150_message_panel_click_and_field_noop() -> String:
 	return ""
 
 
+class _F152StubEngine extends RefCounted:
+	var state: String = "MENU"
+	var snap: Dictionary = {}
+	var calls: Array[String] = []
+	var submitted: Array[String] = []
+
+	func get_ui_snapshot() -> Dictionary:
+		var out := snap.duplicate(true)
+		out["state"] = state
+		return out
+
+	func open_submenu(m: String) -> bool:
+		calls.append("open_submenu:" + m)
+		state = m
+		return true
+
+	func back_to_menu() -> bool:
+		calls.append("back_to_menu")
+		state = "MENU"
+		return true
+
+	func submit_player_choice(ch: String) -> Dictionary:
+		calls.append("submit_player_choice:" + ch)
+		submitted.append(ch)
+		state = "MENU"
+		return {"ok": true, "events": [], "messages": [], "ended": false}
+
+	func acknowledge_messages() -> String:
+		calls.append("acknowledge_messages")
+		return state
+
+	func advance_message() -> Dictionary:
+		calls.append("advance_message")
+		return {"has_more": false, "state": state}
+
+	func is_ended() -> bool:
+		return false
+
+
+func _case_f152_selection_refusal_lines_and_seven_real_sources() -> String:
+	## Item 159 (M220 / F152): BattleText.no_moves_left & selection_refusal_line (disabled checked
+	## before PP, fallback to cond_50, nopp), plus all 7 real engine disable sources (#50, #259,
+	## #269, #286, #356, #377, #675) verified end-to-end through BattleEngine._build_moves_view.
+	var bt: GDScript = load(BATTLE_TEXT_PATH) as GDScript
+	var eng_script: GDScript = load(ENGINE_PATH) as GDScript
+
+	# 1. Direct BattleText unit checks.
+	if not bt.has_method("no_moves_left") or not bt.has_method("selection_refusal_line"):
+		return "F152 BattleText missing no_moves_left/selection_refusal_line"
+	if str(bt.call("no_moves_left", "Starter")) != "Starter has no moves left!":
+		return "F152 no_moves_left mismatch: '%s'" % str(bt.call("no_moves_left", "Starter"))
+	var direct_cases: Array = [
+		[{"move_id": 52, "pp": 0, "disabled": true, "disabled_source": "cond_50"}, "Starter's {move:52} is disabled!"],
+		[{"move_id": 33, "pp": 10, "disabled": true, "disabled_source": "cond_259"}, "Starter can't use the same move twice!"],
+		[{"move_id": 39, "pp": 10, "disabled": true, "disabled_source": "cond_269"}, "Starter can't use {move:39} after {move:269}!"],
+		[{"move_id": 33, "pp": 10, "disabled": true, "disabled_source": "cond_286"}, "Starter can't use its sealed {move:33}!"],
+		[{"move_id": 19, "pp": 10, "disabled": true, "disabled_source": "cond_356"}, "Starter can't use {move:19} because of gravity!"],
+		[{"move_id": 105, "pp": 10, "disabled": true, "disabled_source": "cond_377"}, "Starter can't use healing moves!"],
+		[{"move_id": 45, "pp": 10, "disabled": true, "disabled_source": "cond_675"}, "Starter can't use sound moves!"],
+		[{"move_id": 33, "pp": 10, "disabled": true, "disabled_source": "cond_227"}, "Starter's {move:33} is disabled!"],
+		[{"move_id": 33, "pp": 0, "disabled": true, "disabled_source": ""}, "Starter's {move:33} is disabled!"],
+		[{"move_id": 247, "pp": 0, "disabled": false, "disabled_source": ""}, "There's no PP left for this move!"],
+		[{"move_id": 247, "pp": 10, "disabled": false, "disabled_source": ""}, ""],
+	]
+	for dc in direct_cases:
+		var got_l: String = str(bt.call("selection_refusal_line", "Starter", dc[0] as Dictionary))
+		if got_l != str(dc[1]):
+			return "F152 selection_refusal_line(%s) got '%s', expected '%s'" % [str(dc[0]), got_l, str(dc[1])]
+
+	# 2. All 7 real engine sources (#50, #259, #269, #286, #356, #377, #675).
+	_sp_ovr = {
+		607: {"hp": 220, "atk": 40, "def": 140, "spa": 40, "spd": 140, "spe": 100, "types": ["fire"]},
+		92: {"hp": 220, "atk": 40, "def": 140, "spa": 40, "spd": 140, "spe": 50, "types": ["normal"]},
+	}
+	var src_cases: Array = [
+		{"src_mv": 50, "p_mvs": [33, 52], "f_mvs": [50], "f_zero": [], "chk_slot": 0, "exp_src": "cond_50", "exp_line": "Starter's {move:33} is disabled!"},
+		{"src_mv": 259, "p_mvs": [33, 52], "f_mvs": [259], "f_zero": [], "chk_slot": 0, "exp_src": "cond_259", "exp_line": "Starter can't use the same move twice!"},
+		{"src_mv": 269, "p_mvs": [33, 39], "f_mvs": [269], "f_zero": [], "chk_slot": 1, "exp_src": "cond_269", "exp_line": "Starter can't use {move:39} after {move:269}!"},
+		{"src_mv": 286, "p_mvs": [33, 52], "f_mvs": [286, 33], "f_zero": [1], "chk_slot": 0, "exp_src": "cond_286", "exp_line": "Starter can't use its sealed {move:33}!"},
+		{"src_mv": 356, "p_mvs": [33, 19], "f_mvs": [356], "f_zero": [], "chk_slot": 1, "exp_src": "cond_356", "exp_line": "Starter can't use {move:19} because of gravity!"},
+		{"src_mv": 377, "p_mvs": [33, 105], "f_mvs": [377], "f_zero": [], "chk_slot": 1, "exp_src": "cond_377", "exp_line": "Starter can't use healing moves!"},
+		{"src_mv": 675, "p_mvs": [33, 45], "f_mvs": [675], "f_zero": [], "chk_slot": 1, "exp_src": "cond_675", "exp_line": "Starter can't use sound moves!"},
+	]
+	for sc_d in src_cases:
+		var pol := BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 85, "speed_tie": 0, "secondary": 0})
+		var eng: RefCounted = eng_script.new(pol, EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+		var pmvs: Array[int] = []
+		for mv_v in (sc_d["p_mvs"] as Array): pmvs.append(int(mv_v))
+		var fmvs: Array[int] = []
+		for mv_v in (sc_d["f_mvs"] as Array): fmvs.append(int(mv_v))
+		var p_mon := _make_mon("f152_p_%d" % int(sc_d["src_mv"]), 607, 20, pmvs)
+		var f_mon := _make_mon("f152_f_%d" % int(sc_d["src_mv"]), 92, 20, fmvs)
+		for zi in (sc_d["f_zero"] as Array):
+			((f_mon.get("moves") as Array)[int(zi)] as Dictionary)["pp"] = 0
+		eng.call("start_wild_battle", [p_mon], f_mon, {"field_effects_enabled": 0}, {"seed": 15900 + int(sc_d["src_mv"]), "read_only_preview": true})
+		eng.call("acknowledge_messages")
+		var tr: Dictionary = eng.call("submit_player_choice", "move 1") as Dictionary
+		if not bool(tr.get("ok", false)):
+			return "F152 real source #%d turn 1 failed: %s" % [int(sc_d["src_mv"]), str(tr)]
+		var mview: Array = (eng.call("get_ui_snapshot") as Dictionary).get("moves", []) as Array
+		var slot: int = int(sc_d["chk_slot"])
+		if slot >= mview.size() or not (mview[slot] is Dictionary):
+			return "F152 real source #%d missing move slot %d: %s" % [int(sc_d["src_mv"]), slot, str(mview)]
+		var md: Dictionary = mview[slot] as Dictionary
+		if not bool(md.get("disabled", false)) or str(md.get("disabled_source", "")) != str(sc_d["exp_src"]):
+			return "F152 real source #%d expected disabled=true source='%s', got %s" % [int(sc_d["src_mv"]), str(sc_d["exp_src"]), str(md)]
+		var line: String = str(bt.call("selection_refusal_line", "Starter", md))
+		if line != str(sc_d["exp_line"]):
+			return "F152 real source #%d line got '%s', expected '%s'" % [int(sc_d["src_mv"]), line, str(sc_d["exp_line"])]
+	return ""
+
+
+func _case_f152_no_usable_moves_fallback_and_mega() -> String:
+	## Item 159 (M220 / F152):
+	##  1. Falsifying trainer battle (1 mon, 4 moves at 0 PP): Enter & click (794,599) on FIGHT ->
+	##     1 menu_select, "<name> has no moves left!" in strip, FightMenu never visible -> confirm
+	##     submits #165 and turn count advances by 1.
+	##  2. 2 moves at 0 PP (real engine, non-Mega & Mega-stone holder per Showdown Gen 8): no 3rd
+	##     PP 1/1 button, can_mega_evo==false & "move 1 mega" rejected by battle_state.gd:939,
+	##     FIGHT -> no_moves_left -> #165.
+	##  3. Defensive Mega + all-unusable UI branch (scene-level stub): FightMenu opens 2 grey moves
+	##     + MEGA with no 3rd button, Enter/2/click submits "move 1 mega" with no refusal line.
+	var packed: PackedScene = load(BATTLE_SCENE_PATH) as PackedScene
+	var eng_script: GDScript = load(ENGINE_PATH) as GDScript
+	_sp_ovr = {
+		94: {"hp": 140, "atk": 80, "def": 80, "spa": 120, "spd": 80, "spe": 110, "types": ["ghost", "poison"], "mega_forms": [{"pokemon_id": 10038}]},
+		10038: {"dex": 94, "species_dex": 94, "pokemon_id": 10038, "form_identifier": "mega", "hp": 140, "atk": 80, "def": 90, "spa": 160, "spd": 95, "spe": 130, "types": ["ghost", "poison"], "abilities": [23]},
+		607: {"hp": 140, "atk": 70, "def": 80, "spa": 90, "spd": 80, "spe": 95, "types": ["fire"]},
+		92: {"hp": 180, "atk": 40, "def": 90, "spa": 40, "spd": 90, "spe": 40, "types": ["normal"]},
+	}
+
+	# 1. Falsifying case: trainer battle, 1 mon, 4 moves at 0 PP, tested with BOTH Enter and click (794, 599).
+	for use_click in [false, true]:
+		var pol := BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 85, "speed_tie": 0, "secondary": 0})
+		var eng: RefCounted = eng_script.new(pol, EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+		var p0 := _make_mon("f152_tr_p", 607, 20, [33, 52, 73, 247])
+		for mv_d in (p0.get("moves") as Array): (mv_d as Dictionary)["pp"] = 0
+		var e0 := _make_mon("f152_tr_e", 92, 20, [150])
+		eng.call("start_wild_battle", [p0], e0, {"field_effects_enabled": 0}, {"can_flee": false, "seed": 15911, "read_only_preview": true})
+		var bstate: Object = eng.get("battle") as Object
+		bstate.set("is_wild", false); bstate.set("can_flee", false)
+		var sc: Control = packed.instantiate() as Control
+		add_child(sc)
+		sc.call("set_animations_enabled", true)
+		sc.call("start_with_engine", eng, null, true, true)
+		if not _drain_anim(sc):
+			sc.free(); return "F152 trainer 4x0PP (click=%s): intro did not drain" % str(use_click)
+		var select_cues := [0]
+		sc.connect("anim_cue", func(cn: String, _p: Dictionary): if cn == "menu_select": select_cues[0] = int(select_cues[0]) + 1)
+		var fight_menu := sc.get_node("EmeraldCanvas/BottomBox/FightMenu") as Control
+		var fight_ever_visible := [false]
+		fight_menu.visibility_changed.connect(func(): if is_instance_valid(fight_menu) and fight_menu.visible: fight_ever_visible[0] = true)
+		var turn_before := int(bstate.get("turn"))
+		var expected_line := "%s has no moves left!" % TextTokensRef.resolve("{species:607}", EMPTY_CACHE_DIR)
+		if use_click: _push_click(Vector2(794, 599))
+		else: _push_key(KEY_ENTER)
+		var anim: RefCounted = sc.call("get_animator") as RefCounted
+		if int(select_cues[0]) != 1 or bool(fight_ever_visible[0]) or fight_menu.visible:
+			var fvis_now := fight_menu.visible
+			sc.free(); return "F152 trainer 4x0PP (click=%s): cues=%d fight_ever=%s fight_vis=%s" % [str(use_click), int(select_cues[0]), str(fight_ever_visible[0]), str(fvis_now)]
+		if not bool(sc.call("is_animating")) or str(anim.call("get_current_step_type")) != "message" \
+			or str(anim.get("_tw_text")) != expected_line or not bool(anim.get("_tw_is_last")):
+			sc.free(); return "F152 trainer 4x0PP (click=%s): bad strip step type=%s text='%s' is_last=%s" % [str(use_click), str(anim.call("get_current_step_type")), str(anim.get("_tw_text")), str(anim.get("_tw_is_last"))]
+		# Let typing finish, verify waiting, then confirm via Enter or strip click (480, 612).
+		for _f in range(expected_line.length() * 4 + 4):
+			if not bool(anim.call("is_typing")): break
+			sc.call("step_anim_frame")
+		if not bool(anim.call("is_waiting_for_confirm")):
+			sc.free(); return "F152 trainer 4x0PP (click=%s): expected waiting for confirm" % str(use_click)
+		if use_click: _push_click(Vector2(480, 612))
+		else: _push_key(KEY_ENTER)
+		if int(bstate.get("turn")) != turn_before + 1:
+			var t_got := int(bstate.get("turn")); sc.free()
+			return "F152 trainer 4x0PP (click=%s): turn %d -> %d, expected +1" % [str(use_click), turn_before, t_got]
+		if bool(fight_ever_visible[0]):
+			sc.free(); return "F152 trainer 4x0PP (click=%s): FightMenu became visible" % str(use_click)
+		var saw_165 := false
+		for ev_v in (sc.call("get_recorded_events") as Array):
+			if ev_v is Dictionary and str((ev_v as Dictionary).get("k", "")) == "move" and int((ev_v as Dictionary).get("side", -1)) == 0 and int((ev_v as Dictionary).get("move_id", 0)) == 165:
+				saw_165 = true; break
+		if not saw_165:
+			sc.free(); return "F152 trainer 4x0PP (click=%s): move #165 missing from turn events" % str(use_click)
+		if not _drain_anim(sc):
+			sc.free(); return "F152 trainer 4x0PP (click=%s): turn anim did not drain" % str(use_click)
+		sc.free()
+
+	# 2. 2 moves both at 0 PP (real engine, including Mega Stone + Keystone -> Showdown Gen 8 forbids Mega on #165).
+	for with_mega_gear in [false, true]:
+		var pol2 := BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 85, "speed_tie": 0, "secondary": 0})
+		var eng2: RefCounted = eng_script.new(pol2, EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+		var p2 := _make_mon("f152_2m_p", 94, 30, [247, 52], {"held_item_id": 695 if with_mega_gear else 0})
+		for mv_d in (p2.get("moves") as Array): (mv_d as Dictionary)["pp"] = 0
+		var e2 := _make_mon("f152_2m_e", 92, 20, [150])
+		eng2.call("start_wild_battle", [p2], e2, {"field_effects_enabled": 0, "has_keystone": 1 if with_mega_gear else 0}, {"can_flee": false, "seed": 15921, "read_only_preview": true})
+		var snap2: Dictionary = eng2.call("get_ui_snapshot") as Dictionary
+		if with_mega_gear:
+			# Verify Showdown Gen 8 engine rule (battle_state.gd:730-733,937-940): cannot Mega without usable moves.
+			if bool(snap2.get("can_mega_evo", true)):
+				return "F152 2x0PP mega-gear expected can_mega_evo=false (Showdown Gen 8)"
+			var bad_mega: Dictionary = eng2.call("submit_player_choice", "move 1 mega") as Dictionary
+			if bool(bad_mega.get("ok", true)):
+				return "F152 2x0PP mega-gear expected 'move 1 mega' rejected by battle_state.gd:939"
+		var sc2: Control = packed.instantiate() as Control
+		add_child(sc2)
+		sc2.call("set_animations_enabled", true)
+		sc2.call("start_with_engine", eng2, null, true, true)
+		if not _drain_anim(sc2):
+			sc2.free(); return "F152 2x0PP (mega=%s): intro did not drain" % str(with_mega_gear)
+		# Even if _render_fight_menu is called directly with the 2+struggle snapshot, MoveButton2 MUST stay disabled empty "-".
+		sc2.call("_render_fight_menu", eng2.call("get_ui_snapshot") as Dictionary)
+		var mb2 := sc2.get_node("EmeraldCanvas/BottomBox/FightMenu/MoveButton2") as Button
+		var mb2_img := (mb2.get_node("LabelTex") as TextureRect).texture.get_image()
+		if not mb2.disabled or _has_color_in_rect(mb2_img, Rect2i(122, 6, 48, 14), Color8(255, 255, 255, 255)):
+			sc2.free(); return "F152 2x0PP (mega=%s): MoveButton2 drew fallback button / white PP 1/1!" % str(with_mega_gear)
+		sc2.call("_refresh_from_engine", false)
+		var b2: Object = eng2.get("battle") as Object
+		var t2_before := int(b2.get("turn"))
+		_push_key(KEY_ENTER)
+		var anim2: RefCounted = sc2.call("get_animator") as RefCounted
+		if str(anim2.get("_tw_text")) != ("%s has no moves left!" % TextTokensRef.resolve("{species:94}", EMPTY_CACHE_DIR)):
+			sc2.free(); return "F152 2x0PP (mega=%s): expected no_moves_left line, got '%s'" % [str(with_mega_gear), str(anim2.get("_tw_text"))]
+		_push_key(KEY_ENTER); _push_key(KEY_ENTER)
+		if int(b2.get("turn")) != t2_before + 1:
+			sc2.free(); return "F152 2x0PP (mega=%s): turn did not advance" % str(with_mega_gear)
+		sc2.free()
+
+	# 3. Defensive Mega + all-unusable UI branch (Option A / #1323): scene-level stub engine with
+	#    can_mega_evo=true, has_keystone=true, 2 grey moves + is_struggle -> opens 2 grey moves + MEGA,
+	#    no 3rd button, Enter/2/click submits "move 1 mega" with no refusal line.
+	for trigger in ["enter", "key2", "click1"]:
+		var stub := _F152StubEngine.new()
+		stub.snap = {
+			"state": "MENU", "ended": false, "is_wild": false, "can_flee": false,
+			"has_keystone": true, "can_mega_evo": true, "zone": "cemetery", "field": {"zone": "cemetery"},
+			"player": {"dex": 94, "name": "{species:94}", "level": 30, "gender": 1, "hp": 100, "max_hp": 100, "stamina": 100, "stamina_max": 100, "exp_ratio": 0.2, "fainted": false},
+			"enemy": {"dex": 92, "name": "{species:92}", "level": 20, "gender": 2, "hp": 100, "max_hp": 100, "fainted": false},
+			"moves": [
+				{"slot": 0, "choice": "move 1", "move_id": 247, "name": "{move:247}", "type": "ghost", "pp": 0, "max_pp": 15, "disabled": false, "disabled_source": "", "usable": false, "is_locked": false, "is_struggle": false},
+				{"slot": 1, "choice": "move 2", "move_id": 52, "name": "{move:52}", "type": "fire", "pp": 0, "max_pp": 25, "disabled": false, "disabled_source": "", "usable": false, "is_locked": false, "is_struggle": false},
+				{"slot": 0, "choice": "move 1", "move_id": 165, "name": "{move:165}", "type": "normal", "pp": 1, "max_pp": 1, "disabled": false, "usable": true, "is_locked": false, "is_struggle": true},
+			],
+			"pending_messages": [], "last_events": [], "last_timeline": [],
+		}
+		var sc3: Control = packed.instantiate() as Control
+		add_child(sc3)
+		sc3.call("set_animations_enabled", true)
+		sc3.call("start_with_engine", stub, null, true, true)
+		_push_key(KEY_ENTER)
+		var st3: Dictionary = sc3.call("get_submenus_state") as Dictionary
+		if not bool(st3.get("fight_visible", false)) or not bool(st3.get("mega_visible", false)) or bool(sc3.call("is_animating")):
+			sc3.free(); return "F152 mega-stub (%s): FIGHT did not open FightMenu + MEGA: %s" % [trigger, str(st3)]
+		var mb2_s := sc3.get_node("EmeraldCanvas/BottomBox/FightMenu/MoveButton2") as Button
+		var mb2_si := (mb2_s.get_node("LabelTex") as TextureRect).texture.get_image()
+		if not mb2_s.disabled or (sc3.get("_focus_buttons") as Array).size() != 2 or _has_color_in_rect(mb2_si, Rect2i(122, 6, 48, 14), Color8(255, 255, 255, 255)):
+			sc3.free(); return "F152 mega-stub (%s): unexpected 3rd move button drawn" % trigger
+		_push_key(KEY_M)
+		if not bool((sc3.call("get_submenus_state") as Dictionary).get("mega_armed", false)):
+			sc3.free(); return "F152 mega-stub (%s): KEY_M did not arm MEGA" % trigger
+		if trigger == "enter": _push_key(KEY_ENTER)
+		elif trigger == "key2": _push_key(KEY_2)
+		else: _push_click(Vector2(280, 599))
+		if stub.submitted != ["move 1 mega"] or bool(sc3.call("is_animating")):
+			var subs := str(stub.submitted); sc3.free()
+			return "F152 mega-stub (%s): expected ['move 1 mega'] w/ no refusal anim, got %s" % [trigger, subs]
+		sc3.free()
+	return ""
+
+
+func _case_f152_unusable_move_refusal_and_zero_engine_calls() -> String:
+	## Item 159 (M220 / F152): [usable, 0 PP, disabled by #50, usable] + Mega armed preserved across
+	## refusal; Enter on M1 (no-PP), Key 3 & click M2 (disabled resolved via TextTokens),
+	## disabled+0PP shows disabled line, hover skips unusable, and refusal makes ZERO engine calls.
+	var packed: PackedScene = load(BATTLE_SCENE_PATH) as PackedScene
+	var eng_script: GDScript = load(ENGINE_PATH) as GDScript
+	_sp_ovr = {
+		94: {"hp": 220, "atk": 40, "def": 140, "spa": 40, "spd": 140, "spe": 100, "types": ["ghost", "poison"], "mega_forms": [{"pokemon_id": 10038}]},
+		10038: {"dex": 94, "species_dex": 94, "pokemon_id": 10038, "form_identifier": "mega", "hp": 220, "atk": 40, "def": 150, "spa": 80, "spd": 150, "spe": 120, "types": ["ghost", "poison"], "abilities": [23]},
+		92: {"hp": 220, "atk": 40, "def": 140, "spa": 40, "spd": 140, "spe": 50, "types": ["normal"]},
+	}
+	var pol := BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 85, "speed_tie": 0, "secondary": 0})
+	var eng: RefCounted = eng_script.new(pol, EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+	var p0 := _make_mon("f152_ref_p", 94, 30, [33, 52, 73, 247], {"held_item_id": 695})
+	((p0.get("moves") as Array)[1] as Dictionary)["pp"] = 0 # M1 (#52): 0 PP
+	var e0 := _make_mon("f152_ref_e", 92, 20, [50])
+	eng.call("start_wild_battle", [p0], e0, {"field_effects_enabled": 0, "has_keystone": 1}, {"seed": 15931, "read_only_preview": true})
+	eng.call("acknowledge_messages")
+	# Turn 1: player uses slot 3 (#73) so foe's #50 disables M2 (#73) in the real engine!
+	var t1: Dictionary = eng.call("submit_player_choice", "move 3") as Dictionary
+	if not bool(t1.get("ok", false)):
+		return "F152 refusal setup turn 1 failed: %s" % str(t1)
+	eng.call("acknowledge_messages")
+
+	var sc: Control = packed.instantiate() as Control
+	add_child(sc)
+	sc.call("set_animations_enabled", true)
+	sc.call("start_with_engine", eng, null, true, true)
+	var bstate: Object = eng.get("battle") as Object
+	var anim: RefCounted = sc.call("get_animator") as RefCounted
+	var sel_cues := [0]
+	sc.connect("anim_cue", func(cn: String, _p: Dictionary): if cn == "menu_select": sel_cues[0] = int(sel_cues[0]) + 1)
+
+	# Open FightMenu -> arm MEGA -> Right to M1 (0 PP) -> Enter!
+	_push_key(KEY_ENTER)
+	_push_key(KEY_M)
+	_push_key(KEY_RIGHT)
+	if int((sc.call("get_submenus_state") as Dictionary).get("focus_index", -1)) != 1 \
+		or not bool((sc.call("get_submenus_state") as Dictionary).get("mega_armed", false)):
+		sc.free(); return "F152 refusal setup failed to focus M1 with MEGA armed"
+	var turn_b := int(bstate.get("turn"))
+	var req_b := str(bstate.call("request_snapshot"))
+	var pmsg_b := str(eng.get("pending_messages"))
+	sel_cues[0] = 0
+	_push_key(KEY_ENTER)
+	if int(sel_cues[0]) != 1 or bool((sc.call("get_submenus_state") as Dictionary).get("fight_visible", true)) \
+		or not bool(sc.call("is_animating")) or str(anim.get("_tw_text")) != "There's no PP left for this move!" \
+		or not bool(anim.get("_tw_is_last")):
+		sc.free(); return "F152 M1 Enter refusal mismatch: cues=%d text='%s'" % [int(sel_cues[0]), str(anim.get("_tw_text"))]
+	if int(bstate.get("turn")) != turn_b or str(bstate.call("request_snapshot")) != req_b or str(eng.get("pending_messages")) != pmsg_b:
+		sc.free(); return "F152 M1 refusal mutated engine state!"
+	_push_key(KEY_ENTER); _push_key(KEY_ENTER)
+	var st_m1: Dictionary = sc.call("get_submenus_state") as Dictionary
+	if not bool(st_m1.get("fight_visible", false)) or int(st_m1.get("focus_index", -1)) != 1 \
+		or not bool(st_m1.get("mega_armed", false)) or int(bstate.get("turn")) != turn_b:
+		sc.free(); return "F152 M1 confirm did not restore M1 + MEGA armed: %s" % str(st_m1)
+
+	# Key 3 -> M2 (disabled by real #50): resolved through TextTokens, strip click dismisses back to M2 + MEGA armed.
+	var exp_dis := TextTokensRef.resolve("%s's {move:73} is disabled!" % TextTokensRef.resolve("{species:94}", EMPTY_CACHE_DIR), EMPTY_CACHE_DIR)
+	if _has_unresolved_token(exp_dis):
+		sc.free(); return "F152 unresolved expected disabled line: '%s'" % exp_dis
+	_push_key(KEY_3)
+	if str(anim.get("_tw_text")) != exp_dis or _has_unresolved_token(str(anim.get("_tw_text"))):
+		sc.free(); return "F152 Key 3 expected '%s', got '%s'" % [exp_dis, str(anim.get("_tw_text"))]
+	_push_click(Vector2(480, 612)); _push_click(Vector2(480, 612))
+	var st_m2k: Dictionary = sc.call("get_submenus_state") as Dictionary
+	if not bool(st_m2k.get("fight_visible", false)) or int(st_m2k.get("focus_index", -1)) != 2 \
+		or not bool(st_m2k.get("mega_armed", false)):
+		sc.free(); return "F152 Key 3 strip click did not restore M2 + MEGA armed: %s" % str(st_m2k)
+
+	# Move highlight to M0, hover M2 (must skip!), then click M2 centre (100, 625) -> disabled line -> confirm returns to M2!
+	_push_key(KEY_UP)
+	if int((sc.call("get_submenus_state") as Dictionary).get("focus_index", -1)) != 0:
+		sc.free(); return "F152 Up from M2 did not reach M0"
+	sc.call("_on_button_hovered", sc.get_node("EmeraldCanvas/BottomBox/FightMenu/MoveButton2") as Button)
+	if int((sc.call("get_submenus_state") as Dictionary).get("focus_index", -1)) != 0:
+		sc.free(); return "F152 hover on unusable M2 stole focus from M0"
+	_push_click(Vector2(100, 625))
+	if str(anim.get("_tw_text")) != exp_dis:
+		sc.free(); return "F152 click M2 (100,625) expected '%s', got '%s'" % [exp_dis, str(anim.get("_tw_text"))]
+	_push_key(KEY_ENTER); _push_key(KEY_ENTER)
+	if int((sc.call("get_submenus_state") as Dictionary).get("focus_index", -1)) != 2:
+		sc.free(); return "F152 click M2 confirm did not return highlight to M2"
+
+	# Disabled + 0 PP on M2 -> STILL shows disabled line (disabled checked before PP!).
+	var p_act: Object = (bstate.get("sides")[0] as Object).call("active_battler") as Object
+	((p_act.get("moves") as Array)[2] as Dictionary)["pp"] = 0
+	_push_key(KEY_ESCAPE); _push_key(KEY_ENTER)
+	_push_key(KEY_3)
+	if str(anim.get("_tw_text")) != exp_dis:
+		sc.free(); return "F152 disabled+0PP expected disabled line '%s', got '%s'" % [exp_dis, str(anim.get("_tw_text"))]
+	_push_key(KEY_ENTER); _push_key(KEY_ENTER)
+	sc.free()
+
+	# Spy engine check: refusal + confirm calls ZERO engine methods (no acknowledge_messages/submit/back/open).
+	var spy := _F152StubEngine.new()
+	spy.snap = {
+		"state": "MENU", "ended": false, "is_wild": true, "can_flee": true,
+		"has_keystone": false, "can_mega_evo": false, "zone": "cemetery", "field": {"zone": "cemetery"},
+		"player": {"dex": 607, "name": "{species:607}", "level": 20, "gender": 1, "hp": 100, "max_hp": 100, "stamina": 100, "stamina_max": 100, "exp_ratio": 0.2, "fainted": false},
+		"enemy": {"dex": 92, "name": "{species:92}", "level": 20, "gender": 2, "hp": 100, "max_hp": 100, "fainted": false},
+		"moves": [
+			{"slot": 0, "choice": "move 1", "move_id": 33, "name": "{move:33}", "type": "normal", "pp": 35, "max_pp": 35, "disabled": false, "disabled_source": "", "usable": true, "is_locked": false, "is_struggle": false},
+			{"slot": 1, "choice": "move 2", "move_id": 52, "name": "{move:52}", "type": "fire", "pp": 0, "max_pp": 25, "disabled": false, "disabled_source": "", "usable": false, "is_locked": false, "is_struggle": false},
+		],
+		"pending_messages": [], "last_events": [], "last_timeline": [],
+	}
+	var sc_spy: Control = packed.instantiate() as Control
+	add_child(sc_spy)
+	sc_spy.call("set_animations_enabled", true)
+	sc_spy.call("start_with_engine", spy, null, true, true)
+	_push_key(KEY_ENTER) # open_submenu:FIGHT
+	spy.calls.clear()
+	_push_key(KEY_RIGHT); _push_key(KEY_ENTER) # refusal on M1
+	_push_key(KEY_ENTER); _push_key(KEY_ENTER) # finish typing + confirm
+	if not spy.calls.is_empty():
+		var bad_c := str(spy.calls); sc_spy.free()
+		return "F152 refusal called engine methods: %s" % bad_c
+	sc_spy.free()
+	return ""
+
+
 func run_test() -> bool:
 	var all_ok := true
 	for row in [
@@ -1102,6 +1510,9 @@ func run_test() -> bool:
 		["f137_starter_pick_real_input_events", Callable(self, "_case_f137_starter_pick_real_input_events")],
 		["f149_emerald_battle_menu_grid_and_reachability", Callable(self, "_case_f149_emerald_battle_menu_grid_and_reachability")],
 		["f150_message_panel_click_and_field_noop", Callable(self, "_case_f150_message_panel_click_and_field_noop")],
+		["f152_selection_refusal_lines_and_seven_real_sources", Callable(self, "_case_f152_selection_refusal_lines_and_seven_real_sources")],
+		["f152_no_usable_moves_fallback_and_mega", Callable(self, "_case_f152_no_usable_moves_fallback_and_mega")],
+		["f152_unusable_move_refusal_and_zero_engine_calls", Callable(self, "_case_f152_unusable_move_refusal_and_zero_engine_calls")],
 		["fuzz_220_random_wild_battles", Callable(self, "_case_fuzz_220_random_wild_battles")],
 	]:
 		_sp_ovr.clear()

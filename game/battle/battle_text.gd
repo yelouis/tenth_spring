@@ -738,6 +738,26 @@ static func _fmt_cant(actor: String, reason: String, mid: int) -> String:
 		_: return "%s couldn't move!" % actor
 
 
+const SELECTION_REFUSAL_SOURCES: Array[String] = [
+	"cond_50", "cond_259", "cond_269", "cond_286", "cond_356", "cond_377", "cond_675",
+]
+
+
+static func no_moves_left(actor_label: String) -> String:
+	return "%s has no moves left!" % actor_label
+
+
+static func selection_refusal_line(actor_label: String, move: Dictionary) -> String:
+	var mid: int = int(move.get("move_id", 0))
+	if bool(move.get("disabled", false)):
+		var src: String = str(move.get("disabled_source", "")).strip_edges()
+		var reason: String = src if (src in SELECTION_REFUSAL_SOURCES) else "cond_50"
+		return _fmt_cant(actor_label, reason, mid)
+	if int(move.get("pp", 0)) <= 0:
+		return _fmt_cant(actor_label, "nopp", mid)
+	return ""
+
+
 # Original per-shake break-free lines indexed by clampi(shakes, 0, 3) (Item 136 / F142(3), new).
 const BALL_BREAK_FREE_LINES: Array[String] = [
 	"Oh no! It slipped right out!",

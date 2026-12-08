@@ -477,7 +477,7 @@ func _build_moves_view(pkmn: Object) -> Array[Dictionary]:
 		var dis: bool = bool(ms.get("disabled", false)); var usable: bool = pp > 0 and not dis
 		if usable: any_u = true
 		var md: Dictionary = battle.call("lookup_move", mid); var tpl: String = "{move:%d}" % mid
-		out.append({"slot": i, "choice": "move %d" % (i + 1), "move_id": mid, "name": _resolve_text(tpl), "name_template": tpl, "type": str(md.get("type", "normal")), "damage_class": str(md.get("damage_class", "physical")), "pp": pp, "max_pp": mpp, "disabled": dis, "usable": usable, "is_locked": false, "is_struggle": false})
+		out.append({"slot": i, "choice": "move %d" % (i + 1), "move_id": mid, "name": _resolve_text(tpl), "name_template": tpl, "type": str(md.get("type", "normal")), "damage_class": str(md.get("damage_class", "physical")), "pp": pp, "max_pp": mpp, "disabled": dis, "disabled_source": str(ms.get("disabled_source", "")), "usable": usable, "is_locked": false, "is_struggle": false})
 	if not any_u:
 		out.append({"slot": 0, "choice": "move 1", "move_id": 165, "name": _resolve_text("{move:165}"), "name_template": "{move:165}", "type": "normal", "damage_class": "physical", "pp": 1, "max_pp": 1, "disabled": false, "usable": true, "is_locked": false, "is_struggle": true})
 	return out

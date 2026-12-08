@@ -129,6 +129,9 @@ var _preview_overrides: Dictionary = {}
 var _back_hovered: bool = false
 var _prev_gui_snap: bool = true
 var _gui_snap_overridden: bool = false
+var _local_msg_mode: String = ""
+var _local_msg_slot: int = -1
+var _local_msg_choice: String = ""
 
 var bg_fallback: ColorRect; var bg_sky: TextureRect; var bg_sky_tail: TextureRect; var opp_platform: TextureRect; var player_platform: TextureRect
 var msg_panel: Control; var msg_window: TextureRect; var main_menu: Control; var action_prompt: TextureRect
@@ -635,6 +638,7 @@ func start_with_engine(engine_obj: RefCounted, db_obj: Object = null, read_only_
 	_outcome_committed = false; _finish_emitted = false; _victory_audio_triggered = false
 	_ghost_fog_active = false; _ghost_fog_elapsed = 0.0; _ghost_fog_hold_alpha = -1.0
 	_end_fade_active = false; _end_fade_elapsed = 0.0; _pending_end_snap.clear(); _last_rendered_msg_text = ""
+	_local_msg_mode = ""; _local_msg_slot = -1; _local_msg_choice = ""
 	if end_fade_overlay != null: end_fade_overlay.visible = false; end_fade_overlay.color = Color(0.0, 0.0, 0.0, 0.0)
 	_pending_demo_stage = ""; _recorded_messages.clear(); _recorded_events.clear()
 	if _animator != null: _animator.call("reset")
@@ -687,6 +691,7 @@ func apply_demo_stage(stage: String) -> void:
 	var st := stage.strip_edges().to_lower()
 	_ghost_fog_hold_alpha = -1.0
 	_end_fade_active = false; _end_fade_elapsed = 0.0; _pending_end_snap.clear()
+	_local_msg_mode = ""; _local_msg_slot = -1; _local_msg_choice = ""
 	if end_fade_overlay != null:
 		end_fade_overlay.visible = false; end_fade_overlay.color = Color(0.0, 0.0, 0.0, 0.0)
 	if st == "ghost_fog":
@@ -934,8 +939,60 @@ func _enqueue_timeline(timeline: Array, snap: Dictionary) -> void:
 
 func _on_anim_queue_drained() -> void:
 	if _enqueuing_timeline: return
+	if _local_msg_mode == "move_refusal":
+		var ret_slot := _local_msg_slot
+		_local_msg_mode = ""; _local_msg_slot = -1; _local_msg_choice = ""
+		_restore_fight_menu_after_refusal(ret_slot)
+		return
+	if _local_msg_mode == "struggle_submit":
+		var ch := _local_msg_choice
+		_local_msg_mode = ""; _local_msg_slot = -1; _local_msg_choice = ""
+		_submit_choice(ch if not ch.is_empty() else "move 1")
+		return
 	if _engine != null and _engine.has_method("acknowledge_messages"): _engine.call("acknowledge_messages")
 	_refresh_from_engine(false)
+
+
+static func _get_real_moves(moves: Array) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for mv in moves:
+		if mv is Dictionary and not bool((mv as Dictionary).get("is_struggle", false)):
+			out.append(mv as Dictionary)
+	return out
+
+
+static func _get_struggle_entry(moves: Array) -> Dictionary:
+	if moves.is_empty(): return {}
+	var last_v: Variant = moves[moves.size() - 1]
+	if last_v is Dictionary and bool((last_v as Dictionary).get("is_struggle", false)):
+		return last_v as Dictionary
+	return {}
+
+
+static func _is_btn_unusable(btn: Button) -> bool:
+	return btn == null or not is_instance_valid(btn) or btn.disabled or bool(btn.get_meta("unusable", false))
+
+
+func _show_local_strip_message(line: String, mode: String, return_slot: int = -1, submit_choice: String = "") -> void:
+	_local_msg_mode = mode; _local_msg_slot = return_slot; _local_msg_choice = submit_choice
+	_hide_menus(); msg_panel.visible = true
+	if _animator != null:
+		_enqueuing_timeline = true
+		_animator.call("enqueue_step", {"type": "message", "text": line, "is_last": true})
+		if not animations_enabled:
+			_animator.call("finish_or_advance_text")
+		_enqueuing_timeline = false
+		if not is_animating(): _on_anim_queue_drained()
+	else:
+		_render_msg_window_text(line, false)
+
+
+func _restore_fight_menu_after_refusal(ret_slot: int) -> void:
+	msg_panel.visible = false; fight_menu.visible = true; _back_hovered = false
+	if not _focus_buttons.is_empty():
+		_focus_index = clampi(ret_slot, 0, _focus_buttons.size() - 1)
+	mega_line.set_pressed_no_signal(_mega_armed)
+	_render_back_button(); _render_mega_line(); _update_focus_visuals()
 
 
 func _refresh_from_engine(trigger_ghost_intro: bool = false) -> void:
@@ -1061,14 +1118,18 @@ func _render_main_menu(snap: Dictionary) -> void:
 func _render_fight_menu(snap: Dictionary) -> void:
 	fight_menu.visible = true; _back_hovered = false
 	var moves: Array = snap.get("moves", []) if snap.get("moves") is Array else []
+	var real_moves: Array[Dictionary] = _get_real_moves(moves)
 	for i in range(4):
 		var btn := _move_buttons[i]
-		if i < moves.size() and moves[i] is Dictionary:
-			var md: Dictionary = moves[i]
-			btn.disabled = not bool(md.get("usable", (not bool(md.get("disabled", false))) and int(md.get("pp", 0)) > 0))
+		if i < real_moves.size():
+			var md: Dictionary = real_moves[i]
+			var usable := bool(md.get("usable", (not bool(md.get("disabled", false))) and int(md.get("pp", 0)) > 0))
+			btn.disabled = false
+			btn.set_meta("unusable", not usable)
 			_focus_buttons.append(btn)
 		else:
 			btn.disabled = true
+			btn.set_meta("unusable", false)
 	var can_mega := bool(snap.get("can_mega_evo", false)) and bool(snap.get("has_keystone", false))
 	mega_line.visible = can_mega; mega_line.disabled = not can_mega
 	if not can_mega: _mega_armed = false
@@ -1077,13 +1138,14 @@ func _render_fight_menu(snap: Dictionary) -> void:
 
 
 func _render_move_buttons(moves_override: Variant = null) -> void:
-	var moves: Array = moves_override as Array if moves_override is Array else (_last_snapshot.get("moves", []) if _last_snapshot.get("moves") is Array else [])
+	var raw_moves: Array = moves_override as Array if moves_override is Array else (_last_snapshot.get("moves", []) if _last_snapshot.get("moves") is Array else [])
+	var real_moves: Array[Dictionary] = _get_real_moves(raw_moves)
 	var fb := get_focused_button(); var sel_idx := maxi(0, _move_buttons.find(fb)) if fb != null else 0
 	for i in range(4):
 		var btn := _move_buttons[i]; var tr := btn.get_node_or_null("LabelTex") as TextureRect
 		if tr == null: continue
-		if i < moves.size() and moves[i] is Dictionary:
-			tr.texture = _build_move_button_texture(moves[i] as Dictionary, i == sel_idx, btn.disabled)
+		if i < real_moves.size():
+			tr.texture = _build_move_button_texture(real_moves[i], i == sel_idx, _is_btn_unusable(btn))
 		else:
 			tr.texture = _build_move_button_texture({}, false, true)
 
@@ -1099,10 +1161,11 @@ func _render_mega_line() -> void:
 
 func _refresh_selected_move_info() -> void:
 	if not fight_menu.visible: return
-	var moves: Array = _last_snapshot.get("moves", []) if _last_snapshot.get("moves") is Array else []
+	var raw_moves: Array = _last_snapshot.get("moves", []) if _last_snapshot.get("moves") is Array else []
+	var real_moves: Array[Dictionary] = _get_real_moves(raw_moves)
 	var fb := get_focused_button(); var slot := maxi(0, _move_buttons.find(fb)) if fb != null else 0
-	if slot < moves.size() and moves[slot] is Dictionary:
-		move_type_label.texture = _build_type_tag_texture(str((moves[slot] as Dictionary).get("type", "normal")))
+	if slot < real_moves.size():
+		move_type_label.texture = _build_type_tag_texture(str(real_moves[slot].get("type", "normal")))
 	else: move_type_label.texture = null
 
 
@@ -1152,22 +1215,49 @@ func _emit_finished_once(snap: Dictionary) -> void:
 	})
 
 func _open_menu(m: String) -> void:
-	if _engine != null and not _active_dialogue_open and not is_animating():
-		anim_cue.emit("menu_select", {"menu": m})
-		_mega_armed = false; _pending_bag.clear(); _engine.call("open_submenu", m); _refresh_from_engine(false)
+	if _engine == null or _active_dialogue_open or is_animating(): return
+	anim_cue.emit("menu_select", {"menu": m})
+	_mega_armed = false; _pending_bag.clear()
+	if m == "FIGHT":
+		var snap := _get_snapshot()
+		if not snap.is_empty(): _last_snapshot = snap
+		var moves: Array = _last_snapshot.get("moves", []) if _last_snapshot.get("moves") is Array else []
+		var struggle := _get_struggle_entry(moves)
+		var can_mega := bool(_last_snapshot.get("can_mega_evo", false)) and bool(_last_snapshot.get("has_keystone", false))
+		if not struggle.is_empty() and not can_mega:
+			var pname := _resolve_healthbox_name(_last_snapshot.get("player", {}) if _last_snapshot.get("player") is Dictionary else {})
+			var line := TextTokensRef.resolve(BattleTextRef.no_moves_left(pname), _cache_dir)
+			_show_local_strip_message(line, "struggle_submit", -1, str(struggle.get("choice", "move 1")))
+			return
+	_engine.call("open_submenu", m); _refresh_from_engine(false)
 
 func _on_run_pressed() -> void:
 	if _engine != null and not _active_dialogue_open and not is_animating():
 		anim_cue.emit("menu_select", {"action": "run"}); _submit_choice("run")
 
 func _on_move_pressed(slot_idx: int) -> void:
-	if _engine != null and not _active_dialogue_open and not is_animating():
-		anim_cue.emit("menu_select", {"move_slot": slot_idx})
-		var base_choice := "move %d" % (slot_idx + 1)
-		var moves: Array = _last_snapshot.get("moves", []) if _last_snapshot.get("moves") is Array else []
-		if slot_idx >= 0 and slot_idx < moves.size() and moves[slot_idx] is Dictionary:
-			base_choice = str((moves[slot_idx] as Dictionary).get("choice", base_choice))
-		var ch := "%s%s" % [base_choice, " mega" if _mega_armed else ""]; _mega_armed = false; _submit_choice(ch)
+	if _engine == null or _active_dialogue_open or is_animating(): return
+	var raw_moves: Array = _last_snapshot.get("moves", []) if _last_snapshot.get("moves") is Array else []
+	var real_moves: Array[Dictionary] = _get_real_moves(raw_moves)
+	if slot_idx < 0 or slot_idx >= real_moves.size(): return
+	anim_cue.emit("menu_select", {"move_slot": slot_idx})
+	var struggle := _get_struggle_entry(raw_moves)
+	if not struggle.is_empty():
+		var fb_choice := str(struggle.get("choice", "move 1"))
+		var ch_s := "%s%s" % [fb_choice, " mega" if _mega_armed else ""]
+		_mega_armed = false; _submit_choice(ch_s); return
+	var md: Dictionary = real_moves[slot_idx]
+	var usable := bool(md.get("usable", (not bool(md.get("disabled", false))) and int(md.get("pp", 0)) > 0))
+	if not usable:
+		var pname := _resolve_healthbox_name(_last_snapshot.get("player", {}) if _last_snapshot.get("player") is Dictionary else {})
+		var raw_line := BattleTextRef.selection_refusal_line(pname, md)
+		if raw_line.is_empty():
+			raw_line = BattleTextRef._fmt_cant(pname, "cond_50", int(md.get("move_id", 0)))
+		var line := TextTokensRef.resolve(raw_line, _cache_dir)
+		_show_local_strip_message(line, "move_refusal", slot_idx)
+		return
+	var base_choice := str(md.get("choice", "move %d" % (slot_idx + 1)))
+	var ch := "%s%s" % [base_choice, " mega" if _mega_armed else ""]; _mega_armed = false; _submit_choice(ch)
 
 func _on_bag_item_pressed(iid: int, iname: String, needs_target: bool, prefix: String) -> void:
 	if _engine == null or _active_dialogue_open: return
@@ -1250,7 +1340,7 @@ func _update_focus_visuals() -> void:
 		_refresh_selected_move_info()
 
 func _on_button_hovered(btn: Button) -> void:
-	if _active_dialogue_open or btn == null or not is_instance_valid(btn) or btn.disabled or not btn.visible:
+	if _active_dialogue_open or is_animating() or btn == null or not is_instance_valid(btn) or _is_btn_unusable(btn) or not btn.visible:
 		return
 	var idx := _focus_buttons.find(btn)
 	if idx >= 0 and idx != _focus_index:
@@ -1261,9 +1351,11 @@ func _focus_first_enabled() -> void:
 	_focus_index = -1
 	for i in range(_focus_buttons.size()):
 		var b := _focus_buttons[i]
-		if b != null and is_instance_valid(b) and b.visible and not b.disabled:
+		if b != null and is_instance_valid(b) and b.visible and not _is_btn_unusable(b):
 			_focus_index = i
 			break
+	if _focus_index < 0 and fight_menu.visible and not _focus_buttons.is_empty():
+		_focus_index = 0
 	_update_focus_visuals()
 
 func _move_focus(dx: int, dy: int) -> void:

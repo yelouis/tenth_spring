@@ -1022,6 +1022,21 @@ func _case_item154_non_wrap_disabled_move_look_and_strip_filter() -> String:
 		or not _has_color_in_rect(m0_img, Rect2i(122, 6, 48, 14), Color8(248, 88, 56, 255)) \
 		or not _col8_exact(tag_img.get_pixel(1, 1), ghost_c, 0):
 		scene.free(); return "Item 154: disabled MoveButton0 highlight/grey-ink/red-PP/ghost-tag mismatch"
+	# Updated for Item 159 (M220 / F152): Enter on 0-PP MoveButton0 shows refusal line, then
+	# confirm returns to FightMenu on MoveButton0 with no turn taken.
+	var bstate: Object = eng.get("battle") as Object
+	var turn_before := int(bstate.get("turn"))
+	_push_key(KEY_ENTER)
+	if not mp.visible or bool((scene.call("get_submenus_state") as Dictionary).get("fight_visible", true)) \
+		or str(scene.call("get_last_rendered_message")) != "There's no PP left for this move!" \
+		or int(bstate.get("turn")) != turn_before:
+		var lm := str(scene.call("get_last_rendered_message")); scene.free()
+		return "Item 154/159: Enter on 0-PP MoveButton0 bad refusal line '%s' or mutated turn" % lm
+	_push_key(KEY_ENTER)
+	var st_back: Dictionary = scene.call("get_submenus_state") as Dictionary
+	if not bool(st_back.get("fight_visible", false)) or str(st_back.get("focus_button_name", "")) != "MoveButton0" \
+		or int(bstate.get("turn")) != turn_before:
+		scene.free(); return "Item 154/159: confirm refusal did not return to MoveButton0 with no turn: %s" % str(st_back)
 	scene.free()
 	return ""
 
