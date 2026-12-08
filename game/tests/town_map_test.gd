@@ -285,9 +285,9 @@ func run_test() -> bool:
 		_cleanup()
 		return false
 
-	# Decision 100 Option A (Item 139): Rest button is temporarily enabled in Phase 6 via Phase6InterimRecovery.
+	# Home Safehouse Rest button is enabled via ExpeditionRecovery (Item 163 / Decision 118).
 	if hub.rest_button == null or hub.rest_button.disabled or hub.rest_button.tooltip_text == "Not open yet.":
-		push_error("FAIL [Decision 100A]: Rest button should be enabled in Phase 6, got disabled=%s tooltip='%s'" % [str(hub.rest_button.disabled if hub.rest_button != null else true), (hub.rest_button.tooltip_text if hub.rest_button != null else "<null>")])
+		push_error("FAIL [ExpeditionRecovery]: Rest button should be enabled at Home, got disabled=%s tooltip='%s'" % [str(hub.rest_button.disabled if hub.rest_button != null else true), (hub.rest_button.tooltip_text if hub.rest_button != null else "<null>")])
 		hub.queue_free()
 		city_store.close()
 		site_store.close()

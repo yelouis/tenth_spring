@@ -9,7 +9,7 @@ const HomeHubScene := preload("res://scenes/home_hub.tscn")
 const BattleAudioScript := preload("res://ui/battle_audio.gd")
 const PokemonInstanceRef := preload("res://creatures/pokemon.gd")
 const PcBoxService := preload("res://home/pc_box_service.gd")
-const Phase6InterimRecovery := preload("res://encounters/phase6_interim_recovery.gd")
+const ExpeditionRecovery := preload("res://explore/expedition_recovery.gd")
 const Neighbourhoods := preload("res://world/neighbourhoods.gd")
 const NeighbourhoodProgress := preload("res://world/neighbourhood_progress.gd")
 const CaricatureWalkerGrid := preload("res://world/caricature/caricature_walker_grid.gd")
@@ -132,7 +132,7 @@ func _test_pre_encounter_guards() -> bool:
 	var fnt := _make_mon("p_fnt", 607, 5, 0)
 	DB.save_pokemon_instance(fnt); DB.set_party_slot(0, fnt.uid); DB.save_battle_settings({"starter_chosen": 1, "starter_dex": 607})
 	var r_zero: Dictionary = m.start_walking_wild_battle(mv, {"wild_instance": stub_wild, "skip_transition": true, "no_rom": true})
-	if str(r_zero.get("reason", "")) != "zero_able_party" or m.is_battle_handoff_active() or str(mv.get_dialogue_box().call("current_text")) != Phase6InterimRecovery.ZERO_ABLE_NOTICE:
+	if str(r_zero.get("reason", "")) != "zero_able_party" or m.is_battle_handoff_active() or str(mv.get_dialogue_box().call("current_text")) != ExpeditionRecovery.ZERO_ABLE_NOTICE:
 		_free_nodes([m]); return _fail("0-able party must refuse battle with notice: %s" % str(r_zero))
 	_free_nodes([m]); return true
 
@@ -500,11 +500,13 @@ func _test_distortion_field_multileg_and_chip() -> bool:
 		_free_nodes([m]); return _fail("legacy fallback or render-origin shift failed")
 	_free_nodes([m]); return true
 
-func _test_decision_100a_blackout_and_home_rest() -> bool:
+func _test_decision_118_blackout_and_home_rest() -> bool:
 	_reset_db()
 	var weak := _make_mon("p_weak", 19, 1, 1, [33])
 	(weak.moves[0] as Dictionary)["pp"] = 1; weak.status = 5; weak.stamina = 20
 	DB.save_pokemon_instance(weak); DB.set_party_slot(0, weak.uid); DB.save_battle_settings({"starter_chosen": 1, "starter_dex": 607})
+	DB.add_inventory_item(2, 17, 5); DB.add_inventory_item(8, 427, 1)
+	DB.set_trip_progress(2, 1)
 	var pair := _mount_main_dc(["hood:washington-dc:georgetown"])
 	var m: Node2D = pair[0]; var mv: Node = pair[1]
 	mv.get_world_clock().set_minutes(600, true); mv.get_world_clock().set_running(true)
@@ -512,26 +514,40 @@ func _test_decision_100a_blackout_and_home_rest() -> bool:
 	m.start_walking_wild_battle(mv, {"wild_instance": _make_mon("w_boss", 19, 80, -1, [999]), "engine_opts": {"encounter_zone": "retail"}, "skip_transition": true, "no_rom": true, "species_lookup": Callable(self, "_stub_species"), "move_lookup": Callable(self, "_stub_move")})
 	var bs: Node = m.get_active_battle_scene()
 	_drain_battle_dialogue(bs); bs.call("_submit_choice", "move 1"); _drain_battle_dialogue(bs)
-	var cl := CaricatureWalkerGrid.global_to_local(mv._caricature_compiled_by_area["camp:washington-dc"], mv.get_player_walker().grid_pos.x, mv.get_player_walker().grid_pos.y)
-	if not bool(m.get_last_battle_summary().get("blacked_out", false)) or mv.get_current_walk_area_id() != "camp:washington-dc" or cl != Vector2i(31, 26) or mv.get_player_walker().facing != "S" or int(mv.get_world_clock().game_epoch_minutes) != 600 or str(mv.get_dialogue_box().call("current_text")) != Phase6InterimRecovery.BLACKOUT_MESSAGE:
-		_free_nodes([m]); return _fail("outdoor blackout recovery mismatch: %s %s" % [mv.get_current_walk_area_id(), str(cl)])
-	_send_key(KEY_ENTER)
+	var bsum: Dictionary = m.get_last_battle_summary()
+	var bhub: Control = bsum.get("home_hub", null) as Control
+	var expected_lines: Array[String] = ExpeditionRecovery.blackout_lines(true, 3)
+	var cache1: Dictionary = DB.get_bag_cache()
+	if not bool(bsum.get("blacked_out", false)) or str(bsum.get("wake_destination", "")) != "home" or bhub == null or not is_instance_valid(bhub):
+		_free_nodes([m]); return _fail("outdoor blackout did not wake at HomeHub: %s" % str(bsum))
+	var bdlg: Control = bhub.call("get_dialogue_box") as Control
+	if bdlg == null or bdlg.call("get_all_lines") != expected_lines:
+		_free_nodes([m]); return _fail("outdoor blackout Home lines mismatch: %s" % str(bdlg.call("get_all_lines") if bdlg != null else []))
+	if str(cache1.get("area_id", "")) != "hood:washington-dc:georgetown" or str(cache1.get("interior_id", "x")) != "" or int(cache1.get("tile_x", -1)) != 40 or int(cache1.get("tile_y", -1)) != 52:
+		_free_nodes([m]); return _fail("outdoor blackout bag_cache location mismatch: %s" % str(cache1))
+	if DB.get_inventory_qty(17, 2) != 0 or DB.get_inventory_qty(427, 8) != 1 or int(DB.get_trip_progress().get("main_quests_this_trip", -1)) != 0:
+		_free_nodes([m]); return _fail("outdoor blackout drop/keep/streak mismatch")
 	var hmon: Object = DB.get_party()[0]
 	if int(hmon.get("current_hp")) <= 1 or int(hmon.get("status")) != 0 or int(hmon.get("stamina")) != 100 or int(((hmon.get("moves") as Array)[0] as Dictionary)["pp"]) != 35:
 		_free_nodes([m]); return _fail("blackout did not heal party fully")
-	# Indoor blackout -> exits interior to camp healed
-	hmon.set("current_hp", 1); DB.save_pokemon_instance(hmon)
-	var iv: Node = m.enter_interior_from_map(mv, "dc:georgetown-ruins", {"place_id": "city:washington-dc", "return_area_id": "hood:washington-dc:georgetown", "return_x": 40, "return_y": 52})
-	m.start_walking_wild_battle(iv, {"wild_instance": _make_mon("w_boss2", 19, 80, -1, [999]), "engine_opts": {"encounter_zone": "ruins", "is_haunted_interior": true}, "skip_transition": true, "no_rom": true, "species_lookup": Callable(self, "_stub_species"), "move_lookup": Callable(self, "_stub_move")})
-	var bsi: Node = m.get_active_battle_scene()
-	_drain_battle_dialogue(bsi); bsi.call("_submit_choice", "move 1"); _drain_battle_dialogue(bsi)
-	if mv.get_current_walk_area_id() != "camp:washington-dc" or str(DB.get_player_session().get("interior_id", "x")) != "":
-		_free_nodes([m]); return _fail("indoor blackout failed to return to camp")
 	_free_nodes([m])
+	# Indoor blackout -> wakes at Home healed, leaves bag_cache at exact indoor floor tile ("<interior_id>|<floor_id>")
+	var pair2 := _mount_main_dc(["hood:washington-dc:georgetown"])
+	var m2: Node2D = pair2[0]; var mv2: Node = pair2[1]
+	hmon = DB.get_party()[0]; hmon.set("current_hp", 1); DB.save_pokemon_instance(hmon)
+	DB.add_inventory_item(3, 4, 2)
+	var iv: Node = m2.enter_interior_from_map(mv2, "dc:georgetown-ruins", {"place_id": "city:washington-dc", "return_area_id": "hood:washington-dc:georgetown", "return_x": 40, "return_y": 52})
+	m2.start_walking_wild_battle(iv, {"wild_instance": _make_mon("w_boss2", 19, 80, -1, [999]), "engine_opts": {"encounter_zone": "ruins", "is_haunted_interior": true}, "skip_transition": true, "no_rom": true, "species_lookup": Callable(self, "_stub_species"), "move_lookup": Callable(self, "_stub_move")})
+	var bsi: Node = m2.get_active_battle_scene()
+	_drain_battle_dialogue(bsi); bsi.call("_submit_choice", "move 1"); _drain_battle_dialogue(bsi)
+	var cache2: Dictionary = DB.get_bag_cache()
+	if str(m2.get_last_battle_summary().get("wake_destination", "")) != "home" or str(DB.get_player_session().get("interior_id", "x")) != "" or not str(cache2.get("interior_id", "")).begins_with("dc:georgetown-ruins|"):
+		_free_nodes([m2]); return _fail("indoor blackout failed to wake at Home or encode indoor cache: %s" % str(cache2))
+	_free_nodes([m2])
 	# Home Hub Rest via real F137 keyboard input (FOCUS_NONE)
 	var p_a := _make_mon("rest_a", 607, 10, 0, [33]); (p_a.moves[0] as Dictionary)["pp"] = 1; p_a.status = 5; p_a.stamina = 15
 	var p_b := _make_mon("rest_b", 328, 10, 3, [33]); (p_b.moves[0] as Dictionary)["pp"] = 0; p_b.status = 2; p_b.sleep_turns = 2; p_b.stamina = 40
-	DB.save_pokemon_instance(p_a); DB.save_pokemon_instance(p_b); DB.set_party_slots([p_a.uid, p_b.uid])
+	DB.save_pokemon_instance(p_a); DB.save_pokemon_instance(p_b); DB.set_party_slots([p_a.uid, p_b.uid]); DB.set_trip_progress(3, 1)
 	var hub: Control = HomeHubScene.instantiate(); add_child(hub)
 	var haudio: Node = BattleAudioScript.new(); add_child(haudio); hub.call("set_battle_audio", haudio)
 	for b in [hub.distort_button, hub.character_button, hub.rest_button, hub.pc_box_button, hub.garden_button]:
@@ -546,8 +562,8 @@ func _test_decision_100a_blackout_and_home_rest() -> bool:
 		var mo: Object = pm
 		if int(mo.get("current_hp")) < 10 or int(mo.get("status")) != 0 or int(mo.get("sleep_turns")) != 0 or int(mo.get("stamina")) != 100 or int(((mo.get("moves") as Array)[0] as Dictionary)["pp"]) != 35:
 			_free_nodes([hub, haudio]); return _fail("Home Rest did not heal %s" % str(mo.get("uid")))
-	if str(hub.call("get_last_rest_message")) != Phase6InterimRecovery.REST_HEALED_MESSAGE:
-		_free_nodes([hub, haudio]); return _fail("Home Rest notice mismatch")
+	if str(hub.call("get_last_rest_message")) != ExpeditionRecovery.REST_HEALED_MESSAGE or int(DB.get_trip_progress().get("main_quests_this_trip", -1)) != 0:
+		_free_nodes([hub, haudio]); return _fail("Home Rest notice or streak reset mismatch")
 	_free_nodes([hub, haudio]); return true
 
 func run_test() -> bool:
@@ -561,7 +577,7 @@ func run_test() -> bool:
 		["haunted_and_normal_interiors", Callable(self, "_test_haunted_and_normal_interiors")],
 		["repel_reuse_and_deferred_f137", Callable(self, "_test_repel_reuse_and_deferred_f137")],
 		["distortion_field_multileg_and_chip", Callable(self, "_test_distortion_field_multileg_and_chip")],
-		["decision_100a_blackout_and_home_rest", Callable(self, "_test_decision_100a_blackout_and_home_rest")],
+		["decision_118_blackout_and_home_rest", Callable(self, "_test_decision_118_blackout_and_home_rest")],
 	]:
 		if not bool((tc[1] as Callable).call()): _cleanup(); return false
 		print("[PASS CASE] walking_battle_handoff_test::%s" % str(tc[0]))

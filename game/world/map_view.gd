@@ -37,6 +37,9 @@ const DexNavService := preload("res://encounters/dexnav_service.gd")
 const DexNavBarScene := preload("res://ui/dexnav_bar.tscn")
 const FieldBagService := preload("res://inventory/field_bag_service.gd")
 const DoorwaySearchService := preload("res://explore/doorway_search_service.gd")
+const ExpeditionRecovery := preload("res://explore/expedition_recovery.gd")
+const FamiliarityService := preload("res://explore/familiarity_service.gd")
+const TravelItemsService := preload("res://explore/travel_items_service.gd")
 
 signal door_entered(interior_id: String, return_info: Dictionary)
 signal wild_encounter_triggered(encounter_payload: Dictionary)
@@ -295,6 +298,11 @@ const DEXNAV_RUSTLE_SEQ: Array[int] = [1, 2, 3, 4, 0, 0]
 const DEXNAV_RUSTLE_SHAKE_X: Array[float] = [0.0, -1.0, 1.0, -1.0, 0.0, 0.0]
 const DEXNAV_RUSTLE_STEP_FRAMES: int = 8
 var _collected_hidden_keys: Dictionary = {} # "hidden:<area_id>:<lx>:<ly>" -> true
+var _bag_cache_marker_sprite: Sprite2D = null
+var _bag_cache_marker_area: String = ""
+var _bag_cache_marker_local: Vector2i = Vector2i(-1, -1)
+var _bag_cache_marker_global: Vector2i = Vector2i(-1, -1)
+var _last_bag_cache_check_day: int = -1
 var _person_facing_overrides: Dictionary = {} # Vector2i global -> "N"|"S"|"E"|"W"
 var _person_sprites_by_global: Dictionary = {} # Vector2i global -> Array[Dictionary]
 
@@ -972,6 +980,7 @@ func _set_render_origin_from_screen_cell(sc: Vector2i) -> void:
 	if bool(_active_distortion_field.get("active", false)):
 		_reposition_distortion_field_rects()
 	_reposition_dexnav_patch()
+	_reposition_bag_cache_marker()
 
 func _global_to_render_tile(gt: Vector2i) -> Vector2i:
 	return gt - _render_origin_tile
@@ -1041,7 +1050,7 @@ func get_world_clock() -> WorldClock:
 static func format_arrival_banner(place_name: String) -> String:
 	return "You are in %s. You have what you carry. The way home is this Waypost." % place_name
 
-static func format_resume_banner(place_id: String, area_id: String, place_name: String) -> String:
+static func format_resume_banner(place_id: String, area_id: String, place_name: String, has_bicycle: bool = false) -> String:
 	var a_dict: Dictionary = Neighbourhoods.area(area_id)
 	var kind := str(a_dict.get("kind", ""))
 	if kind == "camp" or area_id.begins_with("camp:"):
@@ -1052,7 +1061,7 @@ static func format_resume_banner(place_id: String, area_id: String, place_name: 
 		if not rid.is_empty():
 			var r_dict: Dictionary = Neighbourhoods.route(rid)
 			display_name = str(r_dict.get("name", display_name))
-	var mins := NeighbourhoodProgress.waypost_minutes_from_area(place_id, area_id, false)
+	var mins := NeighbourhoodProgress.waypost_minutes_from_area(place_id, area_id, has_bicycle)
 	return "You are in %s. The Waypost is %d min on foot." % [display_name, mins]
 
 func _notification(what: int) -> void:
@@ -1373,6 +1382,8 @@ func refresh_time_of_day_and_hud() -> void:
 		if cur_day != _last_dist_day or cur_hl != _last_dist_hour_left or cur_rev != _last_dist_ns_rev:
 			refresh_city_distortion_field(false)
 	_position_distortion_field_chip()
+	if _walk_mode_active and _world_clock.day_number() != _last_bag_cache_check_day:
+		sync_bag_cache_state(not _screenshot_mode)
 
 func show_toast(msg: String, duration: float = 4.0) -> void:
 	_last_toast_text = msg
@@ -1554,6 +1565,7 @@ func enable_walk_mode(area_id: String = "", local_tile: Vector2i = Vector2i(-1, 
 	InteriorTiles.resolve_tileset(ibundle.get("texture", null) as Texture2D, int(ibundle.get("cols", InteriorTiles.CLASS_COUNT)), int(ibundle.get("rows", 1)))
 	_set_zoom_step(2.0) # Emerald 15x10 screen at 960x640 (Decision 79 / F81)
 	var placed := place_player_in_area(target_aid, local_tile, facing_str)
+	sync_bag_cache_state(not _screenshot_mode)
 	refresh_time_of_day_and_hud()
 	return placed
 
@@ -1807,12 +1819,13 @@ func resume_from_interior(return_info: Dictionary) -> void:
 		_camera.call_deferred("make_current")
 		if _player_walker != null:
 			_camera.position = _player_walker.get_camera_target()
+	sync_bag_cache_state(not _screenshot_mode)
 	_sync_modal_input_lock()
 
 func _accrue_route_step_time(route_id: String, tiles_moved: int) -> void:
 	if route_id.is_empty() or _walker_grid == null:
 		return
-	var route_min := NeighbourhoodProgress.route_walk_minutes(route_id, false)
+	var route_min := NeighbourhoodProgress.route_walk_minutes(route_id, TravelItemsService.has_bicycle(_get_db()))
 	var ends_steps := _walker_grid.get_route_total_ends_steps(route_id)
 	var per_tile_milli := maxi(1, int(round(float(route_min * 1000) / float(maxi(1, ends_steps)))))
 	_route_time_accum_milli += per_tile_milli * maxi(1, tiles_moved)
@@ -1853,7 +1866,7 @@ func _on_walker_step_completed(tile: Vector2i, info: Dictionary) -> void:
 		if not route_id.is_empty() and not _route_origin_area_id.is_empty():
 			if to_aid != _route_origin_area_id:
 				# Crossed to the far end of the route: flush remaining route travel time & call walk_route
-				var req_min := NeighbourhoodProgress.route_walk_minutes(route_id, false)
+				var req_min := NeighbourhoodProgress.route_walk_minutes(route_id, TravelItemsService.has_bicycle(db))
 				if _route_time_charged_min < req_min:
 					_world_clock.advance_minutes(req_min - _route_time_charged_min)
 				var prev_state := 0
@@ -1888,6 +1901,8 @@ func _on_walker_step_completed(tile: Vector2i, info: Dictionary) -> void:
 	_dexnav_after_step_moved(from_aid, to_aid, tile)
 	persist_player_session()
 	if not _screenshot_mode:
+		if not _active_place_id.is_empty():
+			FamiliarityService.record_visit_day(_get_db(), _active_place_id, _world_clock.day_number())
 		_evaluate_outdoor_step_encounter(tile, to_aid, info)
 
 func force_caricature_area(area_id: String) -> void:
@@ -2365,7 +2380,7 @@ func travel_to_area_via_waypost(area_id: String, from_board: bool = false) -> bo
 				return false
 	var cost := 0
 	if origin_aid != area_id and not origin_aid.is_empty():
-		cost = NeighbourhoodProgress.trip_minutes(_active_place_id, origin_aid, area_id, false)
+		cost = NeighbourhoodProgress.trip_minutes(_active_place_id, origin_aid, area_id, TravelItemsService.has_bicycle(db))
 		_world_clock.advance_minutes(cost)
 	if not place_player_in_area(area_id, Vector2i(-1, -1), "S", false):
 		return false
@@ -2486,7 +2501,7 @@ func _is_route_end_sign(area_id: String, sign_text: String, local_tile: Vector2i
 				break
 	if not matched:
 		return {}
-	var cost_min := NeighbourhoodProgress.route_walk_minutes(rid, false)
+	var cost_min := NeighbourhoodProgress.route_walk_minutes(rid, TravelItemsService.has_bicycle(_get_db()))
 	var rem_day := _world_clock.daylight_minutes_left()
 	return WorldClock.format_route_sign_daylight(r_name, cost_min, rem_day)
 
@@ -2570,10 +2585,18 @@ func _on_walker_interact_pressed(facing_tile: Vector2i, standing_tile: Vector2i,
 	_dispatch_walker_interact(facing_tile, standing_tile, facing_dir)
 
 func _dispatch_walker_interact(facing_tile: Vector2i, standing_tile: Vector2i, facing_dir: String) -> bool:
+	var handled := _dispatch_walker_interact_inner(facing_tile, standing_tile, facing_dir)
+	if handled and not _screenshot_mode and not _active_place_id.is_empty():
+		FamiliarityService.record_visit_day(_get_db(), _active_place_id, _world_clock.day_number())
+	return handled
+
+func _dispatch_walker_interact_inner(facing_tile: Vector2i, standing_tile: Vector2i, facing_dir: String) -> bool:
 	if not _walk_mode_active or _walker_grid == null:
 		return false
 	if _dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible:
 		return false
+	if _try_recover_bag_cache_at(facing_tile):
+		return true
 	var aid := _walker_grid.area_at_global(facing_tile.x, facing_tile.y)
 	if not aid.is_empty() and _caricature_compiled_by_area.has(aid):
 		var comp: Dictionary = _caricature_compiled_by_area[aid]
@@ -2690,6 +2713,8 @@ func _dispatch_walker_interact(facing_tile: Vector2i, standing_tile: Vector2i, f
 
 	# 9. Hidden Item at standing tile
 	if _try_collect_hidden_item_at(standing_tile):
+		return true
+	if _try_recover_bag_cache_at(standing_tile):
 		return true
 	return false
 
@@ -4091,7 +4116,8 @@ func _clear_cell_stamps(cell: Vector2i) -> void:
 func _resolve_outdoor_ball_sprite() -> Dictionary:
 	if not _outdoor_ball_sprite_info.is_empty():
 		return _outdoor_ball_sprite_info
-	var bundle: Dictionary = InteriorTiles.resolve_atlas_bundle(AssetDB.DEFAULT_CACHE_DIR, _force_no_rom)
+	var cdir := _tile_cache_dir if not _tile_cache_dir.is_empty() else AssetDB.DEFAULT_CACHE_DIR
+	var bundle: Dictionary = InteriorTiles.resolve_atlas_bundle(cdir, _force_no_rom)
 	var stamp_overrides: Dictionary = bundle.get("stamp_overrides", {})
 	var strip_tex: Texture2D = bundle.get("texture", null)
 	if not _force_no_rom and strip_tex != null and stamp_overrides.has("110"):
@@ -4990,7 +5016,7 @@ func _evaluate_outdoor_step_encounter(tile: Vector2i, to_aid: String, info: Dict
 		"area_id": to_aid, "starter_place_id": starter_pid, "zone": zone,
 		"biome": CellClassifier.place_baseline_biome(_active_place_id),
 		"region": str(CellClassifier.resolve_region_and_place(0, 0, _active_place_id).get("region", "South Atlantic")),
-		"time_band": time_band, "haunt_stage": 0, "familiarity_tier": "known",
+		"time_band": time_band, "haunt_stage": 0, "familiarity_tier": FamiliarityService.get_tier(db, _active_place_id),
 		"in_distortion_field": in_dist, "anchors_held": 0,
 		"lead_pokemon": party[0], "player_tile": tile, "cache_dir": _data_cache_dir,
 		"dexnav": get_dexnav_step_ctx_payload(to_aid),
@@ -5297,6 +5323,65 @@ func step_dexnav_patch_anim(delta: float) -> void:
 func _advance_dexnav_patch(delta: float) -> void:
 	if _dexnav_patch_node != null and is_instance_valid(_dexnav_patch_node) and _dexnav_patch_node.visible and _dexnav_service.is_active():
 		step_dexnav_patch_anim(delta)
+
+func _clear_bag_cache_marker() -> void:
+	if _bag_cache_marker_sprite != null and is_instance_valid(_bag_cache_marker_sprite):
+		if _bag_cache_marker_sprite.get_parent() != null: _bag_cache_marker_sprite.get_parent().remove_child(_bag_cache_marker_sprite)
+		_bag_cache_marker_sprite.queue_free()
+	_bag_cache_marker_sprite = null; _bag_cache_marker_area = ""; _bag_cache_marker_local = Vector2i(-1, -1); _bag_cache_marker_global = Vector2i(-1, -1)
+
+func _reposition_bag_cache_marker() -> void:
+	if _bag_cache_marker_sprite == null or not is_instance_valid(_bag_cache_marker_sprite) or _bag_cache_marker_area.is_empty(): return
+	_bag_cache_marker_sprite.position = Vector2(float((_bag_cache_marker_global.x - _render_origin_tile.x) * TILE_SIZE_PX), float((_bag_cache_marker_global.y + 1 - _render_origin_tile.y) * TILE_SIZE_PX))
+
+func sync_bag_cache_state(show_expiry_dialogue: bool = true) -> Dictionary:
+	var db = _get_db(); var cur_day := _world_clock.day_number(); _last_bag_cache_check_day = cur_day
+	if db == null or not db.is_open(): _clear_bag_cache_marker(); return {"had_cache": false, "expired": false}
+	var exp_res: Dictionary = {"had_cache": false, "expired": false, "cache": db.get_bag_cache()} if _screenshot_mode else ExpeditionRecovery.check_bag_cache_expiry(db, cur_day)
+	var expired_msg := str(exp_res.get("message", "")) if bool(exp_res.get("expired", false)) else ("" if _screenshot_mode else ExpeditionRecovery.consume_pending_expiry_notice(db))
+	if not expired_msg.is_empty():
+		_clear_bag_cache_marker()
+		if show_expiry_dialogue and _walk_mode_active and not _screenshot_mode:
+			if _dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible:
+				if db.has_method("set_db_meta"): db.set_db_meta(ExpeditionRecovery.EXPIRED_NOTICE_META_KEY, "1")
+			else:
+				open_dialogue([expired_msg])
+		return {"had_cache": true, "expired": true, "message": expired_msg}
+	var cache: Dictionary = exp_res.get("cache", {}) as Dictionary if exp_res.get("cache") is Dictionary else {}
+	var c_aid := str(cache.get("area_id", "")).strip_edges()
+	if cache.is_empty() or not str(cache.get("interior_id", "")).strip_edges().is_empty() or str(cache.get("place_id", "")).strip_edges() != _active_place_id or not _caricature_compiled_by_area.has(c_aid):
+		_clear_bag_cache_marker(); return exp_res
+	var lpos := Vector2i(int(cache.get("tile_x", 0)), int(cache.get("tile_y", 0)))
+	_bag_cache_marker_area = c_aid; _bag_cache_marker_local = lpos
+	_bag_cache_marker_global = CaricatureWalkerGrid.local_to_global(_caricature_compiled_by_area[c_aid] as Dictionary, lpos.x, lpos.y)
+	var ball_info := _resolve_outdoor_ball_sprite(); var btex: Texture2D = ball_info.get("texture", null)
+	if btex == null: _clear_bag_cache_marker(); return exp_res
+	if _bag_cache_marker_sprite == null or not is_instance_valid(_bag_cache_marker_sprite):
+		_bag_cache_marker_sprite = Sprite2D.new(); _bag_cache_marker_sprite.name = "BagCacheMarker"; _bag_cache_marker_sprite.centered = false
+		_bag_cache_marker_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		(_stamp_base_layer if _stamp_base_layer != null else self).add_child(_bag_cache_marker_sprite)
+	var bscale := float(ball_info.get("scale", 1.0))
+	_bag_cache_marker_sprite.texture = btex; _bag_cache_marker_sprite.scale = Vector2(bscale, bscale)
+	_bag_cache_marker_sprite.offset = Vector2(0.0, -float(int(ball_info.get("tex_h", TILE_SIZE_PX))))
+	_bag_cache_marker_sprite.visible = true; _reposition_bag_cache_marker()
+	return exp_res
+
+func _try_recover_bag_cache_at(global_tile: Vector2i) -> bool:
+	if _bag_cache_marker_area.is_empty() or global_tile != _bag_cache_marker_global: return false
+	var db = _get_db()
+	if db == null or not db.is_open(): return false
+	var res := ExpeditionRecovery.recover_bag_cache(db, _world_clock.day_number())
+	_clear_bag_cache_marker()
+	var msg := str(res.get("message", ""))
+	if not msg.is_empty(): open_dialogue([msg])
+	return bool(res.get("ok", false)) or bool(res.get("expired", false))
+
+func get_bag_cache_marker_sprite() -> Sprite2D:
+	return _bag_cache_marker_sprite if (_bag_cache_marker_sprite != null and is_instance_valid(_bag_cache_marker_sprite)) else null
+
+func get_bag_cache_marker_info() -> Dictionary:
+	if _bag_cache_marker_area.is_empty(): return {}
+	return {"area_id": _bag_cache_marker_area, "local_tile": _bag_cache_marker_local, "global_tile": _bag_cache_marker_global, "visible": _bag_cache_marker_sprite != null and is_instance_valid(_bag_cache_marker_sprite) and _bag_cache_marker_sprite.visible}
 
 func _exit_tree() -> void:
 	_street_dialogue_token += 1

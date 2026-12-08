@@ -8,7 +8,7 @@ const MainScript := preload("res://scenes/main.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const PokemonInstanceRef := preload("res://creatures/pokemon.gd")
 const EncounterRoller := preload("res://encounters/encounter_roller.gd")
-const Phase6InterimRecovery := preload("res://encounters/phase6_interim_recovery.gd")
+const ExpeditionRecovery := preload("res://explore/expedition_recovery.gd")
 const NeighbourhoodProgress := preload("res://world/neighbourhood_progress.gd")
 const CaricatureWalkerGrid := preload("res://world/caricature/caricature_walker_grid.gd")
 const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
@@ -345,7 +345,7 @@ func _test_empty_and_zero_able_party_guards() -> bool:
 	DB.save_pokemon_instance(fnt); DB.set_party_slot(0, fnt.uid); DB.save_battle_settings({"starter_chosen": 1, "starter_dex": 607})
 	_send_key(KEY_SPACE)
 	_send_key(KEY_SPACE)
-	if m.is_battle_handoff_active() or str(mv.get_dialogue_box().call("current_text")) != Phase6InterimRecovery.ZERO_ABLE_NOTICE:
+	if m.is_battle_handoff_active() or str(mv.get_dialogue_box().call("current_text")) != ExpeditionRecovery.ZERO_ABLE_NOTICE:
 		_free_nodes([m]); return _fail("0-able party street interact must show ZERO_ABLE_NOTICE, got '%s'" % str(mv.get_dialogue_box().call("current_text")))
 	if DB.is_street_pokemon_cleared(key) or mv.get_walker_grid().is_local_tile_walkable(MALL_AREA, sp_tile.x, sp_tile.y) or mv.get_street_pokemon_sprite_nodes(key).size() != 2:
 		_free_nodes([m]); return _fail("0-able party guard wrongly cleared street sprite")
@@ -458,7 +458,7 @@ func _test_flee_ko_catch_blackout_and_reload() -> bool:
 	if CaricatureWalkerGrid.global_to_local(mall_comp, w.grid_pos.x, w.grid_pos.y) != t406:
 		_free_nodes([m]); return _fail("walker could not step onto catch-cleared tile %s" % str(t406))
 
-	# 4. BLACKOUT vs Georgetown #52 at (20, 46) (Lv 8..22) -> returns to camp, keeps #52 uncleared, visible & solid
+	# 4. BLACKOUT vs Georgetown #52 at (20, 46) (Lv 8..22) -> wakes at Home, keeps #52 uncleared, visible & solid
 	var weak := _make_mon("sp_weak", 19, 1, 1, [150])
 	DB.save_pokemon_instance(weak)
 	DB.set_party_slots([weak.uid])

@@ -9,7 +9,7 @@ const RevealEngine := preload("res://world/reveal_engine.gd")
 const Neighbourhoods := preload("res://world/neighbourhoods.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const DialogueBoxRef := preload("res://scenes/dialogue_box.gd")
-const Phase6InterimRecovery := preload("res://encounters/phase6_interim_recovery.gd")
+const ExpeditionRecovery := preload("res://explore/expedition_recovery.gd")
 
 const BORDER_SELECT := Color8(255, 115, 49, 255); const BORDER_IDLE := Color8(74, 74, 98, 255)
 const FILL_SELECT := Color8(255, 250, 218, 255); const FILL_IDLE := Color8(242, 240, 224, 255); const FILL_DISABLED := Color8(186, 186, 178, 220)
@@ -50,7 +50,7 @@ func _ready() -> void:
 		distort_button.pressed.connect(_on_distort_pressed)
 	if character_button != null:
 		character_button.pressed.connect(_on_character_pressed)
-	# TEMPORARY Phase 6 interim recovery (Decision 100 Option A; TODO(Phase 7): replace with safehouse rest).
+	# Home Safehouse full rest (ExpeditionRecovery; Decision 118).
 	if rest_button != null:
 		rest_button.disabled = false
 		rest_button.tooltip_text = "Heal your party to full HP, PP, and stamina."
@@ -276,17 +276,22 @@ func _unhandled_input(event: InputEvent) -> void:
 			if b != null and not b.disabled: b.pressed.emit()
 			get_viewport().set_input_as_handled()
 
-## TEMPORARY Phase 6 helper — heals party via Phase6InterimRecovery (Decision 100 Option A; TODO(Phase 7): replace).
+func open_dialogue(lines: Array, speaker: String = "") -> Control:
+	var dlg := get_dialogue_box()
+	if dlg != null and dlg.has_method("open_lines"):
+		dlg.call("open_lines", lines, speaker)
+	return dlg
+
+## Home Safehouse full rest — heals HP, PP, status, stamina and resets trip streak.
 func rest_party(show_notice: bool = true) -> Dictionary:
-	var res := Phase6InterimRecovery.heal_party_in_db(_get_db(), _cache_dir)
+	var res := ExpeditionRecovery.rest_at_home(_get_db(), _cache_dir)
 	var msg := str(res.get("message", "")); _last_rest_message = msg
 	if bool(res.get("ok", false)) and int(res.get("healed_count", 0)) > 0:
 		_play_ui_sfx("use_item", "rest_heal", {"healed_count": int(res["healed_count"])})
 	else:
 		_play_ui_sfx("menu_select", "menu_select", {"action": "rest_empty"})
 	if show_notice and not msg.is_empty():
-		var dlg := get_dialogue_box()
-		if dlg != null and dlg.has_method("open_lines"): dlg.call("open_lines", [msg])
+		open_dialogue([msg])
 	_update_hub_status(); party_rested.emit(res); return res
 
 func _on_rest_pressed() -> void:

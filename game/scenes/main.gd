@@ -13,7 +13,8 @@ const WorldClock := preload("res://world/world_clock.gd")
 const PlayerWalker := preload("res://world/player_walker.gd")
 const CaricatureWalkerGrid := preload("res://world/caricature/caricature_walker_grid.gd")
 const PcBoxService := preload("res://home/pc_box_service.gd")
-const Phase6InterimRecovery := preload("res://encounters/phase6_interim_recovery.gd")
+const ExpeditionRecovery := preload("res://explore/expedition_recovery.gd")
+const TravelItemsService := preload("res://explore/travel_items_service.gd")
 const BattleTransitionRef := preload("res://scenes/battle_transition.gd")
 const PokemonInstanceRef := preload("res://creatures/pokemon.gd")
 const DistortionFieldsRef := preload("res://world/distortion_fields.gd")
@@ -644,7 +645,7 @@ func resume_from_session(force_no_rom: bool = false, host_override: Node = null)
 			var iv := enter_interior_from_map(map_view, interior_id, ret_info, ifloor, ipos, facing_str, host)
 			if iv != null:
 				return iv
-		map_view.show_banner(map_view.format_resume_banner(resume_place_id, sess_area, pname))
+		map_view.show_banner(map_view.format_resume_banner(resume_place_id, sess_area, pname, TravelItemsService.has_bicycle(DB)))
 	else:
 		var city_dict: Dictionary = Neighbourhoods.city(resume_place_id)
 		var camp_dict: Dictionary = city_dict.get("camp", {}) if city_dict.get("camp") is Dictionary else {}
@@ -786,14 +787,16 @@ func open_map_view_for_place(place_id: String) -> Node:
 		return map_view
 	return null
 
-func open_home_hub() -> Node:
+func open_home_hub(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, force_no_rom: bool = false) -> Node:
 	clear_current_view()
 	var hub_scene = load("res://scenes/home_hub.tscn")
 	if hub_scene != null:
 		var hub = hub_scene.instantiate()
 		add_child(hub)
+		if hub.has_method("set_battle_ui_cache"):
+			hub.call("set_battle_ui_cache", cache_dir, force_no_rom)
 		if hub.has_method("set_battle_audio"):
-			hub.call("set_battle_audio", _ensure_main_battle_audio(AssetDB.DEFAULT_CACHE_DIR, false))
+			hub.call("set_battle_audio", _ensure_main_battle_audio(cache_dir, force_no_rom))
 		if hub.has_method("_sync_to_viewport"):
 			hub._sync_to_viewport()
 		return hub
@@ -905,7 +908,7 @@ func start_walking_wild_battle(source_view: Node, payload: Dictionary, host_over
 		return {"ok": false, "reason": "empty_party"}
 	if PcBoxService.count_able_in_party(party) <= 0:
 		if source_view.has_method("open_dialogue"):
-			source_view.call("open_dialogue", [Phase6InterimRecovery.ZERO_ABLE_NOTICE])
+			source_view.call("open_dialogue", [ExpeditionRecovery.ZERO_ABLE_NOTICE])
 		return {"ok": false, "reason": "zero_able_party"}
 	var wild_inst: Object = payload.get("wild_instance", null) as Object
 	if wild_inst == null: return {"ok": false, "reason": "missing_wild_instance"}
@@ -1012,6 +1015,30 @@ func _abort_battle_handoff(reason: String) -> void:
 	if clk != null and clk.has_method("set_running"): clk.set_running(bool(ctx.get("was_clk_running", false)))
 	push_warning("Walking wild battle aborted: %s" % reason)
 
+func _build_blackout_context(ctx: Dictionary, source_view: Node, is_interior: bool, place_id: String, clk) -> Dictionary:
+	var snap: Dictionary = ctx.get("return_snapshot", {}) as Dictionary if ctx.get("return_snapshot") is Dictionary else {}
+	var area_id := str(snap.get("area_id", "")).strip_edges()
+	var interior_id := str(snap.get("interior_id", "")).strip_edges()
+	var floor_id := str(snap.get("floor_id", "")).strip_edges()
+	var local_tile: Vector2i = snap.get("local_tile", Vector2i(-1, -1)) if snap.get("local_tile") is Vector2i else Vector2i(-1, -1)
+	if is_interior and source_view != null and is_instance_valid(source_view):
+		if interior_id.is_empty() and source_view.has_method("get_interior_id"): interior_id = str(source_view.call("get_interior_id")).strip_edges()
+		if floor_id.is_empty() and source_view.has_method("get_current_floor_id"): floor_id = str(source_view.call("get_current_floor_id")).strip_edges()
+		if area_id.is_empty() and "_compiled" in source_view and source_view._compiled is Dictionary: area_id = str((source_view._compiled as Dictionary).get("area_id", "")).strip_edges()
+		if area_id.is_empty() and "_return_info" in source_view and source_view._return_info is Dictionary: area_id = str((source_view._return_info as Dictionary).get("return_area_id", "")).strip_edges()
+		if local_tile.x < 0 or local_tile.y < 0: local_tile = ctx.get("saved_tile", Vector2i.ZERO) as Vector2i if ctx.get("saved_tile") is Vector2i else Vector2i.ZERO
+	elif not is_interior and source_view != null and is_instance_valid(source_view):
+		if area_id.is_empty() and source_view.has_method("get_current_walk_area_id"): area_id = str(source_view.call("get_current_walk_area_id")).strip_edges()
+		if (local_tile.x < 0 or local_tile.y < 0) and not area_id.is_empty():
+			var g_tile: Vector2i = ctx.get("saved_tile", Vector2i.ZERO) as Vector2i if ctx.get("saved_tile") is Vector2i else Vector2i.ZERO
+			local_tile = CaricatureWalkerGrid.global_to_local((source_view._caricature_compiled_by_area as Dictionary)[area_id] as Dictionary, g_tile.x, g_tile.y) if ("_caricature_compiled_by_area" in source_view and (source_view._caricature_compiled_by_area as Dictionary).has(area_id)) else g_tile
+	if area_id.is_empty(): area_id = "camp:washington-dc"
+	if local_tile.x < 0 or local_tile.y < 0: local_tile = Vector2i.ZERO
+	var game_day := int(clk.day_number()) if (clk != null and clk.has_method("day_number")) else 1
+	if clk == null or not clk.has_method("day_number"):
+		var tmp_clk := WorldClock.new(); tmp_clk.load_from_db(DB); game_day = tmp_clk.day_number()
+	return {"place_id": place_id, "area_id": area_id, "interior_id": interior_id, "floor_id": floor_id, "tile_x": local_tile.x, "tile_y": local_tile.y, "game_day": game_day}
+
 func _on_walking_battle_finished(outcome: Dictionary) -> void:
 	var ctx := _active_battle_ctx.duplicate(false); var eng := _active_battle_engine
 	var last_out: Dictionary = {}; var battle_seed := 0
@@ -1035,7 +1062,7 @@ func _on_walking_battle_finished(outcome: Dictionary) -> void:
 	var saved_clk_min := int(ctx.get("saved_clk_min", 0))
 	var was_clk_running := bool(ctx.get("was_clk_running", false))
 	var end_reason := str(outcome.get("end_reason", "")); var winner := int(outcome.get("winner", -1))
-	var blacked_out := (winner == 1) or Phase6InterimRecovery.is_party_blacked_out(DB)
+	var blacked_out := (winner == 1) or ExpeditionRecovery.is_party_blacked_out(DB)
 	var street_key := str(ctx.get("street_key", "")).strip_edges()
 	var street_area_id := str(ctx.get("street_area_id", "")).strip_edges()
 	var street_local: Vector2i = ctx.get("street_local_tile", Vector2i(-1, -1)) if ctx.get("street_local_tile", null) is Vector2i else Vector2i(-1, -1)
@@ -1070,37 +1097,38 @@ func _on_walking_battle_finished(outcome: Dictionary) -> void:
 		"catch_message": "", "recovery": {},
 	}
 	if blacked_out:
-		# TEMPORARY Phase 6 interim recovery (Decision 100 Option A; TODO(Phase 7): replace with blackout + BagCache).
-		var rec := Phase6InterimRecovery.recover_from_blackout(DB, place_id, c_dir, ctx.get("species_lookup", Callable()))
+		if clk != null:
+			clk.set_minutes(saved_clk_min, true)
+			clk.set_running(false)
+		var b_ctx := _build_blackout_context(ctx, source_view, is_interior, place_id, clk)
+		var rec := ExpeditionRecovery.blackout_to_home(DB, b_ctx, c_dir, ctx.get("species_lookup", Callable()))
 		summary["recovery"] = rec
-		var camp_id := str(rec.get("camp_area_id", Phase6InterimRecovery.DEFAULT_CAMP_AREA_ID))
-		var target_mv: Node = null
-		if is_interior:
-			var iv := source_view as InteriorView
-			if _warm_map_view != null and is_instance_valid(_warm_map_view): target_mv = exit_interior_to_map(iv, {})
-			else:
-				if iv != null and is_instance_valid(iv):
-					if iv.get_parent() != null: iv.get_parent().remove_child(iv)
-					iv.queue_free()
-				var host: Node = ctx.get("host", self) as Node
-				target_mv = distort_to_place(place_id, no_rom, host if (host != null and is_instance_valid(host)) else self)
+		var host: Node = ctx.get("host", self) as Node
+		var hub: Node = null
+		if host == self or host == null or not is_instance_valid(host):
+			hub = open_home_hub(c_dir, no_rom)
 		else:
-			target_mv = source_view
-			if target_mv != null and is_instance_valid(target_mv):
-				target_mv.visible = true
-				if target_mv.has_method("set_overlays_visible"): target_mv.call("set_overlays_visible", true)
-				target_mv.process_mode = Node.PROCESS_MODE_INHERIT
-		if target_mv != null and is_instance_valid(target_mv):
-			var mv_clk = target_mv.get_world_clock() if target_mv.has_method("get_world_clock") else clk
-			if mv_clk != null: mv_clk.set_minutes(saved_clk_min, true); mv_clk.set_running(was_clk_running)
-			if target_mv.has_method("reload_repel_from_db"): target_mv.call("reload_repel_from_db")
-			if target_mv.has_method("place_player_in_area"):
-				target_mv.call("place_player_in_area", camp_id, Vector2i(-1, -1), Phase6InterimRecovery.DEFAULT_CAMP_FACING, false)
-			var mv_w: PlayerWalker = target_mv.get_player_walker() if target_mv.has_method("get_player_walker") else null
-			if mv_w != null: mv_w.clear_movement_input_state(true)
-			if "_camera" in target_mv and target_mv._camera != null: target_mv._camera.make_current()
-			if target_mv.has_method("open_dialogue"): target_mv.call("open_dialogue", [Phase6InterimRecovery.BLACKOUT_MESSAGE])
-		summary["returned_area_id"] = camp_id; summary["returned_facing"] = Phase6InterimRecovery.DEFAULT_CAMP_FACING
+			if source_view != null and is_instance_valid(source_view):
+				source_view.visible = false
+				source_view.queue_free()
+			if _warm_map_view != null and is_instance_valid(_warm_map_view):
+				_warm_map_view.visible = false
+				_warm_map_view.queue_free()
+			_warm_map_view = null
+			var hub_scene = load("res://scenes/home_hub.tscn")
+			if hub_scene != null:
+				hub = hub_scene.instantiate()
+				host.add_child(hub)
+				if hub.has_method("set_battle_ui_cache"):
+					hub.call("set_battle_ui_cache", c_dir, no_rom)
+		var b_lines: Array = rec.get("lines", ExpeditionRecovery.blackout_lines(false)) as Array
+		if hub != null and is_instance_valid(hub) and hub.has_method("open_dialogue"):
+			hub.call("open_dialogue", b_lines)
+		summary["wake_destination"] = "home"
+		summary["home_hub"] = hub
+		summary["blackout_lines"] = b_lines.duplicate()
+		summary["returned_area_id"] = ""
+		summary["returned_facing"] = ""
 		_last_battle_summary = summary; walking_battle_completed.emit(summary); return
 
 	var has_pb: bool = (outcome.get("pending_move_learns", []) is Array and not (outcome.get("pending_move_learns", []) as Array).is_empty()) or (outcome.get("pending_evolutions", []) is Array and not (outcome.get("pending_evolutions", []) as Array).is_empty())

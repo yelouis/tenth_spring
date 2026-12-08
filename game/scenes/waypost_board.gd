@@ -12,6 +12,7 @@ const Neighbourhoods := preload("res://world/neighbourhoods.gd")
 const NeighbourhoodProgress := preload("res://world/neighbourhood_progress.gd")
 const RevealEngine := preload("res://world/reveal_engine.gd")
 const WorldClock := preload("res://world/world_clock.gd")
+const TravelItemsService := preload("res://explore/travel_items_service.gd")
 
 var _place_id: String = ""
 var _db_override = null
@@ -172,7 +173,8 @@ func refresh() -> void:
 		var night_str := NeighbourhoodProgress.night_danger(hood)
 		var mq: Dictionary = hood.get("main_quest", {}) if hood.get("main_quest") is Dictionary else {}
 		var pays_str := str(mq.get("pays", ""))
-		var trip_min := NeighbourhoodProgress.trip_minutes(_place_id, camp_id, area_id)
+		var has_bike := TravelItemsService.has_bicycle(db)
+		var trip_min := NeighbourhoodProgress.trip_minutes(_place_id, camp_id, area_id, has_bike)
 		var trip_tag := WorldClock.daylight_tag_for_cost(trip_min, rem_daylight)
 		var trip_col := WorldClock.daylight_color(trip_tag)
 

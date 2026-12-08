@@ -23,6 +23,9 @@ const RepelService := preload("res://encounters/repel_service.gd")
 const PcBoxService := preload("res://home/pc_box_service.gd")
 const EmeraldYesNoPrompt := preload("res://ui/emerald_yes_no_prompt.gd")
 const FieldBagService := preload("res://inventory/field_bag_service.gd")
+const ExpeditionRecovery := preload("res://explore/expedition_recovery.gd")
+const FamiliarityService := preload("res://explore/familiarity_service.gd")
+const TravelItemsService := preload("res://explore/travel_items_service.gd")
 
 const TILE_PX: int = 32
 const STAMP_SCALE: float = 2.0
@@ -74,6 +77,11 @@ var _encounter_species_lookup: Callable = Callable()
 var _encounter_move_lookup: Callable = Callable()
 var _last_step_encounter_result: Dictionary = {}
 var _ui_audio: Node = null
+var _bag_cache_marker_sprite: Sprite2D = null
+var _bag_cache_marker_tile: Vector2i = Vector2i(-1, -1)
+var _last_bag_cache_check_day: int = -1
+var _camp_bed_prompt: Control = null
+var _last_camp_bed_result: Dictionary = {}
 
 var _backdrop: ColorRect = null
 var _tile_layer: TileMapLayer = null
@@ -102,6 +110,28 @@ func get_atlas_source_kind() -> String:
 
 func get_floor_index() -> int:
 	return _floor_index
+
+func get_interior_id() -> String: return str(_compiled.get("id", ""))
+
+func get_current_floor_id() -> String:
+	var floors: Array = _compiled.get("floors", [])
+	return "" if (_floor_index < 0 or _floor_index >= floors.size()) else str((floors[_floor_index] as Dictionary).get("floor_id", str(_floor_index)))
+
+func get_place_id() -> String:
+	var pid := str(_return_info.get("place_id", "")).strip_edges()
+	if not pid.is_empty(): return pid
+	var parent_aid := str(_compiled.get("area_id", _return_info.get("return_area_id", ""))).strip_edges()
+	pid = str(Neighbourhoods.area(parent_aid).get("place_id", "")).strip_edges()
+	return pid if not pid.is_empty() else "city:washington-dc"
+
+func get_bag_cache_marker_sprite() -> Sprite2D:
+	return _bag_cache_marker_sprite if (_bag_cache_marker_sprite != null and is_instance_valid(_bag_cache_marker_sprite)) else null
+
+func get_bag_cache_marker_tile() -> Vector2i: return _bag_cache_marker_tile
+func get_last_camp_bed_result() -> Dictionary: return _last_camp_bed_result.duplicate(true)
+
+func use_exit_rope() -> Dictionary:
+	return TravelItemsService.use_exit_rope(_get_db(), {"in_interior": true, "interior_view": self, "return_info": _return_info.duplicate(true)})
 
 func get_player_walker() -> PlayerWalker:
 	return _player_walker
@@ -327,6 +357,10 @@ func _clear_scene() -> void:
 	_toast_label = null
 	_dialogue_box = null
 	_player_walker = null
+	_bag_cache_marker_sprite = null
+	_bag_cache_marker_tile = Vector2i(-1, -1)
+	_camp_bed_prompt = null
+	_repel_prompt = null
 	_gate_sprites.clear()
 	_item_sprites_by_pos.clear()
 	_item_defs_by_pos.clear()
@@ -889,6 +923,7 @@ func enable_walking(spawn_tile: Vector2i = Vector2i(-1, -1), facing_str: String 
 
 	_spawn_or_place_walker(target_pos, resolved_facing)
 	reload_repel_from_db()
+	sync_bag_cache_state()
 	if _camera != null:
 		_camera.zoom = Vector2(_zoom_step, _zoom_step)
 		_camera.position = _player_walker.get_camera_target()
@@ -954,6 +989,7 @@ func switch_floor(new_floor_index: int, spawn_tile: Vector2i, facing_str: String
 				add_child(_player_walker)
 		_rebuild_block_mask()
 		_spawn_or_place_walker(spawn_tile, facing_str)
+		sync_bag_cache_state()
 		if _camera != null:
 			_camera.zoom = Vector2(_zoom_step, _zoom_step)
 			_camera.position = _player_walker.get_camera_target()
@@ -1055,6 +1091,8 @@ func _on_interior_step_completed(tile: Vector2i, info: Dictionary) -> void:
 				return
 
 	persist_indoor_session()
+	if not _screenshot_active:
+		FamiliarityService.record_visit_day(_get_db(), get_place_id(), _world_clock.day_number() if _world_clock != null else 1)
 	var on_door_mat := (tile.x >= 0 and tile.x < w and tile.y >= 0 and tile.y < h and int(tiles[tile.y * w + tile.x]) == InteriorTiles.TILE_INT_DOOR_MAT)
 	if not _screenshot_active and not on_door_mat:
 		_evaluate_indoor_step_encounter(tile)
@@ -1066,6 +1104,8 @@ func set_ui_audio(audio_node: Node) -> void:
 	_ui_audio = audio_node
 	if _repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.has_method("set_battle_audio"):
 		_repel_prompt.call("set_battle_audio", audio_node)
+	if _camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.has_method("set_battle_audio"):
+		_camp_bed_prompt.call("set_battle_audio", audio_node)
 
 func set_encounter_rng_for_test(rng: RandomNumberGenerator, species_lookup: Callable = Callable(), move_lookup: Callable = Callable()) -> void:
 	_encounter_rng = rng; _encounter_species_lookup = species_lookup; _encounter_move_lookup = move_lookup
@@ -1078,7 +1118,9 @@ func persist_repel_state() -> void: EmeraldYesNoPrompt.save_repel_to_db(_get_db(
 
 func _sync_modal_input_lock() -> void:
 	if _player_walker == null: return
-	var modal_open := (_dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible) or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible)
+	var modal_open := (_dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible) \
+		or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible) \
+		or (_camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.visible)
 	_player_walker.input_enabled = _walk_mode and not modal_open
 
 func get_repel_prompt() -> Control:
@@ -1146,7 +1188,7 @@ func _evaluate_indoor_step_encounter(tile: Vector2i) -> void:
 		"area_id": parent_aid, "starter_place_id": starter_pid, "zone": haunt_site,
 		"biome": CellClassifier.place_baseline_biome(place_id),
 		"region": str(CellClassifier.resolve_region_and_place(0, 0, place_id).get("region", "South Atlantic")),
-		"time_band": time_band, "haunt_stage": 0, "familiarity_tier": "known",
+		"time_band": time_band, "haunt_stage": 0, "familiarity_tier": FamiliarityService.get_tier(db, place_id),
 		"in_distortion_field": false, "anchors_held": 0,
 		"lead_pokemon": party[0], "cache_dir": _cache_dir,
 	}
@@ -1168,7 +1210,7 @@ func _evaluate_indoor_step_encounter(tile: Vector2i) -> void:
 		"transition_opts": {"zone": haunt_site, "enemy_level": int(wild_inst.get("level")), "player_level": EmeraldYesNoPrompt.first_able_level(party), "is_water": false, "is_cave": haunt_site == "ruins", "is_flash": false, "cache_dir": _cache_dir, "no_rom": _force_fallback},
 		"deferred_repel_expiry": expiry if bool(res.get("defer_repel_expiry", false)) else {},
 		"street_key": "", "roll_result": res, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup, "no_rom": _force_fallback,
-		"return_snapshot": {"source": "interior", "area_id": parent_aid, "local_tile": tile, "global_tile": tile, "interior_id": interior_id, "floor_index": _floor_index, "facing": _player_walker.facing if _player_walker != null else "S", "clock_minutes": _world_clock.game_epoch_minutes if _world_clock != null else 0},
+		"return_snapshot": {"source": "interior", "area_id": parent_aid, "local_tile": tile, "global_tile": tile, "interior_id": interior_id, "floor_index": _floor_index, "floor_id": get_current_floor_id(), "facing": _player_walker.facing if _player_walker != null else "S", "clock_minutes": _world_clock.game_epoch_minutes if _world_clock != null else 0},
 	})
 
 func get_dialogue_box() -> Control:
@@ -1254,9 +1296,19 @@ func trigger_interact_for_walker() -> bool:
 func _on_interior_interact_pressed(facing_tile: Vector2i, standing_tile: Vector2i, facing_dir: String) -> void:
 	_dispatch_interior_interact(facing_tile, standing_tile, facing_dir)
 
-func _dispatch_interior_interact(facing_tile: Vector2i, _standing_tile: Vector2i, facing_dir: String) -> bool:
+func _dispatch_interior_interact(facing_tile: Vector2i, standing_tile: Vector2i, facing_dir: String) -> bool:
+	var handled := _dispatch_interior_interact_inner(facing_tile, standing_tile, facing_dir)
+	if handled and not _screenshot_active:
+		FamiliarityService.record_visit_day(_get_db(), get_place_id(), _world_clock.day_number() if _world_clock != null else 1)
+	return handled
+
+func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vector2i, facing_dir: String) -> bool:
 	if _dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible:
 		return false
+	if _camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.visible:
+		return false
+	if _try_recover_bag_cache_at(facing_tile):
+		return true
 	var floors: Array = _compiled.get("floors", [])
 	if _floor_index < 0 or _floor_index >= floors.size():
 		return false
@@ -1323,7 +1375,12 @@ func _dispatch_interior_interact(facing_tile: Vector2i, _standing_tile: Vector2i
 		var nname := str(npc.get("name", "Resident"))
 		if nlines.is_empty():
 			nlines = [_indoor_role_line(str(npc.get("role", "talk")), nname)]
-		open_dialogue(nlines, nname)
+		var dlg := open_dialogue(nlines, nname)
+		if str(_compiled.get("id", "")) == "dc:camp-infirmary" and str(npc.get("id", "")) == "npc_camp_nurse_hana":
+			if dlg != null and dlg.has_signal("closed"):
+				dlg.closed.connect(_open_camp_bed_prompt, CONNECT_ONE_SHOT)
+			else:
+				_open_camp_bed_prompt()
 		return true
 
 	# 4. Indoor Items (50 items across DC interiors; persisted in collected_item & removed immediately)
@@ -1354,6 +1411,8 @@ func _dispatch_interior_interact(facing_tile: Vector2i, _standing_tile: Vector2i
 		if not st_line.is_empty():
 			open_dialogue([st_line])
 			return true
+	if _try_recover_bag_cache_at(standing_tile):
+		return true
 	return false
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -1375,7 +1434,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event is InputEventKey:
 		var ke := event as InputEventKey
 		if ke.pressed and not ke.echo and ke.keycode == KEY_P and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
-			var modal_open := (_dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible) or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible)
+			var modal_open := (_dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible) \
+				or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible) \
+				or (_camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.visible)
 			var walker_ok := (_player_walker == null or _player_walker.input_enabled)
 			if not modal_open and walker_ok:
 				request_remote_pc_box()
@@ -1434,6 +1495,8 @@ func _process(delta: float) -> void:
 			_camera.position = _player_walker.get_camera_target()
 		if _world_clock != null:
 			_world_clock.tick(delta)
+			if _world_clock.day_number() != _last_bag_cache_check_day:
+				sync_bag_cache_state()
 		if _toast_timer > 0.0:
 			_toast_timer -= delta
 			if _toast_timer <= 0.0 and _toast_panel != null:
@@ -1479,3 +1542,84 @@ func _process(delta: float) -> void:
 	])
 	print("SCREENSHOT_SAVED " + _screenshot_path)
 	get_tree().quit(0)
+
+
+func _clear_bag_cache_marker() -> void:
+	if _bag_cache_marker_sprite != null and is_instance_valid(_bag_cache_marker_sprite):
+		if _bag_cache_marker_sprite.get_parent() != null: _bag_cache_marker_sprite.get_parent().remove_child(_bag_cache_marker_sprite)
+		_bag_cache_marker_sprite.queue_free()
+	_bag_cache_marker_sprite = null; _bag_cache_marker_tile = Vector2i(-1, -1)
+
+func sync_bag_cache_state() -> Dictionary:
+	var db = _get_db()
+	var cur_day := _world_clock.day_number() if _world_clock != null else 1
+	_last_bag_cache_check_day = cur_day
+	if db == null or not db.is_open(): _clear_bag_cache_marker(); return {"had_cache": false, "expired": false}
+	var exp_res: Dictionary = {"had_cache": false, "expired": false, "cache": db.get_bag_cache()} if _screenshot_active else ExpeditionRecovery.check_bag_cache_expiry(db, cur_day, -1, true)
+	if bool(exp_res.get("expired", false)): _clear_bag_cache_marker(); return exp_res
+	var cache: Dictionary = exp_res.get("cache", {}) as Dictionary if exp_res.get("cache") is Dictionary else {}
+	if cache.is_empty(): _clear_bag_cache_marker(); return exp_res
+	var parsed := ExpeditionRecovery.parse_interior_floor(str(cache.get("interior_id", "")))
+	var c_iid := str(parsed.get("interior_id", "")); var c_fid := str(parsed.get("floor_id", ""))
+	if c_iid.is_empty() or c_iid != get_interior_id() or (not c_fid.is_empty() and c_fid != get_current_floor_id()) or (c_fid.is_empty() and _floor_index != 0):
+		_clear_bag_cache_marker(); return exp_res
+	var floors: Array = _compiled.get("floors", [])
+	if _floor_index < 0 or _floor_index >= floors.size(): _clear_bag_cache_marker(); return exp_res
+	var fd: Dictionary = floors[_floor_index]
+	var tx := int(cache.get("tile_x", -1)); var ty := int(cache.get("tile_y", -1))
+	if tx < 0 or tx >= int(fd.get("w", 0)) or ty < 0 or ty >= int(fd.get("h", 0)): _clear_bag_cache_marker(); return exp_res
+	_clear_bag_cache_marker()
+	var sp := Sprite2D.new(); sp.name = "IndoorBagCacheMarker"; sp.centered = false; sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	var bundle := InteriorTiles.resolve_atlas_bundle(_cache_dir, _force_fallback)
+	var strip_tex: Texture2D = bundle.get("texture", null) as Texture2D
+	var ovs: Dictionary = bundle.get("stamp_overrides", {}) as Dictionary
+	var use_rom_obj := false
+	if not _force_fallback and strip_tex != null and ovs.has("110") and (ovs["110"] as Array).size() >= 2:
+		var oc: Array = ovs["110"] as Array
+		sp.texture = _get_atlas_cell_tex(strip_tex, int(oc[0]), int(oc[1])); sp.scale = Vector2.ONE; use_rom_obj = true
+	if not use_rom_obj:
+		var ftex := _load_stamp_texture(str(TileSynth2.get_stamp_def(110).get("path", "")))
+		if ftex == null: sp.free(); return exp_res
+		sp.texture = ftex; sp.scale = Vector2(STAMP_SCALE, STAMP_SCALE)
+	sp.position = Vector2(float(tx * TILE_PX), float((ty + 1) * TILE_PX))
+	sp.offset = Vector2(0.0, float(-TILE_PX if use_rom_obj else -16))
+	(_ysort_layer if _ysort_layer != null else self).add_child(sp)
+	_bag_cache_marker_sprite = sp; _bag_cache_marker_tile = Vector2i(tx, ty)
+	return exp_res
+
+func _try_recover_bag_cache_at(tile: Vector2i) -> bool:
+	if _bag_cache_marker_tile.x < 0 or tile != _bag_cache_marker_tile: return false
+	var db = _get_db()
+	if db == null or not db.is_open(): return false
+	var res := ExpeditionRecovery.recover_bag_cache(db, _world_clock.day_number() if _world_clock != null else 1)
+	_clear_bag_cache_marker()
+	var msg := str(res.get("message", ""))
+	if not msg.is_empty(): open_dialogue([msg])
+	return bool(res.get("ok", false)) or bool(res.get("expired", false))
+
+func get_camp_bed_prompt() -> Control:
+	if _camp_bed_prompt == null or not is_instance_valid(_camp_bed_prompt):
+		_camp_bed_prompt = EmeraldYesNoPrompt.new(); _camp_bed_prompt.name = "CampBedYesNoPrompt"
+		(_hud_canvas if _hud_canvas != null else self).add_child(_camp_bed_prompt)
+		_camp_bed_prompt.set_battle_ui_cache(_cache_dir, _force_fallback)
+		if _ui_audio != null and is_instance_valid(_ui_audio): _camp_bed_prompt.set_battle_audio(_ui_audio)
+		_camp_bed_prompt.decided.connect(_on_camp_bed_prompt_decided); _camp_bed_prompt.closed.connect(_sync_modal_input_lock)
+	return _camp_bed_prompt
+
+func _open_camp_bed_prompt() -> void:
+	var pr := get_camp_bed_prompt()
+	pr.call("set_battle_ui_cache", _cache_dir, _force_fallback)
+	pr.call("open_prompt", ExpeditionRecovery.CAMP_BED_PROMPT, true)
+	_sync_modal_input_lock()
+
+func _on_camp_bed_prompt_decided(accepted: bool) -> void:
+	if not accepted:
+		_last_camp_bed_result = {"ok": false, "reason": "declined", "message": ExpeditionRecovery.CAMP_BED_DECLINED_LINE}
+		open_dialogue([ExpeditionRecovery.CAMP_BED_DECLINED_LINE], "Nurse Hana"); _sync_modal_input_lock(); return
+	var res := ExpeditionRecovery.rest_at_camp_bed(_get_db(), get_place_id(), _world_clock.day_number() if _world_clock != null else 1)
+	_last_camp_bed_result = res
+	if bool(res.get("ok", false)) and _ui_audio != null and is_instance_valid(_ui_audio) and _ui_audio.has_method("play_sfx"):
+		_ui_audio.call("play_sfx", "use_item", "camp_bed_rest", {"restored_total": int(res.get("restored_total", 0))})
+	var msg := str(res.get("message", ""))
+	if not msg.is_empty(): open_dialogue([msg], "Nurse Hana")
+	_sync_modal_input_lock()

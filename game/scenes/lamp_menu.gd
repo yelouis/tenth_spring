@@ -13,6 +13,7 @@ signal closed()
 const Neighbourhoods := preload("res://world/neighbourhoods.gd")
 const NeighbourhoodProgress := preload("res://world/neighbourhood_progress.gd")
 const WorldClock := preload("res://world/world_clock.gd")
+const TravelItemsService := preload("res://explore/travel_items_service.gd")
 
 var _place_id: String = ""
 var _current_area_id: String = ""
@@ -141,10 +142,11 @@ func refresh() -> void:
 		subtitle_label.text = "Travel to the camp or any neighbourhood whose lamp is lit."
 
 	var rem_daylight := _current_daylight_left(db)
+	var has_bike := TravelItemsService.has_bicycle(db)
 
 	# 1. Return to Camp
 	if not camp_id.is_empty():
-		var camp_cost := NeighbourhoodProgress.trip_minutes(_place_id, _current_area_id, camp_id, false)
+		var camp_cost := NeighbourhoodProgress.trip_minutes(_place_id, _current_area_id, camp_id, has_bike)
 		var camp_tag := WorldClock.daylight_tag_for_cost(camp_cost, rem_daylight)
 		_add_travel_row(camp_id, "Return to %s" % camp_name, camp_cost, camp_tag)
 
@@ -168,7 +170,7 @@ func refresh() -> void:
 			if int(states_by_id.get(aid, 0)) < 2:
 				continue
 			var aname := str(h.get("name", aid))
-			var cost := NeighbourhoodProgress.trip_minutes(_place_id, _current_area_id, aid, false)
+			var cost := NeighbourhoodProgress.trip_minutes(_place_id, _current_area_id, aid, has_bike)
 			var tag := WorldClock.daylight_tag_for_cost(cost, rem_daylight)
 			_add_travel_row(aid, aname, cost, tag)
 
