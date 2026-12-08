@@ -381,13 +381,13 @@ func _build_ui_once() -> void:
 	_party_header_text = _mk_tex(_party_header, "LabelTex", Rect2(0, 7, 304, 16), true, true)
 	_box_header_bg = _mk_tex(emerald_canvas, "BoxHeader", RECT_BOX_HEADER)
 	_prev_box_btn = _mk_btn(emerald_canvas, "PrevBoxBtn", RECT_PREV_BOX_BTN); _mk_tex(_prev_box_btn, "LabelTex", Rect2(8, 7, 16, 16), true)
-	_prev_box_btn.pressed.connect(func(): _switch_box(-1))
+	_prev_box_btn.pressed.connect(_on_box_arrow_clicked.bind(-1))
 	_box_title_text = _mk_tex(emerald_canvas, "BoxTitle", Rect2(320, 15, 440, 16), true, true)
 	_next_box_btn = _mk_btn(emerald_canvas, "NextBoxBtn", RECT_NEXT_BOX_BTN); _mk_tex(_next_box_btn, "LabelTex", Rect2(16, 7, 16, 16), true)
-	_next_box_btn.pressed.connect(func(): _switch_box(1))
+	_next_box_btn.pressed.connect(_on_box_arrow_clicked.bind(1))
 	_filter_btn = _mk_btn(emerald_canvas, "FilterButton", RECT_FILTER_BTN)
 	_mk_tex(_filter_btn, "BgTex", Rect2(Vector2.ZERO, RECT_FILTER_BTN.size)); _mk_tex(_filter_btn, "LabelTex", Rect2(0, 7, 184, 16), true, true)
-	_filter_btn.pressed.connect(open_filter_popup)
+	_filter_btn.pressed.connect(_on_filter_btn_clicked)
 
 	_party_panel = _mk_tex(emerald_canvas, "PartyPanel", RECT_PARTY_PANEL); _party_panel.mouse_filter = Control.MOUSE_FILTER_PASS
 	_party_slot_btns.clear()
@@ -1069,7 +1069,7 @@ func _commit_drop() -> void:
 		_emit_sfx("menu_cancel"); _show_message(reason_to_message(str(res.get("reason", "")), verb)); _refresh_all()
 
 func open_filter_popup() -> void:
-	if _mode in [MODE_RELEASE_1, MODE_RELEASE_2]: return
+	if _mode in [MODE_HOLDING, MODE_FILTER, MODE_RELEASE_1, MODE_RELEASE_2]: return
 	_mode = MODE_FILTER; _filter_row = 0; _filter_btn_idx = 0; _clear_message(); _emit_sfx("menu_select"); _refresh_all()
 
 func close_filter_popup() -> void:
@@ -1112,25 +1112,37 @@ func _on_filter_action_pressed(fi: int) -> void:
 	elif fi == 1: clear_filter(); _emit_sfx("menu_cancel")
 	else: close_filter_popup()
 
+func _close_action_menu() -> void:
+	_mode = MODE_BROWSE; _emit_sfx("menu_cancel"); _refresh_all()
+
 func _switch_box(delta: int) -> void:
 	_box_idx = posmod(_box_idx + delta, BOX_COUNT); _clear_message(); _emit_sfx("menu_move"); _refresh_all()
+
+func _on_box_arrow_clicked(delta: int) -> void:
+	if _mode == MODE_ACTION: _close_action_menu(); return
+	if _mode == MODE_BROWSE or (_mode == MODE_HOLDING and not bool(_held.get("reorder_only", false))):
+		_switch_box(delta)
+
+func _on_filter_btn_clicked() -> void:
+	if _mode == MODE_ACTION: _close_action_menu(); return
+	if _mode == MODE_BROWSE: open_filter_popup()
 
 func _on_party_slot_hovered(idx: int) -> void:
 	if _mode in [MODE_BROWSE, MODE_HOLDING]: _zone = "party"; _party_idx = idx; _refresh_all()
 
 func _on_party_slot_clicked(idx: int) -> void:
-	_zone = "party"; _party_idx = idx
-	if _mode == MODE_BROWSE: _open_action_menu()
-	elif _mode == MODE_HOLDING: _commit_drop()
+	if _mode == MODE_BROWSE: _zone = "party"; _party_idx = idx; _open_action_menu()
+	elif _mode == MODE_ACTION: _zone = "party"; _party_idx = idx; _close_action_menu()
+	elif _mode == MODE_HOLDING: _zone = "party"; _party_idx = idx; _commit_drop()
 
 func _on_box_slot_hovered(slot: int) -> void:
 	if _mode in [MODE_BROWSE, MODE_HOLDING] and not (_mode == MODE_HOLDING and bool(_held.get("reorder_only", false))):
 		_zone = "box"; _box_slot = slot; _refresh_all()
 
 func _on_box_slot_clicked(slot: int) -> void:
-	_zone = "box"; _box_slot = slot
-	if _mode == MODE_BROWSE: _open_action_menu()
-	elif _mode == MODE_HOLDING: _commit_drop()
+	if _mode == MODE_BROWSE: _zone = "box"; _box_slot = slot; _open_action_menu()
+	elif _mode == MODE_ACTION: _zone = "box"; _box_slot = slot; _close_action_menu()
+	elif _mode == MODE_HOLDING and not bool(_held.get("reorder_only", false)): _zone = "box"; _box_slot = slot; _commit_drop()
 
 func _extract_typed_char(ke: InputEventKey) -> String:
 	if ke.ctrl_pressed or ke.alt_pressed or ke.meta_pressed: return ""
@@ -1169,7 +1181,7 @@ func _handle_action_key(kc: Key) -> void:
 		KEY_DOWN, KEY_S:
 			if n > 0: _action_idx = posmod(_action_idx + 1, n); _emit_sfx("menu_move"); _update_action_popup_highlight()
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z: _execute_selected_action()
-		KEY_ESCAPE, KEY_X: _mode = MODE_BROWSE; _emit_sfx("menu_cancel"); _refresh_all()
+		KEY_ESCAPE, KEY_X: _close_action_menu()
 
 func _handle_filter_key(ke: InputEventKey) -> void:
 	var kc := ke.keycode

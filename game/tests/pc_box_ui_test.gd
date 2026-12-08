@@ -852,6 +852,205 @@ func _case_one_page_and_m_click_noop() -> String:
 		_free_node(sc); return "holding teal edge or key line mismatch"
 	var ferr := _check_f137(sc); _free_node(sc); return ferr
 
+func _fail_sc(sc: Node, msg: String) -> String:
+	_free_node(sc); return msg
+
+func _click_guard_snapshot(sc: Control) -> Dictionary:
+	var st: Dictionary = sc.call("get_ui_state") as Dictionary
+	return {
+		"mode": str(st["mode"]), "zone": str(st["zone"]),
+		"party_idx": int(st["party_idx"]), "box_slot": int(st["box_slot"]), "box_idx": int(st["box_idx"]),
+		"held": str(st["held"]), "last_message": str(st["last_message"]), "banner_visible": bool(st["banner_visible"]),
+		"confirm_idx": int(st["confirm_idx"]), "confirm_prompt": str(st["confirm_prompt"]),
+		"filter_name": str(st["filter_name"]), "filter_type": str(st["filter_type"]),
+	}
+
+func _case_clicks_match_keys_in_every_mode() -> String:
+	var err := _open_fresh_db()
+	if err != "": return err
+	_seed_roster()
+	# Seed box slot 5 (index 4) with a distinct synthetic species (#355 WispFaded) for the F153 falsifying case:
+	var b4 := _make_mon("b0_4", 355, 16, 35, {"ability_id": 26, "nature": 6, "gender": 1})
+	b4.location = "pc_box"; b4.box_index = 0; b4.box_slot = 4; DB.save_pokemon_instance(b4)
+	var sc := _spawn(true, false); var c := sc.get_node("EmeraldCanvas") as Control
+	var action_pop := c.get_node("ActionPopup") as Control
+	var filter_pop := c.get_node("FilterPopup") as Control
+	var confirm_msg := c.get_node("ConfirmMsgBox") as Control
+	var confirm_choice := c.get_node("ConfirmChoiceBox") as Control
+	var cues: Array[String] = []
+	sc.connect("anim_cue", func(k: String, _p: Dictionary): cues.append(k))
+	var lr: Dictionary = sc.call("get_layout_rects") as Dictionary
+	var p0_c := ((lr["party_slots"] as Array)[0] as Rect2).get_center()
+	var p1_c := ((lr["party_slots"] as Array)[1] as Rect2).get_center()
+	var p2_c := ((lr["party_slots"] as Array)[2] as Rect2).get_center()
+	var b0_c := ((lr["box_slots"] as Array)[0] as Rect2).get_center()
+	var b4_c := ((lr["box_slots"] as Array)[4] as Rect2).get_center()
+	var b5_c := ((lr["box_slots"] as Array)[5] as Rect2).get_center()
+	var prev_c := (lr["prev_box_btn"] as Rect2).get_center()
+	var next_c := (lr["next_box_btn"] as Rect2).get_center()
+	var filt_c := (lr["filter_btn"] as Rect2).get_center()
+	var done_c := ((lr["filter_action_btns"] as Array)[2] as Rect2).get_center()
+	var yes_c := (lr["confirm_yes_btn"] as Rect2).get_center()
+	var no_c := (lr["confirm_no_btn"] as Rect2).get_center()
+	if p0_c != Vector2(160, 77) or p1_c != Vector2(160, 139) or p2_c != Vector2(160, 201) \
+		or b0_c != Vector2(386, 96) or b4_c != Vector2(786, 96) or b5_c != Vector2(886, 96) \
+		or prev_c != Vector2(336, 20) or next_c != Vector2(744, 20) or filt_c != Vector2(860, 20):
+		return _fail_sc(sc, "control centre geometry mismatch")
+
+	# 1. Browse mode: <, >, FILTER, and slot click work unchanged:
+	cues.clear(); _push_left_click(prev_c)
+	var st: Dictionary = sc.call("get_ui_state") as Dictionary
+	if str(st["mode"]) != "browse" or int(st["box_idx"]) != 17 or cues != ["menu_move"]:
+		return _fail_sc(sc, "browse < click failed: st=%s cues=%s" % [str(st), str(cues)])
+	cues.clear(); _push_left_click(next_c)
+	st = sc.call("get_ui_state") as Dictionary
+	if str(st["mode"]) != "browse" or int(st["box_idx"]) != 0 or cues != ["menu_move"]:
+		return _fail_sc(sc, "browse > click failed: st=%s cues=%s" % [str(st), str(cues)])
+	cues.clear(); _push_left_click(filt_c)
+	st = sc.call("get_ui_state") as Dictionary
+	if str(st["mode"]) != "filter" or not filter_pop.visible or cues != ["menu_select"]:
+		return _fail_sc(sc, "browse FILTER click failed: st=%s cues=%s" % [str(st), str(cues)])
+	cues.clear(); _push_left_click(done_c)
+	if str((sc.call("get_ui_state") as Dictionary)["mode"]) != "browse" or filter_pop.visible or cues != ["menu_cancel"]:
+		return _fail_sc(sc, "filter DONE button click failed")
+	cues.clear(); _push_left_click(b4_c)
+	st = sc.call("get_ui_state") as Dictionary
+	if str(st["mode"]) != "action" or not action_pop.visible or str(st["zone"]) != "box" or int(st["box_slot"]) != 4 or cues != ["menu_select"]:
+		return _fail_sc(sc, "browse box slot 5 click failed: st=%s cues=%s" % [str(st), str(cues)])
+	_push_key(KEY_ESCAPE)
+	cues.clear(); _push_left_click(p0_c)
+	st = sc.call("get_ui_state") as Dictionary
+	if str(st["mode"]) != "action" or not action_pop.visible or str(st["zone"]) != "party" or int(st["party_idx"]) != 0 or cues != ["menu_select"]:
+		return _fail_sc(sc, "browse party slot 1 click failed: st=%s cues=%s" % [str(st), str(cues)])
+
+	# 2. Action mode — F153 falsifying case: menu open on party slot 1, click box slot 5:
+	cues.clear(); _push_left_click(b4_c)
+	st = sc.call("get_ui_state") as Dictionary
+	if action_pop.visible or str(st["mode"]) != "browse" or cues != ["menu_cancel"] \
+		or str(st["zone"]) != "box" or int(st["box_slot"]) != 4 or str(st["focused_uid"]) != "b0_4":
+		return _fail_sc(sc, "F153 falsifier failed: vis=%s mode=%s cues=%s zone=%s slot=%d uid=%s" % [
+			str(action_pop.visible), str(st["mode"]), str(cues), str(st["zone"]), int(st["box_slot"]), str(st["focused_uid"])])
+	# Enter now opens menu for box slot 5, and RELEASE names box slot 5's Pokemon (WispFaded):
+	_push_key(KEY_ENTER)
+	st = sc.call("get_ui_state") as Dictionary
+	if not action_pop.visible or str(st["mode"]) != "action" or str(st["focused_uid"]) != "b0_4" \
+		or not _rect_eq(action_pop.get_global_rect(), Rect2(612, 72, 120, 84)):
+		return _fail_sc(sc, "Enter after box slot 5 click did not open box slot 5 menu: st=%s rect=%s" % [str(st), str(action_pop.get_global_rect())])
+	_push_key(KEY_DOWN); _push_key(KEY_DOWN); _push_key(KEY_ENTER)
+	st = sc.call("get_ui_state") as Dictionary
+	if str(st["mode"]) != "release_1" or str(st["confirm_prompt"]) != "Release WispFaded?":
+		return _fail_sc(sc, "RELEASE after box slot 5 click wrong prompt: '%s' mode=%s" % [str(st["confirm_prompt"]), str(st["mode"])])
+	_push_key(KEY_ESCAPE)
+
+	# 3. Action mode: party slot click, < click, > click, FILTER click, and menu own button click:
+	_push_key(KEY_ENTER) # menu open on box slot 5
+	cues.clear(); _push_left_click(p1_c)
+	st = sc.call("get_ui_state") as Dictionary
+	if action_pop.visible or str(st["mode"]) != "browse" or cues != ["menu_cancel"] \
+		or str(st["zone"]) != "party" or int(st["party_idx"]) != 1 or str(st["focused_uid"]) != "p1":
+		return _fail_sc(sc, "action mode party slot click failed: st=%s cues=%s" % [str(st), str(cues)])
+	_push_left_click(p0_c) # menu open on party slot 1
+	cues.clear(); _push_left_click(p0_c) # clicking same slot also closes menu, no menu reopens
+	st = sc.call("get_ui_state") as Dictionary
+	if action_pop.visible or str(st["mode"]) != "browse" or str(st["zone"]) != "party" or int(st["party_idx"]) != 0 or cues != ["menu_cancel"]:
+		return _fail_sc(sc, "action mode same-slot click failed: vis=%s mode=%s cues=%s" % [str(action_pop.visible), str(st["mode"]), str(cues)])
+	_push_left_click(p0_c) # menu open on party slot 1
+	cues.clear(); _push_left_click(prev_c)
+	st = sc.call("get_ui_state") as Dictionary
+	if action_pop.visible or str(st["mode"]) != "browse" or int(st["box_idx"]) != 0 or cues != ["menu_cancel"]:
+		return _fail_sc(sc, "action mode < click failed: vis=%s mode=%s box=%d cues=%s" % [str(action_pop.visible), str(st["mode"]), int(st["box_idx"]), str(cues)])
+	_push_left_click(p0_c)
+	cues.clear(); _push_left_click(next_c)
+	st = sc.call("get_ui_state") as Dictionary
+	if action_pop.visible or str(st["mode"]) != "browse" or int(st["box_idx"]) != 0 or cues != ["menu_cancel"]:
+		return _fail_sc(sc, "action mode > click failed: vis=%s mode=%s box=%d cues=%s" % [str(action_pop.visible), str(st["mode"]), int(st["box_idx"]), str(cues)])
+	_push_left_click(p0_c)
+	cues.clear(); _push_left_click(filt_c)
+	st = sc.call("get_ui_state") as Dictionary
+	if action_pop.visible or filter_pop.visible or str(st["mode"]) != "browse" or cues != ["menu_cancel"]:
+		return _fail_sc(sc, "action mode FILTER click failed: ap=%s fp=%s mode=%s cues=%s" % [str(action_pop.visible), str(filter_pop.visible), str(st["mode"]), str(cues)])
+	# Click one of the action menu's own buttons (MOVE/SWAP):
+	_push_left_click(p0_c)
+	var move_btn_c := (c.get_node("ActionPopup/ActBtn_move") as Control).get_global_rect().get_center()
+	cues.clear(); _push_left_click(move_btn_c)
+	st = sc.call("get_ui_state") as Dictionary
+	if action_pop.visible or str(st["mode"]) != "holding" or str((st["held"] as Dictionary).get("uid", "")) != "p0" \
+		or bool((st["held"] as Dictionary).get("reorder_only", true)) or cues != ["menu_select"]:
+		return _fail_sc(sc, "action menu ActBtn_move click failed: st=%s cues=%s" % [str(st), str(cues)])
+
+	# 4. Holding (move) mode: FILTER does nothing; < and > switch box; slot click places Pokemon:
+	var hold_snap := _click_guard_snapshot(sc)
+	cues.clear(); _push_left_click(filt_c)
+	if _click_guard_snapshot(sc) != hold_snap or filter_pop.visible or not cues.is_empty():
+		return _fail_sc(sc, "holding(move) FILTER click mutated state or emitted cue: cues=%s snap=%s" % [str(cues), str(_click_guard_snapshot(sc))])
+	cues.clear(); _push_left_click(prev_c)
+	st = sc.call("get_ui_state") as Dictionary
+	if str(st["mode"]) != "holding" or int(st["box_idx"]) != 17 or str((st["held"] as Dictionary).get("uid", "")) != "p0" or cues != ["menu_move"]:
+		return _fail_sc(sc, "holding(move) < click failed: st=%s cues=%s" % [str(st), str(cues)])
+	cues.clear(); _push_left_click(next_c)
+	st = sc.call("get_ui_state") as Dictionary
+	if str(st["mode"]) != "holding" or int(st["box_idx"]) != 0 or cues != ["menu_move"]:
+		return _fail_sc(sc, "holding(move) > click failed")
+	cues.clear(); _push_left_click(b5_c) # deposit p0 to empty BoxSlot5
+	st = sc.call("get_ui_state") as Dictionary
+	var p0_moved := DB.load_pokemon_instance("p0")
+	if str(st["mode"]) != "browse" or not (st["held"] as Dictionary).is_empty() or cues != ["use_item"] \
+		or p0_moved == null or p0_moved.location != "pc_box" or p0_moved.box_index != 0 or p0_moved.box_slot != 5:
+		return _fail_sc(sc, "holding(move) box slot place failed: st=%s cues=%s" % [str(st), str(cues)])
+	# Hold p0 from BoxSlot5 and place onto empty PartySlot2 -> withdraws back to party [p1, p2, p0]:
+	_push_left_click(b5_c)
+	_push_left_click((c.get_node("ActionPopup/ActBtn_move") as Control).get_global_rect().get_center())
+	cues.clear(); _push_left_click(p2_c)
+	if str((sc.call("get_ui_state") as Dictionary)["mode"]) != "browse" or cues != ["use_item"] or DB.get_party_uids() != ["p1", "p2", "p0"]:
+		return _fail_sc(sc, "holding(move) party slot place failed: party=%s cues=%s" % [str(DB.get_party_uids()), str(cues)])
+
+	# 5. Holding (reorder_only) mode: box slot, <, >, FILTER do nothing; party slot reorders:
+	_push_left_click(p0_c)
+	_push_left_click((c.get_node("ActionPopup/ActBtn_reorder") as Control).get_global_rect().get_center())
+	st = sc.call("get_ui_state") as Dictionary
+	if str(st["mode"]) != "holding" or not bool((st["held"] as Dictionary).get("reorder_only", false)):
+		return _fail_sc(sc, "failed to enter holding(reorder_only)")
+	var ro_snap := _click_guard_snapshot(sc)
+	for ro_pt in [["box_slot", b4_c], ["prev_box", prev_c], ["next_box", next_c], ["filter", filt_c]]:
+		cues.clear(); _push_left_click(ro_pt[1] as Vector2)
+		if _click_guard_snapshot(sc) != ro_snap or filter_pop.visible or not cues.is_empty():
+			return _fail_sc(sc, "holding(reorder_only) %s click mutated state or emitted cue: cues=%s got=%s exp=%s" % [
+				str(ro_pt[0]), str(cues), str(_click_guard_snapshot(sc)), str(ro_snap)])
+	cues.clear(); _push_left_click(p2_c) # swap party 0 (p1) <-> party 2 (p0) -> [p0, p2, p1]
+	if str((sc.call("get_ui_state") as Dictionary)["mode"]) != "browse" or cues != ["use_item"] or DB.get_party_uids() != ["p0", "p2", "p1"]:
+		return _fail_sc(sc, "holding(reorder_only) party slot click failed: party=%s cues=%s" % [str(DB.get_party_uids()), str(cues)])
+
+	# 6. Filter, release_1, and release_2: clicks on party slot, box slot, <, >, FILTER all do nothing (0 cues):
+	_push_left_click(filt_c) # enter MODE_FILTER on zone=party, party_idx=2, box_idx=0, box_slot=5
+	var f_snap := _click_guard_snapshot(sc)
+	for pt in [["party_slot", p1_c], ["box_slot", b4_c], ["prev_box", prev_c], ["next_box", next_c], ["filter", filt_c]]:
+		cues.clear(); _push_left_click(pt[1] as Vector2)
+		if _click_guard_snapshot(sc) != f_snap or not filter_pop.visible or not cues.is_empty():
+			return _fail_sc(sc, "MODE_FILTER %s click leaked: cues=%s got=%s exp=%s" % [str(pt[0]), str(cues), str(_click_guard_snapshot(sc)), str(f_snap)])
+	_push_left_click(done_c) # close filter via DONE button
+
+	_push_left_click(b4_c); _push_key(KEY_DOWN); _push_key(KEY_DOWN); _push_key(KEY_ENTER) # MODE_RELEASE_1 on b0_4
+	var r1_snap := _click_guard_snapshot(sc)
+	if str(r1_snap["mode"]) != "release_1": return _fail_sc(sc, "failed to enter MODE_RELEASE_1")
+	for pt in [["party_slot", p1_c], ["box_slot", b0_c], ["prev_box", prev_c], ["next_box", next_c], ["filter", filt_c]]:
+		cues.clear(); _push_left_click(pt[1] as Vector2)
+		if _click_guard_snapshot(sc) != r1_snap or not confirm_msg.visible or not confirm_choice.visible or not cues.is_empty():
+			return _fail_sc(sc, "MODE_RELEASE_1 %s click leaked: cues=%s got=%s exp=%s" % [str(pt[0]), str(cues), str(_click_guard_snapshot(sc)), str(r1_snap)])
+	cues.clear(); _push_left_click(yes_c) # advance via YES button -> MODE_RELEASE_2
+	var r2_snap := _click_guard_snapshot(sc)
+	if str(r2_snap["mode"]) != "release_2" or cues != ["menu_select"]:
+		return _fail_sc(sc, "release_1 YES button click failed")
+	for pt in [["party_slot", p1_c], ["box_slot", b0_c], ["prev_box", prev_c], ["next_box", next_c], ["filter", filt_c]]:
+		cues.clear(); _push_left_click(pt[1] as Vector2)
+		if _click_guard_snapshot(sc) != r2_snap or not confirm_msg.visible or not confirm_choice.visible or not cues.is_empty():
+			return _fail_sc(sc, "MODE_RELEASE_2 %s click leaked: cues=%s got=%s exp=%s" % [str(pt[0]), str(cues), str(_click_guard_snapshot(sc)), str(r2_snap)])
+	cues.clear(); _push_left_click(no_c) # abort via NO button
+	if str((sc.call("get_ui_state") as Dictionary)["mode"]) != "browse" or cues != ["menu_cancel"] or DB.load_pokemon_instance("b0_4") == null:
+		return _fail_sc(sc, "release_2 NO button click failed")
+
+	var aerr := _check_text_audit(sc); var ferr := _check_f137(sc); _free_node(sc)
+	return aerr if aerr != "" else ferr
+
 func run_test() -> bool:
 	_build_synth_cache(); var ok := true
 	for row in [
@@ -865,6 +1064,7 @@ func run_test() -> bool:
 		["exhaustive_text_fit", Callable(self, "_case_exhaustive_text_fit")],
 		["six_mockup_states_colors_bars_stripes_x2", Callable(self, "_case_six_mockup_states_colors_bars_stripes_x2")],
 		["one_page_and_m_click_noop", Callable(self, "_case_one_page_and_m_click_noop")],
+		["clicks_match_keys_in_every_mode", Callable(self, "_case_clicks_match_keys_in_every_mode")],
 	]:
 		var err := str((row[1] as Callable).call())
 		if err != "": push_error("pc_box_ui_test [%s]: %s" % [str(row[0]), err]); ok = false
