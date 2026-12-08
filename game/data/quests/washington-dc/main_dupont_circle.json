@@ -1,0 +1,60 @@
+{
+  "id": "dc_main_dupont_circle",
+  "kind": "main",
+  "place_id": "city:washington-dc",
+  "area_id": "hood:washington-dc:dupont-circle",
+  "title": "The Keeper of the Circle",
+  "summary": "Challenge Theo Vasquez by the Dupont Circle fountain and win a fair trainer battle.",
+  "giver_npc": "dc_keeper_elias",
+  "giver_name": "Theo Vasquez",
+  "requires": [
+    {"type": "hood_opened", "area_id": "hood:washington-dc:dupont-circle"}
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "I keep these circle paths clipped and calm, and I only trust the fountain to steady hands.",
+    "Step onto the flagstones and match my two circle companions in a real trainer fight."
+  ],
+  "reminder_lines": [
+    "Ready for our bout beside the Dupont Circle fountain?"
+  ],
+  "completed_lines": [
+    "The circle lawns feel steadier already. Good match by the fountain."
+  ],
+  "steps": [
+    {
+      "id": "beat_theo",
+      "trigger": "trainer_battle",
+      "battle_id": "dc_dupont_theo",
+      "npc_id": "dc_keeper_elias",
+      "npc_name": "Theo Vasquez",
+      "sprite": "elder_man",
+      "role": "talk",
+      "party_limit": 0,
+      "team": [
+        {"dex": 396},
+        {"dex": 506}
+      ],
+      "prompt_text": "Battle Theo Vasquez by the fountain?",
+      "intro_lines": [
+        "My two circle companions are rested. Care to test your footing on the flagstones?"
+      ],
+      "decline_lines": [
+        "No hurry — catch your breath by the bench and speak up when you are ready."
+      ],
+      "win_lines": [
+        "Clean footwork and calm calls! You earned the trust of Dupont Circle."
+      ],
+      "objective": "Defeat Theo Vasquez in a trainer battle at Dupont Circle."
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {"item_id": 230, "qty": 1}
+    ],
+    "reward_lines": [
+      "I marked Dupont Circle secure for camp. Take this keepsake from the fountain bench."
+    ]
+  }
+}

@@ -1,0 +1,181 @@
+{
+  "id": "dc_main_lincoln_memorial",
+  "kind": "main",
+  "place_id": "city:washington-dc",
+  "area_id": "hood:washington-dc:lincoln-memorial",
+  "title": "Fair Fights",
+  "summary": "Win the three Lincoln Memorial undercroft trials (1, 2, and 3 party companions), open the sanctum gate, inspect the dais, and report to the Chamber Envoy.",
+  "giver_npc": "npc_memorial_warden",
+  "giver_name": "Chamber Envoy",
+  "requires": [
+    {"type": "hood_opened", "area_id": "hood:washington-dc:lincoln-memorial"},
+    {"type": "hoods_finished_gte", "place_id": "city:washington-dc", "count": 5}
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Five wards of the city stand with camp, so the undercroft trials are open to you.",
+    "Defeat our three wardens below with one, two, and three companions, then inspect the dais."
+  ],
+  "reminder_lines": [
+    "Descend to the B1 undercroft, clear the three fair-fight trials, open the gate, and check the dais."
+  ],
+  "completed_lines": [
+    "You met every trial on equal footing. Washington DC will remember your steadiness."
+  ],
+  "steps": [
+    {
+      "id": "trial_one",
+      "trigger": "trainer_battle",
+      "battle_id": "dc_lincoln_trial_1",
+      "interior_id": "dc:lincoln-memorial",
+      "floor_id": "B1",
+      "at": [11, 8],
+      "facing": "W",
+      "npc_id": "npc_lincoln_b1_trainer_1",
+      "npc_name": "First Warden",
+      "sprite": "ranger",
+      "role": "talk",
+      "party_limit": 1,
+      "team": [
+        {"dex": 447}
+      ],
+      "prompt_text": "Begin the 1-on-1 trial against the First Warden?",
+      "intro_lines": [
+        "First trial: one against one. Only your lead able companion may step forward."
+      ],
+      "decline_lines": [
+        "Order your lead companion however you wish, then speak when ready."
+      ],
+      "win_lines": [
+        "Steady lead, clean victory. Proceed to the Second Warden deeper in the hall."
+      ],
+      "after_win_lines": [
+        "You already cleared the first trial. Good luck against the rest of the hall."
+      ],
+      "objective": "Defeat the First Warden in the B1 undercroft (first 1 able companion)."
+    },
+    {
+      "id": "trial_two",
+      "trigger": "trainer_battle",
+      "battle_id": "dc_lincoln_trial_2",
+      "interior_id": "dc:lincoln-memorial",
+      "floor_id": "B1",
+      "at": [9, 9],
+      "facing": "E",
+      "npc_id": "npc_lincoln_b1_trainer_2",
+      "npc_name": "Second Warden",
+      "sprite": "scientist",
+      "role": "talk",
+      "party_limit": 2,
+      "team": [
+        {"dex": 304},
+        {"dex": 66}
+      ],
+      "prompt_text": "Begin the 2-on-2 trial against the Second Warden?",
+      "intro_lines": [
+        "Second trial: two against two. Your first two able companions will answer my pair."
+      ],
+      "decline_lines": [
+        "Check your first two slots and speak up when you are ready for the second trial."
+      ],
+      "win_lines": [
+        "Well balanced and decisive. The Third Warden waits by the sanctum lever."
+      ],
+      "not_yet_lines": [
+        "Face the First Warden near the stairs before stepping into the second trial."
+      ],
+      "after_win_lines": [
+        "Our pair could not break your pace. Head onward toward the sanctum."
+      ],
+      "objective": "Defeat the Second Warden in the B1 undercroft (first 2 able companions)."
+    },
+    {
+      "id": "trial_three",
+      "trigger": "trainer_battle",
+      "battle_id": "dc_lincoln_trial_3",
+      "interior_id": "dc:lincoln-memorial",
+      "floor_id": "B1",
+      "at": [5, 11],
+      "facing": "E",
+      "npc_id": "npc_lincoln_b1_trainer_3",
+      "npc_name": "Third Warden",
+      "sprite": "hiker",
+      "role": "talk",
+      "party_limit": 3,
+      "team": [
+        {"dex": 307},
+        {"dex": 624},
+        {"dex": 679}
+      ],
+      "prompt_text": "Begin the 3-on-3 trial against the Third Warden?",
+      "intro_lines": [
+        "Final trial: three against three. Show me your first three able companions at their best."
+      ],
+      "decline_lines": [
+        "Take a moment to check your top three slots. The undercroft is patient."
+      ],
+      "win_lines": [
+        "Three fair fights won cleanly! Pull the sanctum switch and inspect the stone dais."
+      ],
+      "not_yet_lines": [
+        "Clear the earlier undercroft trials first, then bring your top three here."
+      ],
+      "after_win_lines": [
+        "All three trials stand beaten. The sanctum gate is yours to open."
+      ],
+      "objective": "Defeat the Third Warden in the B1 undercroft (first 3 able companions)."
+    },
+    {
+      "id": "flip_sanctum_switch",
+      "trigger": "flip_switch",
+      "interior_id": "dc:lincoln-memorial",
+      "switch_id": "sw_sanctum",
+      "gate_id": "gate_cobalion",
+      "objective": "Flip the B1 sanctum switch to unbar the iron gate.",
+      "advance_lines": [
+        "The heavy sanctum bars lift clear — the stone dais at the north end stands open."
+      ],
+      "reminder_lines": [
+        "Throw the sanctum lever in the southwest corner of B1 to open the gate."
+      ]
+    },
+    {
+      "id": "inspect_dais",
+      "trigger": "interact_capstone",
+      "interior_id": "dc:lincoln-memorial",
+      "stamp_id": 130,
+      "require_gate_open": "gate_cobalion",
+      "objective": "Inspect the stone dais in the B1 sanctum.",
+      "advance_lines": [
+        "A cool, steady hush fills the chamber. Return upstairs and report to the Chamber Envoy."
+      ],
+      "reminder_lines": [
+        "Walk past the raised gate and inspect the stone dais in the B1 sanctum."
+      ]
+    },
+    {
+      "id": "report_envoy",
+      "trigger": "talk_npc",
+      "npc_id": "npc_memorial_warden",
+      "speaker": "Chamber Envoy",
+      "objective": "Report your completed trials to the Chamber Envoy on 1F.",
+      "advance_lines": [
+        "Three fair fights, an unbarred sanctum, and a quiet dais — the city stands whole."
+      ],
+      "reminder_lines": [
+        "Head back up to 1F and report to the Chamber Envoy."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {"item_id": 29, "qty": 1},
+      {"item_id": 2, "qty": 2},
+      {"item_id": 50, "qty": 1}
+    ],
+    "reward_lines": [
+      "Lincoln Memorial is marked complete. Carry the city's ribbon and these supplies back to camp."
+    ]
+  }
+}

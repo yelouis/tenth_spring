@@ -1,0 +1,66 @@
+{
+  "id": "dc_main_tidal_basin",
+  "kind": "main",
+  "place_id": "city:washington-dc",
+  "area_id": "hood:washington-dc:tidal-basin",
+  "title": "The Tenth Bloom",
+  "summary": "Tend three cherry trees around the Tidal Basin during a single dawn and return to Kenji.",
+  "giver_npc": "tb_arborist_kenji",
+  "giver_name": "Kenji",
+  "requires": [
+    {"type": "hood_opened", "area_id": "hood:washington-dc:tidal-basin"}
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Every bough around the basin wakes together at dawn, and three trees need quick hands.",
+    "Tend three cherry trees between five and seven in one morning, then come back to me."
+  ],
+  "reminder_lines": [
+    "Tend three cherry trees around the basin in one dawn (05:00 to 06:59), then report back."
+  ],
+  "completed_lines": [
+    "The basin blossoms held clean through the morning dew. Fine orchard work."
+  ],
+  "steps": [
+    {
+      "id": "tend_three_cherries",
+      "trigger": "interact_stamp_set",
+      "area_id": "hood:washington-dc:tidal-basin",
+      "stamp_id": 100,
+      "count": 3,
+      "time_bands": ["dawn"],
+      "same_day_window": true,
+      "early_line": "Too early — wait for dawn light before tending these cherry boughs.",
+      "late_line": "Too late today — the morning dew has dried. Come back at dawn.",
+      "already_line": "You already cleared and watered this cherry tree this morning.",
+      "progress_line": "You trim the dead twigs and firm the roots (%d of %d cherry trees tended).",
+      "complete_line": "That makes three trees tended in one dawn. Head back and tell Kenji.",
+      "objective": "Tend three cherry trees around the Tidal Basin during one dawn (05:00-06:59).",
+      "reminder_lines": [
+        "Catch three cherry trees before seven in the same morning, then see me."
+      ]
+    },
+    {
+      "id": "report_kenji",
+      "trigger": "talk_npc",
+      "npc_id": "tb_arborist_kenji",
+      "speaker": "Kenji",
+      "objective": "Return to Kenji on the Tidal Basin terrace.",
+      "advance_lines": [
+        "Three trees tended before the sun cleared the rim — the Tenth Bloom will hold."
+      ],
+      "reminder_lines": [
+        "Bring word back to Kenji now that three dawn trees are tended."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {"item_id": 158, "qty": 1}
+    ],
+    "reward_lines": [
+      "Tidal Basin is logged clear on the Waypost chart. Keep this rare seed berry."
+    ]
+  }
+}

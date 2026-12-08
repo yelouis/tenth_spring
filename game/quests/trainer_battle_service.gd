@@ -54,7 +54,7 @@ static func build_trainer_team(team_defs: Array, area_id: String, starter_place_
 		if td.has("gender"): opts["gender"] = int(td["gender"])
 		var inst: RefCounted = PokemonRef.generate_wild(dex, mon_lv, rng, opts)
 		var cm: Array = td.get("moves", []) if td.get("moves") is Array else []
-		var built := _build_move_list(cm, cache_dir, mv_lookup) if not cm.is_empty() else []
+		var built: Array[Dictionary] = _build_move_list(cm, cache_dir, mv_lookup) if not cm.is_empty() else _pick_moves_for_level(dex, mon_lv, cache_dir, mv_lookup)
 		inst.set("moves", built if not built.is_empty() else _pick_moves_for_level(dex, mon_lv, cache_dir, mv_lookup))
 		team.append(inst)
 	return team

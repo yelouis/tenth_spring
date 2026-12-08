@@ -1,0 +1,65 @@
+{
+  "id": "dc_main_union_station",
+  "kind": "main",
+  "place_id": "city:washington-dc",
+  "area_id": "hood:washington-dc:union-station",
+  "title": "Last Departure",
+  "summary": "Check the yellowed departure board on the West Ticket Annex and throw the three rail-yard levers in order.",
+  "giver_npc": "us_dispatch_walt",
+  "giver_name": "Dot Halloran",
+  "requires": [
+    {"type": "hood_opened", "area_id": "hood:washington-dc:union-station"}
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Three iron switch levers in the north yard still lock the concourse signals.",
+    "Check the yellowed departure board at the West Ticket Annex, then throw them in order."
+  ],
+  "reminder_lines": [
+    "Read the West Ticket Annex departure board first, then set the three yard levers in order."
+  ],
+  "completed_lines": [
+    "All three yard arms are lined up true. Union Station can breathe easy."
+  ],
+  "steps": [
+    {
+      "id": "read_departure_board",
+      "trigger": "interact_sign",
+      "area_id": "hood:washington-dc:union-station",
+      "at": [43, 52],
+      "objective": "Read the departure board sign at the West Ticket Annex.",
+      "advance_lines": [
+        "Chalked across Last Departure: throw Signal Lever II, then Lever III, then Lever I."
+      ],
+      "reminder_lines": [
+        "Check the yellowed departure board at the West Ticket Annex to get the lever order."
+      ]
+    },
+    {
+      "id": "throw_signal_levers",
+      "trigger": "ordered_signs",
+      "area_id": "hood:washington-dc:union-station",
+      "sequence": [
+        {"id": "lever_2", "at": [64, 23]},
+        {"id": "lever_3", "at": [86, 33]},
+        {"id": "lever_1", "at": [42, 13]}
+      ],
+      "ok_line": "The heavy iron arm locks with a clean clack (%d of %d signal levers set).",
+      "wrong_line": "Wrong lever — the counterweights slam and all three signal arms snap back.",
+      "complete_line": "All three yard signals drop to green in sequence. Dot's line is clear!",
+      "objective": "Throw the three Union Station yard signal levers in board order (II, III, I).",
+      "reminder_lines": [
+        "The board calls for Signal Lever II, then Lever III, then Lever I in the north yard."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {"item_id": 384, "qty": 1}
+    ],
+    "reward_lines": [
+      "Dot logged Union Station clear on the chart. You found an old rail-yard disc tucked inside."
+    ]
+  }
+}

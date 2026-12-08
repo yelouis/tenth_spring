@@ -340,7 +340,11 @@ static func _check_party_condition(db: Object, step: Dictionary, ctx: Dictionary
 static func _follower_spec(qd: Dictionary, step: Dictionary) -> Dictionary:
 	var fv: Variant = step.get("follower", qd.get("follower", null))
 	if not (fv is Dictionary): return {}
-	var fd: Dictionary = (fv as Dictionary).duplicate(true); fd["quest_id"] = str(qd.get("id", "")); return fd
+	var fd: Dictionary = (fv as Dictionary).duplicate(true); fd["quest_id"] = str(qd.get("id", ""))
+	if not fd.has("location_id") and step.has("location_id"): fd["location_id"] = step["location_id"]
+	if not fd.has("floor_id") and step.has("floor_id"): fd["floor_id"] = step["floor_id"]
+	if not fd.has("allowed_time_bands") and step.get("time_bands") is Array: fd["allowed_time_bands"] = (step["time_bands"] as Array).duplicate()
+	return fd
 
 static func _battle_prompt(qid: String, step: Dictionary) -> Dictionary:
 	var bspec: Dictionary = step.duplicate(true); bspec["quest_id"] = qid

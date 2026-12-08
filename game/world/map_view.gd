@@ -311,6 +311,7 @@ var _bag_cache_marker_global: Vector2i = Vector2i(-1, -1)
 var _last_bag_cache_check_day: int = -1
 var _person_facing_overrides: Dictionary = {} # Vector2i global -> "N"|"S"|"E"|"W"
 var _person_sprites_by_global: Dictionary = {} # Vector2i global -> Array[Dictionary]
+var _hidden_outdoor_npcs: Dictionary = {} # Vector2i global -> true (active outdoor follower home)
 
 const OUTDOOR_BALL_ITEM_IDS: Array[int] = [
 	17, 26, 4, 3,
@@ -345,7 +346,8 @@ var _follower: RefCounted = FollowerControllerRef.new()
 var _follower_sprite: Sprite2D = null
 var _trainer_battle_prompt: Control = null
 var _pending_trainer_prompt: Dictionary = {}
-var _last_walk_tile: Vector2i = Vector2i(-1, -1)
+var _last_walk_tile: Vector2i = Vector2i.ZERO
+var _has_last_walk_tile: bool = false
 var _last_quest_result: Dictionary = {}
 var _encounter_rng: RandomNumberGenerator = null
 var _encounter_species_lookup: Callable = Callable()
@@ -1759,6 +1761,7 @@ func place_player_in_area(area_id: String, local_tile: Vector2i = Vector2i(-1, -
 	_camera_follows_player = true
 	_player_walker.place_at(gpos, facing_str)
 	_last_walk_tile = gpos
+	_has_last_walk_tile = true
 	if _camera != null:
 		_camera.position = _player_walker.get_camera_target()
 	_update_return_home_visibility()
@@ -1928,8 +1931,9 @@ func _on_walker_step_completed(tile: Vector2i, info: Dictionary) -> void:
 		_camera.position = _player_walker.get_camera_target()
 	_update_return_home_visibility()
 	_dexnav_after_step_moved(from_aid, to_aid, tile)
-	var step_from := _last_walk_tile if _last_walk_tile.x >= 0 else tile
+	var step_from := _last_walk_tile if _has_last_walk_tile else tile
 	_last_walk_tile = tile
+	_has_last_walk_tile = true
 	if not _screenshot_mode:
 		_tick_outdoor_follower_step(step_from, tile, to_aid)
 		if from_aid != to_aid:
@@ -4401,6 +4405,7 @@ func _render_cell_stamps(cx: int, cy: int, item: Dictionary) -> void:
 		if not _person_sprites_by_global.has(p_foot):
 			_person_sprites_by_global[p_foot] = []
 		for ci in range(before_cnt, created.size()):
+			if _hidden_outdoor_npcs.has(p_foot) and created[ci] is CanvasItem: (created[ci] as CanvasItem).visible = false
 			(_person_sprites_by_global[p_foot] as Array).append({"sprite": created[ci], "person": p})
 
 	# BW /a/0/0/7 street Pokemon box icons at full 2x2 tiles (32x32 icon scaled 2x -> 64x64 px,
@@ -5550,6 +5555,8 @@ func _quest_ctx(extra: Dictionary = {}) -> Dictionary:
 func _set_outdoor_npc_hidden(area_id: String, home_local: Vector2i, hidden: bool) -> void:
 	if not _caricature_compiled_by_area.has(area_id): return
 	var g := CaricatureWalkerGrid.local_to_global(_caricature_compiled_by_area[area_id] as Dictionary, home_local.x, home_local.y)
+	if hidden: _hidden_outdoor_npcs[g] = true
+	else: _hidden_outdoor_npcs.erase(g)
 	for ev in (_person_sprites_by_global.get(g, []) as Array):
 		if ev is Dictionary and (ev as Dictionary).get("sprite") != null and is_instance_valid((ev as Dictionary)["sprite"]):
 			((ev as Dictionary)["sprite"] as Sprite2D).visible = not hidden

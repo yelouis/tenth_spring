@@ -344,6 +344,7 @@ def main():
 		"db_legacy_import_test",
 		"db_migration_test",
 		"db_test",
+		"dc_quests_flow_test",
 		"dexnav_test",
 		"distort_and_resume_test",
 		"doorway_search_test",
