@@ -11,12 +11,19 @@ const BattleRandomRef := preload("res://battle/battle_random.gd")
 const BattleStateRef := preload("res://battle/state/battle_state.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const MovesBatchERef := preload("res://battle/effects/moves_batch_e.gd")
+const BagActionsRef := preload("res://battle/bag_actions.gd")
 
 const ITEM_META_PATH: String = "res://config/battle_item_meta_gen8.json"
 const MOVE_META_PATH: String = "res://config/battle_move_meta_gen8.json"
 const EXPECTED_FLAGS: Array[String] = ["berry", "choice", "gem", "ignore_klutz"]
 const OVERLAY_ONLY_IDS: Array[int] = [193, 195, 200, 201, 205, 206, 208, 296, 297, 616]
 const PATCHED_NFE_SPECIES: Array[int] = [83, 122, 211, 217, 222, 234, 264, 550, 808]
+const ITEM160_BERRIES_NG: Dictionary = {
+	141: [80, "steel"], 142: [90, "fire"], 143: [90, "water"], 144: [90, "electric"], 145: [90, "grass"],
+	146: [90, "ice"], 147: [90, "fighting"], 148: [90, "poison"], 149: [90, "ground"], 150: [90, "flying"],
+	151: [90, "psychic"], 152: [90, "bug"], 153: [90, "rock"], 154: [90, "ghost"], 155: [90, "dragon"],
+	156: [90, "dark"], 157: [90, "steel"], 158: [100, "fire"], 159: [100, "water"], 160: [100, "electric"],
+}
 
 var _species_overrides: Dictionary = {}
 
@@ -40,9 +47,19 @@ func _synth_move(mid: int) -> Dictionary:
 		118: return {"id": 118, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 10, "priority": 0, "target": "self", "flags": [], "meta": {"crit_rate": 0}}
 		271: return {"id": 271, "effect_type": "Move", "type": "psychic", "damage_class": "status", "power": 0, "accuracy": 100, "pp": 10, "priority": 0, "target": "normal", "flags": ["protect", "mirror"], "meta": {"crit_rate": 0}}
 		282: return {"id": 282, "effect_type": "Move", "type": "dark", "damage_class": "physical", "power": 65, "accuracy": 100, "pp": 20, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
+		363: return {"id": 363, "effect_type": "Move", "type": "normal", "damage_class": "physical", "power": 0, "accuracy": 100, "pp": 15, "priority": 0, "target": "normal", "flags": ["protect", "mirror"], "meta": {"crit_rate": 0}}
+		365: return {"id": 365, "effect_type": "Move", "type": "flying", "damage_class": "physical", "power": 60, "accuracy": 100, "pp": 20, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
+		373: return {"id": 373, "effect_type": "Move", "type": "dark", "damage_class": "status", "power": 0, "accuracy": 100, "pp": 15, "priority": 0, "target": "normal", "volatile": "cond_373", "flags": ["protect", "reflectable", "mirror"], "meta": {"crit_rate": 0}}
 		374: return {"id": 374, "effect_type": "Move", "type": "dark", "damage_class": "physical", "power": 0, "accuracy": 100, "pp": 10, "priority": 0, "target": "normal", "flags": ["protect", "mirror"], "meta": {"crit_rate": 0}}
+		377: return {"id": 377, "effect_type": "Move", "type": "psychic", "damage_class": "status", "power": 0, "accuracy": 100, "pp": 15, "priority": 0, "target": "allAdjacentFoes", "volatile": "cond_377", "flags": ["protect", "reflectable", "mirror"], "meta": {"crit_rate": 0}}
 		442: return {"id": 442, "effect_type": "Move", "type": "steel", "damage_class": "physical", "power": 80, "accuracy": 100, "pp": 15, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
+		450: return {"id": 450, "effect_type": "Move", "type": "bug", "damage_class": "physical", "power": 60, "accuracy": 100, "pp": 20, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
+		478: return {"id": 478, "effect_type": "Move", "type": "psychic", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 10, "priority": 0, "target": "all", "pseudo_weather": "cond_478", "flags": ["mirror"], "meta": {"crit_rate": 0}}
+		510: return {"id": 510, "effect_type": "Move", "type": "fire", "damage_class": "special", "power": 60, "accuracy": 100, "pp": 15, "priority": 0, "target": "allAdjacentFoes", "flags": ["protect", "mirror"], "meta": {"crit_rate": 0}}
+		562: return {"id": 562, "effect_type": "Move", "type": "poison", "damage_class": "special", "power": 120, "accuracy": 90, "pp": 10, "priority": 0, "target": "normal", "flags": ["protect"], "meta": {"crit_rate": 0}}
 		620: return {"id": 620, "effect_type": "Move", "type": "flying", "damage_class": "physical", "power": 120, "accuracy": 100, "pp": 5, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
+		747: return {"id": 747, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 10, "priority": 0, "target": "self", "flags": ["snatch"], "meta": {"crit_rate": 0}}
+		752: return {"id": 752, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 10, "priority": 0, "target": "all", "flags": ["bypasssub"], "meta": {"crit_rate": 0}}
 		781: return {"id": 781, "effect_type": "Move", "type": "steel", "damage_class": "physical", "power": 100, "accuracy": 100, "pp": 5, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
 		782: return {"id": 782, "effect_type": "Move", "type": "steel", "damage_class": "physical", "power": 100, "accuracy": 100, "pp": 5, "priority": 0, "target": "normal", "flags": ["contact", "protect", "mirror"], "meta": {"crit_rate": 0}}
 		_: return {"id": mid, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 40, "priority": 0, "target": "self", "flags": [], "meta": {"crit_rate": 0}}
@@ -62,11 +79,11 @@ func _case_item_meta_schema() -> String:
 	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(ITEM_META_PATH))
 	if not (doc is Dictionary): return "invalid JSON in %s" % ITEM_META_PATH
 	var d: Dictionary = doc
-	if str(d.get("oracle_package", "")) != "pokemon-showdown" or str(d.get("oracle_version", "")) != "0.11.11" or str(d.get("generator_sha256", "")).length() != 64 or int(d.get("schema_version", 0)) != 1 or int(d.get("item_count", 0)) != 271:
+	if str(d.get("oracle_package", "")) != "pokemon-showdown" or str(d.get("oracle_version", "")) != "0.11.11" or str(d.get("generator_sha256", "")).length() != 64 or int(d.get("schema_version", 0)) != 1 or int(d.get("item_count", 0)) != 292:
 		return "invalid header metadata"
 	var fn_map: Variant = d.get("flag_names", null)
 	var items_map: Variant = d.get("items", null)
-	if not (fn_map is Dictionary) or (fn_map as Dictionary).size() != EXPECTED_FLAGS.size() or not (items_map is Dictionary) or (items_map as Dictionary).size() != 271:
+	if not (fn_map is Dictionary) or (fn_map as Dictionary).size() != EXPECTED_FLAGS.size() or not (items_map is Dictionary) or (items_map as Dictionary).size() != 292:
 		return "flag_names or items size mismatch"
 	for fl in EXPECTED_FLAGS:
 		if not (fn_map as Dictionary).has(fl): return "flag_names missing %s" % fl
@@ -85,8 +102,19 @@ func _case_item_meta_schema() -> String:
 		if e.has("plate_type"): c["plate"] += 1
 		if e.has("memory_type"): c["memory"] += 1
 		if e.has("drive_type"): c["drive"] += 1
-	if c != {"overlay": 10, "berry": 47, "gem": 18, "choice": 3, "ignore_klutz": 7, "mega": 47, "plate": 17, "memory": 17, "drive": 4}:
+	if c != {"overlay": 10, "berry": 67, "gem": 18, "choice": 3, "ignore_klutz": 7, "mega": 47, "plate": 17, "memory": 17, "drive": 4}:
 		return "item meta counts mismatch: %s" % str(c)
+	var e43: Dictionary = (items_map as Dictionary).get("43", {})
+	if e43.is_empty() or not (e43.get("flags", []) as Array).is_empty() or int((e43.get("fling", {}) as Dictionary).get("power", 0)) != 30:
+		return "item 43 meta mismatch: %s" % str(e43)
+	for bid_v in ITEM160_BERRIES_NG.keys():
+		var bid: int = int(bid_v)
+		var be: Dictionary = (items_map as Dictionary).get(str(bid), {})
+		var ng: Dictionary = be.get("natural_gift", {})
+		var fl: Dictionary = be.get("fling", {})
+		var exp_ng: Array = ITEM160_BERRIES_NG[bid]
+		if be.get("flags", []) != ["berry"] or int(fl.get("power", 0)) != 10 or str(fl.get("effect", "")) != "eaten" or int(ng.get("power", 0)) != int(exp_ng[0]) or str(ng.get("type", "")) != str(exp_ng[1]):
+			return "berry %d meta mismatch: %s" % [bid, str(be)]
 	if ((items_map as Dictionary)["193"] as Dictionary).has("fling"): return "item 193 must have no fling"
 	for row in [[195, 10], [296, 10], [297, 10], [200, 30], [201, 30], [205, 30], [206, 30], [208, 30], [616, 30]]:
 		if int((((items_map as Dictionary)[str(row[0])] as Dictionary).get("fling", {}) as Dictionary).get("power", 0)) != int(row[1]):
@@ -621,6 +649,222 @@ func _case_sp384_m620_mega_no_stone() -> String:
 	return ""
 
 
+func _case_item_43_threshold_m374_and_suppression() -> String:
+	# Item 160 / P7-0: pokemon-showdown@0.11.11 data/items.ts:447-463
+	#   Odd max_hp 175 (floor=87): 87->107 consumed (ate_berry=false); 88->88 kept.
+	#   Even max_hp 136 (floor=68): 68->88 consumed; 69->69 kept.
+	#   Move #374 BP 30 (Atk 120 vs Def 120, HP 175 -> dmg 15 -> HP 160).
+	#   Blocked by #373, #103, #478, #377; not a berry (#127/#247/#167/#450).
+	_species_overrides = {
+		9901: {"types": ["psychic"], "spe": 110},
+		9902: {"types": ["normal"], "spe": 90},
+		9903: {"hp": 60, "types": ["normal"], "spe": 90},
+	}
+	# Odd & even exact threshold vs half + 1
+	for row in [
+		[9901, [0, 0, 0, 0, 0, 0], 87, 107, 0, 43],
+		[9901, [0, 0, 0, 0, 0, 0], 88, 88, 43, 0],
+		[9903, [4, 0, 0, 0, 0, 0], 68, 88, 0, 43],
+		[9903, [4, 0, 0, 0, 0, 0], 69, 69, 43, 0],
+	]:
+		var b := _make_battle()
+		b.setup_sides(
+			[{"dex": int(row[0]), "level": 50, "evs": row[1], "ability_id": 35, "item_id": 43, "start_hp": int(row[2]), "moves": [150]}],
+			[{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}]
+		)
+		var snap: Dictionary = b.make_choices("move 1", "move 1")
+		var p0: Object = b.sides[0].active_battler()
+		var act0: Dictionary = snap["sides"][0]["active"]
+		if int(act0["hp"]) != int(row[3]) or int(act0["item_id"]) != int(row[4]) or int(p0.get("last_item_id")) != int(row[5]) or bool(p0.get("ate_berry")):
+			return "item 43 threshold %s got hp=%d item=%d last=%d ate=%s" % [str(row), int(act0["hp"]), int(act0["item_id"]), int(p0.get("last_item_id")), str(bool(p0.get("ate_berry")))]
+
+	# Mid-battle damage crossing floor(175/2)=87 triggers item 43 & ability #84
+	var bd := _make_battle()
+	bd.setup_sides(
+		[{"dex": 9901, "level": 50, "ability_id": 35, "moves": [33]}],
+		[{"dex": 9902, "level": 50, "ability_id": 84, "item_id": 43, "start_hp": 100, "moves": [150]}]
+	)
+	var sd: Dictionary = bd.make_choices("move 1", "move 1")
+	# #33 40 BP Normal w/ STAB? No, 9901 is Psychic -> 19 dmg (100->81<=87) -> +20 -> 101
+	var p1d: Object = bd.sides[1].active_battler()
+	if int(sd["sides"][1]["active"]["hp"]) != 101 or int(p1d.get("item_id")) != 0 or not (p1d.get("volatiles") as Dictionary).has("ability_84"):
+		return "item 43 mid-battle trigger mismatch: hp=%d item=%d vols=%s" % [int(sd["sides"][1]["active"]["hp"]), int(p1d.get("item_id")), str(p1d.get("volatiles"))]
+
+	# Move #374 BP 30 -> 175 - 15 = 160
+	var bf := _make_battle()
+	bf.setup_sides(
+		[{"dex": 9901, "level": 50, "ability_id": 35, "item_id": 43, "moves": [374]}],
+		[{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}]
+	)
+	var sf: Dictionary = bf.make_choices("move 1", "move 1")
+	if int(sf["sides"][1]["active"]["hp"]) != 160 or int(bf.sides[0].active_battler().get("item_id")) != 0 or int(bf.sides[0].active_battler().get("last_item_id")) != 43:
+		return "item 43 move #374 mismatch: foe_hp=%d item=%d last=%d" % [int(sf["sides"][1]["active"]["hp"]), int(bf.sides[0].active_battler().get("item_id")), int(bf.sides[0].active_battler().get("last_item_id"))]
+
+	# Blocked under moves #373, #377, #478 and ability #103
+	for blk_mv in [373, 377, 478]:
+		var bb := _make_battle()
+		bb.setup_sides(
+			[{"dex": 9901, "level": 50, "ability_id": 35, "moves": [blk_mv, 33]}],
+			[{"dex": 9902, "level": 50, "ability_id": 35, "item_id": 43, "start_hp": 100, "moves": [150]}]
+		)
+		bb.make_choices("move 1", "move 1")
+		var sb: Dictionary = bb.make_choices("move 2", "move 1")
+		if int(sb["sides"][1]["active"]["hp"]) != 81 or int(sb["sides"][1]["active"]["item_id"]) != 43:
+			return "item 43 not blocked by move #%d: hp=%d item=%d" % [blk_mv, int(sb["sides"][1]["active"]["hp"]), int(sb["sides"][1]["active"]["item_id"])]
+	var bk := _make_battle()
+	bk.setup_sides(
+		[{"dex": 9901, "level": 50, "ability_id": 103, "item_id": 43, "start_hp": 50, "moves": [374]}],
+		[{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}]
+	)
+	var sk: Dictionary = bk.make_choices("move 1", "move 1")
+	if int(sk["sides"][0]["active"]["hp"]) != 50 or int(sk["sides"][0]["active"]["item_id"]) != 43 or int(sk["sides"][1]["active"]["hp"]) != 175:
+		return "item 43 not blocked by ability #103: s0=%s s1_hp=%d" % [str(sk["sides"][0]["active"]), int(sk["sides"][1]["active"]["hp"])]
+
+	# Non-berry behavior: unaffected by abilities #127, #247, #167 and move #450
+	for nb_row in [[35, 127], [247, 35], [167, 35]]:
+		var bnb := _make_battle()
+		bnb.setup_sides(
+			[{"dex": 9901, "level": 50, "ability_id": int(nb_row[0]), "item_id": 43, "start_hp": 87, "moves": [150]}],
+			[{"dex": 9902, "level": 50, "ability_id": int(nb_row[1]), "moves": [150]}]
+		)
+		var snb: Dictionary = bnb.make_choices("move 1", "move 1")
+		if int(snb["sides"][0]["active"]["hp"]) != 107 or int(snb["sides"][0]["active"]["item_id"]) != 0 or bool(bnb.sides[0].active_battler().get("ate_berry")):
+			return "item 43 non-berry %s mismatch: hp=%d item=%d" % [str(nb_row), int(snb["sides"][0]["active"]["hp"]), int(snb["sides"][0]["active"]["item_id"])]
+	var b450 := _make_battle()
+	b450.setup_sides(
+		[{"dex": 9901, "level": 50, "ability_id": 35, "moves": [450]}],
+		[{"dex": 9902, "level": 50, "ability_id": 35, "item_id": 43, "moves": [150]}]
+	)
+	var s450: Dictionary = b450.make_choices("move 1", "move 1")
+	if int(s450["sides"][1]["active"]["item_id"]) != 43:
+		return "item 43 must not be eaten by move #450, got item=%d" % int(s450["sides"][1]["active"]["item_id"])
+	return ""
+
+
+func _case_items_141_to_160_berries_and_on_eat_false() -> String:
+	# Item 160 / P7-0: pokemon-showdown@0.11.11 data/items.ts (141..160: isBerry, onEat: false, naturalGift, move #374 BP 10)
+	_species_overrides = {9901: {"types": ["psychic"], "spe": 110}, 9902: {"types": ["normal"], "spe": 90}}
+	# Move #363 exact damage: 141 (80 BP)->138, 146 (90 BP)->134, 158 (100 BP)->129
+	for row in [[141, 138], [146, 134], [158, 129]]:
+		var b := _make_battle()
+		b.setup_sides(
+			[{"dex": 9901, "level": 50, "ability_id": 35, "item_id": int(row[0]), "moves": [363]}],
+			[{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}]
+		)
+		var s: Dictionary = b.make_choices("move 1", "move 1")
+		if int(s["sides"][1]["active"]["hp"]) != int(row[1]) or int(s["sides"][0]["active"]["item_id"]) != 0:
+			return "berry %d #363 mismatch: foe_hp=%d exp=%d item=%d" % [int(row[0]), int(s["sides"][1]["active"]["hp"]), int(row[1]), int(s["sides"][0]["active"]["item_id"])]
+	# Suppressed #363 under ability #103 keeps berry
+	var bsup := _make_battle()
+	bsup.setup_sides(
+		[{"dex": 9901, "level": 50, "ability_id": 103, "item_id": 141, "moves": [363]}],
+		[{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}]
+	)
+	var ssup: Dictionary = bsup.make_choices("move 1", "move 1")
+	if int(ssup["sides"][1]["active"]["hp"]) != 175 or int(ssup["sides"][0]["active"]["item_id"]) != 141:
+		return "berry 141 #363 under #103 should fail and keep item"
+	# Moves #374 (BP 10 -> 6 dmg) & #450 / #365: onEat: false blocks ability #167 heal and ate_berry
+	for bid in [141, 146]:
+		var bfl := _make_battle()
+		bfl.setup_sides(
+			[{"dex": 9901, "level": 50, "ability_id": 35, "item_id": bid, "moves": [374]}],
+			[{"dex": 9902, "level": 50, "ability_id": 167, "start_hp": 100, "moves": [150]}]
+		)
+		var sfl: Dictionary = bfl.make_choices("move 1", "move 1")
+		if int(sfl["sides"][1]["active"]["hp"]) != 94 or int(sfl["sides"][0]["active"]["item_id"]) != 0 or bool(bfl.sides[1].active_battler().get("ate_berry")):
+			return "berry %d #374 onEat:false mismatch: foe_hp=%d item=%d ate=%s" % [bid, int(sfl["sides"][1]["active"]["hp"]), int(sfl["sides"][0]["active"]["item_id"]), str(bool(bfl.sides[1].active_battler().get("ate_berry")))]
+		var bbb := _make_battle()
+		bbb.setup_sides(
+			[{"dex": 9901, "level": 50, "ability_id": 167, "start_hp": 100, "moves": [450]}],
+			[{"dex": 9902, "level": 50, "ability_id": 35, "item_id": bid, "moves": [150]}]
+		)
+		var sbb: Dictionary = bbb.make_choices("move 1", "move 1")
+		if int(sbb["sides"][0]["active"]["hp"]) != 100 or int(sbb["sides"][1]["active"]["item_id"]) != 0 or bool(bbb.sides[0].active_battler().get("ate_berry")):
+			return "berry %d #450 onEat:false mismatch: src_hp=%d foe_item=%d ate=%s" % [bid, int(sbb["sides"][0]["active"]["hp"]), int(sbb["sides"][1]["active"]["item_id"]), str(bool(bbb.sides[0].active_battler().get("ate_berry")))]
+	# Move #747 calls eat_item(true): runs EatItem (ability #167 heals floor(175/3)=58 -> 158) & sets ate_berry=true
+	var bsc := _make_battle()
+	bsc.setup_sides(
+		[{"dex": 9901, "level": 50, "ability_id": 167, "item_id": 141, "start_hp": 100, "moves": [747, 562]}],
+		[{"dex": 9902, "level": 50, "ability_id": 35, "moves": [150]}]
+	)
+	var ssc: Dictionary = bsc.make_choices("move 1", "move 1")
+	if int(ssc["sides"][0]["active"]["hp"]) != 158 or int(ssc["sides"][0]["active"]["item_id"]) != 0 or not bool(bsc.sides[0].active_battler().get("ate_berry")):
+		return "berry 141 #747 eat_item(true) mismatch: hp=%d item=%d ate=%s" % [int(ssc["sides"][0]["active"]["hp"]), int(ssc["sides"][0]["active"]["item_id"]), str(bool(bsc.sides[0].active_battler().get("ate_berry")))]
+	# All 20 berries registered with plain onEat == false and usable by #363
+	var bchk := _make_battle()
+	for iid in range(141, 161):
+		var eff: Dictionary = bchk.event_core.get_effect("item:%d" % iid)
+		var cbs: Dictionary = eff.get("callbacks", {})
+		if not cbs.has("onEat") or not (cbs["onEat"] is bool) or bool(cbs["onEat"]):
+			return "item:%d missing plain onEat:false handler: %s" % [iid, str(cbs)]
+	return ""
+
+
+func _case_bag_actions_gen8_items_30_to_37_42_43() -> String:
+	# Item 160 / P7-0: Gen 8 BagActions values (30->30, 31->50, 32->70, 33->100, 34->60, 35->120, 43->20; 36/42 all status+confusion; 37 full-HP revive)
+	_species_overrides = {9901: {"hp": 125, "types": ["normal"]}, 9902: {"hp": 125, "types": ["normal"]}}
+	var b := _make_battle()
+	b.set("is_wild", true)
+	b.setup_sides(
+		[{"dex": 9901, "level": 50, "moves": [33]}, {"dex": 9901, "level": 50, "moves": [33]}],
+		[{"dex": 9902, "level": 50, "moves": [33]}]
+	)
+	var p0: Object = b.sides[0].active_battler()
+	var p1: Object = b.sides[0].pokemon[1]
+	var mhp: int = int(p0.get("max_hp"))
+	if mhp != 200:
+		return "expected synthetic max_hp=200, got %d" % mhp
+	for iid in [30, 31, 32, 33, 34, 35, 36, 37, 42, 43]:
+		if not BagActionsRef.is_medicine_item(iid) or not BagActionsRef.is_supported_item(iid):
+			return "BagActions missing medicine support for item %d" % iid
+	# HP restorers: exact Gen 8 amounts, clamping, and full-HP refusal
+	for row in [[30, 30], [31, 50], [32, 70], [33, 100], [34, 60], [35, 120], [43, 20]]:
+		var iid: int = int(row[0]); var amt: int = int(row[1])
+		p0.set("hp", 10)
+		var res: Dictionary = BagActionsRef.execute_item(b, 0, iid, 0)
+		if not bool(res.get("ok", false)) or int(res.get("healed", -1)) != amt or int(p0.get("hp")) != 10 + amt:
+			return "BagActions item %d heal mismatch: res=%s hp=%d exp=%d" % [iid, str(res), int(p0.get("hp")), 10 + amt]
+		p0.set("hp", mhp - 5)
+		var rc: Dictionary = BagActionsRef.execute_item(b, 0, iid, 0)
+		if not bool(rc.get("ok", false)) or int(rc.get("healed", -1)) != 5 or int(p0.get("hp")) != mhp:
+			return "BagActions item %d clamp mismatch: res=%s hp=%d" % [iid, str(rc), int(p0.get("hp"))]
+		if bool(BagActionsRef.can_use_item(b, 0, iid, 0).get("ok", true)):
+			return "BagActions item %d must refuse at full HP" % iid
+	# Status cures 36 & 42: all 6 major statuses + confusion + Hospital side rule (+20 on major, +0 on confusion-only)
+	b.set("place_field_id", "hospital"); b.set("field_effects_enabled", true)
+	for cid in [36, 42]:
+		p0.set("status", 0); (p0.get("volatiles") as Dictionary).erase("confusion")
+		if bool(BagActionsRef.can_use_item(b, 0, cid, 0).get("ok", true)):
+			return "BagActions item %d must refuse when healthy" % cid
+		for st_code in [1, 2, 3, 4, 5, 6]:
+			p0.set("hp", 100); p0.set("status", st_code)
+			var rs: Dictionary = BagActionsRef.execute_item(b, 0, cid, 0)
+			if not bool(rs.get("ok", false)) or int(p0.get("status")) != 0 or int(p0.get("hp")) != 120:
+				return "BagActions item %d status %d cure/hospital mismatch: res=%s hp=%d" % [cid, st_code, str(rs), int(p0.get("hp"))]
+		p0.set("hp", 100); p0.call("add_volatile", "confusion", p0)
+		var rcf: Dictionary = BagActionsRef.execute_item(b, 0, cid, 0)
+		if not bool(rcf.get("ok", false)) or (p0.get("volatiles") as Dictionary).has("confusion") or int(p0.get("hp")) != 100:
+			return "BagActions item %d confusion cure mismatch: res=%s hp=%d" % [cid, str(rcf), int(p0.get("hp"))]
+	b.set("field_effects_enabled", false)
+	# Item 37: full-HP revive (refused when alive)
+	if bool(BagActionsRef.can_use_item(b, 0, 37, 1).get("ok", true)):
+		return "BagActions item 37 must refuse on non-fainted target"
+	p1.set("hp", 0); p1.set("fainted", true); p1.set("status", 7); b.sides[0].set("pokemon_left", 1)
+	var r37: Dictionary = BagActionsRef.execute_item(b, 0, 37, 1)
+	if not bool(r37.get("ok", false)) or bool(p1.get("fainted")) or int(p1.get("hp")) != mhp or int(b.sides[0].get("pokemon_left")) != 2:
+		return "BagActions item 37 revive mismatch: res=%s hp=%d left=%d" % [str(r37), int(p1.get("hp")), int(b.sides[0].get("pokemon_left"))]
+	# Difficulty medicine caps apply to all 10 new items
+	p0.set("hp", 10); p0.set("status", 1); p1.set("hp", 0); p1.set("fainted", true)
+	for cap_row in [[3, 3], [0, 0]]:
+		b.set("medicine_cap", int(cap_row[0])); b.set("medicine_used_count", int(cap_row[1]))
+		for iid in [30, 31, 32, 33, 34, 35, 36, 42, 43]:
+			if bool(BagActionsRef.can_use_item(b, 0, iid, 0).get("ok", true)):
+				return "BagActions cap=%d failed to block item %d" % [int(cap_row[0]), iid]
+		if bool(BagActionsRef.can_use_item(b, 0, 37, 1).get("ok", true)):
+			return "BagActions cap=%d failed to block item 37" % int(cap_row[0])
+	return ""
+
+
 func run_test() -> bool:
 	var all_ok := true
 	for pair in [
@@ -641,6 +885,9 @@ func run_test() -> bool:
 		["mega_allowed_gate", Callable(self, "_case_mega_allowed_gate")],
 		["move_118_pool_553_sorted_no_unavail", Callable(self, "_case_move_118_pool_553_sorted_no_unavail")],
 		["sp384_m620_mega_no_stone", Callable(self, "_case_sp384_m620_mega_no_stone")],
+		["item_43_threshold_m374_and_suppression", Callable(self, "_case_item_43_threshold_m374_and_suppression")],
+		["items_141_to_160_berries_and_on_eat_false", Callable(self, "_case_items_141_to_160_berries_and_on_eat_false")],
+		["bag_actions_gen8_items_30_to_37_42_43", Callable(self, "_case_bag_actions_gen8_items_30_to_37_42_43")],
 	]:
 		var err: String = str((pair[1] as Callable).call())
 		if err != "":

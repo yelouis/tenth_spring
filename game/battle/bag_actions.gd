@@ -7,13 +7,22 @@ extends RefCounted
 const StatsRef := preload("res://creatures/stats.gd")
 const CatchRef := preload("res://battle/catch.gd")
 
-const HP_HEAL_AMOUNTS: Dictionary = {17: 20, 26: 60, 25: 120, 24: -1, 23: -1}
+const HP_HEAL_AMOUNTS: Dictionary = {
+	17: 20, 26: 60, 25: 120, 24: -1, 23: -1,
+	30: 30, 31: 50, 32: 70, 33: 100, 34: 60, 35: 120, 43: 20,
+}
+const ALL_STATUS_IDS: Array = [
+	StatsRef.STATUS_PAR, StatsRef.STATUS_SLP, StatsRef.STATUS_FRZ,
+	StatsRef.STATUS_BRN, StatsRef.STATUS_PSN, StatsRef.STATUS_TOX,
+]
+const ALL_STATUS_CURE_ITEMS: Array[int] = [27, 36, 42]
 const STATUS_CURE_MAP: Dictionary = {
 	18: [StatsRef.STATUS_PSN, StatsRef.STATUS_TOX], 19: [StatsRef.STATUS_BRN],
 	20: [StatsRef.STATUS_FRZ], 21: [StatsRef.STATUS_SLP], 22: [StatsRef.STATUS_PAR],
-	27: [StatsRef.STATUS_PAR, StatsRef.STATUS_SLP, StatsRef.STATUS_FRZ, StatsRef.STATUS_BRN, StatsRef.STATUS_PSN, StatsRef.STATUS_TOX],
+	27: ALL_STATUS_IDS, 36: ALL_STATUS_IDS, 42: ALL_STATUS_IDS,
 }
-const REVIVE_ITEMS: Array[int] = [28, 29]
+const REVIVE_ITEMS: Array[int] = [28, 29, 37]
+const FULL_REVIVE_ITEMS: Array[int] = [29, 37]
 const PP_ITEMS: Dictionary = {38: [10, false], 39: [-1, false], 40: [10, true], 41: [-1, true]}
 const STAT_BOOST_MAP: Dictionary = {57: "atk", 58: "def", 59: "spe", 60: "accuracy", 61: "spa", 62: "spd"}
 const ESCAPE_DOLL_ITEMS: Array[int] = [63, 64, 618]
@@ -80,7 +89,7 @@ static func can_use_item(battle: Object, side_idx: int, item_id: int, target_slo
 		var needs_23: bool = item_id == 23 and (st != StatsRef.STATUS_NONE or vols.has("confusion"))
 		return {"ok": true} if (hp < mhp or needs_23) else {"ok": false, "error": "target already at full HP"}
 	if STATUS_CURE_MAP.has(item_id):
-		var ok_st: bool = (STATUS_CURE_MAP[item_id] as Array).has(st) or (item_id == 27 and vols.has("confusion"))
+		var ok_st: bool = (STATUS_CURE_MAP[item_id] as Array).has(st) or (ALL_STATUS_CURE_ITEMS.has(item_id) and vols.has("confusion"))
 		return {"ok": true} if ok_st else {"ok": false, "error": "target has no matching status"}
 	if PP_ITEMS.has(item_id):
 		var is_all: bool = bool((PP_ITEMS[item_id] as Array)[1])
@@ -173,7 +182,7 @@ static func execute_item(battle: Object, side_idx: int, item_id: int, target_slo
 	var t: Object = _get_target(battle, side_idx, target_slot)
 	var out: Dictionary = {"ok": true, "consumed": true, "item_id": item_id, "target_slot": target_slot}
 	if REVIVE_ITEMS.has(item_id):
-		var new_hp: int = int(t.get("max_hp")) if item_id == 29 else maxi(1, int(t.get("max_hp")) / 2)
+		var new_hp: int = int(t.get("max_hp")) if FULL_REVIVE_ITEMS.has(item_id) else maxi(1, int(t.get("max_hp")) / 2)
 		t.set("fainted", false); t.set("faint_queued", false); t.set("status", StatsRef.STATUS_NONE); t.set("status_state", {}); t.set("hp", new_hp)
 		var s: Object = t.get("side")
 		if s != null: s.set("pokemon_left", int(s.get("pokemon_left")) + 1)
@@ -193,7 +202,7 @@ static func execute_item(battle: Object, side_idx: int, item_id: int, target_slo
 				if bonus23 > 0: out["healed"] = int(out["healed"]) + bonus23
 	elif STATUS_CURE_MAP.has(item_id):
 		var had_major: bool = _has_major_status(t)
-		out["kind"] = "status_cure"; out["cured_status"] = _clear_status_and_confusion(t, item_id == 27, battle, item_id)
+		out["kind"] = "status_cure"; out["cured_status"] = _clear_status_and_confusion(t, ALL_STATUS_CURE_ITEMS.has(item_id), battle, item_id)
 		if had_major and bool(battle.call("has_place_side_rule", "status_cure_plus_10pct_hp")):
 			out["healed"] = _apply_hospital_bag_heal(t, battle)
 	elif PP_ITEMS.has(item_id):

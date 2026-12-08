@@ -5,7 +5,7 @@ extends RefCounted
 # plus onTakeItem guards for the 47 Mega Stones (for #282/#271/#374 parity;
 # Mega Evolution itself stays in Item 117), translated from
 # pokemon-showdown@0.11.11 data/items.ts:
-#   Used up on trigger (20): 191 (:7654), 196 (:3885), 248 (:4771), 584 (:185),
+#   Used up on trigger (21): 43 (:447, Item 160 / P7-0), 191 (:7654), 196 (:3885), 248 (:4771), 584 (:185),
 #     585 (:5142), 588 (:58), 589 (:744), 590 (:1680), 682 (:7592), 688 (:3557),
 #     689 (:5836), 883 (:111), 898 (:1795), 899 (:4899), 900 (:4196), 901 (:2591),
 #     1176 (:6305), 1177 (:1705), 1179 (:612), 1180 (:5306).
@@ -29,6 +29,8 @@ const TERRAIN_SEEDS: Dictionary = {
 static func register_all(event_core: Object) -> void:
 	var scr: GDScript = load("res://battle/items/items_batch_b.gd") as GDScript
 
+	# Item 43 (Item 160 / P7-0, data/items.ts:447-463)
+	_reg_item(event_core, 43, {"onUpdate": Callable(scr, "_item43_on_update")})
 	# Item 191 (data/items.ts:7654-7708)
 	var i191_chk := Callable(scr, "_item191_check")
 	_reg_item(event_core, 191, {
@@ -107,6 +109,17 @@ static func _noop(_ctx: Dictionary) -> Variant:
 
 static func _is_strict_switch_true(v: Variant) -> bool:
 	return v is bool and bool(v)
+
+
+static func _item43_on_update(ctx: Dictionary) -> Variant:
+	# data/items.ts:453-459
+	var pkmn: Object = ctx["target"]
+	if int(pkmn.get("hp")) * 2 <= int(pkmn.get("max_hp")):
+		var battle: Object = ctx["battle"]
+		if not EventCoreRef.is_empty_return(ctx["event_core"].run_event(battle, "TryHeal", pkmn, null, battle.get("current_effect"), 20)) \
+			and bool(pkmn.call("use_item")):
+			battle.call("heal", 20)
+	return EventCoreRef.NO_CHANGE
 
 
 static func _item191_check(ctx: Dictionary) -> Variant:

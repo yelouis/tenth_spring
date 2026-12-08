@@ -13,6 +13,7 @@ extends RefCounted
 #     180 (:5482), 181 (:4533), 182 (:262), 183 (:3249), 184 (:5985).
 #   Reactive & special berries (7): 185 (:1842), 186 (:4068 + item_186),
 #     187 (:1235), 188 (:3084), 189 (:5380), 724 (:3173), 725 (:3783).
+#   Non-battle berries (20, Item 160 / P7-0): 141-160 (data/items.ts, onEat: false).
 #   Gems (18): 591-605, 668, 669, 731 (+ cond_gem, data/conditions.ts:463).
 
 const StatsRef := preload("res://creatures/stats.gd")
@@ -148,6 +149,10 @@ static func register_all(event_core: Object) -> void:
 		"onAfterMoveSecondary": Callable(scr, "_cat_berry_on_after_move_sec").bind("special", false),
 		"onEat": Callable(scr, "_boost_stat_on_eat").bind("spd", 1),
 	})
+
+	# --- Non-battle berries (20, Item 160 / P7-0): 141-160 (data/items.ts, onEat: false) ---
+	for iid in range(141, 161):
+		_reg_item(event_core, iid, {"onEat": false})
 
 	# --- Gems (18) + cond_gem condition (data/conditions.ts:463-472) ---
 	for iid_v in GEMS.keys():

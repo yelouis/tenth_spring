@@ -32,6 +32,7 @@ const SLICE11A_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/s
 const SLICE11B_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/slice11b.json"
 const INTERACTIONS_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/interactions.json"
 const FIXES134_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/fixes134.json"
+const ITEM43_AND_BERRIES_FIXTURE_PATH: String = "res://tests/fixtures/battle_parity_gen8/item43_and_berries.json"
 const MOVE_META_PATH: String = "res://config/battle_move_meta_gen8.json"
 const ABILITY_META_PATH: String = "res://config/battle_ability_meta_gen8.json"
 const ITEM_META_PATH: String = "res://config/battle_item_meta_gen8.json"
@@ -128,6 +129,10 @@ const SLICE11B_ITEM_IDS: Array[int] = [
 	715, 716, 717, 718, 719, 720, 721, 722, 760, 761, 793, 794, 795, 796, 797, 798, 799, 800, 801, 802,
 	803, 804, 805, 808, 809, 810, 811,
 ]
+const ITEM160_ITEM_IDS: Array[int] = [
+	43, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150,
+	151, 152, 153, 154, 155, 156, 157, 158, 159, 160,
+]
 const DEFERRED_ITEM_IDS_11B: Array[int] = []
 const OVERLAY_ONLY_ITEM_IDS: Array[int] = [193, 195, 200, 201, 205, 206, 208, 296, 297, 616]
 
@@ -182,6 +187,8 @@ func run_test() -> bool:
 	if not run_fixture_path(INTERACTIONS_FIXTURE_PATH, 220, "interactions"):
 		return false
 	if not run_fixture_path(FIXES134_FIXTURE_PATH, 24, "fixes134"):
+		return false
+	if not run_fixture_path(ITEM43_AND_BERRIES_FIXTURE_PATH, 50, "item43_and_berries"):
 		return false
 	if not _test_item_coverage_sweep():
 		return false
@@ -362,6 +369,11 @@ static func _slice11b_target_item_ids() -> Dictionary:
 	for iid in SLICE11B_ITEM_IDS: out[iid] = true
 	return out
 
+static func _item160_target_item_ids() -> Dictionary:
+	var out: Dictionary = {}
+	for iid in ITEM160_ITEM_IDS: out[iid] = true
+	return out
+
 static func _collect_fixture_items(scenarios: Array, target_items: Dictionary, schema_ver: int = 4) -> Dictionary:
 	var seen: Dictionary = {}
 	var steps_key: String = "expected_decisions" if schema_ver >= 4 else "expected_turns"
@@ -428,7 +440,7 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 	var label: String = slice_label if slice_label != "" else ("slice%s" % str(doc.get("slice", "1")))
 	var seq_mode: bool = (schema_ver >= 4)
 
-	var check_coverage: bool = (label == "slice3a" or label == "slice3b" or label == "slice3c" or label == "slice4" or label == "slice5a" or label == "slice5b1" or label == "slice5b2" or label == "slice6a" or label == "slice6b" or label == "slice7" or label == "slice8" or label == "slice9" or label == "slice10a" or label == "slice10b" or label == "slice11a" or label == "slice11b")
+	var check_coverage: bool = (label == "slice3a" or label == "slice3b" or label == "slice3c" or label == "slice4" or label == "slice5a" or label == "slice5b1" or label == "slice5b2" or label == "slice6a" or label == "slice6b" or label == "slice7" or label == "slice8" or label == "slice9" or label == "slice10a" or label == "slice10b" or label == "slice11a" or label == "slice11b" or label == "item43_and_berries")
 	var target_moves: Dictionary = {}
 	var target_abilities: Dictionary = {}
 	var target_items: Dictionary = {}
@@ -473,7 +485,9 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 	elif label == "slice11b":
 		target_moves = _slice11b_target_move_ids()
 		target_items = _slice11b_target_item_ids()
-	if (label == "fixes130" or label == "fixes134" or label == "slice10a" or label == "slice10b" or label == "slice11a" or label == "slice11b" or label == "interactions") and not (doc.get("oracle_patches", null) is Array and not (doc["oracle_patches"] as Array).is_empty()):
+	elif label == "item43_and_berries":
+		target_items = _item160_target_item_ids()
+	if (label == "fixes130" or label == "fixes134" or label == "slice10a" or label == "slice10b" or label == "slice11a" or label == "slice11b" or label == "interactions" or label == "item43_and_berries") and not (doc.get("oracle_patches", null) is Array and not (doc["oracle_patches"] as Array).is_empty()):
 		push_error("battle_parity_test: %s missing oracle_patches header" % label)
 		return false
 	if check_coverage:
@@ -515,7 +529,9 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 					return false
 
 	if not AssetDBRef.is_data_ready():
-		if check_coverage and not target_items.is_empty() and target_abilities.is_empty():
+		if check_coverage and not target_items.is_empty() and target_abilities.is_empty() and target_moves.is_empty():
+			print("SKIPPED data-pack parity %s scenarios (%d validated, items %d/%d) — no local data cache present" % [label, scenarios.size(), target_items.size(), target_items.size()])
+		elif check_coverage and not target_items.is_empty() and target_abilities.is_empty():
 			print("SKIPPED data-pack parity %s scenarios (%d validated, moves %d/%d, items %d/%d) — no local data cache present" % [label, scenarios.size(), target_moves.size(), target_moves.size(), target_items.size(), target_items.size()])
 		elif check_coverage and not target_items.is_empty():
 			print("SKIPPED data-pack parity %s scenarios (%d validated, abilities %d/%d, moves %d/%d, items %d/%d) — no local data cache present" % [label, scenarios.size(), target_abilities.size(), target_abilities.size(), target_moves.size(), target_moves.size(), target_items.size(), target_items.size()])
@@ -614,7 +630,12 @@ static func run_fixture_path(fixture_path: String, min_scenarios: int = 45, slic
 
 	var elapsed_ms: float = float(Time.get_ticks_usec() - t0_us) / 1000.0
 	var ms_per_turn: float = elapsed_ms / float(maxi(1, total_turns))
-	if seq_mode and check_coverage and not target_items.is_empty() and target_abilities.is_empty():
+	if seq_mode and check_coverage and not target_items.is_empty() and target_abilities.is_empty() and target_moves.is_empty():
+		print("parity %s %d/%d (items %d/%d, rolls %d, ties %d)" % [label, passed, scenarios.size(), covered_items_in_run.size(), target_items.size(), total_rolls, total_ties])
+		if covered_items_in_run.size() != target_items.size():
+			push_error("battle_parity_test: %s runtime coverage items=%d/%d incomplete" % [label, covered_items_in_run.size(), target_items.size()])
+			return false
+	elif seq_mode and check_coverage and not target_items.is_empty() and target_abilities.is_empty():
 		print("parity %s %d/%d (moves %d/%d, items %d/%d, rolls %d, ties %d)" % [label, passed, scenarios.size(), covered_in_run.size(), target_moves.size(), covered_items_in_run.size(), target_items.size(), total_rolls, total_ties])
 		if covered_in_run.size() != target_moves.size() or covered_items_in_run.size() != target_items.size():
 			push_error("battle_parity_test: %s runtime coverage moves=%d/%d items=%d/%d incomplete" % [label, covered_in_run.size(), target_moves.size(), covered_items_in_run.size(), target_items.size()])
@@ -930,7 +951,7 @@ func _test_sequence_unforced_and_leftover() -> bool:
 
 
 func _test_item_coverage_sweep() -> bool:
-	# §3.4 final sweep: every one of the 271 items in battle_item_meta_gen8.json is in 10a+10b+11a+11b (261) or Slice 12 overlay-only (10).
+	# §3.4 final sweep: every one of the 292 items in battle_item_meta_gen8.json is in 10a+10b+11a+11b+160 (282) or Slice 12 overlay-only (10).
 	if not FileAccess.file_exists(ITEM_META_PATH):
 		push_error("battle_parity_test: item sweep missing %s" % ITEM_META_PATH); return false
 	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(ITEM_META_PATH))
@@ -942,7 +963,7 @@ func _test_item_coverage_sweep() -> bool:
 	var impl: Dictionary = {}
 	var later: Dictionary = {}
 	var overlay: Dictionary = {}
-	for grp in [SLICE10A_ITEM_IDS, SLICE10B_ITEM_IDS, SLICE11A_ITEM_IDS, SLICE11B_ITEM_IDS]:
+	for grp in [SLICE10A_ITEM_IDS, SLICE10B_ITEM_IDS, SLICE11A_ITEM_IDS, SLICE11B_ITEM_IDS, ITEM160_ITEM_IDS]:
 		for iid_v in grp:
 			var iid: int = int(iid_v)
 			if impl.has(iid): push_error("battle_parity_test: item sweep duplicate #%d" % iid); return false
@@ -953,8 +974,8 @@ func _test_item_coverage_sweep() -> bool:
 	for iid in OVERLAY_ONLY_ITEM_IDS:
 		if impl.has(iid) or later.has(iid) or overlay.has(iid): push_error("battle_parity_test: item sweep overlay overlap #%d" % iid); return false
 		overlay[iid] = true
-	if impl.size() != 261 or later.size() != 0 or overlay.size() != 10 or meta_ids.size() != 271:
-		push_error("battle_parity_test: item sweep counts impl=%d later=%d overlay=%d meta=%d (exp 261/0/10/271)" % [impl.size(), later.size(), overlay.size(), meta_ids.size()]); return false
+	if impl.size() != 282 or later.size() != 0 or overlay.size() != 10 or meta_ids.size() != 292:
+		push_error("battle_parity_test: item sweep counts impl=%d later=%d overlay=%d meta=%d (exp 282/0/10/292)" % [impl.size(), later.size(), overlay.size(), meta_ids.size()]); return false
 	for iid in meta_ids.keys():
 		if not impl.has(iid) and not later.has(iid) and not overlay.has(iid): push_error("battle_parity_test: item sweep uncovered meta #%d" % int(iid)); return false
 	for grp in [impl, later, overlay]:
