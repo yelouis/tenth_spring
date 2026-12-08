@@ -38,6 +38,7 @@ func _synth_move(mid: int) -> Dictionary:
 		55: return {"id": 55, "effect_type": "Move", "type": "water", "damage_class": "special", "power": 40, "accuracy": 100, "pp": 25, "priority": 0, "target": "normal", "flags": ["protect", "mirror"], "meta": {"crit_rate": 0}}
 		89: return {"id": 89, "effect_type": "Move", "type": "ground", "damage_class": "physical", "power": 100, "accuracy": 100, "pp": 10, "priority": 0, "target": "allAdjacent", "flags": ["protect", "mirror", "nonsky"], "meta": {"crit_rate": 0}}
 		92: return {"id": 92, "effect_type": "Move", "type": "poison", "damage_class": "status", "power": 0, "accuracy": 90, "pp": 10, "priority": 0, "target": "normal", "status": 6, "flags": ["protect", "reflectable", "mirror"], "meta": {"crit_rate": 0}}
+		161: return {"id": 161, "effect_type": "Move", "type": "normal", "damage_class": "special", "power": 80, "accuracy": 100, "pp": 10, "priority": 0, "target": "normal", "flags": ["protect", "mirror"], "secondaries": [{"chance": 20}], "meta": {"crit_rate": 0}}
 		240: return {"id": 240, "effect_type": "Move", "type": "water", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 5, "priority": 0, "target": "all", "weather": 1, "flags": [], "meta": {"crit_rate": 0}}
 		285: return {"id": 285, "effect_type": "Move", "type": "psychic", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 10, "priority": 0, "target": "normal", "flags": ["protect", "mirror", "bypasssub"], "meta": {"crit_rate": 0}}
 		_: return {"id": mid, "effect_type": "Move", "type": "normal", "damage_class": "status", "power": 0, "accuracy": 0, "pp": 40, "priority": 0, "target": "self", "flags": [], "meta": {"crit_rate": 0}}
@@ -363,6 +364,33 @@ func _case_suppressing_weather_ab76() -> String:
 	return ""
 
 
+func _case_ab1_flinch_no_move_secondary_inherit_f156() -> String:
+	# F156: ability #1 appends a 10% flinch secondary without inheriting move secondary_on_hit (e.g. #161).
+	# When both secondaries pass (15<20 and 3<10), move_161 must roll ONCE (not twice) and defender flinches.
+	_species_overrides = {9901: {"types": ["normal"], "spe": 120}, 9902: {"types": ["psychic"], "hp": 160, "spe": 80}}
+	var rng := BattleRandomRef.create_sequence([
+		{"d": "crit", "num": 1, "den": 24, "v": false},
+		{"d": "damage_roll", "v": 100},
+		{"d": "secondary", "v": 15},
+		{"d": "move_161", "v": 0},
+		{"d": "secondary", "v": 3},
+	], 0)
+	var b := _make_battle(rng)
+	b.setup_sides([{"dex": 9901, "level": 50, "ability_id": 1, "moves": [161]}], [{"dex": 9902, "level": 50, "ability_id": 35, "moves": [33]}])
+	var snap: Dictionary = b.make_choices("move 1", "move 1")
+	if not rng.unforced_draws.is_empty(): return "F156 unexpected extra draw: %s" % str(rng.unforced_draws)
+	var left: Array = rng.call("leftover_draws")
+	if not left.is_empty(): return "F156 leftover draws: %s" % str(left)
+	var flinched := false
+	for ev in (snap.get("events", []) as Array):
+		if ev is Dictionary and str((ev as Dictionary).get("k", "")) == "cant" and str((ev as Dictionary).get("reason", "")) == "flinch":
+			flinched = true
+	if not flinched: return "F156 defender did not flinch from ability #1"
+	var p1: Object = b.sides[1].active_battler()
+	if int(p1.get("status")) <= 0: return "F156 move #161 status did not apply"
+	return ""
+
+
 func run_test() -> bool:
 	var all_ok := true
 	for pair in [
@@ -378,6 +406,7 @@ func run_test() -> bool:
 		["forme_change_permanent_and_ab211_max_hp", Callable(self, "_case_forme_change_permanent_and_ab211_max_hp")],
 		["sp774_core_form_read_from_pack", Callable(self, "_case_sp774_core_form_read_from_pack")],
 		["suppressing_weather_ab76", Callable(self, "_case_suppressing_weather_ab76")],
+		["ab1_flinch_no_move_secondary_inherit_f156", Callable(self, "_case_ab1_flinch_no_move_secondary_inherit_f156")],
 	]:
 		var err: String = str((pair[1] as Callable).call())
 		if err != "":

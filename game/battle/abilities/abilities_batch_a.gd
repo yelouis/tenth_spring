@@ -462,7 +462,7 @@ static func _ab1_on_modify_move(ctx: Dictionary) -> Variant:
 	for s in secs:
 		if s is Dictionary and str((s as Dictionary).get("volatile", (s as Dictionary).get("volatile_status", ""))) == "flinch":
 			return EventCoreRef.NO_CHANGE
-	secs.append({"chance": 10, "volatile": "flinch"})
+	secs.append({"chance": 10, "volatile": "flinch", "callbacks": {"onHit": Callable()}})
 	return EventCoreRef.NO_CHANGE
 
 static func _ab32_on_modify_move(ctx: Dictionary) -> Variant:
