@@ -1,7 +1,7 @@
 class_name InteriorCheck
 extends RefCounted
 
-## game/world/interior/interior_check.gd — Interior Measurement & Playable Rules I1..I6 (Item 57)
+## game/world/interior/interior_check.gd — Interior Measurement & Playable Rules I1..I10 (Items 57, 80, 81, 86, 164)
 ## Contract: docs/implementation_plan_dc_trial.md §11.3 C & docs/agent_execution_guide.md §5
 
 const InteriorTiles := preload("res://world/interior/interior_tiles.gd")
@@ -396,7 +396,7 @@ static func _can_return_to_exit(floors: Array, block_masks: Array, link_map: Arr
 
 static func check(compiled: Dictionary) -> Dictionary:
 	var rule_errors: Dictionary = (compiled.get("rule_errors", {}) as Dictionary).duplicate(true)
-	for r_id in ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9"]:
+	for r_id in ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10"]:
 		if not rule_errors.has(r_id):
 			rule_errors[r_id] = []
 
@@ -622,8 +622,20 @@ static func check(compiled: Dictionary) -> Dictionary:
 					fid_i9, str(npc_d.get("name", npc_d.get("id", str(npc_idx)))), str(npc_d.get("at", []))
 				])
 
+	# -------------------------------------------------------------
+	# I10: Puzzle integrity — I10a (gates guard capstone) & I10b (wind floors require gusts) (Item 164 / F154)
+	# -------------------------------------------------------------
+	var i10a_ok := true
+	var i10b_ok := true
+	if not has_i1_i2 and (rule_errors["I3"] as Array).is_empty():
+		var i10_res := _check_i10(floors, floor_by_id)
+		i10a_ok = bool(i10_res.get("i10a_ok", true))
+		i10b_ok = bool(i10_res.get("i10b_ok", true))
+		for err_msg in (i10_res.get("errors", []) as Array):
+			(rule_errors["I10"] as Array).append(str(err_msg))
+
 	var failed_rules: Array[String] = []
-	for r_id in ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9"]:
+	for r_id in ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10"]:
 		if not (rule_errors[r_id] as Array).is_empty():
 			failed_rules.append(r_id)
 
@@ -636,10 +648,248 @@ static func check(compiled: Dictionary) -> Dictionary:
 		"trapped": trapped_tiles,
 		"live_trapped_before": live_trapped_before,
 		"live_trapped_after": live_trapped_after,
+		"i10a_ok": i10a_ok,
+		"i10b_ok": i10b_ok,
 		"failed_rules": failed_rules,
 		"rule_errors": rule_errors,
 		"compiled": compiled,
 	}
+
+static func _build_i10_block_mask(floor_dict: Dictionary, open_gates: Dictionary, clear_rubble: bool, clear_boulders: bool, block_gusts: bool = false) -> PackedByteArray:
+	var w: int = int(floor_dict["w"])
+	var h: int = int(floor_dict["h"])
+	var mask := PackedByteArray()
+	mask.resize(w * h)
+	mask.fill(0)
+	for st_v in (floor_dict["stamps"] as Array):
+		var st: Dictionary = st_v
+		var base_rows := int(st.get("base_rows", 0))
+		if base_rows <= 0:
+			continue
+		var gate_id := str(st.get("gate_id", ""))
+		var clearable := bool(st.get("clearable", false))
+		var sid := int(st.get("stamp_id", -1))
+		if not gate_id.is_empty() and open_gates.has(gate_id):
+			continue
+		if clearable:
+			if sid == 115 and clear_rubble:
+				continue
+			if sid != 115 and clear_boulders:
+				continue
+		_mark_solid_footprint(mask, w, h, st["at"] as Vector2i, int(st["w"]), int(st["h"]), base_rows)
+	for fx_v in (floor_dict.get("fixtures", []) as Array):
+		var fx: Dictionary = fx_v
+		var fbase := int(fx.get("base_rows", 0))
+		if fbase <= 0:
+			continue
+		_mark_solid_footprint(mask, w, h, fx["at"] as Vector2i, int(fx["w"]), int(fx["h"]), fbase)
+	if block_gusts:
+		var tiles: PackedByteArray = floor_dict["tiles"]
+		for idx in range(w * h):
+			if InteriorTiles.is_gust_arrow(int(tiles[idx])):
+				mask[idx] = 1
+	return mask
+
+static func _check_i10(floors: Array, floor_by_id: Dictionary) -> Dictionary:
+	var errors: Array[String] = []
+	var i10a_ok := true
+	var i10b_ok := true
+	var gates_map: Dictionary = {}
+	var capstones: Array[Dictionary] = []
+	var switches: Array[Dictionary] = []
+
+	for f_idx in range(floors.size()):
+		var fd: Dictionary = floors[f_idx]
+		for st_v in (fd.get("stamps", []) as Array):
+			var st: Dictionary = st_v
+			var gid := str(st.get("gate_id", ""))
+			if not gid.is_empty():
+				gates_map[gid] = true
+			if bool(st.get("capstone", false)):
+				capstones.append({"f": f_idx, "st": st})
+		for sw_v in (fd.get("switches", []) as Array):
+			if sw_v is Dictionary:
+				switches.append({"f": f_idx, "sw": sw_v as Dictionary})
+
+	# I10a: Every gate guards something (rubble cleared, boulders solid).
+	if not gates_map.is_empty() and not capstones.is_empty():
+		var shut_masks: Array = []
+		for fd_v in floors:
+			shut_masks.append(_build_i10_block_mask(fd_v as Dictionary, {}, true, false, false))
+		var r_shut: Dictionary = _run_multifloor_bfs_with_masks(floors, floor_by_id, shut_masks)["reached"]
+		for cap in capstones:
+			var cfi := int(cap["f"])
+			var cst: Dictionary = cap["st"]
+			if _can_interact_rect(r_shut, cfi, cst["at"] as Vector2i, int(cst["w"]), int(cst["h"])):
+				i10a_ok = false
+				errors.append("I10a: floor %s capstone %s at %s reachable with all gates shut" % [
+					str((floors[cfi] as Dictionary).get("floor_id", str(cfi))), str(cst.get("id", "")), str(cst["at"])
+				])
+				break
+
+		var gate_ids: Array = gates_map.keys()
+		gate_ids.sort()
+		for gid_v in gate_ids:
+			var gid := str(gid_v)
+			# Verify keeping gid shut (even with all other gates open) still blocks capstone
+			var other_open: Dictionary = {}
+			for og_v in gate_ids:
+				var og := str(og_v)
+				if og != gid:
+					other_open[og] = true
+			var no_g_masks: Array = []
+			for fd_v in floors:
+				no_g_masks.append(_build_i10_block_mask(fd_v as Dictionary, other_open, true, false, false))
+			var r_no_g: Dictionary = _run_multifloor_bfs_with_masks(floors, floor_by_id, no_g_masks)["reached"]
+			for cap in capstones:
+				var cfi2 := int(cap["f"])
+				var cst2: Dictionary = cap["st"]
+				if _can_interact_rect(r_no_g, cfi2, cst2["at"] as Vector2i, int(cst2["w"]), int(cst2["h"])):
+					i10a_ok = false
+					errors.append("I10a: gate '%s' bypassed — capstone %s reachable with '%s' shut" % [gid, str(cst2.get("id", "")), gid])
+					break
+
+			# Verify each switch opening gid is reachable with gid shut
+			var open_without_g: Dictionary = {}
+			var changed_g := true
+			var r_sw: Dictionary = {}
+			while changed_g:
+				changed_g = false
+				var sw_masks: Array = []
+				for fd_v in floors:
+					sw_masks.append(_build_i10_block_mask(fd_v as Dictionary, open_without_g, true, false, false))
+				r_sw = _run_multifloor_bfs_with_masks(floors, floor_by_id, sw_masks)["reached"]
+				for sw_entry in switches:
+					var sfi := int(sw_entry["f"])
+					var swd: Dictionary = sw_entry["sw"]
+					var sw_at: Variant = InteriorMap._parse_vec2i(swd.get("at", null))
+					if sw_at is Vector2i and _can_interact_point(r_sw, sfi, sw_at as Vector2i):
+						for og_v2 in (swd.get("opens", []) as Array):
+							var og2 := str(og_v2)
+							if not og2.is_empty() and og2 != gid and not open_without_g.has(og2):
+								open_without_g[og2] = true
+								changed_g = true
+			var found_sw := false
+			for sw_entry2 in switches:
+				var swd2: Dictionary = sw_entry2["sw"]
+				var opens2: Array = swd2.get("opens", []) as Array
+				if opens2.has(gid):
+					found_sw = true
+					var sfi2 := int(sw_entry2["f"])
+					var sw_at2: Variant = InteriorMap._parse_vec2i(swd2.get("at", null))
+					if not (sw_at2 is Vector2i) or not _can_interact_point(r_sw, sfi2, sw_at2 as Vector2i):
+						i10a_ok = false
+						errors.append("I10a: switch '%s' for gate '%s' is unreachable with gate shut" % [str(swd2.get("id", "")), gid])
+			if not found_sw:
+				i10a_ok = false
+				errors.append("I10a: gate '%s' has no switch" % gid)
+
+		# With all gates open (rubble cleared, boulders solid), every capstone CAN be reached
+		var open_masks: Array = []
+		for fd_v in floors:
+			open_masks.append(_build_i10_block_mask(fd_v as Dictionary, gates_map, true, false, false))
+		var r_open: Dictionary = _run_multifloor_bfs_with_masks(floors, floor_by_id, open_masks)["reached"]
+		for cap3 in capstones:
+			var cfi3 := int(cap3["f"])
+			var cst3: Dictionary = cap3["st"]
+			if not _can_interact_rect(r_open, cfi3, cst3["at"] as Vector2i, int(cst3["w"]), int(cst3["h"])):
+				i10a_ok = false
+				errors.append("I10a: floor %s capstone %s unreachable with gates open (boulders solid)" % [
+					str((floors[cfi3] as Dictionary).get("floor_id", str(cfi3))), str(cst3.get("id", ""))
+				])
+
+	# I10b: Every wind floor is a puzzle (with gust arrows as walls, way on unreachable; riding them, reachable).
+	for f_idx in range(floors.size()):
+		var fd: Dictionary = floors[f_idx]
+		var fid := str(fd.get("floor_id", str(f_idx)))
+		var w := int(fd["w"])
+		var h := int(fd["h"])
+		var tiles: PackedByteArray = fd["tiles"]
+		var has_gust := false
+		for idx in range(w * h):
+			if InteriorTiles.is_gust_arrow(int(tiles[idx])):
+				has_gust = true
+				break
+		if not has_gust:
+			continue
+
+		var arrivals: Array[Vector2i] = []
+		if f_idx == 0:
+			for dm in (fd.get("door_mats", []) as Array):
+				if dm is Vector2i:
+					arrivals.append(dm as Vector2i)
+		else:
+			for sfi in range(f_idx):
+				var sfd: Dictionary = floors[sfi]
+				for tr_key in ["stairs", "warps"]:
+					for tr_v in (sfd.get(tr_key, []) as Array):
+						if tr_v is Dictionary and str((tr_v as Dictionary).get("to_floor", "")) == fid:
+							var to_p: Variant = InteriorMap._parse_vec2i((tr_v as Dictionary).get("to", null))
+							if to_p is Vector2i and not arrivals.has(to_p as Vector2i):
+								arrivals.append(to_p as Vector2i)
+
+		var way_stairs: Array[Vector2i] = []
+		for st_v in (fd.get("stairs", []) as Array):
+			if st_v is Dictionary:
+				var st_d: Dictionary = st_v
+				var to_fid := str(st_d.get("to_floor", ""))
+				var t_idx := int(floor_by_id.get(to_fid, -1))
+				if t_idx > f_idx:
+					var at_p: Variant = InteriorMap._parse_vec2i(st_d.get("at", null))
+					if at_p is Vector2i:
+						way_stairs.append(at_p as Vector2i)
+		var way_caps: Array[Dictionary] = []
+		for st_v2 in (fd.get("stamps", []) as Array):
+			if st_v2 is Dictionary and bool((st_v2 as Dictionary).get("capstone", false)):
+				way_caps.append(st_v2 as Dictionary)
+		if way_stairs.is_empty() and way_caps.is_empty():
+			continue
+
+		var r_no_gust := _single_floor_bfs(fd, arrivals, gates_map, true)
+		var r_with_gust := _single_floor_bfs(fd, arrivals, gates_map, false)
+
+		for sp in way_stairs:
+			var sk := "0:%d:%d" % [sp.x, sp.y]
+			if r_no_gust.has(sk):
+				i10b_ok = false
+				errors.append("I10b: floor %s stairs up %s reachable without riding gusts" % [fid, str(sp)])
+			if not r_with_gust.has(sk):
+				i10b_ok = false
+				errors.append("I10b: floor %s stairs up %s unreachable even riding gusts" % [fid, str(sp)])
+		for cst_f in way_caps:
+			if _can_interact_rect(r_no_gust, 0, cst_f["at"] as Vector2i, int(cst_f["w"]), int(cst_f["h"])):
+				i10b_ok = false
+				errors.append("I10b: floor %s capstone %s reachable without riding gusts" % [fid, str(cst_f.get("id", ""))])
+			if not _can_interact_rect(r_with_gust, 0, cst_f["at"] as Vector2i, int(cst_f["w"]), int(cst_f["h"])):
+				i10b_ok = false
+				errors.append("I10b: floor %s capstone %s unreachable even riding gusts" % [fid, str(cst_f.get("id", ""))])
+
+	return {"i10a_ok": i10a_ok, "i10b_ok": i10b_ok, "errors": errors}
+
+static func _single_floor_bfs(fd: Dictionary, arrivals: Array[Vector2i], open_gates: Dictionary, block_gusts: bool) -> Dictionary:
+	var bm := _build_i10_block_mask(fd, open_gates, true, false, block_gusts)
+	var reached: Dictionary = {}
+	var queue: Array[Vector2i] = []
+	for ap in arrivals:
+		if _is_tile_passable(fd, bm, ap.x, ap.y):
+			var landed := ap if block_gusts else _slide_destination(fd, bm, ap)
+			var k := "0:%d:%d" % [landed.x, landed.y]
+			if not reached.has(k):
+				reached[k] = true
+				queue.append(landed)
+	var head := 0
+	while head < queue.size():
+		var p := queue[head]
+		head += 1
+		for d in DIRS:
+			var np := p + d
+			if _is_tile_passable(fd, bm, np.x, np.y):
+				var landed2 := np if block_gusts else _slide_destination(fd, bm, np)
+				var k2 := "0:%d:%d" % [landed2.x, landed2.y]
+				if not reached.has(k2):
+					reached[k2] = true
+					queue.append(landed2)
+	return reached
 
 static func format_summary(res: Dictionary) -> String:
 	var id_str := str(res.get("id", "unknown"))
@@ -650,8 +900,18 @@ static func format_summary(res: Dictionary) -> String:
 	var failed: Array = res.get("failed_rules", [])
 	var ltb := int(res.get("live_trapped_before", 0))
 	var lta := int(res.get("live_trapped_after", 0))
+	var i10a := bool(res.get("i10a_ok", true))
+	var i10b := bool(res.get("i10b_ok", true))
+	var i10_tag := "PASS"
+	if not i10a or not i10b:
+		var parts: Array[String] = []
+		if not i10a:
+			parts.append("I10a")
+		if not i10b:
+			parts.append("I10b")
+		i10_tag = "FAIL(" + ",".join(PackedStringArray(parts)) + ")"
 	var status := "PASS" if ok else ("FAIL " + ",".join(PackedStringArray(failed)))
-	return "INTERIOR %s floors=%d stamps=%d art_pending=%d live_trapped=%d/%d %s" % [id_str, n_floors, n_stamps, n_pending, ltb, lta, status]
+	return "INTERIOR %s floors=%d stamps=%d art_pending=%d live_trapped=%d/%d I10=%s %s" % [id_str, n_floors, n_stamps, n_pending, ltb, lta, i10_tag, status]
 
 static func _validate_placement_list(
 	items: Array,

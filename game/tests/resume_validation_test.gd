@@ -120,7 +120,7 @@ func run_test() -> bool:
 				failures.append("(a) Monument 1F (0,0): could not walk South out of interior after fix")
 	_free_nodes([iv_a, warm_a, main_a])
 
-	# (b) Monument 1F (8, 4), no opened_gate row -> moves to 1F door_mats[0]
+	# (b) Monument 1F (8, 5) [solid base of closed gate_monument_lift], no opened_gate row -> moves to 1F door_mats[0]
 	_reset_db()
 	_save_and_reopen({
 		"place_id": "city:washington-dc",
@@ -131,7 +131,7 @@ func run_test() -> bool:
 		"interior_id": "dc:washington-monument",
 		"interior_floor": 0,
 		"interior_x": 8,
-		"interior_y": 4,
+		"interior_y": 5,
 		"return_area_id": "hood:washington-dc:national-mall",
 		"return_x": 33,
 		"return_y": 53,

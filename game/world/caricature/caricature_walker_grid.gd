@@ -21,6 +21,7 @@ var _street_pokemon_overlap_solid: Dictionary = {} # area_id -> Dictionary(Vecto
 var _doors_by_area: Dictionary = {} # area_id -> Dictionary(Vector2i local -> Dictionary)
 var _collected_ball_keys: Dictionary = {} # "ball:<area_id>:<lx>:<ly>" -> true
 var _cleared_street_keys: Dictionary = {} # "<area_id>@<lx>,<ly>" -> true (Decision 103)
+var _cleared_obstacle_keys: Dictionary = {} # "<area_id>|clear:<lx>,<ly>" -> true (Decision 123 / Item 164)
 var _seams_by_step: Dictionary = {} # "gx,gy|dx,dy" -> seam Dictionary
 var _seam_list: Array[Dictionary] = [] # 1 representative entry per directed link (44 for DC's 22 links)
 var _seam_link_count: int = 0
@@ -48,6 +49,12 @@ static func street_pokemon_key(area_id: String, lx: int, ly: int) -> String:
 		return ""
 	return "%s@%d,%d" % [clean_area, lx, ly]
 
+static func obstacle_clear_key(area_id: String, lx: int, ly: int) -> String:
+	var clean_area := area_id.strip_edges()
+	if clean_area.is_empty() or lx < 0 or ly < 0:
+		return ""
+	return "%s|clear:%d,%d" % [clean_area, lx, ly]
+
 static func _seam_step_key(gx: int, gy: int, dir: Vector2i) -> String:
 	return "%d,%d|%d,%d" % [gx, gy, dir.x, dir.y]
 
@@ -58,6 +65,7 @@ func setup(compiled_by_area: Dictionary, cells_map: Dictionary, reveal_fn: Calla
 	_reveal_fn = reveal_fn
 	_collected_ball_keys = collected_keys.duplicate()
 	_cleared_street_keys.clear()
+	_cleared_obstacle_keys.clear()
 	for sk_v in cleared_street_keys.keys():
 		var sk := str(sk_v).strip_edges()
 		if not sk.is_empty() and bool(cleared_street_keys[sk_v]):
@@ -346,6 +354,23 @@ func is_street_key_cleared(street_key: String) -> bool:
 func is_street_pokemon_cleared(area_id: String, lx: int, ly: int) -> bool:
 	return is_street_key_cleared(street_pokemon_key(area_id, lx, ly))
 
+func set_cleared_obstacles(keys: Dictionary) -> void:
+	_cleared_obstacle_keys.clear()
+	for k_v in keys.keys():
+		var ks := str(k_v).strip_edges()
+		if not ks.is_empty() and bool(keys[k_v]):
+			_cleared_obstacle_keys[ks] = true
+
+func mark_obstacle_cleared(area_id: String, lx: int, ly: int) -> String:
+	var key := obstacle_clear_key(area_id, lx, ly)
+	if not key.is_empty():
+		_cleared_obstacle_keys[key] = true
+	return key
+
+func is_obstacle_cleared(area_id: String, lx: int, ly: int) -> bool:
+	var key := obstacle_clear_key(area_id, lx, ly)
+	return (not key.is_empty()) and _cleared_obstacle_keys.has(key)
+
 func get_active_street_pokemon(area_id: String, lx: int, ly: int) -> Dictionary:
 	var sp_map: Dictionary = _street_pokemon_by_area.get(area_id, {})
 	var lpos := Vector2i(lx, ly)
@@ -391,7 +416,14 @@ func tile_class_at_global(gx: int, gy: int) -> int:
 	var idx := lpos.y * w + lpos.x
 	if idx < 0 or idx >= cls_buf.size():
 		return TileSynth2.TILE_VOID
-	return int(cls_buf[idx])
+	var cls := int(cls_buf[idx])
+	if (cls == TileSynth2.TILE_CUT_TREE or cls == TileSynth2.TILE_SMASH_ROCK) and is_obstacle_cleared(aid, lpos.x, lpos.y):
+		var nc := int(cls_buf[(lpos.y - 1) * w + lpos.x]) if lpos.y > 0 else TileSynth2.TILE_VOID
+		var ec := int(cls_buf[lpos.y * w + (lpos.x + 1)]) if lpos.x + 1 < w else TileSynth2.TILE_VOID
+		var sc := int(cls_buf[(lpos.y + 1) * w + lpos.x]) if lpos.y + 1 < h else TileSynth2.TILE_VOID
+		var wc := int(cls_buf[lpos.y * w + (lpos.x - 1)]) if lpos.x > 0 else TileSynth2.TILE_VOID
+		return TileSynth2.resolve_ground_class_from_neighbors(nc, ec, sc, wc)
+	return cls
 
 func is_global_tile_revealed(gx: int, gy: int) -> bool:
 	var cell := global_tile_to_cell(gx, gy)
@@ -419,6 +451,8 @@ func is_local_tile_walkable(area_id: String, lx: int, ly: int, treat_hm_as_passa
 	var cls: int = cls_buf[idx]
 	if cls == TileSynth2.TILE_ITEM_BALL:
 		return is_ball_collected(area_id, lx, ly)
+	if (cls == TileSynth2.TILE_CUT_TREE or cls == TileSynth2.TILE_SMASH_ROCK) and is_obstacle_cleared(area_id, lx, ly):
+		return true
 	if treat_hm_as_passable and TileSynth2.is_field_clearable(cls):
 		return true
 	return TileSynth2.is_walkable(cls, var_buf[idx], mask_buf[idx])
@@ -492,6 +526,9 @@ func evaluate_step(from_gx: int, from_gy: int, dir: Vector2i) -> Dictionary:
 				var land_cls: int = cls_buf[land_idx]
 				var land_mask: int = mask_buf[land_idx]
 				if land_cls == TileSynth2.TILE_ITEM_BALL and is_ball_collected(to_aid, land_l.x, land_l.y):
+					land_cls = TileSynth2.TILE_GRASS
+					land_mask = 0
+				elif (land_cls == TileSynth2.TILE_CUT_TREE or land_cls == TileSynth2.TILE_SMASH_ROCK) and is_obstacle_cleared(to_aid, land_l.x, land_l.y):
 					land_cls = TileSynth2.TILE_GRASS
 					land_mask = 0
 				if TileSynth2.can_jump_ledge(TileSynth2.TILE_LEDGE, var_buf[idx], land_cls, land_mask, dir):

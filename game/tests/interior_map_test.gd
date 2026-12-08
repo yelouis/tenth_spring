@@ -240,11 +240,11 @@ func run_test() -> bool:
 	if (res_i7a.get("failed_rules", []) as Array).has("I4"):
 		return _fail("I7a falsifier should pass I4 (rubble treated clearable) while failing I7, got: %s" % str(res_i7a))
 
-	# Falsifier I7b: without gate persistence (5c6b2f2 behavior), exact 74 tiles trap the player
-	# across DC's 94 interiors (Monument 12, Lincoln 26, Georgetown Ruins 18, Woodley Vet 18);
-	# with gate persistence (Item 80), 0 tiles trap before or after relaunch.
+	# Falsifier I7b: without gate persistence (5c6b2f2 behavior), exact 62 tiles trap the player
+	# across DC's 94 interiors (Lincoln 26, Georgetown Ruins 18, Woodley Vet 18; Monument is 0
+	# after F154/Item 164 moved 1F's stairs behind gate_monument_lift so 3F's warp pad reaches 1F lobby,
+	# matching Library of Congress); with gate persistence (Item 80), 0 tiles trap before or after relaunch.
 	var expected_5c6b2f2 := {
-		"dc:washington-monument": 12,
 		"dc:lincoln-memorial": 26,
 		"dc:georgetown-ruins": 18,
 		"dc:woodley-vet": 18,
@@ -269,8 +269,8 @@ func run_test() -> bool:
 			return _fail("I7b (Item 80 persist) failed on %s: got %d/%d" % [
 				did, int(r_new.get("trapped_before", -1)), int(r_new.get("trapped_after", -1))
 			])
-	if total_nonpersist != 74:
-		return _fail("I7b expected exact 74 trapped tiles under 5c6b2f2 non-persist rules, got %d" % total_nonpersist)
+	if total_nonpersist != 62:
+		return _fail("I7b expected exact 62 trapped tiles under 5c6b2f2 non-persist rules, got %d" % total_nonpersist)
 
 	# ------------------------------------------------------------------
 	# 4. ▶ Item 81 / F100 Rule I8 Falsifiers (every indoor item has non-empty "name")

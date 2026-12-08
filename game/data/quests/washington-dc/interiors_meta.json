@@ -1,0 +1,79 @@
+{
+  "schema": 1,
+  "place_id": "city:washington-dc",
+  "title": "Washington DC Signature Interiors",
+  "interiors": [
+    {
+      "interior_id": "dc:washington-monument",
+      "place_id": "city:washington-dc",
+      "area_id": "hood:washington-dc:national-mall",
+      "kind": "famous",
+      "required_switches": ["sw_monument_lift"],
+      "required_gates": ["gate_monument_lift"],
+      "capstone_floor": "3F",
+      "capstone_stamp_id": 119,
+      "capstone_at": [8, 0],
+      "clear_line": "You've reached the top of the Washington Monument. The wind shaft is behind you."
+    },
+    {
+      "interior_id": "dc:air-and-space",
+      "place_id": "city:washington-dc",
+      "area_id": "hood:washington-dc:national-mall",
+      "kind": "famous",
+      "required_switches": ["sw_relay_wing"],
+      "required_gates": ["gate_relay_wing"],
+      "capstone_floor": "1F",
+      "capstone_stamp_id": 122,
+      "capstone_at": [17, 8],
+      "clear_line": "You've opened the east wing and reached the National Air and Space Museum's relay console."
+    },
+    {
+      "interior_id": "dc:library-of-congress",
+      "place_id": "city:washington-dc",
+      "area_id": "hood:washington-dc:capitol-hill",
+      "kind": "famous",
+      "required_switches": ["sw_cipher_vault"],
+      "required_gates": ["gate_cipher_vault"],
+      "capstone_floor": "2F",
+      "capstone_stamp_id": 127,
+      "capstone_at": [17, 9],
+      "clear_line": "You've unlocked the cipher vault and reached Dr. Calder's desk in the Library of Congress."
+    },
+    {
+      "interior_id": "dc:lincoln-memorial",
+      "place_id": "city:washington-dc",
+      "area_id": "hood:washington-dc:lincoln-memorial",
+      "kind": "famous",
+      "required_switches": ["sw_sanctum"],
+      "required_gates": [],
+      "capstone_floor": "B1",
+      "capstone_stamp_id": 130,
+      "capstone_at": [6, 2],
+      "clear_line": "You've unbarred the undercroft and reached the stone dais beneath the Lincoln Memorial."
+    },
+    {
+      "interior_id": "dc:georgetown-ruins",
+      "place_id": "city:washington-dc",
+      "area_id": "hood:washington-dc:georgetown",
+      "kind": "haunted",
+      "required_switches": ["sw_canal_lock"],
+      "required_gates": ["gate_canal_keystone"],
+      "capstone_floor": "1F",
+      "capstone_stamp_id": 132,
+      "capstone_at": [9, 2],
+      "clear_line": "You've opened the sluice gate and reached the Old Canal Lockhouse's keystone pedestal."
+    },
+    {
+      "interior_id": "dc:woodley-vet",
+      "place_id": "city:washington-dc",
+      "area_id": "hood:washington-dc:woodley-park",
+      "kind": "haunted",
+      "required_switches": ["sw_vet_quarantine"],
+      "required_gates": ["gate_vet_keystone"],
+      "capstone_floor": "1F",
+      "capstone_stamp_id": 132,
+      "capstone_at": [9, 2],
+      "clear_line": "You've unlocked the quarantine ward and reached the Old Animal Hospital's keystone pedestal."
+    }
+  ]
+}

@@ -26,6 +26,8 @@ const FieldBagService := preload("res://inventory/field_bag_service.gd")
 const ExpeditionRecovery := preload("res://explore/expedition_recovery.gd")
 const FamiliarityService := preload("res://explore/familiarity_service.gd")
 const TravelItemsService := preload("res://explore/travel_items_service.gd")
+const FieldObstacleService := preload("res://explore/field_obstacle_service.gd")
+const InteriorClearService := preload("res://explore/interior_clear_service.gd")
 
 const TILE_PX: int = 32
 const STAMP_SCALE: float = 2.0
@@ -37,6 +39,7 @@ signal session_changed(interior_id: String, floor_index: int, tile: Vector2i, fa
 signal switch_toggled(switch_id: String, opened_gates: Array)
 signal wild_encounter_triggered(encounter_payload: Dictionary)
 signal remote_pc_requested()
+signal interior_capstone_activated(interior_id: String, stamp_id: int, newly_cleared: bool)
 
 static var _shared_stamp_tex_cache: Dictionary = {}
 
@@ -82,6 +85,9 @@ var _bag_cache_marker_tile: Vector2i = Vector2i(-1, -1)
 var _last_bag_cache_check_day: int = -1
 var _camp_bed_prompt: Control = null
 var _last_camp_bed_result: Dictionary = {}
+var _rubble_sprites_by_pos: Dictionary = {} # Vector2i -> Sprite2D (stamp 115)
+var _field_kit_prompt: Control = null
+var _pending_field_kit_rubble: Dictionary = {}
 
 var _backdrop: ColorRect = null
 var _tile_layer: TileMapLayer = null
@@ -361,6 +367,9 @@ func _clear_scene() -> void:
 	_bag_cache_marker_tile = Vector2i(-1, -1)
 	_camp_bed_prompt = null
 	_repel_prompt = null
+	_field_kit_prompt = null
+	_pending_field_kit_rubble.clear()
+	_rubble_sprites_by_pos.clear()
 	_gate_sprites.clear()
 	_item_sprites_by_pos.clear()
 	_item_defs_by_pos.clear()
@@ -573,6 +582,10 @@ func _rebuild_scene(cache_dir: String, force_fallback: bool) -> void:
 				var ikey := indoor_item_key(interior_id, floor_id, _item_defs_by_pos[at] as Dictionary)
 				if not ikey.is_empty() and _collected_item_keys.has(ikey):
 					sp.visible = false
+		if sid == FieldObstacleService.INDOOR_RUBBLE_STAMP_ID:
+			_rubble_sprites_by_pos[at] = sp
+			if _open_gates.has(FieldObstacleService.indoor_clear_key(floor_id, at)):
+				sp.visible = false
 
 		if sid == 120:
 			# Ceiling-hung suspended flyer: draw subtle shadow on floor below + sprite overhead
@@ -745,6 +758,13 @@ func _load_opened_gates() -> void:
 			for gsp in (_gate_sprites[gid] as Array):
 				if is_instance_valid(gsp):
 					(gsp as Sprite2D).visible = false
+	var floors_lg: Array = _compiled.get("floors", [])
+	if _floor_index >= 0 and _floor_index < floors_lg.size():
+		var fl_lg := str((floors_lg[_floor_index] as Dictionary).get("floor_id", str(_floor_index)))
+		for rpos_v in _rubble_sprites_by_pos.keys():
+			var rpos: Vector2i = rpos_v
+			if _open_gates.has(FieldObstacleService.indoor_clear_key(fl_lg, rpos)) and is_instance_valid(_rubble_sprites_by_pos[rpos]):
+				(_rubble_sprites_by_pos[rpos] as Sprite2D).visible = false
 
 func _ensure_camera_current() -> void:
 	if _camera != null and is_instance_valid(_camera) and is_inside_tree():
@@ -772,6 +792,15 @@ func _rebuild_block_mask() -> void:
 					(_item_sprites_by_pos[pos] as Sprite2D).visible = false
 			else:
 				_block_mask[pos.y * w + pos.x] = 1
+	for rpos_v in _rubble_sprites_by_pos.keys():
+		var rpos: Vector2i = rpos_v
+		if rpos.x >= 0 and rpos.x < w and rpos.y >= 0 and rpos.y < h:
+			if _open_gates.has(FieldObstacleService.indoor_clear_key(floor_id, rpos)):
+				_block_mask[rpos.y * w + rpos.x] = 0
+				if is_instance_valid(_rubble_sprites_by_pos[rpos]):
+					(_rubble_sprites_by_pos[rpos] as Sprite2D).visible = false
+			else:
+				_block_mask[rpos.y * w + rpos.x] = 1
 	for npc_pos_v in _npc_entries_by_pos.keys():
 		var npos: Vector2i = npc_pos_v
 		if npos.x >= 0 and npos.x < w and npos.y >= 0 and npos.y < h:
@@ -830,6 +859,13 @@ func _build_live_masks_with_collected() -> Array:
 						var p: Vector2i = it_at
 						if p.x >= 0 and p.x < fw and p.y >= 0 and p.y < fh:
 							lmask[p.y * fw + p.x] = 0
+		for st_v2 in (fdict.get("stamps", []) as Array):
+			if st_v2 is Dictionary and int((st_v2 as Dictionary).get("stamp_id", -1)) == FieldObstacleService.INDOOR_RUBBLE_STAMP_ID:
+				var r_at: Variant = (st_v2 as Dictionary).get("at", null)
+				if r_at is Vector2i:
+					var rp: Vector2i = r_at
+					if _open_gates.has(FieldObstacleService.indoor_clear_key(fid, rp)) and rp.x >= 0 and rp.x < fw and rp.y >= 0 and rp.y < fh:
+						lmask[rp.y * fw + rp.x] = 0
 		masks.append(lmask)
 	return masks
 
@@ -1106,6 +1142,8 @@ func set_ui_audio(audio_node: Node) -> void:
 		_repel_prompt.call("set_battle_audio", audio_node)
 	if _camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.has_method("set_battle_audio"):
 		_camp_bed_prompt.call("set_battle_audio", audio_node)
+	if _field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.has_method("set_battle_audio"):
+		_field_kit_prompt.call("set_battle_audio", audio_node)
 
 func set_encounter_rng_for_test(rng: RandomNumberGenerator, species_lookup: Callable = Callable(), move_lookup: Callable = Callable()) -> void:
 	_encounter_rng = rng; _encounter_species_lookup = species_lookup; _encounter_move_lookup = move_lookup
@@ -1120,8 +1158,35 @@ func _sync_modal_input_lock() -> void:
 	if _player_walker == null: return
 	var modal_open := (_dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible) \
 		or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible) \
-		or (_camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.visible)
+		or (_camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.visible) \
+		or (_field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.visible)
 	_player_walker.input_enabled = _walk_mode and not modal_open
+
+func get_field_kit_prompt() -> Control:
+	if _field_kit_prompt == null or not is_instance_valid(_field_kit_prompt):
+		_field_kit_prompt = EmeraldYesNoPrompt.new(); _field_kit_prompt.name = "FieldKitYesNoPrompt"
+		(_hud_canvas if _hud_canvas != null else self).add_child(_field_kit_prompt)
+		_field_kit_prompt.set_battle_ui_cache(_cache_dir, _force_fallback)
+		if _ui_audio != null and is_instance_valid(_ui_audio): _field_kit_prompt.set_battle_audio(_ui_audio)
+		_field_kit_prompt.decided.connect(_on_field_kit_prompt_decided); _field_kit_prompt.closed.connect(_sync_modal_input_lock)
+	return _field_kit_prompt
+
+func _on_field_kit_prompt_decided(accepted: bool) -> void:
+	var pending := _pending_field_kit_rubble; _pending_field_kit_rubble = {}
+	if accepted and not pending.is_empty():
+		var iid := str(pending.get("interior_id", "")); var fid := str(pending.get("floor_id", ""))
+		var rpos: Vector2i = pending.get("pos", Vector2i(-1, -1))
+		var res := FieldObstacleService.clear_indoor_rubble(_get_db(), iid, fid, rpos, int(pending.get("stamp_id", FieldObstacleService.INDOOR_RUBBLE_STAMP_ID)))
+		if bool(res.get("ok", false)):
+			var gid := str(res.get("gate_id", ""))
+			if not gid.is_empty(): _open_gates[gid] = true
+			if _rubble_sprites_by_pos.has(rpos) and is_instance_valid(_rubble_sprites_by_pos[rpos]):
+				(_rubble_sprites_by_pos[rpos] as Sprite2D).visible = false
+			_rebuild_block_mask()
+	_sync_modal_input_lock()
+
+func get_leave_prompt_data() -> Dictionary:
+	return InteriorClearService.compute_leave_prompt_data(_get_db(), str(_compiled.get("id", "")), _world_clock, str(_compiled.get("area_id", _return_info.get("return_area_id", ""))), str(_return_info.get("place_id", "city:washington-dc")), _cache_dir)
 
 func get_repel_prompt() -> Control:
 	if _repel_prompt == null or not is_instance_valid(_repel_prompt):
@@ -1307,6 +1372,8 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 		return false
 	if _camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.visible:
 		return false
+	if _field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.visible:
+		return false
 	if _try_recover_bag_cache_at(facing_tile):
 		return true
 	var floors: Array = _compiled.get("floors", [])
@@ -1368,7 +1435,10 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 				_cache_dir
 			)
 		var nlines: Array = []
-		if npc.get("text") is Array and not (npc.get("text") as Array).is_empty():
+		var npc_fk := FieldObstacleService.handle_npc_talk(_get_db(), str(_compiled.get("id", "")), str(npc.get("id", "")), _current_game_day())
+		if bool(npc_fk.get("override", false)):
+			nlines = npc_fk.get("lines", []) as Array
+		elif npc.get("text") is Array and not (npc.get("text") as Array).is_empty():
 			nlines = npc.get("text") as Array
 		elif npc.get("lines") is Array and not (npc.get("lines") as Array).is_empty():
 			nlines = npc.get("lines") as Array
@@ -1394,7 +1464,10 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 			open_dialogue(["Found %s!" % TextTokens.resolve(str(it_d.get("name", "Item")), _cache_dir)])
 			return true
 
-	# 5. Indoor rubble, boulders & goal pieces / capstones (Decision 82 / Item 81 / F102)
+	# 5. Indoor rubble, boulders & goal pieces / capstones (Decision 82 / Item 81 / F102 / Item 164)
+	var iid_st := str(_compiled.get("id", ""))
+	var fid_st := str(fd.get("floor_id", str(_floor_index)))
+	var game_day_st := _current_game_day()
 	for st_v in (fd.get("stamps", []) as Array):
 		if not (st_v is Dictionary):
 			continue
@@ -1407,9 +1480,32 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 		var sh := maxi(1, int(st.get("h", 1)))
 		if facing_tile.x < sp.x or facing_tile.x >= sp.x + sw or facing_tile.y < sp.y or facing_tile.y >= sp.y + sh:
 			continue
-		var st_line := _indoor_stamp_line(int(st.get("stamp_id", -1)))
+		var sid := int(st.get("stamp_id", -1))
+		if sid == FieldObstacleService.INDOOR_RUBBLE_STAMP_ID:
+			var r_eval := FieldObstacleService.evaluate_indoor_stamp_interact(_get_db(), iid_st, fid_st, sp, sid, _open_gates)
+			var r_act := str(r_eval.get("action", "none"))
+			if r_act == "none":
+				continue
+			if r_act == "prompt":
+				_pending_field_kit_rubble = {"interior_id": iid_st, "floor_id": fid_st, "pos": sp, "stamp_id": sid}
+				var fk_pr := get_field_kit_prompt()
+				fk_pr.call("set_battle_ui_cache", _cache_dir, _force_fallback)
+				fk_pr.call("open_prompt", str(r_eval.get("prompt", FieldObstacleService.PROMPT_USE_FIELD_KIT)), true)
+				_sync_modal_input_lock()
+				return true
+			elif r_act == "dialogue":
+				open_dialogue(r_eval.get("lines", []) as Array)
+				return true
+		var st_line := _indoor_stamp_line(sid)
 		if not st_line.is_empty():
-			open_dialogue([st_line])
+			var cap_lines: Array[String] = [st_line]
+			var cap_res := InteriorClearService.on_capstone_inspected(_get_db(), iid_st, fid_st, sid, game_day_st, _open_gates, _compiled)
+			if bool(cap_res.get("recognized", false)) and bool(cap_res.get("gates_open", false)):
+				var confirm_ln := str(cap_res.get("confirm_line", "")).strip_edges()
+				if bool(cap_res.get("newly_cleared", false)) and not confirm_ln.is_empty():
+					cap_lines.append(confirm_ln)
+				interior_capstone_activated.emit(iid_st, sid, bool(cap_res.get("newly_cleared", false)))
+			open_dialogue(cap_lines)
 			return true
 	if _try_recover_bag_cache_at(standing_tile):
 		return true
@@ -1436,7 +1532,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		if ke.pressed and not ke.echo and ke.keycode == KEY_P and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
 			var modal_open := (_dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible) \
 				or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible) \
-				or (_camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.visible)
+				or (_camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.visible) \
+				or (_field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.visible)
 			var walker_ok := (_player_walker == null or _player_walker.input_enabled)
 			if not modal_open and walker_ok:
 				request_remote_pc_box()

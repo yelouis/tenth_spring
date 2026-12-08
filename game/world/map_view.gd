@@ -40,6 +40,7 @@ const DoorwaySearchService := preload("res://explore/doorway_search_service.gd")
 const ExpeditionRecovery := preload("res://explore/expedition_recovery.gd")
 const FamiliarityService := preload("res://explore/familiarity_service.gd")
 const TravelItemsService := preload("res://explore/travel_items_service.gd")
+const FieldObstacleService := preload("res://explore/field_obstacle_service.gd")
 
 signal door_entered(interior_id: String, return_info: Dictionary)
 signal wild_encounter_triggered(encounter_payload: Dictionary)
@@ -257,6 +258,7 @@ var _cell_ball_globals: Dictionary = {} # Vector2i cell -> Array[Vector2i]
 var _street_pokemon_sprites_by_key: Dictionary = {} # "<area_id>@<lx>,<ly>" -> Array[Sprite2D]
 var _cell_street_pokemon_keys: Dictionary = {} # Vector2i cell -> Array[String]
 var _cleared_street_keys: Dictionary = {} # "<area_id>@<lx>,<ly>" -> true (Decision 103)
+var _cleared_obstacle_keys: Dictionary = {} # "<area_id>|clear:<lx>,<ly>" -> true (Decision 123 / Item 164)
 var _street_dialogue_token: int = 0
 var _using_rom_atlas: bool = false
 var _fallback_sign_texture: ImageTexture = null
@@ -332,6 +334,8 @@ var _last_dist_hour_left: int = -1
 var _last_dist_ns_rev: int = -1
 var _repel: RepelService = RepelService.new()
 var _repel_prompt: Control = null
+var _field_kit_prompt: Control = null
+var _pending_field_kit_target: Dictionary = {}
 var _pending_repel_reuse_item_id: int = 0
 var _encounter_rng: RandomNumberGenerator = null
 var _encounter_species_lookup: Callable = Callable()
@@ -1464,6 +1468,7 @@ func _rebuild_walker_grid() -> void:
 	var collected := {}
 	_collected_hidden_keys.clear()
 	_cleared_street_keys.clear()
+	_cleared_obstacle_keys.clear()
 	var db = _get_db()
 	if db != null and db.is_open():
 		if db.has_method("get_collected_items_in_area"):
@@ -1483,6 +1488,12 @@ func _rebuild_walker_grid() -> void:
 					var sk := str(sk_v).strip_edges()
 					if not sk.is_empty():
 						_cleared_street_keys[sk] = true
+		for aid_v3 in _caricature_compiled_by_area.keys():
+			var aid3 := str(aid_v3)
+			for cpos in FieldObstacleService.get_cleared_outdoor_tiles_in_area(db, aid3):
+				var ok_k := CaricatureWalkerGrid.obstacle_clear_key(aid3, cpos.x, cpos.y)
+				if not ok_k.is_empty():
+					_cleared_obstacle_keys[ok_k] = true
 	_walker_grid = CaricatureWalkerGrid.new()
 	_walker_grid.setup(
 		_caricature_compiled_by_area,
@@ -1492,6 +1503,7 @@ func _rebuild_walker_grid() -> void:
 		_active_place_id,
 		_cleared_street_keys
 	)
+	_walker_grid.set_cleared_obstacles(_cleared_obstacle_keys)
 
 func enable_walk_mode(area_id: String = "", local_tile: Vector2i = Vector2i(-1, -1), facing_str: String = "S") -> bool:
 	if not _is_caricature_place:
@@ -2225,6 +2237,8 @@ func _sync_modal_input_lock() -> void:
 		other_modal = true
 	if _repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible:
 		other_modal = true
+	if _field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.visible:
+		other_modal = true
 	if _dexnav_bar != null and is_instance_valid(_dexnav_bar):
 		if other_modal and bool(_dexnav_bar.call("is_picker_open")):
 			_dexnav_bar.call("close_picker", true)
@@ -2595,6 +2609,8 @@ func _dispatch_walker_interact_inner(facing_tile: Vector2i, standing_tile: Vecto
 		return false
 	if _dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible:
 		return false
+	if _field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.visible:
+		return false
 	if _try_recover_bag_cache_at(facing_tile):
 		return true
 	var aid := _walker_grid.area_at_global(facing_tile.x, facing_tile.y)
@@ -2685,15 +2701,19 @@ func _dispatch_walker_interact_inner(facing_tile: Vector2i, standing_tile: Vecto
 			if f_cls2 == TileSynth2.TILE_WATER:
 				open_dialogue(["The water is deep here. You'd need a way across."])
 				return true
-			if f_cls2 == TileSynth2.TILE_CUT_TREE:
-				open_dialogue(["Tangled brush blocks the path. Something sharp could clear it."])
-				return true
-			if f_cls2 == TileSynth2.TILE_SMASH_ROCK:
-				open_dialogue(["A cracked rock blocks the path. A strong blow could break it."])
-				return true
-			if f_cls2 == TileSynth2.TILE_BOULDER:
-				open_dialogue(["A heavy boulder blocks the way. It won't move by hand."])
-				return true
+			if f_cls2 == TileSynth2.TILE_CUT_TREE or f_cls2 == TileSynth2.TILE_SMASH_ROCK or f_cls2 == TileSynth2.TILE_BOULDER:
+				var obs_eval := FieldObstacleService.evaluate_outdoor_interact(_get_db(), aid, f_local, f_cls2)
+				var obs_act := str(obs_eval.get("action", "none"))
+				if obs_act == "prompt":
+					_pending_field_kit_target = {"area_id": aid, "local_pos": f_local, "global_pos": facing_tile, "tile_class": f_cls2}
+					var fk_pr := get_field_kit_prompt()
+					fk_pr.call("set_battle_ui_cache", _data_cache_dir, _force_no_rom)
+					fk_pr.call("open_prompt", str(obs_eval.get("prompt", FieldObstacleService.PROMPT_USE_FIELD_KIT)), true)
+					_sync_modal_input_lock()
+					return true
+				elif obs_act == "dialogue":
+					open_dialogue(obs_eval.get("lines", []) as Array)
+					return true
 			if f_cls2 == TileSynth2.TILE_DOOR:
 				var is_enterable := false
 				for d_v in comp.get("doors", []):
@@ -3556,6 +3576,15 @@ func _blit_cell(cx: int, cy: int, item: Dictionary) -> void:
 					if _is_caricature_place and (cls == TileSynth2.TILE_ITEM_BALL or cls == TileSynth2.TILE_SIGN):
 						var gnd := _ground_under_object(cx, cy, tx, ty, tile_buf)
 						base_coord = get_atlas_coords(gnd.x, 0, gnd.y)
+					elif _is_caricature_place and (cls == TileSynth2.TILE_CUT_TREE or cls == TileSynth2.TILE_SMASH_ROCK):
+						var obs_aid := _caricature_area_id_for_cell(cell)
+						if obs_aid.is_empty() and _walker_grid != null:
+							obs_aid = _walker_grid.area_at_global(gst.x, gst.y)
+						if not obs_aid.is_empty() and _caricature_compiled_by_area.has(obs_aid):
+							var obs_loc := CaricatureWalkerGrid.global_to_local(_caricature_compiled_by_area[obs_aid] as Dictionary, gst.x, gst.y)
+							if is_outdoor_obstacle_cleared_at(obs_aid, obs_loc.x, obs_loc.y):
+								var gnd_obs := _ground_under_object(cx, cy, tx, ty, tile_buf)
+								base_coord = get_atlas_coords(gnd_obs.x, 0, gnd_obs.y)
 					elif not _force_no_rom and cls == TileSynth2.TILE_SIGN:
 						var nb := _paving_under_tile(cx, cy, tx, ty, tile_buf)
 						if nb.x >= 0:
@@ -4953,6 +4982,8 @@ func set_ui_audio(audio_node: Node) -> void:
 	_ui_audio = audio_node
 	if _repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.has_method("set_battle_audio"):
 		_repel_prompt.call("set_battle_audio", audio_node)
+	if _field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.has_method("set_battle_audio"):
+		_field_kit_prompt.call("set_battle_audio", audio_node)
 
 func set_encounter_rng_for_test(rng: RandomNumberGenerator, species_lookup: Callable = Callable(), move_lookup: Callable = Callable()) -> void:
 	_encounter_rng = rng; _encounter_species_lookup = species_lookup; _encounter_move_lookup = move_lookup
@@ -4988,6 +5019,58 @@ func _on_repel_prompt_decided(accepted: bool) -> void:
 	if accepted:
 		var msg := EmeraldYesNoPrompt.apply_repel_reuse(_get_db(), _repel, reuse_id, _ui_audio, _data_cache_dir)
 		if not msg.is_empty(): show_toast(msg)
+	_sync_modal_input_lock()
+
+func is_outdoor_obstacle_cleared_at(area_id: String, lx: int, ly: int) -> bool:
+	var key := CaricatureWalkerGrid.obstacle_clear_key(area_id, lx, ly)
+	if key.is_empty(): return false
+	if _walker_grid != null and _walker_grid.is_obstacle_cleared(area_id, lx, ly): return true
+	if _cleared_obstacle_keys.has(key): return true
+	if FieldObstacleService.is_outdoor_obstacle_cleared(_get_db(), area_id, Vector2i(lx, ly)):
+		_cleared_obstacle_keys[key] = true
+		return true
+	return false
+
+func _erase_cleared_obstacle_visual(global_tile: Vector2i) -> void:
+	var cell := CaricatureWalkerGrid.global_tile_to_cell(global_tile.x, global_tile.y)
+	var tx := posmod(global_tile.x, 32); var ty := posmod(global_tile.y, 32)
+	var repl_coord := get_atlas_coords(TileSynth2.TILE_GRASS, 0, 0)
+	if _synth_cache.has(cell):
+		var item: Dictionary = _synth_cache.get_item(cell)
+		var buf: PackedByteArray = item.get("buf", PackedByteArray())
+		var tidx := (ty * 32 + tx) * 3
+		if tidx + 2 < buf.size():
+			var gnd := _ground_under_object(cell.x, cell.y, tx, ty, buf)
+			repl_coord = get_atlas_coords(gnd.x, 0, gnd.y)
+			buf[tidx] = gnd.x; buf[tidx + 1] = 0; buf[tidx + 2] = gnd.y
+	var rst := _global_to_render_tile(global_tile)
+	if _world_cleared != null and _world_cleared.get_cell_source_id(rst) != -1:
+		_world_cleared.set_cell(rst, 0, repl_coord)
+	if _world_known != null and _world_known.get_cell_source_id(rst) != -1:
+		_world_known.set_cell(rst, 0, repl_coord)
+
+func get_field_kit_prompt() -> Control:
+	if _field_kit_prompt == null or not is_instance_valid(_field_kit_prompt):
+		_field_kit_prompt = EmeraldYesNoPrompt.new(); _field_kit_prompt.name = "FieldKitYesNoPrompt"
+		var attr_ui := get_node_or_null("AttributionUI")
+		(attr_ui if attr_ui != null else self).add_child(_field_kit_prompt)
+		_field_kit_prompt.set_battle_ui_cache(_data_cache_dir, _force_no_rom)
+		if _ui_audio != null and is_instance_valid(_ui_audio): _field_kit_prompt.set_battle_audio(_ui_audio)
+		_field_kit_prompt.decided.connect(_on_field_kit_prompt_decided); _field_kit_prompt.closed.connect(_on_modal_overlay_closed)
+	return _field_kit_prompt
+
+func _on_field_kit_prompt_decided(accepted: bool) -> void:
+	var pending := _pending_field_kit_target; _pending_field_kit_target = {}
+	if accepted and not pending.is_empty():
+		var aid := str(pending.get("area_id", ""))
+		var lpos: Vector2i = pending.get("local_pos", Vector2i(-1, -1))
+		var gpos: Vector2i = pending.get("global_pos", Vector2i(-1, -1))
+		var res := FieldObstacleService.clear_outdoor_obstacle(_get_db(), aid, lpos, int(pending.get("tile_class", 0)))
+		if bool(res.get("ok", false)):
+			var key := CaricatureWalkerGrid.obstacle_clear_key(aid, lpos.x, lpos.y)
+			if not key.is_empty(): _cleared_obstacle_keys[key] = true
+			if _walker_grid != null: _walker_grid.mark_obstacle_cleared(aid, lpos.x, lpos.y)
+			_erase_cleared_obstacle_visual(gpos)
 	_sync_modal_input_lock()
 
 func _evaluate_outdoor_step_encounter(tile: Vector2i, to_aid: String, info: Dictionary) -> void:
@@ -5158,7 +5241,8 @@ func _has_non_dexnav_modal_open() -> bool:
 	return (_waypost_board != null and is_instance_valid(_waypost_board) and _waypost_board.visible) \
 		or (_lamp_menu != null and is_instance_valid(_lamp_menu) and _lamp_menu.visible) \
 		or (_dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible) \
-		or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible)
+		or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible) \
+		or (_field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.visible)
 
 func get_dexnav_service() -> DexNavService: return _dexnav_service
 func set_dexnav_rng(rng: RandomNumberGenerator) -> void: _dexnav_rng = rng

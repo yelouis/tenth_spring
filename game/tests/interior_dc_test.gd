@@ -19,7 +19,7 @@ const PINNED_SHA256: Dictionary = {
 	"res://data/interiors/washington-dc/georgetown-ruins.json": "7e5b354eda950c0fcb8312256574775a3ff823b324faae0cba156c76fe71bc55",
 	"res://data/interiors/washington-dc/library-of-congress.json": "2289927e460877e90606031cb024b76f721abfa772c3574fa60b215398befcb1",
 	"res://data/interiors/washington-dc/lincoln-memorial.json": "7c171fd56e8831dcaa0f2d35e47f819776e8437ada29e7a9d531ccee0f08c851",
-	"res://data/interiors/washington-dc/washington-monument.json": "27e510a6f99f475ae8b26995d8cbecb6541f823d9cdaea5436c6bc6f31e1dd28",
+	"res://data/interiors/washington-dc/washington-monument.json": "b7b5afb7371cdb195019843426acfbaafb7f616c812ccf9739bbc98db8af0318",
 	"res://data/interiors/washington-dc/woodley-vet.json": "90055e096d0815c611704a8bd11a03bdd117151f9b6600e534ff7a2b90951dd9",
 }
 

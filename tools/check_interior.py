@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-tools/check_interior.py — Compile and check interior maps against playable rules (I1–I6).
+tools/check_interior.py — Compile and check interior maps against playable rules (I1–I10).
 Guarded by memguard step 'check_caricature'.
 Contract: docs/implementation_plan_dc_trial.md §11.3 C & docs/agent_execution_guide.md §5.
 """
@@ -13,7 +13,7 @@ import sys
 
 def parse_args():
     parser = argparse.ArgumentParser(
-        description="Compile and check Tenth Spring interior maps (I1–I6)."
+        description="Compile and check Tenth Spring interior maps (I1–I10)."
     )
     parser.add_argument(
         "--interior",
