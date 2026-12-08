@@ -372,6 +372,7 @@ def main():
 		"player_walker_test",
 		"post_battle_flow_test",
 		"profile_paths_test",
+		"quest_engine_test",
 		"real_save_untouched",
 		"region_import_pause_test",
 		"region_import_test",
@@ -1096,6 +1097,33 @@ def main():
 									for ln in pe.get("lines", []) if isinstance(pe.get("lines"), list) else []:
 										if isinstance(ln, str):
 											texts_to_check.append(("floor.npc.line", ln))
+					# Item 165a: scan quest & camp-growth player-facing strings under game/data/quests/
+					if os.path.sep + "quests" + os.path.sep in jp or os.path.sep + "lore" + os.path.sep in jp:
+						_q_keys = {
+							"summary", "objective", "line", "text", "prompt_text", "wrong_spot_line",
+							"wrong_time_line", "wrong_line", "complete_line", "ok_line", "early_line",
+							"late_line", "already_line", "progress_line", "end_line_gap", "end_line_door",
+							"end_line_time", "start_lines", "start_wrong_time_lines", "reminder_lines",
+							"completed_lines", "advance_lines", "wrong_time_lines", "pass_lines", "fail_lines",
+							"intro_lines", "decline_lines", "win_lines", "after_win_lines", "not_yet_lines",
+							"restart_lines", "reward_lines", "first_lines", "after_lines", "lines",
+						}
+						def _walk_quest_text(obj, prefix):
+							if isinstance(obj, dict):
+								for dk, dv in obj.items():
+									if dk in _q_keys:
+										if isinstance(dv, str):
+											texts_to_check.append((f"{prefix}.{dk}", dv))
+										elif isinstance(dv, list):
+											for item in dv:
+												if isinstance(item, str):
+													texts_to_check.append((f"{prefix}.{dk}", item))
+									else:
+										_walk_quest_text(dv, f"{prefix}.{dk}")
+							elif isinstance(obj, list):
+								for idx, item in enumerate(obj):
+									_walk_quest_text(item, f"{prefix}[{idx}]")
+						_walk_quest_text(jd, "quest")
 				for fld, val in texts_to_check:
 					if f101_forbidden_re.search(val):
 						print(f"\n[LINT FAIL] {rel_jp} ({fld}): data text violates F101: {val!r}")

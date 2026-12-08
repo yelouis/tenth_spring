@@ -882,10 +882,18 @@ func _connect_encounter_source(view: Node, force_no_rom: bool = false) -> void:
 		var cb := Callable(self, "_on_source_wild_encounter_triggered").bind(view)
 		if not view.is_connected("wild_encounter_triggered", cb):
 			view.connect("wild_encounter_triggered", cb)
+	if view.has_signal("trainer_battle_requested"):
+		var tcb := Callable(self, "_on_source_trainer_battle_requested").bind(view)
+		if not view.is_connected("trainer_battle_requested", tcb):
+			view.connect("trainer_battle_requested", tcb)
 
 func _on_source_wild_encounter_triggered(payload: Dictionary, source_view: Node) -> void:
 	if _wb_active or _tgv_active or _battle_handoff_active: return
 	start_walking_wild_battle(source_view, payload)
+
+func _on_source_trainer_battle_requested(payload: Dictionary, source_view: Node) -> void:
+	if _wb_active or _tgv_active or _battle_handoff_active: return
+	start_walking_trainer_battle(source_view, payload)
 
 static func should_clear_street_pokemon(end_reason: String, winner: int, blacked_out: bool) -> bool:
 	var r := end_reason.strip_edges().to_lower()
@@ -894,6 +902,11 @@ static func should_clear_street_pokemon(end_reason: String, winner: int, blacked
 	if blacked_out:
 		return false
 	return (r == "ko" or r == "win") and winner == 0
+
+func start_walking_trainer_battle(source_view: Node, payload: Dictionary, host_override: Node = null) -> Dictionary:
+	var p_copy: Dictionary = payload.duplicate(true)
+	p_copy["is_trainer"] = true
+	return start_walking_wild_battle(source_view, p_copy, host_override)
 
 func start_walking_wild_battle(source_view: Node, payload: Dictionary, host_override: Node = null) -> Dictionary:
 	if _battle_handoff_active: return {"ok": false, "reason": "battle_already_active"}
@@ -910,8 +923,11 @@ func start_walking_wild_battle(source_view: Node, payload: Dictionary, host_over
 		if source_view.has_method("open_dialogue"):
 			source_view.call("open_dialogue", [ExpeditionRecovery.ZERO_ABLE_NOTICE])
 		return {"ok": false, "reason": "zero_able_party"}
+	var is_trainer := bool(payload.get("is_trainer", false))
 	var wild_inst: Object = payload.get("wild_instance", null) as Object
-	if wild_inst == null: return {"ok": false, "reason": "missing_wild_instance"}
+	var enemy_insts: Array = payload.get("enemy_instances", []) as Array if payload.get("enemy_instances") is Array else []
+	if is_trainer and enemy_insts.is_empty(): return {"ok": false, "reason": "missing_enemy_instances"}
+	if not is_trainer and wild_inst == null: return {"ok": false, "reason": "missing_wild_instance"}
 
 	_battle_handoff_active = true
 	var is_interior := (source_view is InteriorView)
@@ -927,14 +943,21 @@ func start_walking_wild_battle(source_view: Node, payload: Dictionary, host_over
 	if is_interior and source_view.has_method("persist_indoor_session"): source_view.call("persist_indoor_session")
 	elif source_view.has_method("persist_player_session"): source_view.call("persist_player_session")
 	if source_view.has_method("persist_repel_state"): source_view.call("persist_repel_state")
-	var wild_dex := int(wild_inst.get("dex"))
-	if wild_dex >= 1 and wild_dex <= 905: DB.mark_pokedex_seen(wild_dex)
+	var wild_dex := int(wild_inst.get("dex")) if wild_inst != null else (int((enemy_insts[0] as Object).get("dex")) if not enemy_insts.is_empty() else 0)
+	if is_trainer:
+		for ein_v in enemy_insts:
+			if ein_v is Object:
+				var edex := int((ein_v as Object).get("dex"))
+				if edex >= 1 and edex <= 905: DB.mark_pokedex_seen(edex)
+	elif wild_dex >= 1 and wild_dex <= 905:
+		DB.mark_pokedex_seen(wild_dex)
 
 	var host: Node = host_override if host_override != null else (self if is_inside_tree() else source_view.get_parent())
 	var trans_opts: Dictionary = (payload.get("transition_opts", {}) as Dictionary).duplicate(true)
 	var pat := str(trans_opts.get("pattern", ""))
 	if pat.is_empty():
-		pat = BattleTransitionRef.select_wild_transition(str(trans_opts.get("zone", "parkland")), int(trans_opts.get("enemy_level", int(wild_inst.get("level")))), int(trans_opts.get("player_level", int((party[0] as Object).get("level")))), bool(trans_opts.get("is_water", false)), bool(trans_opts.get("is_cave", false)), bool(trans_opts.get("is_flash", false)))
+		var foe_lv := int(wild_inst.get("level")) if wild_inst != null else (int((enemy_insts[0] as Object).get("level")) if not enemy_insts.is_empty() else 10)
+		pat = BattleTransitionRef.select_wild_transition(str(trans_opts.get("zone", "parkland")), int(trans_opts.get("enemy_level", foe_lv)), int(trans_opts.get("player_level", int((party[0] as Object).get("level")))), bool(trans_opts.get("is_water", false)), bool(trans_opts.get("is_cave", false)), bool(trans_opts.get("is_flash", false)))
 	trans_opts["pattern"] = pat; _last_transition_pattern = pat
 	source_view.process_mode = Node.PROCESS_MODE_DISABLED
 
@@ -944,7 +967,8 @@ func start_walking_wild_battle(source_view: Node, payload: Dictionary, host_over
 	_active_battle_ctx = {
 		"source_view": source_view, "host": host, "is_interior": is_interior,
 		"place_id": str(payload.get("place_id", "city:washington-dc")),
-		"wild_dex": wild_dex, "wild_inst": wild_inst, "engine_opts": e_opts,
+		"is_trainer": is_trainer, "quest_id": str(payload.get("quest_id", "")), "battle_id": str(payload.get("battle_id", "")),
+		"wild_dex": wild_dex, "wild_inst": wild_inst, "enemy_instances": enemy_insts, "engine_opts": e_opts,
 		"commit_ctx": (payload.get("commit_ctx", {}) as Dictionary).duplicate(true),
 		"deferred_repel_expiry": (payload.get("deferred_repel_expiry", {}) as Dictionary).duplicate(true),
 		"return_snapshot": (payload.get("return_snapshot", {}) as Dictionary).duplicate(true),
@@ -982,7 +1006,7 @@ func _mount_wild_battle_overlay() -> Dictionary:
 		_abort_battle_handoff("missing_battle_scene"); return {"ok": false, "reason": "missing_battle_scene"}
 	var eng: RefCounted = eng_scr.new(null, c_dir, ctx.get("species_lookup", Callable()), ctx.get("move_lookup", Callable()))
 	# F136: never inject a constant seed in live play; only explicit test seeds pass through engine_opts.
-	var start_res: Dictionary = eng.call("start_wild_battle_from_db", DB, ctx["wild_inst"], (ctx.get("engine_opts", {}) as Dictionary).duplicate(true)) as Dictionary
+	var start_res: Dictionary = eng.call("start_trainer_battle_from_db", DB, ctx["enemy_instances"], (ctx.get("engine_opts", {}) as Dictionary).duplicate(true)) as Dictionary if bool(ctx.get("is_trainer", false)) else eng.call("start_wild_battle_from_db", DB, ctx["wild_inst"], (ctx.get("engine_opts", {}) as Dictionary).duplicate(true)) as Dictionary
 	if not bool(start_res.get("ok", false)):
 		_abort_battle_handoff(str(start_res.get("error", "start_wild_failed"))); return start_res
 	if source_view != null and is_instance_valid(source_view) and source_view.has_method("set_overlays_visible"):
@@ -1181,6 +1205,8 @@ func _finish_walking_battle_resume(ctx: Dictionary, summary: Dictionary, pb_summ
 				, CONNECT_ONE_SHOT)
 		elif bool(def_repel.get("expired", false)) and source_view.has_method("show_repel_expiry_prompt"):
 			source_view.call("show_repel_expiry_prompt", def_repel)
+		if bool(ctx.get("is_trainer", false)) and int(summary.get("winner", -1)) == 0 and source_view.has_method("on_quest_trainer_battle_won"):
+			summary["quest_result"] = source_view.call("on_quest_trainer_battle_won", str(ctx.get("battle_id", "")), str(ctx.get("quest_id", "")))
 	_last_battle_summary = summary; walking_battle_completed.emit(summary)
 
 

@@ -1976,6 +1976,46 @@ func setup_wild_from_party(party_instances: Array, wild_instance: Object, settin
 	}
 
 
+func setup_trainer_from_party(party_instances: Array, enemy_instances: Array, settings: Dictionary = {}, opts: Dictionary = {}) -> Dictionary:
+	# Headless map trainer battle bootstrap from saved PokemonInstance party & quest team (Item 165a / §3.10).
+	if party_instances.is_empty() or enemy_instances.is_empty():
+		return {"ok": false, "error": "empty_party_or_enemy"}
+	var db: Variant = opts.get("db", null)
+	var eff_settings: Dictionary = settings
+	if eff_settings.is_empty() and db is Object and (db as Object).has_method("get_battle_settings"):
+		eff_settings = (db as Object).call("get_battle_settings") as Dictionary
+	is_wild = false
+	can_flee = false
+	var has_keystone: bool = _to_bool_setting(eff_settings.get("has_keystone", false), false)
+	mega_allowed = [has_keystone, false]
+	field_effects_enabled = bool(opts["field_effects_enabled"]) if opts.has("field_effects_enabled") else _to_bool_setting(eff_settings.get("field_effects_enabled", true), true)
+	var enc_zone: String = str(opts.get("encounter_zone", opts.get("zone", opts.get("place_field_id", "")))).strip_edges()
+	place_field_id = str(opts.get("place_field_id", opts.get("zone", enc_zone)))
+	in_distortion_field = bool(opts.get("in_distortion_field", false))
+	apply_difficulty(str(eff_settings.get("difficulty", "standard")))
+	weariness_enabled = bool(opts.get("weariness_enabled", true))
+	catch_context = {}
+	var ml: Callable = _move_lookup if _has_custom_move_lookup else Callable()
+	var party_specs: Array = []
+	for p_v in party_instances:
+		if p_v is Object:
+			party_specs.append((p_v as Object).call("to_battle_spec", ml, _cache_dir))
+	var enemy_specs: Array = []
+	for e_v in enemy_instances:
+		if e_v is Object:
+			enemy_specs.append((e_v as Object).call("to_battle_spec", ml, _cache_dir))
+	if party_specs.is_empty() or enemy_specs.is_empty():
+		return {"ok": false, "error": "empty_battle_specs"}
+	setup_sides(party_specs, enemy_specs)
+	return {
+		"ok": true,
+		"trainer_tier": BattleAIRef.get_tier_for_encounter(difficulty_id, "trainer"),
+		"has_keystone": has_keystone,
+		"difficulty_id": difficulty_id,
+		"field_effects_enabled": field_effects_enabled,
+	}
+
+
 static func _sync_battler_moves_to_instance(battler: Object, inst: Object) -> void:
 	var b_moves: Array = battler.get("base_moves")
 	var i_moves: Array = inst.get("moves")
@@ -2034,26 +2074,37 @@ func apply_outcome_to_party_and_db(db: Object, party_instances: Array, wild_inst
 	var wild_pokes: Array = sides[1].get("pokemon")
 	var wild_b: Object = wild_pokes[0] if (not wild_pokes.is_empty() and wild_pokes[0] is Object) else null
 	var wild_defeated: bool = (end_reason == "ko" and winner == 0) or (wild_b != null and bool(wild_b.get("fainted")))
-	var award_exp: bool = wild_defeated or end_reason == "caught"
+	var enemy_list: Array = ctx.get("enemy_instances", []) as Array if ctx.get("enemy_instances") is Array else []
 	var exp_results: Array[Dictionary] = []
-	if award_exp and wild_instance != null:
+	var per_sp: Dictionary = (ctx.get("party_species_by_dex", {}) as Dictionary).duplicate(false) if ctx.get("party_species_by_dex", null) is Dictionary else {}
+	if _has_custom_species_lookup:
+		for inst_v in party_instances:
+			if inst_v is Object:
+				var pdex: int = int((inst_v as Object).get("dex"))
+				if not per_sp.has(pdex):
+					per_sp[pdex] = lookup_species(pdex, str((inst_v as Object).call("effective_form")))
+	var g_opts: Dictionary = {
+		"cache_dir": _cache_dir,
+		"party_species_by_dex": per_sp,
+		"move_lookup": _move_lookup if _has_custom_move_lookup else Callable(),
+	}
+	if ctx.has("learnset"):
+		g_opts["learnset"] = ctx["learnset"]
+	if not enemy_list.is_empty():
+		for eb_v in wild_pokes:
+			if not (eb_v is Object): continue
+			var eb: Object = eb_v as Object
+			if not (bool(eb.get("fainted")) or int(eb.get("hp")) <= 0): continue
+			var eslot: int = int(eb.get("orig_slot"))
+			if eslot < 0 or eslot >= enemy_list.size() or not (enemy_list[eslot] is Object): continue
+			var ein: Object = enemy_list[eslot] as Object
+			var esp: Dictionary = lookup_species(int(ein.get("dex")), str(ein.call("effective_form")))
+			var er_sub: Array[Dictionary] = GrowthRef.award_defeat_rewards(party_instances, participated_uids, esp, int(ein.get("level")), g_opts)
+			exp_results.append_array(er_sub)
+	elif (wild_defeated or end_reason == "caught") and wild_instance != null:
 		var wild_sp: Dictionary = ctx.get("wild_species_data", {})
 		if wild_sp.is_empty():
 			wild_sp = lookup_species(int(wild_instance.get("dex")), str(wild_instance.call("effective_form")))
-		var per_sp: Dictionary = (ctx.get("party_species_by_dex", {}) as Dictionary).duplicate(false) if ctx.get("party_species_by_dex", null) is Dictionary else {}
-		if _has_custom_species_lookup:
-			for inst_v in party_instances:
-				if inst_v is Object:
-					var pdex: int = int((inst_v as Object).get("dex"))
-					if not per_sp.has(pdex):
-						per_sp[pdex] = lookup_species(pdex, str((inst_v as Object).call("effective_form")))
-		var g_opts: Dictionary = {
-			"cache_dir": _cache_dir,
-			"party_species_by_dex": per_sp,
-			"move_lookup": _move_lookup if _has_custom_move_lookup else Callable(),
-		}
-		if ctx.has("learnset"):
-			g_opts["learnset"] = ctx["learnset"]
 		exp_results = GrowthRef.award_defeat_rewards(party_instances, participated_uids, wild_sp, int(wild_instance.get("level")), g_opts)
 	var is_caught: bool = (end_reason == "caught" and caught_pokemon != null and wild_instance != null)
 	if is_caught:
@@ -2103,6 +2154,11 @@ func apply_outcome_to_party_and_db(db: Object, party_instances: Array, wild_inst
 				ok = false
 			elif not bool(db.call("mark_pokedex_caught", int(wild_instance.get("dex")), int(wild_instance.get("caught_cell_x")), int(wild_instance.get("caught_cell_y")), str(wild_instance.get("caught_category")), int(wild_instance.get("caught_game_day")))):
 				ok = false
+		elif ok and not enemy_list.is_empty():
+			for ein_v in enemy_list:
+				if ein_v is Object and not bool(db.call("mark_pokedex_seen", int((ein_v as Object).get("dex")))):
+					ok = false
+					break
 		elif ok and wild_instance != null:
 			if not bool(db.call("mark_pokedex_seen", int(wild_instance.get("dex")))):
 				ok = false

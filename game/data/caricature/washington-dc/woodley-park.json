@@ -1045,13 +1045,13 @@
   "people": [
     {
       "id": "wp_keeper_graham",
-      "name": "Graham",
+      "name": "Ada Lindqvist",
       "at": [
         63,
         83
       ],
       "facing": "S",
-      "sprite": "hiker",
+      "sprite": "town_woman",
       "role": "elder",
       "lines": [
         "All four paddock gates have stood wide open since the city quieted — the animals wandered off and wild Pokemon moved in.",

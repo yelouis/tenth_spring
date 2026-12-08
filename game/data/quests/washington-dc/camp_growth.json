@@ -1,0 +1,101 @@
+{
+  "place_id": "city:washington-dc",
+  "stages": [
+    {
+      "stage": 1,
+      "required_finished": 2,
+      "claim_flag": "camp_stage_1_claimed",
+      "cache_items": [
+        {"item_id": 26, "qty": 3},
+        {"item_id": 3, "qty": 3},
+        {"item_id": 27, "qty": 1}
+      ],
+      "npc": {
+        "id": "npc_camp_stage1_scout",
+        "name": "Waypost Scout",
+        "interior_id": "dc:camp-supply-cottage",
+        "floor_id": "1F",
+        "at": [7, 7],
+        "facing": "N",
+        "sprite": "ranger",
+        "role": "talk",
+        "first_lines": [
+          "Two neighbourhoods held firm — more walkers came in off the river roads.",
+          "Nia asked me to set aside a supply pack for whoever cleared the trails."
+        ],
+        "after_lines": [
+          "The shelves stay stocked now that walkers bring news back from across the city."
+        ]
+      }
+    },
+    {
+      "stage": 2,
+      "required_finished": 5,
+      "npc": {
+        "id": "npc_camp_stage2_guide",
+        "name": "Waypost Guide",
+        "interior_id": "dc:camp-trading-post",
+        "floor_id": "1F",
+        "at": [8, 7],
+        "facing": "N",
+        "sprite": "hiker",
+        "role": "talk",
+        "lines": [
+          "Five neighbourhoods standing clear — the mist has finally lifted off the Lincoln steps.",
+          "Bring your strongest team if you climb the western terrace; the Envoy tests fair fights."
+        ]
+      }
+    },
+    {
+      "stage": 3,
+      "requires_city_complete": true,
+      "ribbon_flag": "dc_complete_ribbon",
+      "npc": {
+        "id": "npc_camp_stage3_chronicler",
+        "name": "Camp Chronicler",
+        "interior_id": "dc:camp-family-north",
+        "floor_id": "1F",
+        "at": [4, 7],
+        "facing": "N",
+        "sprite": "scientist",
+        "role": "scholar",
+        "lines": [
+          "Every neighbourhood from the Mall to the Lincoln steps is logged clear in our ledger.",
+          "We pinned the Waypost ribbon for Washington DC in your honour — the whole camp thanks you."
+        ]
+      }
+    }
+  ],
+  "npc_overrides": [
+    {
+      "npc_id": "camp_guard_briggs",
+      "min_stage": 2,
+      "lines": [
+        "Five neighbourhoods back on the board — the western causeway to Lincoln Memorial is open.",
+        "Keep your kit tight before you cross; the Envoy's undercroft asks for steady nerves."
+      ]
+    },
+    {
+      "npc_id": "camp_archivist_rowan",
+      "min_stage": 2,
+      "lines": [
+        "Five lamps lit across the district! The mist broke over the Lincoln Memorial terrace.",
+        "If you head west to meet the Envoy, log what you find in the chamber below."
+      ]
+    },
+    {
+      "npc_id": "camp_guard_briggs",
+      "min_stage": 3,
+      "lines": [
+        "Every district road reads clear on the board. First quiet week since I took this watch."
+      ]
+    },
+    {
+      "npc_id": "camp_archivist_rowan",
+      "min_stage": 3,
+      "lines": [
+        "Washington DC stands whole in the ledger. Future walkers will follow the map you drew."
+      ]
+    }
+  ]
+}

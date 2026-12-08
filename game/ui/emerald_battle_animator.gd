@@ -8,6 +8,7 @@ extends RefCounted
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const EmeraldFontRef := preload("res://ui/emerald_font.gd")
 const EmeraldBattleUiRef := preload("res://rom/emerald_battle_ui.gd")
+const PeopleSpritesRef := preload("res://world/people_sprites.gd")
 
 const FRAME_DT: float = 1.0 / 60.0
 const INTRO_SLIDE_FRAMES: int = 80; const HEALTHBOX_SLIDE_FRAMES: int = 23
@@ -39,7 +40,7 @@ const PANEL_FILL := Color8(18, 22, 34, 205); const PANEL_EDGE := Color8(110, 120
 
 var _scene: Control; var _canvas: Control; var _cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR; var _no_rom: bool = false
 var _move_effect_hook: Callable = Callable(); var _on_queue_drained: Callable = Callable()
-var trainer_sprite: TextureRect; var anim_fx_layer: Control; var ball_sprite: TextureRect; var burst_layer: Control
+var trainer_sprite: TextureRect; var enemy_trainer_sprite: TextureRect; var anim_fx_layer: Control; var ball_sprite: TextureRect; var burst_layer: Control
 var flash_overlay: ColorRect; var stat_mask_enemy: TextureRect; var stat_mask_player: TextureRect
 var level_up_box: TextureRect; var level_up_text: TextureRect
 
@@ -80,6 +81,8 @@ func _build_nodes() -> void:
 	var ps := _canvas.get_node_or_null("PlayerSprite") as TextureRect; var es := _canvas.get_node_or_null("EnemySprite") as TextureRect
 	trainer_sprite = _mk_tex(_canvas, "TrainerBackSprite", Rect2(40, TRAINER_BACK_Y, 64, 64), false)
 	if ps != null: _canvas.move_child(trainer_sprite, ps.get_index())
+	enemy_trainer_sprite = _mk_tex(_canvas, "EnemyTrainerSprite", Rect2(160, 8, 32, 64), false)
+	if es != null: _canvas.move_child(enemy_trainer_sprite, es.get_index())
 	if es != null: stat_mask_enemy = _mk_tex(es, "StatMask", Rect2(0, 0, 96, 96), false); stat_mask_enemy.stretch_mode = TextureRect.STRETCH_TILE
 	if ps != null: stat_mask_player = _mk_tex(ps, "StatMask", Rect2(0, 0, 96, 96), false); stat_mask_player.stretch_mode = TextureRect.STRETCH_TILE
 	anim_fx_layer = Control.new(); anim_fx_layer.name = "AnimFxLayer"; anim_fx_layer.size = Vector2(240, 160)
@@ -118,6 +121,7 @@ func reset() -> void:
 	_queue.clear(); _cur.clear(); _step_f = 0; _step_total = 0; _accum = 0.0; _keep_caught_ball = false
 	_tw_typing = false; _tw_active = false; _lu_page = 0; _lu_lines.clear(); _burst_mode = ""
 	trainer_sprite.visible = false; ball_sprite.visible = false; ball_sprite.modulate = Color.WHITE
+	if enemy_trainer_sprite != null: enemy_trainer_sprite.visible = false; enemy_trainer_sprite.position = Vector2(160, 8)
 	flash_overlay.visible = false; level_up_box.visible = false
 	for sm in [stat_mask_enemy, stat_mask_player]:
 		if sm != null: sm.visible = false
@@ -222,6 +226,7 @@ func step_frame() -> void:
 			_step_typewriter_only()
 			if (not _tw_typing) and _tw_auto and _tw_f >= 8: _finish_current_step()
 		"intro_slide": _step_intro_slide()
+		"trainer_sendout": _step_trainer_sendout()
 		"intro_sendout": _step_intro_sendout()
 		"move_effect":
 			if _scene != null and _scene.has_method("_step_move_effect_frame"): _scene.call("_step_move_effect_frame")
@@ -289,10 +294,20 @@ func _init_step(t: String) -> void:
 		"message": start_typewriter(str(_cur.get("text", "")), bool(_cur.get("is_last", true)), bool(_cur.get("auto_advance", false)))
 		"intro_slide":
 			_step_total = INTRO_SLIDE_FRAMES; _opp_rest_pos = es.position; _pl_rest_pos = ps.position
-			es.visible = true; ps.visible = false; ehb.visible = false; phb.visible = false
+			var is_tr := bool(_cur.get("is_trainer", false))
+			es.visible = not is_tr; ps.visible = false; ehb.visible = false; phb.visible = false
+			if enemy_trainer_sprite != null:
+				enemy_trainer_sprite.visible = is_tr
+				if is_tr:
+					enemy_trainer_sprite.texture = PeopleSpritesRef.resolve_texture(str(_cur.get("trainer_sprite", "")), "S", str(_cur.get("trainer_role", "talk")), _no_rom, _cache_dir)
+					enemy_trainer_sprite.position = Vector2(-80, 8)
 			trainer_sprite.texture = _get_trainer_frame(int(_cur.get("sprite_index", 0)), 0)
 			trainer_sprite.visible = true; trainer_sprite.position = Vector2(280, TRAINER_BACK_Y)
-			_emit_cue("intro_slide", {"sprite_index": int(_cur.get("sprite_index", 0))})
+			_emit_cue("intro_slide", {"sprite_index": int(_cur.get("sprite_index", 0)), "is_trainer": is_tr})
+		"trainer_sendout":
+			_step_total = 24
+			_opp_rest_pos = es.position; es.visible = false; ehb.visible = false
+			if enemy_trainer_sprite != null: enemy_trainer_sprite.visible = true; enemy_trainer_sprite.position = Vector2(160, 8)
 		"intro_sendout":
 			_step_total = TRAINER_BALL_LAUNCH_FRAME + SENDOUT_ARC_FRAMES + SENDOUT_BURST_FRAMES + HEALTHBOX_SLIDE_FRAMES
 			_pl_rest_pos = ps.position; ps.visible = false; phb.visible = false
@@ -359,17 +374,37 @@ func _step_intro_slide() -> void:
 	var es := _canvas.get_node("EnemySprite") as TextureRect; var ehb := _canvas.get_node("EnemyHealthbox") as Control
 	var op := _canvas.get_node_or_null("BackgroundLayer/OpponentPlatform") as Control
 	var pp := _canvas.get_node_or_null("BackgroundLayer/PlayerPlatform") as Control
+	var is_tr := bool(_cur.get("is_trainer", false))
 	var dx := (1.0 - clampf(float(_step_f) / 48.0, 0.0, 1.0)) * 240.0
-	es.position = Vector2(_opp_rest_pos.x - dx, _opp_rest_pos.y); trainer_sprite.position = Vector2(40.0 + dx, TRAINER_BACK_Y)
+	if is_tr and enemy_trainer_sprite != null:
+		enemy_trainer_sprite.position = Vector2(160.0 - dx, 8.0)
+	else:
+		es.position = Vector2(_opp_rest_pos.x - dx, _opp_rest_pos.y)
+	trainer_sprite.position = Vector2(40.0 + dx, TRAINER_BACK_Y)
 	if op != null: op.position = Vector2(112.0 - dx, 48.0)
 	if pp != null: pp.position = Vector2(0.0 + dx, 96.0)
-	if _step_f == 48: _emit_cue("cry", {"side": 1, "dex": int(_cur.get("enemy_dex", 0))})
-	if _step_f >= INTRO_SLIDE_FRAMES - HEALTHBOX_SLIDE_FRAMES:
-		ehb.visible = true; ehb.position = Vector2(OPP_HB_REST_POS.x - float((INTRO_SLIDE_FRAMES - _step_f) * 5), OPP_HB_REST_POS.y)
+	if not is_tr:
+		if _step_f == 48: _emit_cue("cry", {"side": 1, "dex": int(_cur.get("enemy_dex", 0))})
+		if _step_f >= INTRO_SLIDE_FRAMES - HEALTHBOX_SLIDE_FRAMES:
+			ehb.visible = true; ehb.position = Vector2(OPP_HB_REST_POS.x - float((INTRO_SLIDE_FRAMES - _step_f) * 5), OPP_HB_REST_POS.y)
 	if _step_f >= _step_total:
+		if is_tr and enemy_trainer_sprite != null: enemy_trainer_sprite.position = Vector2(160, 8)
 		es.position = _opp_rest_pos; trainer_sprite.position = Vector2(40, TRAINER_BACK_Y); ehb.position = OPP_HB_REST_POS
 		if op != null: op.position = Vector2(112, 48)
 		if pp != null: pp.position = Vector2(0, 96)
+		_finish_current_step()
+
+func _step_trainer_sendout() -> void:
+	var es := _canvas.get_node("EnemySprite") as TextureRect; var ehb := _canvas.get_node("EnemyHealthbox") as Control
+	if enemy_trainer_sprite != null and _step_f <= 12:
+		enemy_trainer_sprite.position = Vector2(lerpf(160.0, 260.0, float(_step_f) / 12.0), 8.0)
+		enemy_trainer_sprite.visible = _step_f < 12
+	if _step_f == 12:
+		es.visible = true; es.position = _opp_rest_pos; ehb.visible = true; ehb.position = OPP_HB_REST_POS
+		_emit_cue("cry", {"side": 1, "dex": int(_cur.get("dex", 0))})
+	if _step_f >= _step_total:
+		if enemy_trainer_sprite != null: enemy_trainer_sprite.visible = false
+		es.visible = true; es.position = _opp_rest_pos; ehb.visible = true; ehb.position = OPP_HB_REST_POS
 		_finish_current_step()
 
 func _step_sendout_common(f: int, ball_id: int, sprite_idx: int, has_trainer: bool) -> void:

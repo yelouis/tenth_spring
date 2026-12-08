@@ -28,6 +28,9 @@ const FamiliarityService := preload("res://explore/familiarity_service.gd")
 const TravelItemsService := preload("res://explore/travel_items_service.gd")
 const FieldObstacleService := preload("res://explore/field_obstacle_service.gd")
 const InteriorClearService := preload("res://explore/interior_clear_service.gd")
+const QuestEngineRef := preload("res://quests/quest_engine.gd")
+const FollowerControllerRef := preload("res://quests/follower_controller.gd")
+const TrainerBattleServiceRef := preload("res://quests/trainer_battle_service.gd")
 
 const TILE_PX: int = 32
 const STAMP_SCALE: float = 2.0
@@ -38,6 +41,7 @@ signal floor_changed(new_floor_index: int, spawn_tile: Vector2i)
 signal session_changed(interior_id: String, floor_index: int, tile: Vector2i, facing: String)
 signal switch_toggled(switch_id: String, opened_gates: Array)
 signal wild_encounter_triggered(encounter_payload: Dictionary)
+signal trainer_battle_requested(battle_payload: Dictionary)
 signal remote_pc_requested()
 signal interior_capstone_activated(interior_id: String, stamp_id: int, newly_cleared: bool)
 
@@ -88,6 +92,12 @@ var _last_camp_bed_result: Dictionary = {}
 var _rubble_sprites_by_pos: Dictionary = {} # Vector2i -> Sprite2D (stamp 115)
 var _field_kit_prompt: Control = null
 var _pending_field_kit_rubble: Dictionary = {}
+var _follower: RefCounted = FollowerControllerRef.new()
+var _follower_sprite: Sprite2D = null
+var _trainer_battle_prompt: Control = null
+var _pending_trainer_prompt: Dictionary = {}
+var _last_walk_tile: Vector2i = Vector2i(-1, -1)
+var _last_quest_result: Dictionary = {}
 
 var _backdrop: ColorRect = null
 var _tile_layer: TileMapLayer = null
@@ -370,6 +380,9 @@ func _clear_scene() -> void:
 	_field_kit_prompt = null
 	_pending_field_kit_rubble.clear()
 	_rubble_sprites_by_pos.clear()
+	_follower_sprite = null
+	_trainer_battle_prompt = null
+	_pending_trainer_prompt.clear()
 	_gate_sprites.clear()
 	_item_sprites_by_pos.clear()
 	_item_defs_by_pos.clear()
@@ -628,6 +641,7 @@ func _rebuild_scene(cache_dir: String, force_fallback: bool) -> void:
 			nsp.offset = Vector2(0.0, -64.0)
 			_ysort_layer.add_child(nsp)
 			_npc_entries_by_pos[np_pos] = {"sprite": nsp, "npc": npc}
+	_spawn_dynamic_npcs(fd, cache_dir, force_fallback)
 
 	# 5. Camera centered on floor (kept persistent across floors to prevent F98 camera loss)
 	if _camera == null or not is_instance_valid(_camera):
@@ -803,6 +817,10 @@ func _rebuild_block_mask() -> void:
 				_block_mask[rpos.y * w + rpos.x] = 1
 	for npc_pos_v in _npc_entries_by_pos.keys():
 		var npos: Vector2i = npc_pos_v
+		var nent: Dictionary = _npc_entries_by_pos[npc_pos_v] as Dictionary
+		var nd: Dictionary = nent.get("npc", {}) as Dictionary
+		if bool(_follower.get("active")) and str(nd.get("id", "")) == str(_follower.get("npc_id")):
+			continue
 		if npos.x >= 0 and npos.x < w and npos.y >= 0 and npos.y < h:
 			_block_mask[npos.y * w + npos.x] = 1
 
@@ -917,6 +935,7 @@ func enable_walking(spawn_tile: Vector2i = Vector2i(-1, -1), facing_str: String 
 		if bg_db != null and bg_db.is_open():
 			FieldBagService.backgrant_collected_pickups_if_needed(bg_db, _cache_dir, _current_game_day())
 	_load_opened_gates()
+	refresh_dynamic_npcs()
 	_rebuild_block_mask()
 
 	var fd: Dictionary = floors[_floor_index]
@@ -994,6 +1013,7 @@ func _spawn_or_place_walker(tile: Vector2i, facing_str: String) -> void:
 	_player_walker.set_sprite_index(sidx)
 	_player_walker.set_force_no_rom(_force_fallback)
 	_player_walker.place_at(tile, facing_str)
+	_last_walk_tile = tile
 
 func _on_interior_auto_run_toggled(enabled: bool) -> void:
 	var db = _get_db()
@@ -1005,6 +1025,11 @@ func switch_floor(new_floor_index: int, spawn_tile: Vector2i, facing_str: String
 	var floors: Array = _compiled.get("floors", [])
 	if new_floor_index < 0 or new_floor_index >= floors.size():
 		return false
+	var floor_end_line := ""; var floor_end_spk := ""
+	if bool(_follower.get("active")):
+		var fend: Dictionary = _follower.call("on_door_or_transition") as Dictionary
+		_end_indoor_follower(fend)
+		floor_end_line = str(fend.get("line", "")); floor_end_spk = str(fend.get("npc_name", ""))
 	_floor_index = new_floor_index
 	var saved_zoom := _zoom_step
 	var preserved_walker: PlayerWalker = null
@@ -1033,6 +1058,7 @@ func switch_floor(new_floor_index: int, spawn_tile: Vector2i, facing_str: String
 			call_deferred("_ensure_camera_current")
 		set_process(true)
 		persist_indoor_session()
+		if not floor_end_line.is_empty(): open_dialogue([floor_end_line], floor_end_spk)
 	floor_changed.emit(_floor_index, spawn_tile)
 	return true
 
@@ -1089,6 +1115,11 @@ func _evaluate_interior_step(from_tile: Vector2i, dir: Vector2i) -> Dictionary:
 
 func _on_interior_door_stepped(door_info: Dictionary) -> void:
 	if bool(door_info.get("exit_interior", false)):
+		if bool(_follower.get("active")):
+			var fend: Dictionary = _follower.call("on_door_or_transition") as Dictionary
+			_end_indoor_follower(fend)
+			if not str(fend.get("line", "")).is_empty(): open_dialogue([str(fend["line"])], str(fend.get("npc_name", "")))
+			return
 		exit_requested.emit(_return_info.duplicate(true))
 
 func _on_interior_step_completed(tile: Vector2i, info: Dictionary) -> void:
@@ -1126,6 +1157,10 @@ func _on_interior_step_completed(tile: Vector2i, info: Dictionary) -> void:
 				_player_walker.start_forced_slide(dest, slide_tiles, {"slide_end": true})
 				return
 
+	var step_from := _last_walk_tile if _last_walk_tile.x >= 0 else tile
+	_last_walk_tile = tile
+	if not _screenshot_active:
+		_tick_indoor_follower_step(step_from, tile)
 	persist_indoor_session()
 	if not _screenshot_active:
 		FamiliarityService.record_visit_day(_get_db(), get_place_id(), _world_clock.day_number() if _world_clock != null else 1)
@@ -1159,7 +1194,8 @@ func _sync_modal_input_lock() -> void:
 	var modal_open := (_dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible) \
 		or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible) \
 		or (_camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.visible) \
-		or (_field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.visible)
+		or (_field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.visible) \
+		or (_trainer_battle_prompt != null and is_instance_valid(_trainer_battle_prompt) and _trainer_battle_prompt.visible)
 	_player_walker.input_enabled = _walk_mode and not modal_open
 
 func get_field_kit_prompt() -> Control:
@@ -1407,6 +1443,8 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 			_rebuild_block_mask()
 			show_toast("A distant latch clicks open.")
 			switch_toggled.emit(str(sw.get("id", "")), opened_list)
+			var qsw := QuestEngineRef.on_switch_toggled(db_sw, iid_sw, str(sw.get("id", "")), _quest_ctx())
+			if bool(qsw.get("handled", false)): _apply_quest_result(qsw)
 			return true
 
 	# 2. Indoor Signs (100 signs across DC interiors)
@@ -1443,6 +1481,11 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 		elif npc.get("lines") is Array and not (npc.get("lines") as Array).is_empty():
 			nlines = npc.get("lines") as Array
 		var nname := str(npc.get("name", "Resident"))
+		if not bool(npc_fk.get("override", false)):
+			var qnpc := QuestEngineRef.on_talk_npc(_get_db(), str(npc.get("id", "")), _quest_ctx())
+			if bool(qnpc.get("handled", false)):
+				_apply_quest_result(qnpc, nname)
+				return true
 		if nlines.is_empty():
 			nlines = [_indoor_role_line(str(npc.get("role", "talk")), nname)]
 		var dlg := open_dialogue(nlines, nname)
@@ -1500,13 +1543,23 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 		if not st_line.is_empty():
 			var cap_lines: Array[String] = [st_line]
 			var cap_res := InteriorClearService.on_capstone_inspected(_get_db(), iid_st, fid_st, sid, game_day_st, _open_gates, _compiled)
+			var newly_clr := false
 			if bool(cap_res.get("recognized", false)) and bool(cap_res.get("gates_open", false)):
+				newly_clr = bool(cap_res.get("newly_cleared", false))
 				var confirm_ln := str(cap_res.get("confirm_line", "")).strip_edges()
-				if bool(cap_res.get("newly_cleared", false)) and not confirm_ln.is_empty():
+				if newly_clr and not confirm_ln.is_empty():
 					cap_lines.append(confirm_ln)
-				interior_capstone_activated.emit(iid_st, sid, bool(cap_res.get("newly_cleared", false)))
-			open_dialogue(cap_lines)
+				interior_capstone_activated.emit(iid_st, sid, newly_clr)
+			var qcap := QuestEngineRef.on_interior_capstone(_get_db(), iid_st, sid, newly_clr, _quest_ctx())
+			if bool(qcap.get("handled", false)):
+				_apply_quest_result(qcap, "", cap_lines)
+			else:
+				open_dialogue(cap_lines)
 			return true
+	var qspot := QuestEngineRef.on_interact_spot(_get_db(), get_interior_id(), get_current_floor_id(), facing_tile, _quest_ctx())
+	if bool(qspot.get("handled", false)):
+		_apply_quest_result(qspot)
+		return true
 	if _try_recover_bag_cache_at(standing_tile):
 		return true
 	return false
@@ -1594,6 +1647,12 @@ func _process(delta: float) -> void:
 			_world_clock.tick(delta)
 			if _world_clock.day_number() != _last_bag_cache_check_day:
 				sync_bag_cache_state()
+			if bool(_follower.get("active")):
+				var tf_end: Dictionary = _follower.call("check_time_limit", _world_clock.time_band()) as Dictionary
+				if bool(tf_end.get("ended", false)):
+					_end_indoor_follower(tf_end)
+					if not str(tf_end.get("line", "")).is_empty():
+						open_dialogue([str(tf_end["line"])], str(tf_end.get("npc_name", "")))
 		if _toast_timer > 0.0:
 			_toast_timer -= delta
 			if _toast_timer <= 0.0 and _toast_panel != null:
@@ -1720,3 +1779,112 @@ func _on_camp_bed_prompt_decided(accepted: bool) -> void:
 	var msg := str(res.get("message", ""))
 	if not msg.is_empty(): open_dialogue([msg], "Nurse Hana")
 	_sync_modal_input_lock()
+
+func get_follower_controller() -> RefCounted: return _follower
+func get_last_quest_result() -> Dictionary: return _last_quest_result.duplicate(true)
+
+func _spawn_dynamic_npcs(fd: Dictionary, cache_dir: String, force_fallback: bool) -> void:
+	if _ysort_layer == null: return
+	for npc in QuestEngineRef.get_dynamic_npcs_for_interior(_get_db(), get_interior_id(), str(fd.get("floor_id", str(_floor_index))), {"place_id": get_place_id()}):
+		var np_at: Variant = InteriorMap._parse_vec2i(npc.get("at", null))
+		if not (np_at is Vector2i) or _npc_entries_by_pos.has(np_at as Vector2i): continue
+		var np_pos := np_at as Vector2i
+		var nsp := Sprite2D.new()
+		nsp.texture = _get_npc_texture(str(npc.get("role", "talk")), str(npc.get("sprite", "")), str(npc.get("facing", "S")), force_fallback, cache_dir)
+		nsp.centered = false; nsp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		nsp.position = Vector2(float(np_pos.x * TILE_PX), float((np_pos.y + 1) * TILE_PX)); nsp.offset = Vector2(0.0, -64.0)
+		_ysort_layer.add_child(nsp); _npc_entries_by_pos[np_pos] = {"sprite": nsp, "npc": npc}
+
+func refresh_dynamic_npcs() -> void:
+	var floors: Array = _compiled.get("floors", [])
+	if _floor_index < 0 or _floor_index >= floors.size(): return
+	for pos_k in _npc_entries_by_pos.keys().duplicate():
+		var ent: Dictionary = _npc_entries_by_pos[pos_k] as Dictionary
+		if bool((ent.get("npc", {}) as Dictionary).get("dynamic", false)):
+			var sp = ent.get("sprite", null)
+			if sp != null and is_instance_valid(sp): (sp as Sprite2D).queue_free()
+			_npc_entries_by_pos.erase(pos_k)
+	_spawn_dynamic_npcs(floors[_floor_index] as Dictionary, _cache_dir, _force_fallback)
+
+func get_trainer_battle_prompt() -> Control:
+	_trainer_battle_prompt = TrainerBattleServiceRef.ensure_prompt(_trainer_battle_prompt, _hud_canvas if _hud_canvas != null else self, _cache_dir, _force_fallback, _ui_audio, _on_trainer_battle_prompt_decided, _sync_modal_input_lock)
+	return _trainer_battle_prompt
+
+func _quest_ctx(extra: Dictionary = {}) -> Dictionary:
+	var ctx := {
+		"place_id": get_place_id(), "area_id": str(_compiled.get("area_id", _return_info.get("return_area_id", ""))),
+		"game_day": _current_game_day(), "minute_of_day": _world_clock.minute_of_day() if _world_clock != null else WorldClock.DEFAULT_START_MINUTES,
+		"time_band": _world_clock.time_band() if _world_clock != null else "day", "cache_dir": _cache_dir,
+		"has_follower": bool(_follower.get("active")), "follower_quest_id": str(_follower.get("quest_id")),
+	}
+	for k in extra.keys(): ctx[k] = extra[k]
+	return ctx
+
+func _set_indoor_npc_hidden(npc_id: String, hidden: bool) -> void:
+	for ent_v in _npc_entries_by_pos.values():
+		if ent_v is Dictionary and str(((ent_v as Dictionary).get("npc", {}) as Dictionary).get("id", "")) == npc_id:
+			var sp = (ent_v as Dictionary).get("sprite", null)
+			if sp != null and is_instance_valid(sp): (sp as Sprite2D).visible = not hidden
+
+func _start_indoor_follower(spec: Dictionary) -> void:
+	if bool(_follower.get("active")): _end_indoor_follower(_follower.call("end_escort", "replaced", "") as Dictionary)
+	var hp_v: Variant = spec.get("home_at", [0, 0])
+	var home_l := Vector2i(int((hp_v as Array)[0]), int((hp_v as Array)[1])) if (hp_v is Array and (hp_v as Array).size() >= 2) else Vector2i.ZERO
+	_follower.call("start_escort", spec, home_l, "S")
+	_set_indoor_npc_hidden(str(_follower.get("npc_id")), true); _rebuild_block_mask(); _sync_indoor_follower_sprite()
+
+func _sync_indoor_follower_sprite() -> void:
+	if not bool(_follower.get("active")) or _ysort_layer == null:
+		if _follower_sprite != null and is_instance_valid(_follower_sprite): _follower_sprite.queue_free()
+		_follower_sprite = null; return
+	var fpos: Vector2i = _follower.get("grid_pos") as Vector2i
+	var tex := _get_npc_texture(str(_follower.get("role")), str(_follower.get("sprite_key")), str(_follower.get("facing")), _force_fallback, _cache_dir)
+	_follower_sprite = FollowerControllerRef.sync_sprite(_follower_sprite, _ysort_layer, tex, Vector2(float(fpos.x * TILE_PX), float((fpos.y + 1) * TILE_PX)))
+
+func _end_indoor_follower(end_info: Dictionary = {}) -> void:
+	var nid := str(end_info.get("npc_id", _follower.get("npc_id")))
+	if bool(_follower.get("active")): _follower.call("clear")
+	if not nid.is_empty(): _set_indoor_npc_hidden(nid, false)
+	if _follower_sprite != null and is_instance_valid(_follower_sprite): _follower_sprite.queue_free()
+	_follower_sprite = null; _rebuild_block_mask()
+	if bool(end_info.get("reset_step", false)) and not str(end_info.get("quest_id", "")).is_empty():
+		QuestEngineRef.reset_active_step_progress(_get_db(), str(end_info["quest_id"]))
+
+func _tick_indoor_follower_step(from_tile: Vector2i, to_tile: Vector2i) -> void:
+	if not bool(_follower.get("active")): return
+	var step_res: Dictionary = _follower.call("on_player_step", from_tile, to_tile, get_interior_id(), get_current_floor_id(), _world_clock.time_band() if _world_clock != null else "day") as Dictionary
+	if bool(step_res.get("ended", false)):
+		_end_indoor_follower(step_res)
+		if not str(step_res.get("line", "")).is_empty(): open_dialogue([str(step_res["line"])], str(step_res.get("npc_name", "")))
+		return
+	_sync_indoor_follower_sprite()
+	var qstep := QuestEngineRef.on_step_tile(_get_db(), get_interior_id(), get_current_floor_id(), to_tile, _quest_ctx())
+	if bool(qstep.get("handled", false)): _apply_quest_result(qstep)
+
+func _open_trainer_battle_prompt(pb: Dictionary) -> void:
+	_pending_trainer_prompt = pb.duplicate(true)
+	var pr := get_trainer_battle_prompt()
+	pr.call("set_battle_ui_cache", _cache_dir, _force_fallback)
+	pr.call("open_prompt", str(pb.get("prompt_text", "Accept the challenge?")), true); _sync_modal_input_lock()
+
+func _on_trainer_battle_prompt_decided(accepted: bool) -> void:
+	var pb := _pending_trainer_prompt.duplicate(true); _pending_trainer_prompt.clear()
+	if not accepted:
+		open_dialogue(pb.get("decline_lines", ["Come back when you're ready."]) as Array, str((pb.get("spec", {}) as Dictionary).get("npc_name", "")))
+		_sync_modal_input_lock(); return
+	var aid := str(_compiled.get("area_id", _return_info.get("return_area_id", "hood:washington-dc:lincoln-memorial")))
+	trainer_battle_requested.emit(TrainerBattleServiceRef.build_battle_payload(_get_db(), pb.get("spec", {}) as Dictionary, {
+		"source": "interior", "place_id": get_place_id(), "area_id": aid, "zone": "building",
+		"is_night": _world_clock != null and _world_clock.is_night(), "game_day": _current_game_day(), "cache_dir": _cache_dir,
+		"no_rom": _force_fallback, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup,
+		"return_snapshot": {"area_id": aid, "interior_id": get_interior_id(), "floor_id": get_current_floor_id(), "local_tile": _player_walker.grid_pos if _player_walker != null else Vector2i.ZERO},
+	}))
+
+func on_quest_trainer_battle_won(battle_id: String, _quest_id: String = "") -> Dictionary:
+	var qres := QuestEngineRef.on_trainer_battle_won(_get_db(), battle_id, _quest_ctx())
+	if bool(qres.get("handled", false)): _apply_quest_result(qres)
+	return qres
+
+func _apply_quest_result(qres: Dictionary, default_speaker: String = "", prepend_lines: Array = []) -> void:
+	_last_quest_result = qres.duplicate(true)
+	FollowerControllerRef.apply_view_result(self, qres, default_speaker, prepend_lines, _cache_dir, _start_indoor_follower, _end_indoor_follower, _open_trainer_battle_prompt)

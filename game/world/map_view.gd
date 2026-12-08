@@ -41,9 +41,13 @@ const ExpeditionRecovery := preload("res://explore/expedition_recovery.gd")
 const FamiliarityService := preload("res://explore/familiarity_service.gd")
 const TravelItemsService := preload("res://explore/travel_items_service.gd")
 const FieldObstacleService := preload("res://explore/field_obstacle_service.gd")
+const QuestEngineRef := preload("res://quests/quest_engine.gd")
+const FollowerControllerRef := preload("res://quests/follower_controller.gd")
+const TrainerBattleServiceRef := preload("res://quests/trainer_battle_service.gd")
 
 signal door_entered(interior_id: String, return_info: Dictionary)
 signal wild_encounter_triggered(encounter_payload: Dictionary)
+signal trainer_battle_requested(battle_payload: Dictionary)
 signal remote_pc_requested()
 
 const CELL_SIZE_PX := 1024.0
@@ -337,6 +341,12 @@ var _repel_prompt: Control = null
 var _field_kit_prompt: Control = null
 var _pending_field_kit_target: Dictionary = {}
 var _pending_repel_reuse_item_id: int = 0
+var _follower: RefCounted = FollowerControllerRef.new()
+var _follower_sprite: Sprite2D = null
+var _trainer_battle_prompt: Control = null
+var _pending_trainer_prompt: Dictionary = {}
+var _last_walk_tile: Vector2i = Vector2i(-1, -1)
+var _last_quest_result: Dictionary = {}
 var _encounter_rng: RandomNumberGenerator = null
 var _encounter_species_lookup: Callable = Callable()
 var _encounter_move_lookup: Callable = Callable()
@@ -1748,6 +1758,7 @@ func place_player_in_area(area_id: String, local_tile: Vector2i = Vector2i(-1, -
 		_route_idle_seconds = 0.0
 	_camera_follows_player = true
 	_player_walker.place_at(gpos, facing_str)
+	_last_walk_tile = gpos
 	if _camera != null:
 		_camera.position = _player_walker.get_camera_target()
 	_update_return_home_visibility()
@@ -1784,6 +1795,12 @@ func _on_walker_door_stepped(door_info: Dictionary) -> void:
 	if iid.is_empty():
 		return
 	var aid := str(door_info.get("area_id", _current_walk_area_id))
+	if bool(_follower.get("active")):
+		var fend: Dictionary = _follower.call("on_door_or_transition") as Dictionary
+		_end_outdoor_follower(fend)
+		if not str(fend.get("line", "")).is_empty():
+			open_dialogue([str(fend["line"])], str(fend.get("npc_name", "")))
+		return
 	_dexnav_on_enter_interior()
 	var d_local: Vector2i = door_info.get("door_local", Vector2i.ZERO)
 	var ret_global := Vector2i(d_local.x, d_local.y + 1)
@@ -1911,6 +1928,13 @@ func _on_walker_step_completed(tile: Vector2i, info: Dictionary) -> void:
 		_camera.position = _player_walker.get_camera_target()
 	_update_return_home_visibility()
 	_dexnav_after_step_moved(from_aid, to_aid, tile)
+	var step_from := _last_walk_tile if _last_walk_tile.x >= 0 else tile
+	_last_walk_tile = tile
+	if not _screenshot_mode:
+		_tick_outdoor_follower_step(step_from, tile, to_aid)
+		if from_aid != to_aid:
+			var ea := QuestEngineRef.on_enter_area(_get_db(), to_aid, _quest_ctx({"area_id": to_aid}))
+			if bool(ea.get("handled", false)): _apply_quest_result(ea)
 	persist_player_session()
 	if not _screenshot_mode:
 		if not _active_place_id.is_empty():
@@ -2239,6 +2263,8 @@ func _sync_modal_input_lock() -> void:
 		other_modal = true
 	if _field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.visible:
 		other_modal = true
+	if _trainer_battle_prompt != null and is_instance_valid(_trainer_battle_prompt) and _trainer_battle_prompt.visible:
+		other_modal = true
 	if _dexnav_bar != null and is_instance_valid(_dexnav_bar):
 		if other_modal and bool(_dexnav_bar.call("is_picker_open")):
 			_dexnav_bar.call("close_picker", true)
@@ -2459,6 +2485,8 @@ func try_return_home() -> bool:
 	var db = _get_db()
 	if db != null and db.is_open():
 		db.delete_db_meta("last_place")
+		if db.has_method("set_trip_progress"):
+			db.set_trip_progress(0, 0)
 		if db.has_method("clear_player_session_place"):
 			db.clear_player_session_place()
 	var main_node = get_parent()
@@ -2649,17 +2677,26 @@ func _dispatch_walker_interact_inner(facing_tile: Vector2i, standing_tile: Vecto
 				if not route_dl.is_empty():
 					open_dialogue([stext], "", str(route_dl["text"]), route_dl["color"] as Color)
 				else:
-					open_dialogue([stext])
+					var sq := QuestEngineRef.on_interact_sign(_get_db(), aid, f_local, _quest_ctx({"area_id": aid}))
+					if bool(sq.get("handled", false)):
+						_apply_quest_result(sq, "", [stext])
+					else:
+						open_dialogue([stext])
 				return true
 		# 4. Outdoor Person (63 people; turns to face player and pages lines[])
 		for pe_v in comp.get("people", []):
 			if pe_v is Dictionary and int((pe_v as Dictionary).get("x", -1)) == f_local.x and int((pe_v as Dictionary).get("y", -1)) == f_local.y:
 				var pe: Dictionary = pe_v
 				_turn_outdoor_person(facing_tile, pe, opposite_facing(facing_dir))
+				var pname := str(pe.get("name", "Survivor"))
+				var qres := QuestEngineRef.on_talk_npc(_get_db(), str(pe.get("id", "")), _quest_ctx({"area_id": aid}))
+				if bool(qres.get("handled", false)):
+					_apply_quest_result(qres, pname)
+					return true
 				var plines: Array = pe.get("lines", []) if pe.get("lines") is Array else []
 				if plines.is_empty():
 					plines = ["Stay safe out past the Waypost."]
-				open_dialogue(plines, str(pe.get("name", "Survivor")))
+				open_dialogue(plines, pname)
 				return true
 		# 5. Visible '!' Item Ball (136 balls; persisted in collected_item & removed immediately)
 		if f_local.x >= 0 and f_local.x < w and f_local.y >= 0 and f_local.y < h:
@@ -2694,6 +2731,17 @@ func _dispatch_walker_interact_inner(facing_tile: Vector2i, standing_tile: Vecto
 		# 7. Hidden Item at facing tile (219 outdoor)
 		if _try_collect_hidden_item_at(facing_tile):
 			return true
+		# 7b. Quest spots, Lost Postcards & outdoor quest stamps (e.g. cherry trees)
+		var qspot := QuestEngineRef.on_interact_spot(_get_db(), aid, "", f_local, _quest_ctx({"area_id": aid}))
+		if bool(qspot.get("handled", false)):
+			_apply_quest_result(qspot)
+			return true
+		var qpc := QuestEngineRef.try_interact_postcard(_get_db(), aid, f_local, _quest_ctx({"area_id": aid}))
+		if bool(qpc.get("handled", false)):
+			_apply_quest_result(qpc, str(qpc.get("title", "")))
+			return true
+		if _try_interact_outdoor_quest_stamp(aid, comp, f_local):
+			return true
 		# 8. HM / Water / Ordinary Door hints (plan §(d), §(g))
 		if f_local.x >= 0 and f_local.x < w and f_local.y >= 0 and f_local.y < h:
 			var cls_buf2: PackedByteArray = comp["class"]
@@ -2723,6 +2771,13 @@ func _dispatch_walker_interact_inner(facing_tile: Vector2i, standing_tile: Vecto
 						break
 				if not is_enterable:
 					var s_db = _get_db()
+					var d_ent := DoorwaySearchService._find_door_entry(comp, f_local.x, f_local.y)
+					if not d_ent.is_empty():
+						var c_sk := DoorwaySearchService.canonical_site_key(aid, comp, f_local.x, f_local.y, int(d_ent.get("stamp_id", 0)), "")
+						var dq := QuestEngineRef.on_doorway_searched(s_db, c_sk, _quest_ctx({"area_id": aid}))
+						if bool(dq.get("handled", false)):
+							_apply_quest_result(dq)
+							return true
 					var s_res := DoorwaySearchService.interact_locked_door(
 						s_db, aid, comp, f_local, _current_game_day(),
 						_data_cache_dir, int(comp.get("world_seed", MapConstants.MAP_SEED))
@@ -2979,6 +3034,12 @@ func _process(delta: float) -> void:
 			else:
 				_route_idle_seconds = 0.0
 				_world_clock.tick(delta)
+			if bool(_follower.get("active")):
+				var tf_end: Dictionary = _follower.call("check_time_limit", _world_clock.time_band()) as Dictionary
+				if bool(tf_end.get("ended", false)):
+					_end_outdoor_follower(tf_end)
+					if not str(tf_end.get("line", "")).is_empty():
+						open_dialogue([str(tf_end["line"])], str(tf_end.get("npc_name", "")))
 	else:
 		_handle_keyboard_pan(delta)
 	if _toast_timer > 0.0:
@@ -5466,6 +5527,113 @@ func get_bag_cache_marker_sprite() -> Sprite2D:
 func get_bag_cache_marker_info() -> Dictionary:
 	if _bag_cache_marker_area.is_empty(): return {}
 	return {"area_id": _bag_cache_marker_area, "local_tile": _bag_cache_marker_local, "global_tile": _bag_cache_marker_global, "visible": _bag_cache_marker_sprite != null and is_instance_valid(_bag_cache_marker_sprite) and _bag_cache_marker_sprite.visible}
+
+func get_follower_controller() -> RefCounted: return _follower
+func get_last_quest_result() -> Dictionary: return _last_quest_result.duplicate(true)
+
+func get_trainer_battle_prompt() -> Control:
+	var host := get_node_or_null("AttributionUI")
+	_trainer_battle_prompt = TrainerBattleServiceRef.ensure_prompt(_trainer_battle_prompt, host if host != null else self, _data_cache_dir, _force_no_rom, _ui_audio, _on_trainer_battle_prompt_decided, _sync_modal_input_lock)
+	return _trainer_battle_prompt
+
+func _quest_ctx(extra: Dictionary = {}) -> Dictionary:
+	var ctx := {
+		"place_id": _active_place_id if not _active_place_id.is_empty() else "city:washington-dc",
+		"area_id": _current_walk_area_id, "game_day": _current_game_day(),
+		"minute_of_day": _world_clock.minute_of_day() if _world_clock != null else WorldClock.DEFAULT_START_MINUTES,
+		"time_band": _world_clock.time_band() if _world_clock != null else "day",
+		"cache_dir": _data_cache_dir, "has_follower": bool(_follower.get("active")), "follower_quest_id": str(_follower.get("quest_id")),
+	}
+	for k in extra.keys(): ctx[k] = extra[k]
+	return ctx
+
+func _set_outdoor_npc_hidden(area_id: String, home_local: Vector2i, hidden: bool) -> void:
+	if not _caricature_compiled_by_area.has(area_id): return
+	var g := CaricatureWalkerGrid.local_to_global(_caricature_compiled_by_area[area_id] as Dictionary, home_local.x, home_local.y)
+	for ev in (_person_sprites_by_global.get(g, []) as Array):
+		if ev is Dictionary and (ev as Dictionary).get("sprite") != null and is_instance_valid((ev as Dictionary)["sprite"]):
+			((ev as Dictionary)["sprite"] as Sprite2D).visible = not hidden
+
+func _start_outdoor_follower(spec: Dictionary) -> void:
+	if bool(_follower.get("active")): _end_outdoor_follower(_follower.call("end_escort", "replaced", "") as Dictionary)
+	var hp_v: Variant = spec.get("home_at", [0, 0])
+	var home_l := Vector2i(int((hp_v as Array)[0]), int((hp_v as Array)[1])) if (hp_v is Array and (hp_v as Array).size() >= 2) else Vector2i.ZERO
+	_follower.call("start_escort", spec, home_l, "S")
+	_set_outdoor_npc_hidden(str(_follower.get("location_id")), home_l, true); _sync_outdoor_follower_sprite()
+
+func _sync_outdoor_follower_sprite() -> void:
+	if not bool(_follower.get("active")):
+		if _follower_sprite != null and is_instance_valid(_follower_sprite): _follower_sprite.queue_free()
+		_follower_sprite = null; return
+	var aid := str(_follower.get("location_id"))
+	if not _caricature_compiled_by_area.has(aid) or _stamp_base_layer == null: return
+	var fpos: Vector2i = _follower.get("grid_pos") as Vector2i
+	var g := CaricatureWalkerGrid.local_to_global(_caricature_compiled_by_area[aid] as Dictionary, fpos.x, fpos.y)
+	var tex := PeopleSprites.resolve_texture(str(_follower.get("sprite_key")), str(_follower.get("facing")), str(_follower.get("role")), _force_no_rom, _tile_cache_dir)
+	_follower_sprite = FollowerControllerRef.sync_sprite(_follower_sprite, _stamp_base_layer, tex, Vector2(float((g.x - _render_origin_tile.x) * 32), float((g.y - _render_origin_tile.y + 1) * 32)))
+
+func _end_outdoor_follower(end_info: Dictionary = {}) -> void:
+	var aid := str(end_info.get("location_id", _follower.get("location_id"))); var hpos: Vector2i = end_info.get("home_pos", _follower.get("home_pos")) as Vector2i
+	if bool(_follower.get("active")): _follower.call("clear")
+	if not aid.is_empty(): _set_outdoor_npc_hidden(aid, hpos, false)
+	if _follower_sprite != null and is_instance_valid(_follower_sprite): _follower_sprite.queue_free()
+	_follower_sprite = null
+	if bool(end_info.get("reset_step", false)) and not str(end_info.get("quest_id", "")).is_empty():
+		QuestEngineRef.reset_active_step_progress(_get_db(), str(end_info["quest_id"]))
+
+func _tick_outdoor_follower_step(from_global: Vector2i, to_global: Vector2i, to_aid: String) -> void:
+	if not bool(_follower.get("active")) or not _caricature_compiled_by_area.has(to_aid): return
+	var comp: Dictionary = _caricature_compiled_by_area[to_aid] as Dictionary
+	var to_l := CaricatureWalkerGrid.global_to_local(comp, to_global.x, to_global.y)
+	var step_res: Dictionary = _follower.call("on_player_step", CaricatureWalkerGrid.global_to_local(comp, from_global.x, from_global.y), to_l, to_aid, "", _world_clock.time_band()) as Dictionary
+	if bool(step_res.get("ended", false)):
+		_end_outdoor_follower(step_res)
+		if not str(step_res.get("line", "")).is_empty(): open_dialogue([str(step_res["line"])], str(step_res.get("npc_name", "")))
+		return
+	_sync_outdoor_follower_sprite()
+	var qstep := QuestEngineRef.on_step_tile(_get_db(), to_aid, "", to_l, _quest_ctx({"area_id": to_aid}))
+	if bool(qstep.get("handled", false)): _apply_quest_result(qstep)
+
+func _try_interact_outdoor_quest_stamp(aid: String, comp: Dictionary, f_local: Vector2i) -> bool:
+	for st_v in comp.get("stamps", []):
+		if not (st_v is Dictionary): continue
+		var st: Dictionary = st_v as Dictionary; var sid := int(st.get("stamp_id", -1)); var def := TileSynth2.get_stamp_def(sid)
+		var al := CaricatureWalkerGrid.global_to_local(comp, int(st.get("anchor_gx", 0)), int(st.get("anchor_gy", 0)))
+		if f_local.x >= al.x and f_local.x < al.x + maxi(1, int(st.get("w", def.get("w", 1)))) and f_local.y >= al.y and f_local.y < al.y + maxi(1, int(st.get("h", def.get("h", 1)))):
+			var qst := QuestEngineRef.on_interact_stamp(_get_db(), aid, sid, al, _quest_ctx({"area_id": aid}))
+			if bool(qst.get("handled", false)): _apply_quest_result(qst); return true
+	return false
+
+func _open_trainer_battle_prompt(pb: Dictionary) -> void:
+	_pending_trainer_prompt = pb.duplicate(true)
+	var pr := get_trainer_battle_prompt()
+	pr.call("set_battle_ui_cache", _data_cache_dir, _force_no_rom)
+	pr.call("open_prompt", str(pb.get("prompt_text", "Accept the challenge?")), true); _sync_modal_input_lock()
+
+func _on_trainer_battle_prompt_decided(accepted: bool) -> void:
+	var pb := _pending_trainer_prompt.duplicate(true); _pending_trainer_prompt.clear()
+	if not accepted:
+		open_dialogue(pb.get("decline_lines", ["Come back when you're ready."]) as Array, str((pb.get("spec", {}) as Dictionary).get("npc_name", "")))
+		_sync_modal_input_lock(); return
+	var aid := _current_walk_area_id
+	var loc_t := CaricatureWalkerGrid.global_to_local(_caricature_compiled_by_area[aid] as Dictionary, _player_walker.grid_pos.x, _player_walker.grid_pos.y) if (_player_walker != null and _caricature_compiled_by_area.has(aid)) else Vector2i.ZERO
+	trainer_battle_requested.emit(TrainerBattleServiceRef.build_battle_payload(_get_db(), pb.get("spec", {}) as Dictionary, {
+		"source": "map", "place_id": _active_place_id, "area_id": aid, "zone": str(Neighbourhoods.area(aid).get("zone", "residential")),
+		"is_night": _world_clock != null and _world_clock.is_night(), "game_day": _current_game_day(), "cache_dir": _data_cache_dir,
+		"no_rom": _force_no_rom, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup, "return_snapshot": {"area_id": aid, "local_tile": loc_t},
+	}))
+
+func on_quest_trainer_battle_won(battle_id: String, _quest_id: String = "") -> Dictionary:
+	var qres := QuestEngineRef.on_trainer_battle_won(_get_db(), battle_id, _quest_ctx())
+	if bool(qres.get("handled", false)): _apply_quest_result(qres)
+	return qres
+
+func _apply_quest_result(qres: Dictionary, default_speaker: String = "", prepend_lines: Array = []) -> void:
+	_last_quest_result = qres.duplicate(true)
+	FollowerControllerRef.apply_view_result(self, qres, default_speaker, prepend_lines, _data_cache_dir, _start_outdoor_follower, _end_outdoor_follower, _open_trainer_battle_prompt)
+	var fin_v: Variant = qres.get("finish_result", {})
+	if fin_v is Dictionary and bool((fin_v as Dictionary).get("ok", false)):
+		invalidate_neighbourhood_state_cache(); _fog_dirty = true; _sync_fog_field()
 
 func _exit_tree() -> void:
 	_street_dialogue_token += 1

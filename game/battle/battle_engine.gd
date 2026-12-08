@@ -70,6 +70,10 @@ var _shared_event_core: RefCounted = null
 var _db: Object = null
 var _party_instances: Array = []
 var _wild_instance: Object = null
+var _enemy_instances: Array = []
+var _trainer_name: String = ""
+var _trainer_sprite: String = ""
+var _trainer_role: String = "talk"
 var _settings: Dictionary = {}
 var _bag_inventory: Dictionary = {}
 var _enforce_bag_qty: bool = false
@@ -216,6 +220,7 @@ func start_wild_battle(party_instances: Array, wild_instance: Object, settings: 
 		return {"ok": false, "error": "empty_party_or_wild"}
 	_party_instances = party_instances.duplicate()
 	_wild_instance = wild_instance
+	_enemy_instances.clear(); _trainer_name = ""; _trainer_sprite = ""; _trainer_role = "talk"
 	_db = opts.get("db", null) as Object
 	_read_only_preview = bool(opts.get("read_only_preview", false))
 	_is_haunted_interior = bool(opts.get("is_haunted_interior", false))
@@ -302,6 +307,81 @@ func start_wild_battle_from_db(db: Object, wild_instance: Object, opts: Dictiona
 	var merged: Dictionary = opts.duplicate(true)
 	merged["db"] = db
 	return start_wild_battle(party, wild_instance, db.call("get_battle_settings") as Dictionary, merged)
+
+
+func start_trainer_battle(party_instances: Array, enemy_instances: Array, settings: Dictionary = {}, opts: Dictionary = {}) -> Dictionary:
+	if party_instances.is_empty() or enemy_instances.is_empty(): return {"ok": false, "error": "empty_party_or_enemy"}
+	var p_limit := maxi(0, int(opts.get("party_limit", 0)))
+	if p_limit > 0:
+		var trimmed: Array = []
+		for p_v in party_instances:
+			if p_v is Object and int((p_v as Object).get("current_hp")) > 0:
+				trimmed.append(p_v)
+				if trimmed.size() >= p_limit: break
+		if trimmed.is_empty(): return {"ok": false, "error": "zero_able_party"}
+		_party_instances = trimmed
+	else: _party_instances = party_instances.duplicate()
+	_wild_instance = null; _enemy_instances = enemy_instances.duplicate()
+	_trainer_name = str(opts.get("trainer_name", "Challenger")).strip_edges()
+	_trainer_sprite = str(opts.get("trainer_sprite", "")); _trainer_role = str(opts.get("trainer_role", "talk"))
+	_db = opts.get("db", null) as Object; _read_only_preview = bool(opts.get("read_only_preview", false))
+	_is_haunted_interior = false; _enemy_caught_override = 0
+	_outcome_committed = false; _outcome_result = {}; _pre_turn_cards = {}; _last_events = []; _last_timeline = []; _battle_had_rain = false
+	_player_sprite_index = clampi(int(opts.get("player_sprite_index", _db.call("get_player_sprite_index") if (_db != null and _db.has_method("is_open") and bool(_db.call("is_open")) and _db.has_method("get_player_sprite_index")) else 0)), 0, 1)
+	pending_messages.clear(); pending_message_templates.clear(); pending_move_learns.clear(); pending_evolutions.clear()
+	var seed_val: int = int(opts["seed"]) if (opts.has("seed") and opts["seed"] != null) else _draw_os_seed()
+	last_battle_seed = seed_val
+	if not (rng != null and str(rng.get("mode")) in ["policy", "sequence"] and not bool(opts.get("reseed_rng", false))):
+		rng = BattleRandomRef.create_seeded(seed_val)
+	_ai_rng.seed = seed_val; _settings = settings.duplicate(true)
+	if _settings.is_empty() and _db != null and _db.has_method("get_battle_settings"): _settings = (_db.call("get_battle_settings") as Dictionary).duplicate(true)
+	_bag_inventory.clear(); _enforce_bag_qty = false
+	if opts.has("bag_items") and opts["bag_items"] is Dictionary:
+		for k in (opts["bag_items"] as Dictionary).keys():
+			if int(k) > 0 and int((opts["bag_items"] as Dictionary)[k]) > 0: _bag_inventory[int(k)] = int((opts["bag_items"] as Dictionary)[k])
+		_enforce_bag_qty = true
+	elif _db != null and _db.has_method("is_open") and bool(_db.call("is_open")):
+		_bag_inventory = _load_bag_from_db(_db); _enforce_bag_qty = true
+	battle = BattleStateRef.new(rng, _cache_dir, _custom_species_lookup, _custom_move_lookup, _shared_event_core)
+	var setup_res: Dictionary = battle.call("setup_trainer_from_party", _party_instances, _enemy_instances, _settings, opts)
+	if not bool(setup_res.get("ok", false)): return setup_res
+	opponent_ai_tier = str(opts.get("ai_tier", setup_res.get("trainer_tier", BattleAIRef.TIER_TACTICAL)))
+	var foe_act: Object = (battle.get("sides")[1] as Object).call("active_battler")
+	var player_act: Object = (battle.get("sides")[0] as Object).call("active_battler")
+	is_ghost_encounter = false
+	if battle.get("field") != null and int(battle.get("field").get("weather_id")) == FieldStateRef.WEATHER_RAIN: _battle_had_rain = true
+	var intro_t_tpl := BattleTextRef.intro_trainer(_trainer_name); _queue_template(intro_t_tpl)
+	_last_timeline.append({"ev": {"k": "intro_trainer", "trainer_name": _trainer_name, "trainer_sprite": _trainer_sprite, "trainer_role": _trainer_role}, "messages": [_resolve_text(intro_t_tpl)]})
+	var foe_dex := int(foe_act.get("species_dex")) if foe_act != null else int((_enemy_instances[0] as Object).get("dex"))
+	var send_t_tpl := BattleTextRef.trainer_send_out(_trainer_name, foe_dex); _queue_template(send_t_tpl)
+	_last_timeline.append({"ev": {"k": "trainer_send_out", "dex": foe_dex}, "messages": [_resolve_text(send_t_tpl)]})
+	if player_act != null:
+		var intro_p_tpl := BattleTextRef.intro_send_out(_battler_label_template(player_act, 0)); _queue_template(intro_p_tpl)
+		_last_timeline.append({"ev": {"k": "intro_send_out", "dex": int(player_act.get("species_dex"))}, "messages": [_resolve_text(intro_p_tpl)]})
+	_pre_turn_cards = {"player": _build_battler_card(player_act, 0), "enemy": _build_battler_card(foe_act, 1)}
+	var lead_sw: Dictionary = {0: false, 1: false}; var post_lead: Array = []
+	for sev_v in (battle.get("events") as Array if battle.get("events") is Array else []):
+		if not (sev_v is Dictionary): continue
+		var sev: Dictionary = sev_v
+		if str(sev.get("k", "")) == "switch":
+			var sws := clampi(int(sev.get("side", 0)), 0, 1)
+			if not bool(lead_sw.get(sws, false)): lead_sw[sws] = true; continue
+		post_lead.append(sev)
+	_last_events = post_lead.duplicate(true)
+	if not post_lead.is_empty():
+		var stl := _build_event_timeline(post_lead, _build_text_ctx([_battler_label_template(player_act, 0), _battler_label_template(foe_act, 1)]))
+		for stpl in (stl["templates"] as Array): _queue_template(str(stpl))
+		for sitem in (stl["timeline"] as Array): _last_timeline.append(sitem as Dictionary)
+	state = STATE_INTRO; _post_message_state = STATE_ENDED if bool(battle.get("ended")) else STATE_MENU
+	return {"ok": true, "seed": seed_val, "state": state, "is_trainer": true, "opponent_ai_tier": opponent_ai_tier, "snapshot": get_ui_snapshot()}
+
+
+func start_trainer_battle_from_db(db: Object, enemy_instances: Array, opts: Dictionary = {}) -> Dictionary:
+	if db == null or not db.has_method("is_open") or not bool(db.call("is_open")): return {"ok": false, "error": "database_not_open"}
+	var party: Array = db.call("get_party") as Array
+	if party.is_empty(): return {"ok": false, "error": "empty_party"}
+	var merged: Dictionary = opts.duplicate(true); merged["db"] = db
+	return start_trainer_battle(party, enemy_instances, db.call("get_battle_settings") as Dictionary, merged)
 
 
 func start_demo_battle(db: Object = null, demo_cfg: Dictionary = {}, opts: Dictionary = {}) -> Dictionary:
@@ -558,6 +638,8 @@ func get_ui_snapshot() -> Dictionary:
 		"state": state, "post_message_state": _post_message_state, "seed": last_battle_seed, "turn": int(battle.get("turn")),
 		"ended": bool(battle.get("ended")), "winner": int(battle.get("winner")), "end_reason": str(battle.get("end_reason")),
 		"is_wild": bool(battle.get("is_wild")), "can_flee": bool(battle.get("can_flee")),
+		"is_trainer": not bool(battle.get("is_wild")), "trainer_name": _trainer_name,
+		"trainer_sprite": _trainer_sprite, "trainer_role": _trainer_role,
 		"is_ghost_encounter": is_ghost_encounter, "difficulty_id": str(battle.get("difficulty_id")),
 		"opponent_ai_tier": opponent_ai_tier, "has_keystone": has_ks,
 		"can_mega_evo": has_ks and bool(battle.call("_active_can_mega_evo", s0)), "mega_used": bool(s0.get("mega_used")),
@@ -602,6 +684,7 @@ func _build_text_ctx(side_labels: Array[String], pre_party_slot_labels: Array[St
 		"party_slot_labels": slot_labels,
 		"party_label_by_dex": by_dex,
 		"is_wild": battle != null and bool(battle.get("is_wild")),
+		"trainer_name": _trainer_name,
 		"wild_dex": int(_wild_instance.get("dex")) if _wild_instance != null else 0,
 	}
 
@@ -663,8 +746,8 @@ func submit_player_choice(choice_str: String) -> Dictionary:
 	var val0: Dictionary = battle.call("_validate_side_choice", 0, trimmed)
 	if not bool(val0.get("ok", false)):
 		var err_s: String = str(val0.get("error", ""))
-		if trimmed.to_lower() == "run" and (err_s == "active pokemon is trapped" or err_s == "active pokemon is locked"):
-			var ce_tpl: String = BattleTextRef.cant_escape()
+		if trimmed.to_lower() == "run" and (err_s == "active pokemon is trapped" or err_s == "active pokemon is locked" or err_s == "cannot run from this battle"):
+			var ce_tpl: String = BattleTextRef.cant_run_trainer() if err_s == "cannot run from this battle" else BattleTextRef.cant_escape()
 			var ce_msg: String = _resolve_text(ce_tpl)
 			_queue_template(ce_tpl)
 			_last_events = []
@@ -712,7 +795,14 @@ func submit_player_choice(choice_str: String) -> Dictionary:
 			_bag_inventory[ciid] = maxi(0, int(_bag_inventory[ciid]) - 1)
 			if int(_bag_inventory[ciid]) <= 0: _bag_inventory.erase(ciid)
 
-	var turn_events: Array = snap.get("events", []) as Array if snap.get("events") is Array else []
+	var turn_events: Array = (snap.get("events", []) as Array).duplicate(true) if snap.get("events") is Array else []
+	var sw_guard := 0
+	while not _enemy_instances.is_empty() and not bool(battle.get("ended")) and str(s0.get("request_state")) == "" and str(s1.get("request_state")) == "switch" and sw_guard < 8:
+		sw_guard += 1
+		var opp_sw: String = str(BattleAIRef.choose_action(battle, 1, opponent_ai_tier, _ai_rng).get("choice", "switch 2"))
+		var sw_snap: Dictionary = battle.call("make_choices", "", opp_sw)
+		if not bool(sw_snap.get("ok", false)): break
+		if sw_snap.get("events") is Array: turn_events.append_array(sw_snap["events"] as Array)
 	_last_events = turn_events.duplicate(true)
 	var new_tpls: Array[String] = _translate_events(turn_events, pre_lbl, pre_slot_lbls)
 	var new_msgs: Array[String] = []
@@ -734,7 +824,9 @@ func commit_outcome_to_db(db: Object = null, ctx: Dictionary = {}) -> Dictionary
 	if battle == null: return {"ok": false, "error": "battle_not_started"}
 	if _outcome_committed: return _outcome_result.duplicate(true)
 	var eff_db: Object = null if _read_only_preview else (db if db != null else _db)
-	var res: Dictionary = battle.call("apply_outcome_to_party_and_db", eff_db, _party_instances, _wild_instance, ctx)
+	var eff_ctx: Dictionary = ctx.duplicate(true)
+	if not _enemy_instances.is_empty(): eff_ctx["enemy_instances"] = _enemy_instances
+	var res: Dictionary = battle.call("apply_outcome_to_party_and_db", eff_db, _party_instances, _wild_instance, eff_ctx)
 	if not bool(res.get("ok", false)): return res
 	_outcome_committed = true
 

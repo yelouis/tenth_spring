@@ -10,6 +10,7 @@ signal closed()
 
 const Neighbourhoods := preload("res://world/neighbourhoods.gd")
 const NeighbourhoodProgress := preload("res://world/neighbourhood_progress.gd")
+const QuestEngineRef := preload("res://quests/quest_engine.gd")
 const RevealEngine := preload("res://world/reveal_engine.gd")
 const WorldClock := preload("res://world/world_clock.gd")
 const TravelItemsService := preload("res://explore/travel_items_service.gd")
@@ -405,7 +406,7 @@ func _on_demo_walk_pressed(route_id: String, from_area_id: String) -> void:
 
 func _on_demo_finish_pressed(area_id: String) -> void:
 	var db = _get_db()
-	var res := NeighbourhoodProgress.finish(db, area_id)
+	var res := QuestEngineRef.finish_neighbourhood_shared(db, area_id, {"demo": true})
 	if bool(res.get("ok", false)):
 		state_changed.emit(_place_id)
 		refresh()

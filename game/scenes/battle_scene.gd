@@ -815,6 +815,13 @@ func _enqueue_timeline(timeline: Array, snap: Dictionary) -> void:
 				cur_dex[1] = int(ev.get("dex", cur_dex[1]))
 				_animator.call("enqueue_step", {"type": "intro_slide", "sprite_index": sidx, "enemy_dex": cur_dex[1]})
 				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
+			"intro_trainer":
+				_animator.call("enqueue_step", {"type": "intro_slide", "sprite_index": sidx, "is_trainer": true, "trainer_sprite": str(ev.get("trainer_sprite", "")), "trainer_role": str(ev.get("trainer_role", "talk"))})
+				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
+			"trainer_send_out":
+				cur_dex[1] = int(ev.get("dex", cur_dex[1]))
+				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false, "auto_advance": true})
+				_animator.call("enqueue_step", {"type": "trainer_sendout", "dex": cur_dex[1]})
 			"intro_send_out":
 				cur_dex[0] = int(ev.get("dex", cur_dex[0]))
 				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false, "auto_advance": true})

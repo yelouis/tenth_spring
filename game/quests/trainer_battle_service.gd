@@ -1,0 +1,90 @@
+class_name TrainerBattleService
+extends RefCounted
+
+## game/quests/trainer_battle_service.gd — Map Trainer Battle Builder & Party Limiter (Item 165a / §3.10)
+
+const PokemonRef := preload("res://creatures/pokemon.gd")
+const SpawnDirectorRef := preload("res://encounters/spawn_director.gd")
+const AssetDBRef := preload("res://rom/asset_db.gd")
+const PcBoxServiceRef := preload("res://home/pc_box_service.gd")
+const EmeraldYesNoPromptRef := preload("res://ui/emerald_yes_no_prompt.gd")
+
+static func resolve_trainer_level(area_id: String, starter_place_id: String = "city:washington-dc", time_band: String = "day") -> int:
+	var eff := starter_place_id.strip_edges()
+	var band: Vector2i = SpawnDirectorRef.compute_area_level_band(area_id, eff if not eff.is_empty() else "city:washington-dc", false, time_band, 0)
+	return clampi(band.y, 1, 100)
+
+static func select_party_for_limit(party: Array, party_limit: int = 0) -> Array:
+	if party_limit <= 0: return party.duplicate()
+	var sel: Array = []
+	for p_v in party:
+		if p_v is Object and int((p_v as Object).get("current_hp")) > 0:
+			sel.append(p_v)
+			if sel.size() >= party_limit: break
+	return sel
+
+static func _build_move_list(move_ids: Array, cache_dir: String, move_lookup: Callable) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for mv_v in move_ids:
+		var mid := int(mv_v); if mid <= 0: continue
+		var md: Dictionary = move_lookup.call(mid) if move_lookup.is_valid() else AssetDBRef.move(mid, cache_dir)
+		var pp := maxi(1, int(md.get("pp", 20)))
+		out.append({"move_id": mid, "pp": pp, "pp_max": pp})
+	return out
+
+static func _pick_moves_for_level(dex: int, lv: int, cache_dir: String, move_lookup: Callable) -> Array[Dictionary]:
+	var learned: Array[int] = []
+	for e_v in AssetDBRef.learnset(dex, "", cache_dir):
+		if e_v is Dictionary and int((e_v as Dictionary).get("level", 999)) <= lv:
+			var mid := int((e_v as Dictionary).get("move_id", 0))
+			if mid > 0 and not learned.has(mid): learned.append(mid)
+	if learned.is_empty(): learned.append(33)
+	return _build_move_list(learned.slice(maxi(0, learned.size() - 4)), cache_dir, move_lookup)
+
+static func build_trainer_team(team_defs: Array, area_id: String, starter_place_id: String = "city:washington-dc", seed_val: int = 16501, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, sp_lookup: Callable = Callable(), mv_lookup: Callable = Callable()) -> Array:
+	var lv := resolve_trainer_level(area_id, starter_place_id, "day")
+	var rng := RandomNumberGenerator.new(); rng.seed = seed_val; var team: Array = []
+	for i in range(team_defs.size()):
+		if not (team_defs[i] is Dictionary): continue
+		var td: Dictionary = team_defs[i] as Dictionary; var dex := clampi(int(td.get("dex", 1)), 1, 905)
+		var mon_lv := clampi(int(td.get("level", lv)), 1, 100)
+		var sp_data: Dictionary = sp_lookup.call(dex) if sp_lookup.is_valid() else AssetDBRef.species(dex, "", cache_dir)
+		var opts := {"uid": "trainer_%d_%d_%d" % [seed_val, i, dex], "cache_dir": cache_dir, "is_shiny": false, "ability_slot": int(td.get("ability_slot", 0)), "stamina": 100}
+		if not sp_data.is_empty(): opts["species_data"] = sp_data
+		if td.has("gender"): opts["gender"] = int(td["gender"])
+		var inst: RefCounted = PokemonRef.generate_wild(dex, mon_lv, rng, opts)
+		var cm: Array = td.get("moves", []) if td.get("moves") is Array else []
+		var built := _build_move_list(cm, cache_dir, mv_lookup) if not cm.is_empty() else []
+		inst.set("moves", built if not built.is_empty() else _pick_moves_for_level(dex, mon_lv, cache_dir, mv_lookup))
+		team.append(inst)
+	return team
+
+static func build_battle_payload(db: Object, spec: Dictionary, ctx: Dictionary = {}) -> Dictionary:
+	var pid := str(ctx.get("place_id", "city:washington-dc")); var aid := str(spec.get("area_id", ctx.get("area_id", "hood:washington-dc:dupont-circle")))
+	var db_ok := db != null and db.has_method("is_open") and bool(db.call("is_open"))
+	var starter_pid := str(db.call("get_db_meta", "starter_place", pid)).strip_edges() if (db_ok and db.has_method("get_db_meta")) else pid
+	if starter_pid.is_empty(): starter_pid = pid
+	var cdir := str(ctx.get("cache_dir", AssetDBRef.DEFAULT_CACHE_DIR)); var sp_l: Callable = ctx.get("species_lookup", Callable()); var mv_l: Callable = ctx.get("move_lookup", Callable())
+	var bid := str(spec.get("battle_id", "quest_trainer")); var seed_val := int(ctx.get("team_seed", absi(bid.hash()) + 16500))
+	var enemies := build_trainer_team(spec.get("team", []) if spec.get("team") is Array else [], aid, starter_pid, seed_val, cdir, sp_l, mv_l)
+	var zone := str(ctx.get("zone", "residential")); var plim := maxi(0, int(spec.get("party_limit", 0)))
+	var party: Array = db.call("get_party") as Array if db_ok else []
+	var tname := str(spec.get("npc_name", "Trainer")); var tspr := str(spec.get("sprite", "")); var trole := str(spec.get("role", "talk"))
+	return {
+		"source": str(ctx.get("source", "map")), "is_trainer": true, "quest_id": str(spec.get("quest_id", "")), "battle_id": bid,
+		"trainer_npc_id": str(spec.get("npc_id", "")), "trainer_name": tname, "trainer_sprite": tspr, "trainer_role": trole,
+		"party_limit": plim, "able_party_count": PcBoxServiceRef.count_able_in_party(party), "place_id": pid, "area_id": aid, "enemy_instances": enemies,
+		"engine_opts": {"zone": zone, "encounter_zone": zone, "place_field_id": zone, "is_night": bool(ctx.get("is_night", false)), "is_haunted_interior": false, "cache_dir": cdir, "trainer_name": tname, "trainer_sprite": tspr, "trainer_role": trole, "party_limit": plim},
+		"transition_opts": {"zone": zone, "enemy_level": int((enemies[0] as Object).get("level")) if not enemies.is_empty() else 10, "player_level": int((party[0] as Object).get("level")) if not party.is_empty() else 5, "is_water": false, "is_cave": str(ctx.get("source", "")) == "interior", "is_flash": false, "cache_dir": cdir, "no_rom": bool(ctx.get("no_rom", false))},
+		"commit_ctx": {"caught_game_day": int(ctx.get("game_day", 1))}, "return_snapshot": (ctx.get("return_snapshot", {}) as Dictionary).duplicate(true),
+		"species_lookup": sp_l, "move_lookup": mv_l, "no_rom": bool(ctx.get("no_rom", false)),
+	}
+
+static func ensure_prompt(existing: Control, parent: Node, cache_dir: String, no_rom: bool, ui_audio: Node, on_decided: Callable, on_closed: Callable) -> Control:
+	var pr := existing
+	if pr == null or not is_instance_valid(pr):
+		pr = EmeraldYesNoPromptRef.new(); pr.name = "TrainerBattleYesNoPrompt"; parent.add_child(pr)
+		pr.call("set_battle_ui_cache", cache_dir, no_rom)
+		if ui_audio != null and is_instance_valid(ui_audio): pr.call("set_battle_audio", ui_audio)
+		pr.decided.connect(on_decided); pr.closed.connect(on_closed)
+	return pr

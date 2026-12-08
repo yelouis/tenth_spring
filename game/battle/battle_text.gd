@@ -40,12 +40,27 @@ static func intro_wild(wild_dex: int) -> String:
 	return "A wild {species:%d} appeared!" % wild_dex if wild_dex > 0 else "A wild Pokémon appeared!"
 
 
+static func intro_trainer(trainer_name: String) -> String:
+	var nm: String = trainer_name.strip_edges()
+	return "%s wants to battle!" % (nm if not nm.is_empty() else "A challenger")
+
+
+static func trainer_send_out(trainer_name: String, foe_dex: int) -> String:
+	var nm: String = trainer_name.strip_edges()
+	var sp: String = ("{species:%d}" % foe_dex) if foe_dex > 0 else "Pokémon"
+	return "%s sent out %s!" % [nm if not nm.is_empty() else "The challenger", sp]
+
+
 static func intro_send_out(label: String) -> String:
 	return "Go! %s!" % label
 
 
 static func cant_escape() -> String:
 	return "Can't escape!"
+
+
+static func cant_run_trainer() -> String:
+	return "No! There's no running from a Trainer battle!"
 
 
 static func battle_blackout() -> String:
@@ -335,7 +350,10 @@ static func format_event(ev: Dictionary, ctx: Dictionary) -> Array[String]:
 			return _one(("%s, come back!" % actor) if s == 0 else ("%s withdrew!" % actor))
 		"switch":
 			var sw_lbl: String = _switch_label_for(s, int(ev.get("dex", 0)), ctx) if int(ev.get("dex", 0)) > 0 else actor
-			return _one(("Go! %s!" % sw_lbl) if s == 0 else ("%s stepped forward!" % sw_lbl))
+			if s == 0:
+				return _one("Go! %s!" % sw_lbl)
+			var tname: String = str(ctx.get("trainer_name", "")).strip_edges()
+			return _one(("%s sent out %s!" % [tname, sw_lbl]) if (not bool(ctx.get("is_wild", true)) and not tname.is_empty()) else ("%s stepped forward!" % sw_lbl))
 		"drag":
 			var dr_lbl: String = _switch_label_for(s, int(ev.get("dex", 0)), ctx) if int(ev.get("dex", 0)) > 0 else actor
 			return _one("%s was dragged out!" % dr_lbl)

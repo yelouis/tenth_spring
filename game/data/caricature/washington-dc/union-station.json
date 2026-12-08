@@ -873,17 +873,17 @@
   "people": [
     {
       "id": "us_dispatch_walt",
-      "name": "Walt",
+      "name": "Dot Halloran",
       "at": [
         62,
         55
       ],
       "facing": "S",
-      "sprite": "gentleman",
+      "sprite": "elder_woman",
       "role": "elder",
       "lines": [
-        "Set all three rail-yard signal levers in order — north siding, mid track, then east switch.",
-        "Once the iron arms click together, the Last Departure bell still rings."
+        "Read the yellowed departure board on the west annex before you touch the rail-yard levers.",
+        "Throw all three signal arms in the board's exact order and the Last Departure bell still rings."
       ]
     },
     {
