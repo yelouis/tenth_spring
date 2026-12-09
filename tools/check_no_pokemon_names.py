@@ -1,11 +1,17 @@
 #!/usr/bin/env python3
 """
-tools/check_no_pokemon_names.py — Local Public-Repo Nintendo Name Guard (Item 89 / F113).
+tools/check_no_pokemon_names.py — Local Public-Repo Nintendo Name Guard (Item 89 / F113, Item 170a / F158).
 
-Scans tracked text files (outside docs/) against the player's local data cache
-(`user://rom_cache/text/en/{species,moves,abilities,items}.json`) to ensure no
-Pokemon species, multi-word/special move, ability, or item names are committed
-to the public repository.
+Two-pass guard against the player's local data cache (`user://rom_cache/text/en/{species,moves,abilities,items}.json`):
+  - Pass 1 (exact-case whole-word): every species name, every multi-word/special move, ability,
+    and item name, and the case-insensitive F121 character name.
+  - Pass 2 (lowercase token & tracked path, Item 170a / F158): every species name (including
+    multi-part species names as consecutive token runs) and the F121 character name, across
+    every scanned file's text (lowercase, accent-stripped, camelCase-split, non-alphanumeric-split)
+    and every tracked path (each folder name and file stem without extension).
+
+Also supports `--message-file <path>` (for `.githooks/commit-msg`) running both passes over one
+file's text.
 
 If no local data cache is present (e.g. on CI runners), prints
 `[NAME GUARD SKIPPED] no data cache` and exits 0.
@@ -18,6 +24,7 @@ import os
 import re
 import subprocess
 import sys
+import unicodedata
 
 SCANNED_EXTENSIONS = {".gd", ".py", ".json", ".tscn", ".dart", ".yml", ".cfg", ".md"}
 SPECIAL_CHARS = set(" -'’.")
@@ -26,6 +33,9 @@ FORBIDDEN_CHARACTER_NAMES = {
     bytes.fromhex("6272656e64616e").decode("ascii"): ("character", "gen3-protagonist"),
 }
 
+_CAMEL_LOWER_UPPER_RE = re.compile(r"([a-z0-9])([A-Z])")
+_CAMEL_ACRONYM_RE = re.compile(r"([A-Z]+)([A-Z][a-z])")
+_ALNUM_TOKEN_RE = re.compile(r"[a-z0-9]+")
 
 _GODOT_USER_DIR_MOD = None
 
@@ -57,6 +67,29 @@ def is_special_name(name):
         if ch in SPECIAL_CHARS or ord(ch) > 127:
             return True
     return False
+
+
+def strip_accents(text):
+    """Strips diacritics/combining marks (e.g. accented letters -> ASCII base)."""
+    return "".join(
+        ch for ch in unicodedata.normalize("NFKD", text)
+        if not unicodedata.combining(ch)
+    )
+
+
+def tokenize_lowercase(text):
+    """
+    Tokenizes text for Pass 2:
+      1. strip accents;
+      2. split camelCase (aB -> a B, ABc -> A Bc);
+      3. lowercase;
+      4. split on every non-alphanumeric character (_, -, ., ', :, spaces, etc.).
+    """
+    s = strip_accents(text)
+    s = _CAMEL_LOWER_UPPER_RE.sub(r"\1 \2", s)
+    s = _CAMEL_ACRONYM_RE.sub(r"\1 \2", s)
+    s = s.lower()
+    return tuple(_ALNUM_TOKEN_RE.findall(s))
 
 
 def load_forbidden_names(cache_dir):
@@ -108,6 +141,22 @@ def load_allowlist(allow_path):
             phrases.append(s)
     phrases.sort(key=len, reverse=True)
     return phrases
+
+
+def load_tokens_allowlist(tokens_allow_path):
+    """Loads single lowercase tokens allowed in Pass 2 (one per line, optional # reason)."""
+    tokens = set()
+    if not tokens_allow_path or not os.path.isfile(tokens_allow_path):
+        return tokens
+    with open(tokens_allow_path, "r", encoding="utf-8") as fh:
+        for raw_line in fh:
+            body = raw_line.split("#", 1)[0].strip()
+            if not body:
+                continue
+            toks = tokenize_lowercase(body)
+            if len(toks) == 1:
+                tokens.add(toks[0])
+    return tokens
 
 
 def _trie_to_regex(node):
@@ -177,6 +226,33 @@ def compile_name_matchers(names_dict):
     return matchers
 
 
+def compile_lowercase_index(names_dict):
+    """
+    Compiles Pass 2 lowercase token lookup for all species names (single- and multi-part)
+    and forbidden character names. Returns (tok_map: dict[tuple[str,...] -> (kind, id_str)], max_len: int).
+    """
+    entries = []
+    for raw_name, (kind, obj_id) in names_dict.items():
+        if kind != "species":
+            continue
+        entries.append((0, int(obj_id) if obj_id.isdigit() else 999999, obj_id, raw_name, kind))
+    for raw_name, (kind, obj_id) in sorted(FORBIDDEN_CHARACTER_NAMES.items()):
+        entries.append((1, 999999, obj_id, raw_name, kind))
+    entries.sort()
+
+    tok_map = {}
+    max_len = 0
+    for _, _, obj_id, raw_name, kind in entries:
+        toks = tokenize_lowercase(raw_name)
+        if not toks:
+            continue
+        if toks not in tok_map:
+            tok_map[toks] = (kind, obj_id)
+            if len(toks) > max_len:
+                max_len = len(toks)
+    return tok_map, max_len
+
+
 def mask_allowlisted(line, allow_phrases):
     """Replaces allowlisted phrases with spaces of equal length."""
     masked = line
@@ -186,12 +262,55 @@ def mask_allowlisted(line, allow_phrases):
     return masked
 
 
-def scan_text(rel_path, text, matchers, names_dict, allow_phrases):
-    """Scans a file's text line-by-line and returns list of (rel_path, line_no, kind, id_str)."""
+def _mask_spans(line, spans):
+    if not spans:
+        return line
+    chars = list(line)
+    for start, end in spans:
+        for idx in range(start, min(end, len(chars))):
+            chars[idx] = " "
+    return "".join(chars)
+
+
+def scan_tokens_lowercase(tokens, lower_index, allow_tokens):
+    """Matches token runs longest-first against lower_index, respecting single-token allowlist."""
+    tok_map, max_len = lower_index
+    if not tokens or not tok_map or max_len <= 0:
+        return []
+    hits = []
+    i = 0
+    n = len(tokens)
+    while i < n:
+        matched = None
+        limit = min(max_len, n - i)
+        for length in range(limit, 0, -1):
+            sub = tokens[i : i + length]
+            if sub in tok_map:
+                if length == 1 and sub[0] in allow_tokens:
+                    continue
+                matched = (length, tok_map[sub])
+                break
+        if matched is not None:
+            length, (kind, obj_id) = matched
+            hits.append((kind, obj_id))
+            i += length
+        else:
+            i += 1
+    return hits
+
+
+def scan_text(rel_path, text, matchers, names_dict, allow_phrases, lower_index=None, allow_tokens=None):
+    """
+    Scans a file's text line-by-line with Pass 1 (exact-case) then Pass 2 (lowercase tokens).
+    Returns list of (rel_path, line_no, kind, id_str, mode) where mode is None (Pass 1) or 'lowercase'.
+    """
+    if allow_tokens is None:
+        allow_tokens = set()
     hits = []
     for line_no, raw_line in enumerate(text.splitlines(), 1):
         line = mask_allowlisted(raw_line, allow_phrases)
         found_on_line = []
+        matched_spans = []
         for rx in matchers:
             for m in rx.finditer(line):
                 matched = m.group(0)
@@ -200,21 +319,50 @@ def scan_text(rel_path, text, matchers, names_dict, allow_phrases):
                 else:
                     kind, obj_id = FORBIDDEN_CHARACTER_NAMES.get(matched.lower(), ("unknown", "?"))
                 found_on_line.append((m.start(), kind, obj_id))
+                matched_spans.append((m.start(), m.end()))
         found_on_line.sort(key=lambda x: x[0])
         for _, kind, obj_id in found_on_line:
-            hits.append((rel_path, line_no, kind, obj_id))
+            hits.append((rel_path, line_no, kind, obj_id, None))
+
+        if lower_index is not None:
+            rem_line = _mask_spans(line, matched_spans)
+            toks = tokenize_lowercase(rem_line)
+            for kind, obj_id in scan_tokens_lowercase(toks, lower_index, allow_tokens):
+                hits.append((rel_path, line_no, kind, obj_id, "lowercase"))
     return hits
+
+
+def scan_path(rel_path, lower_index, allow_phrases, allow_tokens):
+    """Scans each folder name and file stem (without extension) of a tracked path."""
+    norm = rel_path.replace("\\", "/")
+    if norm == "docs" or norm.startswith("docs/"):
+        return []
+    parts = norm.split("/")
+    stem, _ = os.path.splitext(parts[-1])
+    segments = parts[:-1] + [stem]
+    hits = []
+    for seg in segments:
+        masked = mask_allowlisted(seg, allow_phrases)
+        toks = tokenize_lowercase(masked)
+        for kind, obj_id in scan_tokens_lowercase(toks, lower_index, allow_tokens):
+            hits.append((rel_path, None, kind, obj_id, "path"))
+    return hits
+
+
+def is_non_docs_path(rel_path):
+    norm = rel_path.replace("\\", "/")
+    return not (norm == "docs" or norm.startswith("docs/"))
 
 
 def should_scan_path(rel_path):
     norm = rel_path.replace("\\", "/")
-    if norm == "docs" or norm.startswith("docs/"):
+    if not is_non_docs_path(norm):
         return False
     _, ext = os.path.splitext(norm)
     return ext.lower() in SCANNED_EXTENSIONS
 
 
-def list_target_files(repo_root, staged=False, rev=None):
+def list_tracked_paths(repo_root, staged=False, rev=None):
     if staged:
         cmd = ["git", "diff", "--cached", "--name-only", "--diff-filter=d", "-z"]
     elif rev:
@@ -223,7 +371,11 @@ def list_target_files(repo_root, staged=False, rev=None):
         cmd = ["git", "ls-files", "-z"]
     res = subprocess.run(cmd, cwd=repo_root, stdout=subprocess.PIPE, stderr=subprocess.PIPE, check=True)
     paths = [p for p in res.stdout.decode("utf-8", errors="surrogateescape").split("\0") if p]
-    return [p for p in paths if should_scan_path(p)]
+    return sorted(p for p in paths if is_non_docs_path(p))
+
+
+def list_target_files(repo_root, staged=False, rev=None):
+    return [p for p in list_tracked_paths(repo_root, staged=staged, rev=rev) if should_scan_path(p)]
 
 
 def read_target_text(repo_root, rel_path, staged=False, rev=None):
@@ -250,21 +402,59 @@ def read_target_text(repo_root, rel_path, staged=False, rev=None):
         return fh.read()
 
 
-def run_guard(repo_root, cache_dir, allow_path, staged=False, rev=None):
+def run_guard(
+    repo_root,
+    cache_dir,
+    allow_path,
+    staged=False,
+    rev=None,
+    tokens_allow_path=None,
+    message_file=None,
+):
     names_dict, found = load_forbidden_names(cache_dir)
     if not found:
         return {"status": "skipped", "scanned": 0, "hits": []}
     allow_phrases = load_allowlist(allow_path)
+    allow_tokens = load_tokens_allowlist(tokens_allow_path)
     matchers = compile_name_matchers(names_dict)
-    files = list_target_files(repo_root, staged=staged, rev=rev)
+    lower_index = compile_lowercase_index(names_dict)
+
+    if message_file is not None:
+        with open(message_file, "r", encoding="utf-8", errors="replace") as fh:
+            txt = fh.read()
+        hits = scan_text(
+            message_file,
+            txt,
+            matchers,
+            names_dict,
+            allow_phrases,
+            lower_index=lower_index,
+            allow_tokens=allow_tokens,
+        )
+        return {"status": "fail" if hits else "ok", "scanned": 1, "hits": hits}
+
+    all_paths = list_tracked_paths(repo_root, staged=staged, rev=rev)
     all_hits = []
     scanned = 0
-    for rel_path in files:
+    for rel_path in all_paths:
+        all_hits.extend(scan_path(rel_path, lower_index, allow_phrases, allow_tokens))
+        if not should_scan_path(rel_path):
+            continue
         txt = read_target_text(repo_root, rel_path, staged=staged, rev=rev)
         if txt is None:
             continue
         scanned += 1
-        all_hits.extend(scan_text(rel_path, txt, matchers, names_dict, allow_phrases))
+        all_hits.extend(
+            scan_text(
+                rel_path,
+                txt,
+                matchers,
+                names_dict,
+                allow_phrases,
+                lower_index=lower_index,
+                allow_tokens=allow_tokens,
+            )
+        )
     return {"status": "fail" if all_hits else "ok", "scanned": scanned, "hits": all_hits}
 
 
@@ -274,6 +464,11 @@ def main():
     parser.add_argument("--staged", action="store_true", help="Scan staged git blobs instead of working tree.")
     parser.add_argument("--rev", default=None, help="Scan tracked files at a specific git revision.")
     parser.add_argument(
+        "--message-file",
+        default=None,
+        help="Run both passes over a single message file's text (for commit-msg hook).",
+    )
+    parser.add_argument(
         "--cache-dir",
         default=None,
         help="Path to local rom_cache directory containing text/en/*.json."
@@ -282,6 +477,11 @@ def main():
         "--allowlist",
         default=os.path.join(repo_root, "tools", "name_guard_allow.txt"),
         help="Path to exact-phrase allowlist file."
+    )
+    parser.add_argument(
+        "--tokens-allowlist",
+        default=os.path.join(repo_root, "tools", "name_guard_tokens_allow.txt"),
+        help="Path to single-token allowlist file for the lowercase pass."
     )
     parser.add_argument(
         "--repo-root",
@@ -300,6 +500,8 @@ def main():
         args.allowlist,
         staged=args.staged,
         rev=args.rev,
+        tokens_allow_path=args.tokens_allowlist,
+        message_file=args.message_file,
     )
     if result["status"] == "skipped":
         print("[NAME GUARD SKIPPED] no data cache")
@@ -307,8 +509,13 @@ def main():
     if result["status"] == "ok":
         print(f"[NAME GUARD OK] scanned {result['scanned']} files")
         sys.exit(0)
-    for rel_path, line_no, kind, obj_id in result["hits"]:
-        print(f"[NAME GUARD FAIL] {rel_path}:{line_no} ({kind} #{obj_id})")
+    for rel_path, line_no, kind, obj_id, mode in result["hits"]:
+        if mode == "path":
+            print(f"[NAME GUARD FAIL] {rel_path} ({kind} #{obj_id}, path)")
+        elif mode == "lowercase":
+            print(f"[NAME GUARD FAIL] {rel_path}:{line_no} ({kind} #{obj_id}, lowercase)")
+        else:
+            print(f"[NAME GUARD FAIL] {rel_path}:{line_no} ({kind} #{obj_id})")
     file_count = len({h[0] for h in result["hits"]})
     print(f"[NAME GUARD FAIL] {len(result['hits'])} hit(s) in {file_count} file(s) (scanned {result['scanned']} files)")
     sys.exit(1)

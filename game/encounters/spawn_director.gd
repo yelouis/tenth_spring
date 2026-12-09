@@ -215,7 +215,7 @@ static func roll_encounter(ctx: Dictionary, rng: RandomNumberGenerator = null) -
 	var in_haunted_interior: bool = bool(ctx.get("in_haunted_interior", false))
 	var in_distortion_field: bool = bool(ctx.get("in_distortion_field", false))
 	var anchors_held: int = int(ctx.get("anchors_held", 0))
-	var necrozma_cleared: bool = bool(ctx.get("necrozma_cleared", false))
+	var ub_gate_cleared: bool = bool(ctx.get("ub_gate_cleared", false))
 	var distance_miles: float = resolve_distance_miles(ctx)
 
 	var lead_ability_id: int = OverworldAbilitiesRef.extract_lead_ability_id(ctx)
@@ -233,7 +233,7 @@ static func roll_encounter(ctx: Dictionary, rng: RandomNumberGenerator = null) -
 			var u_ub: float = rng.randf()
 			var u_pick: float = rng.randf()
 			var u_lv: float = rng.randf()
-			if anchors_held >= 6 and necrozma_cleared and u_ub < DistortionFields.get_ultra_beast_share():
+			if anchors_held >= 6 and ub_gate_cleared and u_ub < DistortionFields.get_ultra_beast_share():
 				var ub_pool: Array = tables.get("ultra_beast_pool", [793])
 				var ub_idx: int = clampi(floori(u_pick * float(ub_pool.size())), 0, ub_pool.size() - 1)
 				var ub_dex: int = int(ub_pool[ub_idx])

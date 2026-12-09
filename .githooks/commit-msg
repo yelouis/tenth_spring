@@ -1,0 +1,7 @@
+#!/bin/sh
+# Tenth Spring commit-msg hook (Item 170 / F160 & F158)
+# Enforces Conventional Commit format (blank line 2 + body) and blocks forbidden names in commit messages.
+set -e
+
+python3 -I tools/check_commit_msgs.py --file "$1"
+python3 -I tools/check_no_pokemon_names.py --message-file "$1"

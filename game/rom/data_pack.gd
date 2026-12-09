@@ -1117,7 +1117,7 @@ static func audit_evolutions(evolutions_doc: Dictionary) -> Dictionary:
 	return {
 		"level_up_rows_without_condition": no_cond_rows.size(),
 		"no_condition_rows": no_cond_rows,
-		"tyrogue_rows_count": sigs.size(),
-		"tyrogue_rows_identical": rows_identical,
-		"tyrogue_relative_physical_stats": rel_vals,
+		"stat_split_rows_count": sigs.size(),
+		"stat_split_rows_identical": rows_identical,
+		"stat_split_relative_physical_stats": rel_vals,
 	}

@@ -237,7 +237,7 @@ func _test_species_partition_zero_legendary_and_ub_gate() -> bool:
 		push_error("Expected exact 905-species partition (1..905), got %d unique species" % all_seen.size())
 		return false
 
-	# Falsifier A: 3,000 Distortion Field rolls with anchors_held=5, necrozma_cleared=true -> 0 legendaries, 0 UBs
+	# Falsifier A: 3,000 Distortion Field rolls with anchors_held=5, ub_gate_cleared=true -> 0 legendaries, 0 UBs
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 46004
 	var ctx_pre := {
@@ -249,7 +249,7 @@ func _test_species_partition_zero_legendary_and_ub_gate() -> bool:
 		"distance_miles": 100.0,
 		"in_distortion_field": true,
 		"anchors_held": 5,
-		"necrozma_cleared": true,
+		"ub_gate_cleared": true,
 	}
 	for i in 3000:
 		var r: Dictionary = SpawnDirector.roll_encounter(ctx_pre, rng)
@@ -261,21 +261,21 @@ func _test_species_partition_zero_legendary_and_ub_gate() -> bool:
 			push_error("UB gate falsified: UB dex %d rolled with anchors_held=5" % dex)
 			return false
 
-	# Falsifier B: 3,000 Distortion Field rolls with anchors_held=7, necrozma_cleared=false -> 0 UBs
-	var ctx_no_necro := ctx_pre.duplicate()
-	ctx_no_necro["anchors_held"] = 7
-	ctx_no_necro["necrozma_cleared"] = false
+	# Falsifier B: 3,000 Distortion Field rolls with anchors_held=7, ub_gate_cleared=false -> 0 UBs
+	var ctx_no_ub_gate := ctx_pre.duplicate()
+	ctx_no_ub_gate["anchors_held"] = 7
+	ctx_no_ub_gate["ub_gate_cleared"] = false
 	for i in 3000:
-		var r: Dictionary = SpawnDirector.roll_encounter(ctx_no_necro, rng)
+		var r: Dictionary = SpawnDirector.roll_encounter(ctx_no_ub_gate, rng)
 		var dex: int = int(r.get("dex", 0))
 		if ub_set.has(dex) or bool(r.get("is_ultra_beast", false)):
-			push_error("UB gate falsified: UB dex %d rolled with necrozma_cleared=false" % dex)
+			push_error("UB gate falsified: UB dex %d rolled with ub_gate_cleared=false" % dex)
 			return false
 
-	# Falsifier C: 4,000 Distortion Field rolls with anchors_held=7, necrozma_cleared=true -> > 0 UBs, 0 legendaries
+	# Falsifier C: 4,000 Distortion Field rolls with anchors_held=7, ub_gate_cleared=true -> > 0 UBs, 0 legendaries
 	var ctx_post := ctx_pre.duplicate()
 	ctx_post["anchors_held"] = 7
-	ctx_post["necrozma_cleared"] = true
+	ctx_post["ub_gate_cleared"] = true
 	var ub_count: int = 0
 	for i in 4000:
 		var r: Dictionary = SpawnDirector.roll_encounter(ctx_post, rng)

@@ -515,6 +515,31 @@ def main():
 		sys.exit(1)
 	print("[NAME GUARD TESTS OK] All name guard test cases passed.\n")
 
+	# Commit-Message Format Guard (Item 170a / F160): checks commit messages on branch commits
+	commit_msg_guard_path = os.path.join(repo_root, "tools", "check_commit_msgs.py")
+	commit_msg_tests_path = os.path.join(repo_root, "tools", "test_check_commit_msgs.py")
+	if not os.path.exists(commit_msg_guard_path) or not os.path.exists(commit_msg_tests_path):
+		print("\n[COMMIT MSG ERROR] Commit message guard script or test suite missing")
+		sys.exit(1)
+	print("=== Commit-Message Format Guard (Item 170a / F160) ===")
+	cm_has_origin_main = subprocess.run(
+		["git", "rev-parse", "--verify", "--quiet", "origin/main^{commit}"],
+		cwd=repo_root,
+		stdout=subprocess.DEVNULL,
+		stderr=subprocess.DEVNULL,
+		check=False,
+	).returncode == 0
+	cm_range = "origin/main..HEAD" if cm_has_origin_main else "HEAD"
+	cm_res = subprocess.run([sys.executable, "-I", commit_msg_guard_path, "--range", cm_range], cwd=repo_root)
+	if cm_res.returncode != 0:
+		print(f"\n[COMMIT MSG VIOLATION] Commit message check failed for range {cm_range}.")
+		sys.exit(1)
+	cm_test_res = subprocess.run([sys.executable, "-I", commit_msg_tests_path], cwd=repo_root)
+	if cm_test_res.returncode != 0:
+		print("\n[COMMIT MSG TEST FAIL] Commit message guard unit tests failed.")
+		sys.exit(1)
+	print("[COMMIT MSG TESTS OK] All commit message guard test cases passed.\n")
+
 	# Test Save Isolation check (F22)
 	isolation_test_path = os.path.join(game_dir, "tests", "test_f22_save_isolation.py")
 	if not os.path.exists(isolation_test_path):

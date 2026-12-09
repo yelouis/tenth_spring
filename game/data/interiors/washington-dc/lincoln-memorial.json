@@ -88,11 +88,11 @@
         {"at": [15, 1], "to_floor": "1F", "to": [15, 2], "dir": "up"}
       ],
       "switches": [
-        {"id": "sw_sanctum", "at": [2, 11], "opens": ["gate_cobalion"]}
+        {"id": "sw_sanctum", "at": [2, 11], "opens": ["gate_sanctum"]}
       ],
       "stamps": [
-        {"stamp": "int_cobalion_dais", "at": [6, 2], "capstone": true},
-        {"stamp": "int_metal_gate", "at": [8, 6], "gate_id": "gate_cobalion"},
+        {"stamp": "int_sanctum_dais", "at": [6, 2], "capstone": true},
+        {"stamp": "int_metal_gate", "at": [8, 6], "gate_id": "gate_sanctum"},
         {"stamp": "int_undercroft_pillar", "at": [1, 4]},
         {"stamp": "int_undercroft_pillar", "at": [1, 8]},
         {"stamp": "int_undercroft_pillar", "at": [14, 4]},

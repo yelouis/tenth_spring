@@ -526,8 +526,8 @@ func _test_env_gated_real_imports() -> bool:
 			push_error("Expected real decoded texture for #609 after ROM import")
 			return false
 		# Item 62: BW /a/0/0/7 box icons + --no-rom / missing cache null behavior
-		var pikachu_box := AssetDBRef.pokemon_box_icon(25, e2e_cache, false)
-		if pikachu_box == null or pikachu_box.get_width() != 32 or pikachu_box.get_height() != 32:
+		var sp25 := AssetDBRef.pokemon_box_icon(25, e2e_cache, false)
+		if sp25 == null or sp25.get_width() != 32 or sp25.get_height() != 32:
 			push_error("Expected 32x32 BW /a/0/0/7 box icon for #25 after import")
 			return false
 		if AssetDBRef.pokemon_box_icon(25, e2e_cache, true) != null:
@@ -565,12 +565,12 @@ func _test_env_gated_real_imports() -> bool:
 		if not AssetDBRef.is_data_ready(e2e_cache):
 			push_error("AssetDB.is_data_ready returned false after real data pack import")
 			return false
-		var dragapult := AssetDBRef.species(887, "", e2e_cache)
-		if dragapult.get("types", []) != ["dragon", "ghost"]:
+		var sp887 := AssetDBRef.species(887, "", e2e_cache)
+		if sp887.get("types", []) != ["dragon", "ghost"]:
 			push_error("Expected #887 types == ['dragon', 'ghost']")
 			return false
-		var mega_gengar := AssetDBRef.species(94, "mega", e2e_cache)
-		var mg_stats: Dictionary = mega_gengar.get("base_stats", {})
+		var sp94 := AssetDBRef.species(94, "mega", e2e_cache)
+		var mg_stats: Dictionary = sp94.get("base_stats", {})
 		if int(mg_stats.get("spa", 0)) != 170:
 			push_error("Expected Mega #94 SpA == 170, got %d" % int(mg_stats.get("spa", 0)))
 			return false
@@ -887,7 +887,7 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 
 	var evo_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(out_dir.path_join("data/evolutions.json")))
 	var audit_ok := DataPackImporterRef.audit_evolutions(evo_doc)
-	if int(audit_ok.get("level_up_rows_without_condition", -1)) != 0 or bool(audit_ok.get("tyrogue_rows_identical", true)):
+	if int(audit_ok.get("level_up_rows_without_condition", -1)) != 0 or bool(audit_ok.get("stat_split_rows_identical", true)):
 		push_error("Synthetic v2 evolution audit failed: %s" % str(audit_ok))
 		return false
 
@@ -901,7 +901,7 @@ func _test_data_pack_v2_synthetic_and_outdated() -> bool:
 		],
 	}
 	var audit_bad := DataPackImporterRef.audit_evolutions(broken_evos)
-	if int(audit_bad.get("level_up_rows_without_condition", 0)) != 1 or not bool(audit_bad.get("tyrogue_rows_identical", false)):
+	if int(audit_bad.get("level_up_rows_without_condition", 0)) != 1 or not bool(audit_bad.get("stat_split_rows_identical", false)):
 		push_error("Falsifier failed: audit_evolutions did not catch stripped v1 rows: %s" % str(audit_bad))
 		return false
 
@@ -957,10 +957,10 @@ func _test_local_cache_v5_integrity() -> bool:
 		return false
 	var audit := DataPackImporterRef.audit_evolutions(evo_doc as Dictionary)
 	var no_cond := int(audit.get("level_up_rows_without_condition", -1))
-	var tyr_ident := bool(audit.get("tyrogue_rows_identical", true))
-	print("LOCAL_CACHE_AUDIT level_up_rows_without_condition=%d tyrogue_rows_identical=%s" % [no_cond, str(tyr_ident)])
-	if no_cond != 0 or tyr_ident:
-		push_error("Local data cache failed v5 evolution check: level_up_rows_without_condition=%d tyrogue_rows_identical=%s" % [no_cond, str(tyr_ident)])
+	var stat_split_ident := bool(audit.get("stat_split_rows_identical", true))
+	print("LOCAL_CACHE_AUDIT level_up_rows_without_condition=%d stat_split_rows_identical=%s" % [no_cond, str(stat_split_ident)])
+	if no_cond != 0 or stat_split_ident:
+		push_error("Local data cache failed v5 evolution check: level_up_rows_without_condition=%d stat_split_rows_identical=%s" % [no_cond, str(stat_split_ident)])
 		return false
 	AssetDBRef.clear_memory_cache()
 	var st := AssetDBRef.data_status("user://rom_cache")

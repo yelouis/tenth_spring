@@ -1,0 +1,3 @@
+# Single lowercase tokens allowed in the lowercase/path pass of tools/check_no_pokemon_names.py (Item 170a / F158).
+# Format: <token>  # <reason>
+# Starts empty; add a token only for unavoidable ordinary English required by the repository.

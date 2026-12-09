@@ -208,7 +208,7 @@ const STAMP_TABLE: Dictionary = {
 	127: {"id": "int_calder_cipher_desk", "kind": "prop", "path": "interiors/int_calder_cipher_desk.png", "w": 3, "h": 2, "base_rows": 1, "door": null, "tiles": ["+++", "+++"]},
 	128: {"id": "int_lincoln_statue", "kind": "prop", "path": "interiors/int_lincoln_statue.png", "w": 4, "h": 4, "base_rows": 2, "door": null, "tiles": [".++.", ".++.", ".##.", "###+"]},
 	129: {"id": "int_undercroft_pillar", "kind": "prop", "path": "interiors/int_undercroft_pillar.png", "w": 2, "h": 3, "base_rows": 1, "door": null, "tiles": ["++", "++", "++"]},
-	130: {"id": "int_cobalion_dais", "kind": "prop", "path": "interiors/int_cobalion_dais.png", "w": 4, "h": 3, "base_rows": 2, "door": null, "tiles": ["++++", "####", "####"]},
+	130: {"id": "int_sanctum_dais", "kind": "prop", "path": "interiors/int_sanctum_dais.png", "w": 4, "h": 3, "base_rows": 2, "door": null, "tiles": ["++++", "####", "####"]},
 	131: {"id": "int_canal_sluice_wheel", "kind": "prop", "path": "interiors/int_canal_sluice_wheel.png", "w": 2, "h": 2, "base_rows": 1, "door": null, "tiles": ["++", "+#"]},
 	132: {"id": "int_keystone_pedestal", "kind": "prop", "path": "interiors/int_keystone_pedestal.png", "w": 2, "h": 2, "base_rows": 1, "door": null, "tiles": ["++", "##"]},
 	133: {"id": "int_vet_kennel_bank", "kind": "prop", "path": "interiors/int_vet_kennel_bank.png", "w": 3, "h": 2, "base_rows": 1, "door": null, "tiles": ["+++", "###"]},

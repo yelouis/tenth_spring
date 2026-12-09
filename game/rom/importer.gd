@@ -524,10 +524,10 @@ static func validate_data_staging(staging_dir: String) -> Dictionary:
 			return {"ok": false, "error": "Missing flags array for move #%s" % str(mid_key), "failed_check": "move_flags"}
 
 	var evo_audit := DataPackImporterRef.audit_evolutions(evo_doc as Dictionary)
-	if int(evo_audit.get("level_up_rows_without_condition", -1)) != 0 or bool(evo_audit.get("tyrogue_rows_identical", true)):
+	if int(evo_audit.get("level_up_rows_without_condition", -1)) != 0 or bool(evo_audit.get("stat_split_rows_identical", true)):
 		return {
 			"ok": false,
-			"error": "Evolution audit failed: level_up_rows_without_condition=%d tyrogue_rows_identical=%s" % [int(evo_audit.get("level_up_rows_without_condition", -1)), str(evo_audit.get("tyrogue_rows_identical", true))],
+			"error": "Evolution audit failed: level_up_rows_without_condition=%d stat_split_rows_identical=%s" % [int(evo_audit.get("level_up_rows_without_condition", -1)), str(evo_audit.get("stat_split_rows_identical", true))],
 			"failed_check": "evolutions_audit",
 		}
 

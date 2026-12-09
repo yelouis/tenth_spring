@@ -1382,7 +1382,7 @@ static func _indoor_stamp_line(stamp_id: int) -> String:
 			return "The relay console flickers, still waiting for a signal."
 		127: # int_calder_cipher_desk
 			return "Coded notes cover the desk. Someone left mid-sentence."
-		130: # int_cobalion_dais
+		130: # int_sanctum_dais
 			return "Hoofprints are worn deep into the stone dais."
 		119: # int_obs_slit_window
 			return "Through the slit, the quiet Mall stretches out below."

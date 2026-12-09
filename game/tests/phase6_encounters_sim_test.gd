@@ -201,13 +201,13 @@ func _case_ec4_zero_legendary_and_ub_gate() -> String:
 	for d in tables.get("excluded_legendary_mythical_dex", []): leg_set[int(d)] = true
 	for d in tables.get("ultra_beast_pool", []): ub_set[int(d)] = true
 	var rng := RandomNumberGenerator.new(); rng.seed = 60004
-	var ctx_pre := {"zone": "parkland", "biome": "city", "region": "South Atlantic", "time_band": "day", "haunt_stage": 0, "distance_miles": 1.0, "in_distortion_field": true, "anchors_held": 0, "necrozma_cleared": false}
+	var ctx_pre := {"zone": "parkland", "biome": "city", "region": "South Atlantic", "time_band": "day", "haunt_stage": 0, "distance_miles": 1.0, "in_distortion_field": true, "anchors_held": 0, "ub_gate_cleared": false}
 	for _i in range(5000):
 		var r := SpawnDirector.roll_encounter(ctx_pre, rng); var dex := int(r.get("dex", 0))
 		if leg_set.has(dex): return "legendary/mythical dex %d rolled in Distortion Field (pre)" % dex
 		if ub_set.has(dex) or dex == 804 or bool(r.get("is_ultra_beast", false)): return "UB dex %d rolled with anchors_held=0" % dex
 
-	var ctx_post := ctx_pre.duplicate(); ctx_post["anchors_held"] = 6; ctx_post["necrozma_cleared"] = true
+	var ctx_post := ctx_pre.duplicate(); ctx_post["anchors_held"] = 6; ctx_post["ub_gate_cleared"] = true
 	var ub_count := 0
 	for _i in range(5000):
 		var r := SpawnDirector.roll_encounter(ctx_post, rng); var dex := int(r.get("dex", 0))

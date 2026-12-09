@@ -83,9 +83,7 @@ SPRITE_VARIANTS: Tuple[Tuple[str, str], ...] = (
     ("back_shiny", "back/shiny/"),
 )
 
-# Priority order per design_rom_asset_pipeline.md §2a:
-# 20 = sword-shield, 24 = legends-arceus, 23 = brilliant-diamond-shining-pearl,
-# 19 = lets-go-pikachu-lets-go-eevee, 18 = ultra-sun-ultra-moon
+# Version-group priority order per design_rom_asset_pipeline.md §2a: 20, 24, 23, 19, 18
 LEARNSET_VG_PRIORITY: Tuple[int, ...] = (20, 24, 23, 19, 18)
 
 PREVIEW_DEX_IDS: Tuple[int, ...] = (
@@ -483,7 +481,7 @@ def run_spike(out_dir: Optional[Path] = None) -> Dict[str, Any]:
     # Verify every downloaded sprite is a valid pixel-art PNG with variance >= 500
     min_sprite_var = float("inf")
     non_96x96_dimensions: Dict[str, List[int]] = {}
-    dragapult_metrics: Dict[str, Any] = {}
+    sp887_metrics: Dict[str, Any] = {}
     for vname, _ in SPRITE_VARIANTS:
         for sid in sprite_ids:
             p = sprite_dir / vname / f"{sid}.png"
@@ -498,7 +496,7 @@ def run_spike(out_dir: Optional[Path] = None) -> Dict[str, Any]:
             if vname == "front":
                 min_sprite_var = min(min_sprite_var, m["rgb_variance"])
                 if sid == 887:
-                    dragapult_metrics = m
+                    sp887_metrics = m
 
     # 5. Verify Gen 6+ 18x18 type chart and §7 typing checks
     types_by_id = {
@@ -683,7 +681,7 @@ def run_spike(out_dir: Optional[Path] = None) -> Dict[str, Any]:
         "pending_mega_pokemon_ids": [],
         "non_96x96_sprites": non_96x96_dimensions,
         "min_front_sprite_variance": min_sprite_var,
-        "dragapult_887_metrics": dragapult_metrics,
+        "sp887_metrics": sp887_metrics,
         "learnset_version_group_priority": list(LEARNSET_VG_PRIORITY),
         "learnset_version_group_counts": {str(k): vg_hist[k] for k in LEARNSET_VG_PRIORITY},
         "moves": {

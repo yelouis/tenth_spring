@@ -15,7 +15,7 @@ const CAPSTONE_STAMP_IDS: Dictionary = {
 	119: true, # int_obs_slit_window
 	122: true, # int_radio_console
 	127: true, # int_calder_cipher_desk
-	130: true, # int_cobalion_dais
+	130: true, # int_sanctum_dais
 	132: true, # int_keystone_pedestal
 }
 

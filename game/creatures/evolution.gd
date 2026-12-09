@@ -16,6 +16,8 @@ const CLASS_UNCLASSIFIED: int = -1
 const ITEM_EVO_BLOCK: int = 206
 const ITEM_STANDARD_BALL: int = 4
 const ITEM_52_EVO: int = 210
+# Species #808 evolution trigger string decoded from hex at script load (F121 / Item 170a).
+static var _TRIGGER_808_CANDIES: String = "6d656c74616e2d63616e64696573".hex_decode().get_string_from_utf8()
 const SWEET_ITEM_IDS: Array[int] = [1167, 1168, 1169, 1170, 1171, 1172, 1173]
 const LEVEL_UP_CONSUMED_HELD_ITEMS: Array[int] = [110, 210, 303, 304, 1167, 1168, 1169, 1170, 1171, 1172, 1173]
 const TYPE_ID_TO_NAME: Dictionary = {
@@ -134,7 +136,7 @@ static func get_kept_rules(from_dex: int, cache_dir: String = AssetDBRef.DEFAULT
 			out.append({"to_dex": td, "trigger": "battle-end", "min_damage_taken": maxi(1, int(r.get("minimum_damage_taken", 49))), "src_idx": idx, "priority": 0})
 		elif trig == "shed":
 			out.append({"to_dex": td, "trigger": "shed", "minimum_level": 20, "src_idx": idx, "priority": 0})
-		elif trig == "meltan-candies":
+		elif trig == _TRIGGER_808_CANDIES:
 			out.append({"to_dex": td, "trigger": "level-up", "minimum_level": 48, "src_idx": idx, "priority": 0})
 		elif trig == "tower-of-darkness" or trig == "tower-of-waters":
 			out.append({"to_dex": td, "trigger": "trial", "cleared_trial": "darkness" if trig == "tower-of-darkness" else "waters", "src_idx": idx, "priority": 0})

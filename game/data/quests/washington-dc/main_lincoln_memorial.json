@@ -161,7 +161,7 @@
       "trigger": "flip_switch",
       "interior_id": "dc:lincoln-memorial",
       "switch_id": "sw_sanctum",
-      "gate_id": "gate_cobalion",
+      "gate_id": "gate_sanctum",
       "objective": "Flip the B1 sanctum switch to unbar the iron gate.",
       "advance_lines": [
         "The heavy sanctum bars lift clear — the stone dais at the north end stands open."
@@ -175,7 +175,7 @@
       "trigger": "interact_capstone",
       "interior_id": "dc:lincoln-memorial",
       "stamp_id": 130,
-      "require_gate_open": "gate_cobalion",
+      "require_gate_open": "gate_sanctum",
       "objective": "Inspect the stone dais in the B1 sanctum.",
       "advance_lines": [
         "A cool, steady hush fills the chamber. Whatever sleeps here knows you now. Report to Steward Hollis."
