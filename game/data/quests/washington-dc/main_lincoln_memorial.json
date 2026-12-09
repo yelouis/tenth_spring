@@ -44,6 +44,7 @@
       "npc_id": "npc_lincoln_b1_trainer_1",
       "npc_name": "Keeper Ines",
       "sprite": "ranger",
+      "trainer_pic": 20,
       "role": "talk",
       "party_limit": 1,
       "team": [
@@ -80,6 +81,7 @@
       "npc_id": "npc_lincoln_b1_trainer_2",
       "npc_name": "Keeper Corwin",
       "sprite": "scientist",
+      "trainer_pic": 3,
       "role": "talk",
       "party_limit": 2,
       "team": [
@@ -122,6 +124,7 @@
       "npc_id": "npc_lincoln_b1_trainer_3",
       "npc_name": "Keeper Roscoe",
       "sprite": "hiker",
+      "trainer_pic": 0,
       "role": "talk",
       "party_limit": 3,
       "team": [

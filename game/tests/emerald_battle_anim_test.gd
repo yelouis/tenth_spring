@@ -13,6 +13,7 @@ const DataPackImporterRef := preload("res://rom/data_pack.gd")
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const PokemonRef := preload("res://creatures/pokemon.gd")
 const GrowthRef := preload("res://creatures/growth.gd")
+const TrainerBattleServiceRef := preload("res://quests/trainer_battle_service.gd")
 
 const TRANSITION_SCENE_PATH := "res://scenes/battle_transition.tscn"
 const ANIMATOR_SCRIPT_PATH := "res://ui/emerald_battle_animator.gd"
@@ -21,6 +22,27 @@ const ENGINE_PATH := "res://battle/battle_engine.gd"
 const TEST_ROOT := "user://test/item128_anim_test"
 const EMPTY_CACHE_DIR := TEST_ROOT + "/empty_cache"
 const ROM_EXTRACT_CACHE := TEST_ROOT + "/rom_extract"
+const ROM_EXTRACT_CACHE_2 := TEST_ROOT + "/rom_extract_run2"
+const ROM_GEO_CACHE := TEST_ROOT + "/rom_geo_cache"
+
+
+class _SynthGbaRom extends RefCounted:
+	var buf: PackedByteArray = PackedByteArray()
+	var file_size: int = 0
+
+	func _init(bytes: PackedByteArray) -> void:
+		buf = bytes
+		file_size = bytes.size()
+
+	func read_bytes(offset: int, length: int) -> PackedByteArray:
+		if offset < 0 or length <= 0 or offset + length > file_size:
+			return PackedByteArray()
+		return buf.slice(offset, offset + length)
+
+	func decompress_lz77(offset: int) -> Dictionary:
+		if offset < 0 or offset + 4 > file_size:
+			return {"ok": false, "error": "LZ77 offset out of range: %d" % offset}
+		return GbaRomRef.decompress_lz77_bytes(buf.slice(offset))
 
 var _sp_ovr: Dictionary = {}
 
@@ -393,22 +415,91 @@ func _case_headless_skip_parity_and_input_lock() -> String:
 	return ""
 
 
+static func _lowest_opaque_row(img: Image) -> int:
+	for y in range(img.get_height() - 1, -1, -1):
+		for x in range(img.get_width()):
+			if img.get_pixel(x, y).a > 0.0:
+				return y
+	return -1
+
+
+static func _pack_lz77_literals(raw: PackedByteArray) -> PackedByteArray:
+	var out := PackedByteArray()
+	var n := raw.size()
+	out.append(0x10)
+	out.append(n & 0xFF)
+	out.append((n >> 8) & 0xFF)
+	out.append((n >> 16) & 0xFF)
+	var pos := 0
+	while pos < n:
+		out.append(0x00)
+		var end_pos := mini(pos + 8, n)
+		for k in range(pos, end_pos):
+			out.append(raw[k])
+		pos = end_pos
+	while (out.size() & 3) != 0:
+		out.append(0x00)
+	return out
+
+
+static func _write_u16_le(buf: PackedByteArray, off: int, val: int) -> void:
+	buf[off] = val & 0xFF
+	buf[off + 1] = (val >> 8) & 0xFF
+
+
+static func _write_u32_le(buf: PackedByteArray, off: int, val: int) -> void:
+	buf[off] = val & 0xFF
+	buf[off + 1] = (val >> 8) & 0xFF
+	buf[off + 2] = (val >> 16) & 0xFF
+	buf[off + 3] = (val >> 24) & 0xFF
+
+
+static func _count_files_in_dir(abs_dir: String) -> int:
+	var d := DirAccess.open(abs_dir)
+	if d == null:
+		return 0
+	var cnt := 0
+	d.list_dir_begin()
+	var fn := d.get_next()
+	while not fn.is_empty():
+		if fn != "." and fn != "..":
+			cnt += 1
+		fn = d.get_next()
+	d.list_dir_end()
+	return cnt
+
+
 func _case_env_gated_anim_rom_extraction() -> String:
 	if int(RomImporterRef.IMPORTER_VERSION) < 9: return "IMPORTER_VERSION expected >= 9, got %d" % int(RomImporterRef.IMPORTER_VERSION)
 	var bu_scr: GDScript = EmeraldBattleUiRef
-	if bu_scr.get("EXPECTED_ANIM_ASSETS") == null or int(bu_scr.get("EXPECTED_ANIM_ASSETS")) != 17:
-		return "EmeraldBattleUi.EXPECTED_ANIM_ASSETS expected 17"
+	if bu_scr.get("EXPECTED_ANIM_ASSETS") == null or int(bu_scr.get("EXPECTED_ANIM_ASSETS")) != 110:
+		return "EmeraldBattleUi.EXPECTED_ANIM_ASSETS expected 110, got %s" % str(bu_scr.get("EXPECTED_ANIM_ASSETS"))
+	if not bu_scr.has_method("build_required_anim_files"):
+		return "EmeraldBattleUi missing build_required_anim_files"
+	var req_anim: Array = bu_scr.get("REQUIRED_ANIM_FILES") as Array
+	var built_anim: Array = bu_scr.call("build_required_anim_files", 93) as Array
+	if req_anim.size() != 110 or req_anim != built_anim or not req_anim.has("trainer_front_000.png") or not req_anim.has("trainer_front_092.png"):
+		return "EmeraldBattleUi.REQUIRED_ANIM_FILES mismatch (size=%d)" % req_anim.size()
 	var cfg: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://config/emerald_battle_ui_map.json"))
 	if not (cfg is Dictionary) or not (cfg as Dictionary).has("anim_assets"): return "emerald_battle_ui_map.json missing anim_assets"
+	var tf_cfg: Dictionary = ((cfg as Dictionary)["anim_assets"] as Dictionary).get("trainer_fronts", {})
+	if int(tf_cfg.get("table", 0)) != 3167828 or int(tf_cfg.get("palette_table", 0)) != 3168572 or int(tf_cfg.get("count", 0)) != 93:
+		return "emerald_battle_ui_map.json trainer_fronts config mismatch: %s" % str(tf_cfg)
 	var gba_env := OS.get_environment("TENTH_SPRING_ROM_GBA").strip_edges()
-	if gba_env.is_empty() or not FileAccess.file_exists(gba_env): print("SKIPPED Item 128 anim ROM extraction — TENTH_SPRING_ROM_GBA not set"); return ""
+	if gba_env.is_empty() or not FileAccess.file_exists(gba_env): print("SKIPPED Item 128/169 anim ROM extraction — TENTH_SPRING_ROM_GBA not set"); return ""
 	var opened := GbaRomRef.open_rom(gba_env, false, true)
 	if not bool(opened.get("ok", false)): return "failed to open GBA ROM"
 	var abs_out := ProjectSettings.globalize_path(ROM_EXTRACT_CACHE)
 	DataPackImporterRef._remove_dir_recursive(abs_out); DirAccess.make_dir_recursive_absolute(abs_out)
-	var res: Dictionary = EmeraldBattleUiRef.extract_battle_ui(opened["rom"], abs_out); opened["rom"].close()
-	if not bool(res.get("ok", false)) or int(res.get("anim_assets", 0)) != 17:
+	var res: Dictionary = EmeraldBattleUiRef.extract_battle_ui(opened["rom"], abs_out)
+	var abs_out2 := ProjectSettings.globalize_path(ROM_EXTRACT_CACHE_2)
+	DataPackImporterRef._remove_dir_recursive(abs_out2); DirAccess.make_dir_recursive_absolute(abs_out2)
+	var res2: Dictionary = EmeraldBattleUiRef.extract_battle_ui(opened["rom"], abs_out2)
+	opened["rom"].close()
+	if not bool(res.get("ok", false)) or int(res.get("anim_assets", 0)) != 110:
 		return "extract_battle_ui anim_assets mismatch: %s" % str(res)
+	if not bool(res2.get("ok", false)) or int(res2.get("anim_assets", 0)) != 110:
+		return "extract_battle_ui run 2 anim_assets mismatch: %s" % str(res2)
 	var dims := {"trainer_back_0.png": Vector2i(256, 64), "trainer_back_1.png": Vector2i(256, 64), "capture_star.png": Vector2i(24, 16), "stat_up.png": Vector2i(32, 32), "stat_down.png": Vector2i(32, 32)}
 	for bi in range(12): dims["ball_%d.png" % bi] = Vector2i(48, 16)
 	for fn in dims.keys():
@@ -418,7 +509,235 @@ func _case_env_gated_anim_rom_extraction() -> String:
 	var s0 := FileAccess.get_sha256(abs_out.path_join("battle_ui/anim/trainer_back_0.png"))
 	var s1 := FileAccess.get_sha256(abs_out.path_join("battle_ui/anim/trainer_back_1.png"))
 	if s0 == s1: return "trainer_back_0.png and trainer_back_1.png must be distinct"
+	var expected_rows := {0: 63, 3: 62, 9: 62, 20: 62}
+	for ti in range(93):
+		var tf_name := "trainer_front_%03d.png" % ti
+		var p1 := abs_out.path_join("battle_ui/anim/" + tf_name)
+		var p2 := abs_out2.path_join("battle_ui/anim/" + tf_name)
+		if not FileAccess.file_exists(p1) or not FileAccess.file_exists(p2):
+			return "missing extracted trainer front '%s'" % tf_name
+		var h1 := FileAccess.get_sha256(p1)
+		var h2 := FileAccess.get_sha256(p2)
+		if h1.is_empty() or h1 != h2:
+			return "R4 non-deterministic trainer front '%s': %s != %s" % [tf_name, h1, h2]
+		var timg := Image.new()
+		if timg.load_png_from_buffer(FileAccess.get_file_as_bytes(p1)) != OK or timg.get_width() != 64 or timg.get_height() != 64:
+			return "bad extracted trainer front '%s' (expected 64x64)" % tf_name
+		if expected_rows.has(ti):
+			var low_row := _lowest_opaque_row(timg)
+			if low_row != int(expected_rows[ti]):
+				return "trainer_front_%03d.png lowest opaque row=%d, expected %d" % [ti, low_row, int(expected_rows[ti])]
+	var r1_0 := FileAccess.get_sha256(abs_out.path_join("battle_ui/anim/trainer_front_000.png"))
+	var r1_9 := FileAccess.get_sha256(abs_out.path_join("battle_ui/anim/trainer_front_009.png"))
+	var r1_92 := FileAccess.get_sha256(abs_out.path_join("battle_ui/anim/trainer_front_092.png"))
+	var r2_0 := FileAccess.get_sha256(abs_out2.path_join("battle_ui/anim/trainer_front_000.png"))
+	var r2_9 := FileAccess.get_sha256(abs_out2.path_join("battle_ui/anim/trainer_front_009.png"))
+	var r2_92 := FileAccess.get_sha256(abs_out2.path_join("battle_ui/anim/trainer_front_092.png"))
+	print("TRAINER_FRONTS_R4_SHA256 run1=(0:%s,9:%s,92:%s) run2=(0:%s,9:%s,92:%s)" % [r1_0, r1_9, r1_92, r2_0, r2_9, r2_92])
 	print("EMERALD_BATTLE_ANIM_ROM_OK anim=%d" % int(res["anim_assets"]))
+	return ""
+
+
+func _case_trainer_fronts_synthetic_validation() -> String:
+	## Item 169 (F161): Pre-write validation of synthetic trainer front tables (ROM-free).
+	## Verifies valid 0x800 and 0x1000 entries render 64x64 frame 0 with color 0 transparent,
+	## and any bad tag, size, ROM pointer, or decompressed length fails cleanly writing 0 files.
+	var bu_scr: GDScript = EmeraldBattleUiRef
+	if not bu_scr.has_method("extract_trainer_fronts"):
+		return "EmeraldBattleUi missing extract_trainer_fronts"
+	var tiles_1f := PackedByteArray(); tiles_1f.resize(0x800); tiles_1f.fill(0)
+	tiles_1f[0] = 0x10 # pixel (0,0)=0 (transparent), pixel (1,0)=1 (palette index 1)
+	var tiles_2f := PackedByteArray(); tiles_2f.resize(0x1000); tiles_2f.fill(0)
+	tiles_2f[0] = 0x20 # frame 0 pixel (1,0)=2
+	tiles_2f[0x800] = 0x33 # frame 1 ignored
+	var tiles_bad := PackedByteArray(); tiles_bad.resize(0x400); tiles_bad.fill(0)
+	var pal_ok := PackedByteArray(); pal_ok.resize(0x20); pal_ok.fill(0)
+	_write_u16_le(pal_ok, 0, 0x7FFF) # index 0 (transparent)
+	_write_u16_le(pal_ok, 2, 0x001F) # index 1: pure red BGR555
+	_write_u16_le(pal_ok, 4, 0x03E0) # index 2: pure green BGR555
+	var pal_bad := PackedByteArray(); pal_bad.resize(0x10); pal_bad.fill(0)
+	var lz_t1 := _pack_lz77_literals(tiles_1f)
+	var lz_t2 := _pack_lz77_literals(tiles_2f)
+	var lz_tbad := _pack_lz77_literals(tiles_bad)
+	var lz_pok := _pack_lz77_literals(pal_ok)
+	var lz_pbad := _pack_lz77_literals(pal_bad)
+
+	var make_rom := func(sp_entries: Array, pal_entries: Array) -> Dictionary:
+		var sp_tbl_off := 0x100
+		var pal_tbl_off := 0x200
+		var data_off := 0x300
+		var blobs := PackedByteArray()
+		var off_t1 := data_off + blobs.size(); blobs.append_array(lz_t1)
+		var off_t2 := data_off + blobs.size(); blobs.append_array(lz_t2)
+		var off_tbad := data_off + blobs.size(); blobs.append_array(lz_tbad)
+		var off_pok := data_off + blobs.size(); blobs.append_array(lz_pok)
+		var off_pbad := data_off + blobs.size(); blobs.append_array(lz_pbad)
+		var buf := PackedByteArray(); buf.resize(data_off + blobs.size()); buf.fill(0)
+		for bi in range(blobs.size()): buf[data_off + bi] = blobs[bi]
+		var ptrs := {"t1": 0x08000000 + off_t1, "t2": 0x08000000 + off_t2, "tbad": 0x08000000 + off_tbad, "pok": 0x08000000 + off_pok, "pbad": 0x08000000 + off_pbad, "oob": 0x08000000 + buf.size() + 64, "low": 0x00000300}
+		for i in range(sp_entries.size()):
+			var e: Dictionary = sp_entries[i] as Dictionary
+			var ptr_v: int = int(ptrs[str(e["ptr"])])
+			_write_u32_le(buf, sp_tbl_off + i * 8, ptr_v)
+			_write_u16_le(buf, sp_tbl_off + i * 8 + 4, int(e["size"]))
+			_write_u16_le(buf, sp_tbl_off + i * 8 + 6, int(e["tag"]))
+		for i in range(pal_entries.size()):
+			var pe: Dictionary = pal_entries[i] as Dictionary
+			var pptr_v: int = int(ptrs[str(pe["ptr"])])
+			_write_u32_le(buf, pal_tbl_off + i * 8, pptr_v)
+			_write_u16_le(buf, pal_tbl_off + i * 8 + 4, int(pe["tag"]))
+			_write_u16_le(buf, pal_tbl_off + i * 8 + 6, 0)
+		return {"rom": _SynthGbaRom.new(buf), "cfg": {"table": sp_tbl_off, "palette_table": pal_tbl_off, "count": sp_entries.size()}}
+
+	var ok_pack: Dictionary = make_rom.call(
+		[{"ptr": "t1", "size": 0x800, "tag": 0}, {"ptr": "t2", "size": 0x1000, "tag": 1}, {"ptr": "t1", "size": 0x1000, "tag": 2}],
+		[{"ptr": "pok", "tag": 0}, {"ptr": "pok", "tag": 1}, {"ptr": "pok", "tag": 2}]
+	)
+	var ok_dir := ProjectSettings.globalize_path(TEST_ROOT + "/synth_tf_ok")
+	DataPackImporterRef._remove_dir_recursive(ok_dir)
+	var ok_res: Dictionary = bu_scr.call("extract_trainer_fronts", ok_pack["rom"], ok_pack["cfg"], ok_dir) as Dictionary
+	if not bool(ok_res.get("ok", false)) or int(ok_res.get("count", 0)) != 3:
+		return "synthetic valid trainer_fronts failed: %s" % str(ok_res)
+	var img0 := Image.new(); var img1 := Image.new()
+	if img0.load_png_from_buffer(FileAccess.get_file_as_bytes(ok_dir.path_join("trainer_front_000.png"))) != OK or img0.get_width() != 64 or img0.get_height() != 64:
+		return "synthetic trainer_front_000.png invalid"
+	if img1.load_png_from_buffer(FileAccess.get_file_as_bytes(ok_dir.path_join("trainer_front_001.png"))) != OK or img1.get_width() != 64 or img1.get_height() != 64:
+		return "synthetic trainer_front_001.png invalid"
+	if img0.get_pixel(0, 0).a != 0.0 or img0.get_pixel(1, 0).r8 < 240 or img0.get_pixel(1, 0).g8 > 8:
+		return "synthetic trainer_front_000.png pixel/transparency mismatch: p0=%s p1=%s" % [str(img0.get_pixel(0, 0)), str(img0.get_pixel(1, 0))]
+	if img1.get_pixel(0, 0).a != 0.0 or img1.get_pixel(1, 0).g8 < 240 or img1.get_pixel(1, 0).r8 > 8:
+		return "synthetic trainer_front_001.png (0x1000 2-frame) frame 0 mismatch: p1=%s" % str(img1.get_pixel(1, 0))
+
+	# Every invalid case keeps entry 0 valid and breaks entry 1 -> MUST fail with reason and write 0 files!
+	var bad_cases := [
+		["bad_sprite_tag", [{"ptr": "t1", "size": 0x800, "tag": 0}, {"ptr": "t1", "size": 0x800, "tag": 99}], [{"ptr": "pok", "tag": 0}, {"ptr": "pok", "tag": 1}], "tag"],
+		["bad_sprite_size", [{"ptr": "t1", "size": 0x800, "tag": 0}, {"ptr": "t1", "size": 0x400, "tag": 1}], [{"ptr": "pok", "tag": 0}, {"ptr": "pok", "tag": 1}], "size"],
+		["bad_pal_tag", [{"ptr": "t1", "size": 0x800, "tag": 0}, {"ptr": "t1", "size": 0x800, "tag": 1}], [{"ptr": "pok", "tag": 0}, {"ptr": "pok", "tag": 7}], "tag"],
+		["oob_sprite_ptr", [{"ptr": "t1", "size": 0x800, "tag": 0}, {"ptr": "oob", "size": 0x800, "tag": 1}], [{"ptr": "pok", "tag": 0}, {"ptr": "pok", "tag": 1}], "bounds"],
+		["low_sprite_ptr", [{"ptr": "t1", "size": 0x800, "tag": 0}, {"ptr": "low", "size": 0x800, "tag": 1}], [{"ptr": "pok", "tag": 0}, {"ptr": "pok", "tag": 1}], "bounds"],
+		["bad_decomp_tiles", [{"ptr": "t1", "size": 0x800, "tag": 0}, {"ptr": "tbad", "size": 0x800, "tag": 1}], [{"ptr": "pok", "tag": 0}, {"ptr": "pok", "tag": 1}], "decompressed"],
+		["bad_decomp_exceeds", [{"ptr": "t1", "size": 0x800, "tag": 0}, {"ptr": "t2", "size": 0x800, "tag": 1}], [{"ptr": "pok", "tag": 0}, {"ptr": "pok", "tag": 1}], "decompressed"],
+		["bad_decomp_pal", [{"ptr": "t1", "size": 0x800, "tag": 0}, {"ptr": "t1", "size": 0x800, "tag": 1}], [{"ptr": "pok", "tag": 0}, {"ptr": "pbad", "tag": 1}], "decompressed"],
+	]
+	for bc in bad_cases:
+		var lbl := str(bc[0]); var bp: Dictionary = make_rom.call(bc[1] as Array, bc[2] as Array)
+		var bdir := ProjectSettings.globalize_path(TEST_ROOT + "/synth_tf_" + lbl)
+		DataPackImporterRef._remove_dir_recursive(bdir)
+		var bres: Dictionary = bu_scr.call("extract_trainer_fronts", bp["rom"], bp["cfg"], bdir) as Dictionary
+		var written := _count_files_in_dir(bdir)
+		if bool(bres.get("ok", true)) or not str(bres.get("error", "")).to_lower().contains(str(bc[3])) or written != 0:
+			return "synthetic negative case '%s' failed: res=%s written=%d" % [lbl, str(bres), written]
+	return ""
+
+
+func _case_trainer_intro_geometry_and_texture() -> String:
+	## Item 169 (F161 — falsifying case): Theo Vasquez's trainer intro uses EnemyTrainerSprite
+	## at size (64, 64), scale (0.75, 0.75), rest (152, 24) (global Rect2(608, 96, 192, 192)),
+	## sliding in from (-88, 24) and out toward (252, 24). With real ROM, texture is trainer_front_009.png.
+	var qdoc: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://data/quests/washington-dc/main_dupont_circle.json"))
+	if not (qdoc is Dictionary): return "failed to load main_dupont_circle.json"
+	var step0: Dictionary = ((qdoc as Dictionary).get("steps", []) as Array)[0] as Dictionary
+	var theo_pic: int = int(step0.get("trainer_pic", -1))
+	_sp_ovr = {
+		607: {"hp": 100, "atk": 60, "def": 60, "spa": 80, "spd": 60, "spe": 80, "types": ["fire"]},
+		396: {"hp": 70, "atk": 55, "def": 45, "spa": 40, "spd": 45, "spe": 60, "types": ["normal", "flying"]},
+		506: {"hp": 75, "atk": 60, "def": 55, "spa": 35, "spd": 55, "spe": 55, "types": ["normal"]},
+	}
+	var payload: Dictionary = TrainerBattleServiceRef.build_battle_payload(null, step0, {
+		"cache_dir": EMPTY_CACHE_DIR, "no_rom": true, "zone": "residential",
+		"species_lookup": Callable(self, "_synth_sp"), "move_lookup": Callable(self, "_synth_mv"),
+	})
+	var eopts: Dictionary = (payload.get("engine_opts", {}) as Dictionary).duplicate(true)
+	eopts["seed"] = 16901; eopts["read_only_preview"] = true
+	var pol := BattleRandomRef.create_policy({"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0})
+	var eng: RefCounted = (load(ENGINE_PATH) as GDScript).new(pol, EMPTY_CACHE_DIR, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+	var start_r: Dictionary = eng.call("start_trainer_battle", [_make_mon("t169_p0", 607, 15, [52])], payload["enemy_instances"], {"field_effects_enabled": 0}, eopts)
+	if not bool(start_r.get("ok", false)):
+		return "start_trainer_battle failed: %s" % str(start_r)
+	var snap0: Dictionary = eng.call("get_ui_snapshot") as Dictionary
+	var sc: Control = (load(BATTLE_SCENE_PATH) as PackedScene).instantiate() as Control; add_child(sc)
+	sc.call("set_animations_enabled", true)
+	sc.call("start_with_engine", eng, null, true, true)
+	var anim: RefCounted = sc.call("get_animator") as RefCounted
+	var ets := sc.get_node_or_null("EmeraldCanvas/EnemyTrainerSprite") as TextureRect
+	var tbs := sc.get_node_or_null("EmeraldCanvas/TrainerBackSprite") as TextureRect
+	if ets == null or tbs == null:
+		sc.free(); return "missing EnemyTrainerSprite or TrainerBackSprite"
+	var start_pos := ets.position
+	for _f in range(24): sc.call("step_anim_frame")
+	var pos_f24 := ets.position
+	for _f in range(56): sc.call("step_anim_frame")
+	var rest_gr := ets.get_global_rect()
+	if not ets.visible or not ets.size.is_equal_approx(Vector2(64, 64)) or not ets.scale.is_equal_approx(Vector2(0.75, 0.75)) \
+		or not ets.position.is_equal_approx(Vector2(152, 24)) or not _rect_exact(rest_gr, Rect2(608, 96, 192, 192)):
+		var err1 := "post-slide EnemyTrainerSprite mismatch: vis=%s size=%s scale=%s pos=%s global=%s (expected true, (64,64), (0.75,0.75), (152,24), (608,96,192,192))" % [str(ets.visible), str(ets.size), str(ets.scale), str(ets.position), str(rest_gr)]
+		sc.free(); return err1
+	if not start_pos.is_equal_approx(Vector2(-88, 24)) or not pos_f24.is_equal_approx(Vector2(32, 24)):
+		sc.free(); return "intro_slide trajectory mismatch: start=%s f24=%s (expected (-88,24), (32,24))" % [str(start_pos), str(pos_f24)]
+	if theo_pic != 9 or int(payload.get("trainer_pic", -1)) != 9 or int(eopts.get("trainer_pic", -1)) != 9 or int(snap0.get("trainer_pic", -1)) != 9:
+		sc.free(); return "trainer_pic=9 plumbing mismatch: step=%d payload=%s eopts=%s snap=%s" % [theo_pic, str(payload.get("trainer_pic", -1)), str(eopts.get("trainer_pic", -1)), str(snap0.get("trainer_pic", -1))]
+	if ets.texture == null or ets.texture.get_width() != 64 or ets.texture.get_height() != 64:
+		sc.free(); return "no-ROM EnemyTrainerSprite fallback texture must be 64x64"
+	if not tbs.position.is_equal_approx(Vector2(40, 82)) or not tbs.size.is_equal_approx(Vector2(64, 64)) or not tbs.scale.is_equal_approx(Vector2.ONE):
+		sc.free(); return "TrainerBackSprite geometry unexpectedly changed"
+	# Advance past intro message into trainer_sendout slide-out (152 -> 252 at y=24)
+	var guard := 0
+	while str(anim.call("get_current_step_type")) != "trainer_sendout" and guard < 400:
+		guard += 1; sc.call("step_anim_frame")
+		if bool(anim.call("is_waiting_for_confirm")): _push_key(KEY_ENTER)
+	if str(anim.call("get_current_step_type")) != "trainer_sendout" or not ets.position.is_equal_approx(Vector2(152, 24)):
+		var ep := ets.position; sc.free(); return "trainer_sendout start mismatch: step=%s pos=%s" % [str(anim.call("get_current_step_type")), str(ep)]
+	for _f in range(6): sc.call("step_anim_frame")
+	if not ets.position.is_equal_approx(Vector2(202, 24)):
+		var ep6 := ets.position; sc.free(); return "trainer_sendout f6 pos=%s != (202, 24)" % str(ep6)
+	for _f in range(6): sc.call("step_anim_frame")
+	if ets.visible:
+		sc.free(); return "trainer_sendout f12 EnemyTrainerSprite should be hidden"
+	anim.call("reset")
+	if ets.visible or not ets.position.is_equal_approx(Vector2(152, 24)) or not ets.scale.is_equal_approx(Vector2(0.75, 0.75)):
+		sc.free(); return "reset() did not place EnemyTrainerSprite hidden at (152, 24) scale (0.75, 0.75)"
+	sc.free()
+
+	# With real GBA ROM: confirm EnemyTrainerSprite uses exact trainer_front_009.png (and pic 0 uses 000.png!)
+	var gba_env := OS.get_environment("TENTH_SPRING_ROM_GBA").strip_edges()
+	if gba_env.is_empty() or not FileAccess.file_exists(gba_env):
+		return ""
+	var abs_geo := ProjectSettings.globalize_path(ROM_GEO_CACHE)
+	DataPackImporterRef._remove_dir_recursive(abs_geo); DirAccess.make_dir_recursive_absolute(abs_geo)
+	var opened := GbaRomRef.open_rom(gba_env, false, true)
+	if not bool(opened.get("ok", false)): return "failed to open GBA ROM for geometry test"
+	var ext_r: Dictionary = EmeraldBattleUiRef.extract_battle_ui(opened["rom"], abs_geo); opened["rom"].close()
+	if not bool(ext_r.get("ok", false)): return "extract_battle_ui failed in geometry test: %s" % str(ext_r)
+	AssetDBRef.clear_memory_cache()
+	var lincoln_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/quests/washington-dc/main_lincoln_memorial.json")) as Dictionary
+	var lincoln_step2: Dictionary = ((lincoln_doc.get("steps", []) as Array)[2] as Dictionary) if ((lincoln_doc.get("steps", []) as Array).size() > 2) else {"npc_name": "Keeper Roscoe", "sprite": "hiker", "role": "talk", "trainer_pic": 0, "team": [{"dex": 307}]}
+	for pair in [[step0, 9, "trainer_front_009.png"], [lincoln_step2, 0, "trainer_front_000.png"]]:
+		var pspec: Dictionary = pair[0] as Dictionary; var exp_pic: int = int(pair[1]); var exp_fn: String = str(pair[2])
+		var rpay: Dictionary = TrainerBattleServiceRef.build_battle_payload(null, pspec, {
+			"cache_dir": ROM_GEO_CACHE, "no_rom": false, "zone": "residential",
+			"species_lookup": Callable(self, "_synth_sp"), "move_lookup": Callable(self, "_synth_mv"),
+		})
+		var ropts: Dictionary = (rpay["engine_opts"] as Dictionary).duplicate(true)
+		ropts["seed"] = 16910 + exp_pic; ropts["read_only_preview"] = true
+		var reng: RefCounted = (load(ENGINE_PATH) as GDScript).new(pol, ROM_GEO_CACHE, Callable(self, "_synth_sp"), Callable(self, "_synth_mv"))
+		reng.call("start_trainer_battle", [_make_mon("t169_rp_%d" % exp_pic, 607, 15, [52])], rpay["enemy_instances"], {"field_effects_enabled": 0}, ropts)
+		var rsc: Control = (load(BATTLE_SCENE_PATH) as PackedScene).instantiate() as Control; add_child(rsc)
+		rsc.call("set_animations_enabled", true)
+		rsc.call("start_with_engine", reng, null, true, false)
+		for _f in range(80): rsc.call("step_anim_frame")
+		var rets := rsc.get_node("EmeraldCanvas/EnemyTrainerSprite") as TextureRect
+		var exp_tex := AssetDBRef.battle_ui_texture("anim/" + exp_fn, ROM_GEO_CACHE, false)
+		var disk_img := Image.new()
+		var disk_ok := disk_img.load_png_from_buffer(FileAccess.get_file_as_bytes(abs_geo.path_join("battle_ui/anim/" + exp_fn))) == OK
+		if disk_ok: disk_img.convert(Image.FORMAT_RGBA8)
+		var got_bytes := rets.texture.get_image().get_data() if rets.texture != null else PackedByteArray()
+		var geom_ok := rets.visible and rets.size.is_equal_approx(Vector2(64, 64)) and rets.scale.is_equal_approx(Vector2(0.75, 0.75)) \
+			and rets.position.is_equal_approx(Vector2(152, 24)) and _rect_exact(rets.get_global_rect(), Rect2(608, 96, 192, 192))
+		var tex_ok := exp_tex != null and rets.texture == exp_tex and disk_ok and got_bytes == disk_img.get_data()
+		rsc.free()
+		if not geom_ok or not tex_ok:
+			return "ROM trainer pic %d (%s) check failed: geom_ok=%s tex_ok=%s" % [exp_pic, exp_fn, str(geom_ok), str(tex_ok)]
+	print("TRAINER_INTRO_GEOMETRY_ROM_OK pic9=trainer_front_009.png pic0=trainer_front_000.png")
 	return ""
 
 
@@ -799,6 +1118,8 @@ func run_test() -> bool:
 		["exp_bar_and_two_page_level_up_box", Callable(self, "_case_exp_bar_and_two_page_level_up_box")],
 		["headless_skip_parity_and_input_lock", Callable(self, "_case_headless_skip_parity_and_input_lock")],
 		["env_gated_anim_rom_extraction", Callable(self, "_case_env_gated_anim_rom_extraction")],
+		["trainer_fronts_synthetic_validation", Callable(self, "_case_trainer_fronts_synthetic_validation")],
+		["trainer_intro_geometry_and_texture", Callable(self, "_case_trainer_intro_geometry_and_texture")],
 		["f145_catch_enemy_visibility", Callable(self, "_case_f145_catch_enemy_visibility")],
 		["f151_fainted_healthbox_hide_and_restore", Callable(self, "_case_f151_fainted_healthbox_hide_and_restore")],
 	]:

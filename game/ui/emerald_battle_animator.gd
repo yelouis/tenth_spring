@@ -8,7 +8,6 @@ extends RefCounted
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const EmeraldFontRef := preload("res://ui/emerald_font.gd")
 const EmeraldBattleUiRef := preload("res://rom/emerald_battle_ui.gd")
-const PeopleSpritesRef := preload("res://world/people_sprites.gd")
 
 const FRAME_DT: float = 1.0 / 60.0
 const INTRO_SLIDE_FRAMES: int = 80; const HEALTHBOX_SLIDE_FRAMES: int = 23
@@ -32,6 +31,9 @@ const STAT_TINTS: Dictionary = {
 const OPP_BASE_SCALE := Vector2(0.75, 0.75); const PLAYER_BASE_SCALE := Vector2.ONE
 const OPP_HB_REST_POS := Vector2(0.0, 6.0); const PLAYER_HB_REST_POS := Vector2(196.0, 132.0)
 const OPP_FOOT_Y := 72.0; const PLAYER_FOOT_Y := 112.0; const TRAINER_BACK_Y := 82.0
+const ENEMY_TRAINER_SIZE := Vector2(64.0, 64.0)
+const ENEMY_TRAINER_REST_POS := Vector2(152.0, 24.0)
+const ENEMY_TRAINER_SLIDE_START_POS := Vector2(-88.0, 24.0)
 const HP_TIMING_BAR_PX := 64; const EXP_TIMING_BAR_PX := 108; const EXP_BAR_MAX_PX := 160
 const LEVEL_UP_BOX_POS := Vector2(216.0, 104.25); const LEVEL_UP_BOX_SIZE := Vector2(96.0, 105.0); const LEVEL_UP_BOX_SCALE := Vector2(0.25, 0.25)
 const STAT_LABELS_LU := [["hp", "MAX. HP"], ["atk", "ATTACK"], ["def", "DEFENSE"], ["spa", "SP. ATK"], ["spd", "SP. DEF"], ["spe", "SPEED"]]
@@ -81,7 +83,8 @@ func _build_nodes() -> void:
 	var ps := _canvas.get_node_or_null("PlayerSprite") as TextureRect; var es := _canvas.get_node_or_null("EnemySprite") as TextureRect
 	trainer_sprite = _mk_tex(_canvas, "TrainerBackSprite", Rect2(40, TRAINER_BACK_Y, 64, 64), false)
 	if ps != null: _canvas.move_child(trainer_sprite, ps.get_index())
-	enemy_trainer_sprite = _mk_tex(_canvas, "EnemyTrainerSprite", Rect2(160, 8, 32, 64), false)
+	enemy_trainer_sprite = _mk_tex(_canvas, "EnemyTrainerSprite", Rect2(ENEMY_TRAINER_REST_POS, ENEMY_TRAINER_SIZE), false)
+	enemy_trainer_sprite.scale = OPP_BASE_SCALE
 	if es != null: _canvas.move_child(enemy_trainer_sprite, es.get_index())
 	if es != null: stat_mask_enemy = _mk_tex(es, "StatMask", Rect2(0, 0, 96, 96), false); stat_mask_enemy.stretch_mode = TextureRect.STRETCH_TILE
 	if ps != null: stat_mask_player = _mk_tex(ps, "StatMask", Rect2(0, 0, 96, 96), false); stat_mask_player.stretch_mode = TextureRect.STRETCH_TILE
@@ -121,7 +124,10 @@ func reset() -> void:
 	_queue.clear(); _cur.clear(); _step_f = 0; _step_total = 0; _accum = 0.0; _keep_caught_ball = false
 	_tw_typing = false; _tw_active = false; _lu_page = 0; _lu_lines.clear(); _burst_mode = ""
 	trainer_sprite.visible = false; ball_sprite.visible = false; ball_sprite.modulate = Color.WHITE
-	if enemy_trainer_sprite != null: enemy_trainer_sprite.visible = false; enemy_trainer_sprite.position = Vector2(160, 8)
+	if enemy_trainer_sprite != null:
+		enemy_trainer_sprite.visible = false
+		enemy_trainer_sprite.position = ENEMY_TRAINER_REST_POS
+		enemy_trainer_sprite.scale = OPP_BASE_SCALE
 	flash_overlay.visible = false; level_up_box.visible = false
 	for sm in [stat_mask_enemy, stat_mask_player]:
 		if sm != null: sm.visible = false
@@ -144,6 +150,20 @@ func _anim_tex(fname: String) -> Texture2D: return AssetDBRef.battle_ui_texture(
 func _atlas_frame(sheet: Texture2D, idx: int, fw: int, fh: int) -> Texture2D:
 	if sheet == null: return null
 	var at := AtlasTexture.new(); at.atlas = sheet; at.region = Rect2(float(idx * fw), 0.0, float(fw), float(fh)); return at
+
+func _get_enemy_trainer_tex(trainer_pic: int) -> Texture2D:
+	if trainer_pic >= 0 and trainer_pic < EmeraldBattleUiRef.TRAINER_FRONT_COUNT:
+		var tex := _anim_tex("trainer_front_%03d.png" % trainer_pic)
+		if tex != null: return tex
+	var pidx := maxi(0, trainer_pic)
+	var img := Image.create(64, 64, false, Image.FORMAT_RGBA8); img.fill(Color(0, 0, 0, 0))
+	var accent := Color8(72 + (pidx * 37) % 140, 88 + (pidx * 53) % 120, 120 + (pidx * 29) % 110, 255)
+	img.fill_rect(Rect2i(20, 18, 24, 34), accent)
+	img.fill_rect(Rect2i(22, 6, 20, 14), Color8(244, 214, 182, 255))
+	img.fill_rect(Rect2i(22, 52, 8, 12), Color8(56, 60, 74, 255))
+	img.fill_rect(Rect2i(34, 52, 8, 12), Color8(56, 60, 74, 255))
+	return ImageTexture.create_from_image(img)
+
 
 func _get_trainer_frame(sprite_idx: int, frame_idx: int) -> Texture2D:
 	var sidx := clampi(sprite_idx, 0, 1); var fi := clampi(frame_idx, 0, 3)
@@ -299,15 +319,16 @@ func _init_step(t: String) -> void:
 			if enemy_trainer_sprite != null:
 				enemy_trainer_sprite.visible = is_tr
 				if is_tr:
-					enemy_trainer_sprite.texture = PeopleSpritesRef.resolve_texture(str(_cur.get("trainer_sprite", "")), "S", str(_cur.get("trainer_role", "talk")), _no_rom, _cache_dir)
-					enemy_trainer_sprite.position = Vector2(-80, 8)
+					enemy_trainer_sprite.texture = _get_enemy_trainer_tex(int(_cur.get("trainer_pic", -1)))
+					enemy_trainer_sprite.position = ENEMY_TRAINER_SLIDE_START_POS
+					enemy_trainer_sprite.scale = OPP_BASE_SCALE
 			trainer_sprite.texture = _get_trainer_frame(int(_cur.get("sprite_index", 0)), 0)
 			trainer_sprite.visible = true; trainer_sprite.position = Vector2(280, TRAINER_BACK_Y)
 			_emit_cue("intro_slide", {"sprite_index": int(_cur.get("sprite_index", 0)), "is_trainer": is_tr})
 		"trainer_sendout":
 			_step_total = 24
 			_opp_rest_pos = es.position; es.visible = false; ehb.visible = false
-			if enemy_trainer_sprite != null: enemy_trainer_sprite.visible = true; enemy_trainer_sprite.position = Vector2(160, 8)
+			if enemy_trainer_sprite != null: enemy_trainer_sprite.visible = true; enemy_trainer_sprite.position = ENEMY_TRAINER_REST_POS
 		"intro_sendout":
 			_step_total = TRAINER_BALL_LAUNCH_FRAME + SENDOUT_ARC_FRAMES + SENDOUT_BURST_FRAMES + HEALTHBOX_SLIDE_FRAMES
 			_pl_rest_pos = ps.position; ps.visible = false; phb.visible = false
@@ -377,7 +398,7 @@ func _step_intro_slide() -> void:
 	var is_tr := bool(_cur.get("is_trainer", false))
 	var dx := (1.0 - clampf(float(_step_f) / 48.0, 0.0, 1.0)) * 240.0
 	if is_tr and enemy_trainer_sprite != null:
-		enemy_trainer_sprite.position = Vector2(160.0 - dx, 8.0)
+		enemy_trainer_sprite.position = Vector2(ENEMY_TRAINER_REST_POS.x - dx, ENEMY_TRAINER_REST_POS.y)
 	else:
 		es.position = Vector2(_opp_rest_pos.x - dx, _opp_rest_pos.y)
 	trainer_sprite.position = Vector2(40.0 + dx, TRAINER_BACK_Y)
@@ -388,7 +409,7 @@ func _step_intro_slide() -> void:
 		if _step_f >= INTRO_SLIDE_FRAMES - HEALTHBOX_SLIDE_FRAMES:
 			ehb.visible = true; ehb.position = Vector2(OPP_HB_REST_POS.x - float((INTRO_SLIDE_FRAMES - _step_f) * 5), OPP_HB_REST_POS.y)
 	if _step_f >= _step_total:
-		if is_tr and enemy_trainer_sprite != null: enemy_trainer_sprite.position = Vector2(160, 8)
+		if is_tr and enemy_trainer_sprite != null: enemy_trainer_sprite.position = ENEMY_TRAINER_REST_POS
 		es.position = _opp_rest_pos; trainer_sprite.position = Vector2(40, TRAINER_BACK_Y); ehb.position = OPP_HB_REST_POS
 		if op != null: op.position = Vector2(112, 48)
 		if pp != null: pp.position = Vector2(0, 96)
@@ -397,7 +418,7 @@ func _step_intro_slide() -> void:
 func _step_trainer_sendout() -> void:
 	var es := _canvas.get_node("EnemySprite") as TextureRect; var ehb := _canvas.get_node("EnemyHealthbox") as Control
 	if enemy_trainer_sprite != null and _step_f <= 12:
-		enemy_trainer_sprite.position = Vector2(lerpf(160.0, 260.0, float(_step_f) / 12.0), 8.0)
+		enemy_trainer_sprite.position = Vector2(lerpf(ENEMY_TRAINER_REST_POS.x, ENEMY_TRAINER_REST_POS.x + 100.0, float(_step_f) / 12.0), ENEMY_TRAINER_REST_POS.y)
 		enemy_trainer_sprite.visible = _step_f < 12
 	if _step_f == 12:
 		es.visible = true; es.position = _opp_rest_pos; ehb.visible = true; ehb.position = OPP_HB_REST_POS

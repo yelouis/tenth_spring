@@ -99,7 +99,8 @@
 			{"index": 11, "item_id": 12, "tiles": 12591600, "pal": 12591840}
 		],
 		"capture_star": {"tiles": 12748132, "pal": 12748264},
-		"stat_masks": {"tiles": 12769056, "map_up": 12769584, "map_down": 12769868, "pal": 12770280}
+		"stat_masks": {"tiles": 12769056, "map_up": 12769584, "map_down": 12769868, "pal": 12770280},
+		"trainer_fronts": {"table": 3167828, "palette_table": 3168572, "count": 93}
 	},
 	"particles": [
 		{"id": "impact_splat", "tiles": 12597800, "pal": 12597760, "tw": 4, "th": 4, "frames": 5},

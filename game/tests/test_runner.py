@@ -395,6 +395,7 @@ def main():
 		"tile_synth2_test",
 		"time_of_day_test",
 		"town_map_test",
+		"trainer_pic_schema_test",
 		"travel_items_test",
 		"ui_layout_960x640_test",
 		"walkability_parity_test",

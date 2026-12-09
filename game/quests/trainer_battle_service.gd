@@ -69,12 +69,12 @@ static func build_battle_payload(db: Object, spec: Dictionary, ctx: Dictionary =
 	var enemies := build_trainer_team(spec.get("team", []) if spec.get("team") is Array else [], aid, starter_pid, seed_val, cdir, sp_l, mv_l)
 	var zone := str(ctx.get("zone", "residential")); var plim := maxi(0, int(spec.get("party_limit", 0)))
 	var party: Array = db.call("get_party") as Array if db_ok else []
-	var tname := str(spec.get("npc_name", "Trainer")); var tspr := str(spec.get("sprite", "")); var trole := str(spec.get("role", "talk"))
+	var tname := str(spec.get("npc_name", "Trainer")); var tspr := str(spec.get("sprite", "")); var trole := str(spec.get("role", "talk")); var tpic := int(spec.get("trainer_pic", -1))
 	return {
 		"source": str(ctx.get("source", "map")), "is_trainer": true, "quest_id": str(spec.get("quest_id", "")), "battle_id": bid,
-		"trainer_npc_id": str(spec.get("npc_id", "")), "trainer_name": tname, "trainer_sprite": tspr, "trainer_role": trole,
+		"trainer_npc_id": str(spec.get("npc_id", "")), "trainer_name": tname, "trainer_sprite": tspr, "trainer_pic": tpic, "trainer_role": trole,
 		"party_limit": plim, "able_party_count": PcBoxServiceRef.count_able_in_party(party), "place_id": pid, "area_id": aid, "enemy_instances": enemies,
-		"engine_opts": {"zone": zone, "encounter_zone": zone, "place_field_id": zone, "is_night": bool(ctx.get("is_night", false)), "is_haunted_interior": false, "cache_dir": cdir, "trainer_name": tname, "trainer_sprite": tspr, "trainer_role": trole, "party_limit": plim},
+		"engine_opts": {"zone": zone, "encounter_zone": zone, "place_field_id": zone, "is_night": bool(ctx.get("is_night", false)), "is_haunted_interior": false, "cache_dir": cdir, "trainer_name": tname, "trainer_sprite": tspr, "trainer_pic": tpic, "trainer_role": trole, "party_limit": plim},
 		"transition_opts": {"zone": zone, "enemy_level": int((enemies[0] as Object).get("level")) if not enemies.is_empty() else 10, "player_level": int((party[0] as Object).get("level")) if not party.is_empty() else 5, "is_water": false, "is_cave": str(ctx.get("source", "")) == "interior", "is_flash": false, "cache_dir": cdir, "no_rom": bool(ctx.get("no_rom", false))},
 		"commit_ctx": {"caught_game_day": int(ctx.get("game_day", 1))}, "return_snapshot": (ctx.get("return_snapshot", {}) as Dictionary).duplicate(true),
 		"species_lookup": sp_l, "move_lookup": mv_l, "no_rom": bool(ctx.get("no_rom", false)),

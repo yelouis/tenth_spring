@@ -32,6 +32,7 @@
       "npc_id": "dc_keeper_elias",
       "npc_name": "Theo Vasquez",
       "sprite": "elder_man",
+      "trainer_pic": 9,
       "role": "talk",
       "party_limit": 0,
       "team": [

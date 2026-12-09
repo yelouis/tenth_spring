@@ -73,6 +73,7 @@ var _wild_instance: Object = null
 var _enemy_instances: Array = []
 var _trainer_name: String = ""
 var _trainer_sprite: String = ""
+var _trainer_pic: int = -1
 var _trainer_role: String = "talk"
 var _settings: Dictionary = {}
 var _bag_inventory: Dictionary = {}
@@ -220,7 +221,7 @@ func start_wild_battle(party_instances: Array, wild_instance: Object, settings: 
 		return {"ok": false, "error": "empty_party_or_wild"}
 	_party_instances = party_instances.duplicate()
 	_wild_instance = wild_instance
-	_enemy_instances.clear(); _trainer_name = ""; _trainer_sprite = ""; _trainer_role = "talk"
+	_enemy_instances.clear(); _trainer_name = ""; _trainer_sprite = ""; _trainer_pic = -1; _trainer_role = "talk"
 	_db = opts.get("db", null) as Object
 	_read_only_preview = bool(opts.get("read_only_preview", false))
 	_is_haunted_interior = bool(opts.get("is_haunted_interior", false))
@@ -323,7 +324,7 @@ func start_trainer_battle(party_instances: Array, enemy_instances: Array, settin
 	else: _party_instances = party_instances.duplicate()
 	_wild_instance = null; _enemy_instances = enemy_instances.duplicate()
 	_trainer_name = str(opts.get("trainer_name", "Challenger")).strip_edges()
-	_trainer_sprite = str(opts.get("trainer_sprite", "")); _trainer_role = str(opts.get("trainer_role", "talk"))
+	_trainer_sprite = str(opts.get("trainer_sprite", "")); _trainer_pic = int(opts.get("trainer_pic", -1)); _trainer_role = str(opts.get("trainer_role", "talk"))
 	_db = opts.get("db", null) as Object; _read_only_preview = bool(opts.get("read_only_preview", false))
 	_is_haunted_interior = false; _enemy_caught_override = 0
 	_outcome_committed = false; _outcome_result = {}; _pre_turn_cards = {}; _last_events = []; _last_timeline = []; _battle_had_rain = false
@@ -351,7 +352,7 @@ func start_trainer_battle(party_instances: Array, enemy_instances: Array, settin
 	is_ghost_encounter = false
 	if battle.get("field") != null and int(battle.get("field").get("weather_id")) == FieldStateRef.WEATHER_RAIN: _battle_had_rain = true
 	var intro_t_tpl := BattleTextRef.intro_trainer(_trainer_name); _queue_template(intro_t_tpl)
-	_last_timeline.append({"ev": {"k": "intro_trainer", "trainer_name": _trainer_name, "trainer_sprite": _trainer_sprite, "trainer_role": _trainer_role}, "messages": [_resolve_text(intro_t_tpl)]})
+	_last_timeline.append({"ev": {"k": "intro_trainer", "trainer_name": _trainer_name, "trainer_sprite": _trainer_sprite, "trainer_pic": _trainer_pic, "trainer_role": _trainer_role}, "messages": [_resolve_text(intro_t_tpl)]})
 	var foe_dex := int(foe_act.get("species_dex")) if foe_act != null else int((_enemy_instances[0] as Object).get("dex"))
 	var send_t_tpl := BattleTextRef.trainer_send_out(_trainer_name, foe_dex); _queue_template(send_t_tpl)
 	_last_timeline.append({"ev": {"k": "trainer_send_out", "dex": foe_dex}, "messages": [_resolve_text(send_t_tpl)]})
@@ -639,7 +640,7 @@ func get_ui_snapshot() -> Dictionary:
 		"ended": bool(battle.get("ended")), "winner": int(battle.get("winner")), "end_reason": str(battle.get("end_reason")),
 		"is_wild": bool(battle.get("is_wild")), "can_flee": bool(battle.get("can_flee")),
 		"is_trainer": not bool(battle.get("is_wild")), "trainer_name": _trainer_name,
-		"trainer_sprite": _trainer_sprite, "trainer_role": _trainer_role,
+		"trainer_sprite": _trainer_sprite, "trainer_pic": _trainer_pic, "trainer_role": _trainer_role,
 		"is_ghost_encounter": is_ghost_encounter, "difficulty_id": str(battle.get("difficulty_id")),
 		"opponent_ai_tier": opponent_ai_tier, "has_keystone": has_ks,
 		"can_mega_evo": has_ks and bool(battle.call("_active_can_mega_evo", s0)), "mega_used": bool(s0.get("mega_used")),
