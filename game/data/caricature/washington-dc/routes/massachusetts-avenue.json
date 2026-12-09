@@ -259,7 +259,7 @@
   "people": [
     {
       "id": "rt_ma_guide",
-      "name": "Sam",
+      "name": "Gus",
       "at": [
         71,
         16
@@ -268,12 +268,13 @@
       "sprite": "hiker",
       "role": "talk",
       "lines": [
-        "Thomas Circle sits halfway along Embassy Row \u2014 keep following the avenue east."
+        "Every flag on Embassy Row came down the first winter. The poles are all still standing.",
+        "Thomas Circle is halfway. Keep following the avenue east to Union Station."
       ]
     },
     {
       "id": "rt_ma_clerk",
-      "name": "Elena",
+      "name": "Prue",
       "at": [
         156,
         21
@@ -282,7 +283,8 @@
       "sprite": "woman_1",
       "role": "talk",
       "lines": [
-        "Mount Vernon Square opens right onto the Union Station concourse ahead."
+        "Mount Vernon Square opens onto the Union Station concourse ahead. The trains still sit at the platforms.",
+        "If you hear a whistle in there, it isn't a train. Ghosts love an empty station."
       ]
     }
   ],
@@ -370,21 +372,21 @@
         31,
         12
       ],
-      "text": "Embassy Row East \u2014 stone stoops and tall maples along Massachusetts Ave."
+      "text": "Embassy Row East — stone stoops and tall maples along Massachusetts Ave."
     },
     {
       "at": [
         112,
         13
       ],
-      "text": "Midtown Median \u2014 overgrown flower beds down the centre of the avenue."
+      "text": "Midtown Median — overgrown flower beds down the centre of the avenue."
     },
     {
       "at": [
         190,
         13
       ],
-      "text": "Station Approach \u2014 rail-yard whistles once carried all the way here."
+      "text": "Station Approach — rail-yard whistles once carried all the way here."
     }
   ],
   "hidden_items": [

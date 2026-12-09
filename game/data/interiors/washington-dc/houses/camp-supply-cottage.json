@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 Commons Bunkhouse",
+      "label": "1F — Commons Bunkhouse",
       "theme": "wood",
       "kit": "cottage_wood",
       "width": 12,
@@ -105,11 +105,17 @@
         {
           "id": "npc_camp_nia",
           "name": "Caretaker Nia",
-          "at": [5, 4],
+          "at": [
+            5,
+            4
+          ],
           "facing": "S",
           "sprite": "young_woman",
           "role": "talk",
-          "text": ["Dry wool blankets hang on the top pegs — shake the mist off your boots by the mat first.", "Most folks crash here after a long Georgetown run so they aren't walking in the dark."]
+          "text": [
+            "Every neighbourhood you settle, a few more people come in off the river roads. Word's out the fog is going back.",
+            "Dry blankets on the top pegs. Shake the mist off your boots first. It creeps."
+          ]
         }
       ],
       "items": [

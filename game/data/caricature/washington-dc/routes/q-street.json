@@ -655,7 +655,7 @@
   "people": [
     {
       "id": "rt_qs_walker",
-      "name": "Hannah",
+      "name": "Polly",
       "at": [
         68,
         14
@@ -664,7 +664,8 @@
       "sprite": "woman_2",
       "role": "talk",
       "lines": [
-        "Cross the Buffalo Bridge slowly \u2014 Rock Creek rushes right beneath the arches."
+        "Cross the Buffalo Bridge slowly. Rock Creek runs high beneath the arches.",
+        "The rowhouses here fell in one by one once nobody lived in them. Houses need people, same as gardens."
       ]
     },
     {
@@ -678,7 +679,8 @@
       "sprite": "boy_1",
       "role": "talk",
       "lines": [
-        "Rowhouses line Q Street all the way from Georgetown up to Dupont Circle."
+        "Rowhouses line Q Street from Georgetown to Dupont. Half are under ivy to the gutters.",
+        "The doors you can still reach might hold something. Search them. Nobody's coming back for it."
       ]
     }
   ],
@@ -751,14 +753,14 @@
         36,
         14
       ],
-      "text": "West Q Street \u2014 old brick townhomes leaning above the creek gorge."
+      "text": "West Q Street — old brick townhomes leaning above the creek gorge."
     },
     {
       "at": [
         126,
         14
       ],
-      "text": "East Q Street \u2014 elm canopy thickening toward Dupont Circle."
+      "text": "East Q Street — elm canopy thickening toward Dupont Circle."
     }
   ],
   "hidden_items": [

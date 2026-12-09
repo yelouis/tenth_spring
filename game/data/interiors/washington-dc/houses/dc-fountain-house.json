@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 Circle Keeper's Office",
+      "label": "1F — Circle Keeper's Office",
       "theme": "clinic",
       "kit": "clinic_clean",
       "width": 12,
@@ -91,11 +91,17 @@
         {
           "id": "npc_dc_marisol",
           "name": "Marisol",
-          "at": [8, 5],
+          "at": [
+            8,
+            5
+          ],
           "facing": "W",
           "sprite": "town_woman",
           "role": "talk",
-          "text": ["We log the fountain pressure every Monday so Dupont Circle keeps clean water flowing.", "As long as the pump hums outside, the fog seems reluctant to cross the ring road."]
+          "text": [
+            "We log the fountain pressure every Monday. As long as the pump hums, the circle stays clear.",
+            "Theo cuts the grass and I keep the water moving. The fog hates a place somebody's busy in."
+          ]
         }
       ],
       "items": [],

@@ -657,7 +657,7 @@
   "people": [
     {
       "id": "rt_ca_keeper",
-      "name": "Victor",
+      "name": "Ambrose",
       "at": [
         14,
         73
@@ -666,12 +666,13 @@
       "sprite": "gentleman",
       "role": "talk",
       "lines": [
-        "Four stone lions guard the Taft Bridge where Connecticut crosses the gorge."
+        "Four stone lions guard the Taft Bridge. They've watched this gorge longer than any of us.",
+        "Cross by day. The gorge fills with fog at dusk, and the lions are the only ones who don't mind."
       ]
     },
     {
       "id": "rt_ca_walker",
-      "name": "Tessa",
+      "name": "Lottie",
       "at": [
         16,
         28
@@ -680,7 +681,8 @@
       "sprite": "lass",
       "role": "talk",
       "lines": [
-        "North leads straight to the National Zoo gates in Woodley Park."
+        "North is the National Zoo. Somebody let everything out the first night, and nobody ever brought them back.",
+        "Some still live in the paddocks. Ada says those are the ones that chose to stay."
       ]
     }
   ],

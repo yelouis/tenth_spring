@@ -171,7 +171,7 @@ func run_test() -> bool:
 		push_error("FAIL [F91]: Talking to Eli opened WaypostBoard instead of his dialogue!")
 		_cleanup([mv, main_node])
 		return false
-	if not dlg.is_open() or dlg.current_speaker() != "Eli" or dlg.current_text() != "Ran the Q Street footpath this morning. Overgrown past the bend, watch the grass.":
+	if not dlg.is_open() or dlg.current_speaker() != "Eli" or dlg.current_text() != "Blacked out on the Q Street path last week. Woke up at home with my team healed and no bag.":
 		push_error("FAIL [F91]: Eli dialogue wrong: speaker='%s' text='%s'" % [dlg.current_speaker(), dlg.current_text()])
 		_cleanup([mv, main_node])
 		return false
@@ -322,10 +322,10 @@ func run_test() -> bool:
 		_cleanup([iv, mv, main_node])
 		return false
 	idlg.close()
-	# Indoor NPC Shaft Watchman at [5, 8]
+	# Indoor NPC Watchman Odell at [5, 8]
 	iw.place_at(Vector2i(5, 9), "N")
 	iv.trigger_interact_for_walker()
-	if idlg.current_speaker() != "Shaft Watchman" or idlg.current_text().is_empty():
+	if idlg.current_speaker() != "Watchman Odell" or idlg.current_text().is_empty():
 		push_error("FAIL: Indoor NPC dialogue mismatch: speaker='%s' text='%s'" % [idlg.current_speaker(), idlg.current_text()])
 		_cleanup([iv, mv, main_node])
 		return false
@@ -929,43 +929,44 @@ func run_test() -> bool:
 		return false
 
 	# 16. Item 89 / F113: Runtime {species:<dex>} text-token resolution in DC dialogue
-	#     Dupont Circle NPC referencing {species:396} shows name from data cache when present,
+	#     Pennsylvania Avenue NPC (Cass) referencing {species:519} shows name from data cache when present,
 	#     and falls back cleanly to "Pokémon" when the data cache is absent.
-	var dc_comp: Dictionary = mv3._caricature_compiled_by_area.get("hood:washington-dc:dupont-circle", {})
+	var pa_aid := "route:washington-dc:pennsylvania-avenue#1"
+	var pa_comp: Dictionary = mv3._caricature_compiled_by_area.get(pa_aid, {})
 	var token_person := {}
-	for pe_v in dc_comp.get("people", []):
+	for pe_v in pa_comp.get("people", []):
 		if pe_v is Dictionary:
 			for ln_v in (pe_v as Dictionary).get("lines", []):
-				if str(ln_v).contains("{species:396}"):
+				if str(ln_v).contains("{species:519}"):
 					token_person = pe_v as Dictionary
 					break
 		if not token_person.is_empty():
 			break
 	if token_person.is_empty():
-		push_error("FAIL [F113]: Could not find Dupont Circle NPC with {species:396} token")
+		push_error("FAIL [F113]: Could not find Pennsylvania Avenue NPC with {species:519} token")
 		_cleanup([mv3, main3])
 		return false
 	var grid3: CaricatureWalkerGrid = mv3._walker_grid
 	var tp_pos := Vector2i(int(token_person["x"]), int(token_person["y"]))
-	var tp_nb := _find_standable_neighbor(grid3, "hood:washington-dc:dupont-circle", tp_pos)
+	var tp_nb := _find_standable_neighbor(grid3, pa_aid, tp_pos)
 	if tp_nb.is_empty():
-		push_error("FAIL [F113]: No standable neighbour for Dupont Circle {species:396} NPC")
+		push_error("FAIL [F113]: No standable neighbour for Pennsylvania Avenue {species:519} NPC")
 		_cleanup([mv3, main3])
 		return false
 	var syn_en := ProjectSettings.globalize_path(TEST_NAMES_CACHE_DIR + "/text/en")
 	DirAccess.make_dir_recursive_absolute(syn_en)
 	var sf := FileAccess.open(syn_en.path_join("species.json"), FileAccess.WRITE)
-	sf.store_string("{\"396\": \"Testbird\"}\n")
+	sf.store_string("{\"519\": \"Testbird\"}\n")
 	sf.close()
 	AssetDB.clear_memory_cache()
 	mv3.set_data_cache_dir(TEST_NAMES_CACHE_DIR)
-	mv3.place_player_in_area("hood:washington-dc:dupont-circle", tp_nb["stand"], tp_nb["facing"])
+	mv3.place_player_in_area(pa_aid, tp_nb["stand"], tp_nb["facing"])
 	mv3.trigger_interact_for_walker()
 	var dlg3: Control = mv3.get_dialogue_box()
 	var syn_all := " ".join(PackedStringArray(dlg3.get_all_lines()))
 	dlg3.close()
 	if not syn_all.contains("Testbird") or syn_all.contains("{species:"):
-		push_error("FAIL [F113]: Synthetic cache did not resolve {species:396} to 'Testbird': '%s'" % syn_all)
+		push_error("FAIL [F113]: Synthetic cache did not resolve {species:519} to 'Testbird': '%s'" % syn_all)
 		_cleanup([mv3, main3])
 		return false
 	# Cache absent -> "Pokémon"
@@ -974,20 +975,20 @@ func run_test() -> bool:
 	mv3.trigger_interact_for_walker()
 	var empty_all := " ".join(PackedStringArray(dlg3.get_all_lines()))
 	dlg3.close()
-	if not empty_all.contains("Even the stray Pokémon follow the ring road") or empty_all.contains("{species:"):
-		push_error("FAIL [F113]: Empty cache did not fall back {species:396} to 'Pokémon': '%s'" % empty_all)
+	if not empty_all.contains("Now it's only wind and Pokémon.") or empty_all.contains("{species:"):
+		push_error("FAIL [F113]: Empty cache did not fall back {species:519} to 'Pokémon': '%s'" % empty_all)
 		_cleanup([mv3, main3])
 		return false
-	# Real player cache (when present locally on the human's Mac) -> resolves real species #396 name
+	# Real player cache (when present locally on the human's Mac) -> resolves real species #519 name
 	AssetDB.clear_memory_cache()
 	mv3.set_data_cache_dir(AssetDB.DEFAULT_CACHE_DIR)
-	var real_396 := AssetDB.display_name("species", 396, AssetDB.DEFAULT_CACHE_DIR)
-	if not real_396.begins_with("#"):
+	var real_519 := AssetDB.display_name("species", 519, AssetDB.DEFAULT_CACHE_DIR)
+	if not real_519.begins_with("#"):
 		mv3.trigger_interact_for_walker()
 		var real_all := " ".join(PackedStringArray(dlg3.get_all_lines()))
 		dlg3.close()
-		if not real_all.contains(real_396) or real_all.contains("{species:"):
-			push_error("FAIL [F113]: Real cache did not resolve {species:396} to cache name: '%s'" % real_all)
+		if not real_all.contains(real_519) or real_all.contains("{species:"):
+			push_error("FAIL [F113]: Real cache did not resolve {species:519} to cache name: '%s'" % real_all)
 			_cleanup([mv3, main3])
 			return false
 

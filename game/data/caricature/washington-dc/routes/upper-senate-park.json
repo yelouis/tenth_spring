@@ -109,7 +109,7 @@
   "people": [
     {
       "id": "rt_us_guard",
-      "name": "Owen",
+      "name": "Nadia",
       "at": [
         15,
         29
@@ -118,7 +118,8 @@
       "sprite": "ranger",
       "role": "talk",
       "lines": [
-        "Upper Senate Park links the Capitol terrace straight to Union Station."
+        "Upper Senate Park links the Capitol terrace straight to Union Station.",
+        "People cut through here to catch their trains. Now it's me and whatever's nesting in the hedges."
       ]
     }
   ],

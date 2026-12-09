@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 Towpath Dispatch Office",
+      "label": "1F — Towpath Dispatch Office",
       "theme": "wood",
       "kit": "cottage_rowhouse",
       "width": 12,
@@ -83,12 +83,18 @@
       "npcs": [
         {
           "id": "npc_gt_hector",
-          "name": "Hector Ruiz",
-          "at": [4, 5],
+          "name": "Dmitri Lowe",
+          "at": [
+            4,
+            5
+          ],
           "facing": "S",
           "sprite": "hiker",
           "role": "lockkeeper",
-          "text": ["The Old Canal Lockhouse down by the water still holds an old keystone behind its iron sluice gate.", "Flip the lock lever along the west wall inside to unbar the chamber — and keep your lantern high after dusk."]
+          "text": [
+            "The Old Canal Lockhouse still holds a keystone behind its sluice gate. Nobody's gone in since the first winter.",
+            "Flip the lock lever on the west wall inside to unbar the chamber. Keep your lantern high; it's haunted."
+          ]
         }
       ],
       "items": [],

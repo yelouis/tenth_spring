@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 Reflecting Pool Aid Post",
+      "label": "1F — Reflecting Pool Aid Post",
       "theme": "clinic",
       "kit": "clinic_clean",
       "width": 12,
@@ -90,12 +90,18 @@
       "npcs": [
         {
           "id": "npc_lm_mei",
-          "name": "Mei",
-          "at": [8, 5],
+          "name": "Imelda",
+          "at": [
+            8,
+            5
+          ],
           "facing": "W",
           "sprite": "healer",
           "role": "healer",
-          "text": ["We set up this post by the pool for anyone making the walk up the marble steps.", "Check your pack before you descend beneath the Memorial — it's a long walk back to the Waypost."]
+          "text": [
+            "We set this post by the pool for anyone making the climb. Bandages, water, and good advice.",
+            "Check your bag before you go down under the Memorial. It's a long walk home if your team runs dry."
+          ]
         }
       ],
       "items": [],

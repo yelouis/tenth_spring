@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 West Lane Cottage",
+      "label": "1F — West Lane Cottage",
       "theme": "wood",
       "kit": "cottage_rowhouse",
       "width": 12,
@@ -82,12 +82,18 @@
       "npcs": [
         {
           "id": "npc_camp_old_arthur",
-          "name": "Old Arthur",
-          "at": [7, 5],
+          "name": "Old Gideon",
+          "at": [
+            7,
+            5
+          ],
           "facing": "S",
           "sprite": "elder_man",
           "role": "elder",
-          "text": ["Ten years since the streetlights went out, and the city still smells like rain on warm brick.", "Keep an eye on the clock when you leave camp — night turns quiet streets unfamiliar fast."]
+          "text": [
+            "Ten years since the streetlights went out. Most of the country went still in that one season.",
+            "The fog thickens where nobody walks. Fear kept us indoors, and the empty streets fed it."
+          ]
         }
       ],
       "items": [],

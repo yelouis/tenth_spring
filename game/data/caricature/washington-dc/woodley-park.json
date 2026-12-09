@@ -1054,13 +1054,13 @@
       "sprite": "town_woman",
       "role": "elder",
       "lines": [
-        "All four paddock gates have stood wide open since the city quieted — the animals wandered off and wild Pokemon moved in.",
-        "Show me three Pokemon caught inside the old paddocks and I'll share the last keeper's ball."
+        "Somebody opened every paddock gate on the first night. I never found out who.",
+        "The Pokémon that stayed are the ones that chose to. Show me three you caught here and I'll log them."
       ]
     },
     {
       "id": "wp_lamplighter_maya",
-      "name": "Maya",
+      "name": "Mack",
       "at": [
         61,
         108
@@ -1069,12 +1069,13 @@
       "sprite": "lamplighter",
       "role": "lamplighter",
       "lines": [
-        "Connecticut Avenue runs south across Taft Bridge to Dupont; Rock Creek Trail heads west toward Georgetown."
+        "Connecticut Avenue runs south over the Taft Bridge to Dupont. Rock Creek Trail heads down to Georgetown.",
+        "The creek valley was the first part of the city to go green. Walk it in daylight only."
       ]
     },
     {
       "id": "wp_botanist_paul",
-      "name": "Paul",
+      "name": "Rupert",
       "at": [
         45,
         97
@@ -1083,12 +1084,13 @@
       "sprite": "scientist",
       "role": "talk",
       "lines": [
-        "Keep your lantern steady if you cross the Rock Creek bridge to the Old Animal Hospital."
+        "The Old Animal Hospital went quiet the first winter and never woke. Ghosts gather where there was grief.",
+        "Dr. Patel moved the clean cots across the lane. She won't go back in, and I don't blame her."
       ]
     },
     {
       "id": "wp_scout_ivy",
-      "name": "Ivy",
+      "name": "Linnea",
       "at": [
         81,
         97
@@ -1097,7 +1099,8 @@
       "sprite": "youngster",
       "role": "talk",
       "lines": [
-        "Up past the open paddocks, the Great Aviary dome still catches the morning sun."
+        "Past the open paddocks, the Great Aviary dome still catches the morning sun.",
+        "The birds came back to it on their own. Nobody's fed them in ten years. They just like it there."
       ]
     }
   ],

@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 Capitol Hill Bookbinder",
+      "label": "1F — Capitol Hill Bookbinder",
       "theme": "wood",
       "kit": "gallery_wood",
       "width": 12,
@@ -84,12 +84,18 @@
       "npcs": [
         {
           "id": "npc_ch_clara",
-          "name": "Clara",
-          "at": [8, 5],
+          "name": "Hazel",
+          "at": [
+            8,
+            5
+          ],
           "facing": "W",
           "sprite": "elder_woman",
           "role": "elder",
-          "text": ["I still mend the bindings people bring over from the Capitol blocks — paper lasts longer than glass.", "Half the ledgers stop on the exact same October afternoon, mid-column and neat as ever."]
+          "text": [
+            "I still mend the ledgers people bring from the Capitol blocks. Paper lasts longer than glass.",
+            "Half of them stop on the same October afternoon, mid-column, neat as ever. Then nothing."
+          ]
         }
       ],
       "items": [],

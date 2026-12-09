@@ -8,19 +8,24 @@
   "giver_npc": "npc_marcus_bell",
   "giver_name": "Marcus Bell",
   "requires": [
-    {"type": "hood_opened", "area_id": "hood:washington-dc:capitol-hill"}
+    {
+      "type": "hood_opened",
+      "area_id": "hood:washington-dc:capitol-hill"
+    }
   ],
   "start_trigger": "talk_npc",
-  "start_time_bands": ["night"],
+  "start_time_bands": [
+    "night"
+  ],
   "start_wrong_time_lines": [
-    "Gallery damp only shows by lantern light. Meet me back here after nightfall for the rounds."
+    "The fading only shows by lantern light. Come back after dark and walk the rounds with me."
   ],
   "start_lines": [
-    "Good — night's settled in. Walk the four 1F gallery corners with me clockwise.",
-    "Northwest shelf first, then northeast, southeast, and southwest. Don't skip ahead."
+    "Good, it's dark. The rooms nobody visits fade first, so we visit every one.",
+    "Four corners, clockwise: northwest, northeast, southeast, southwest. Don't skip ahead."
   ],
   "completed_lines": [
-    "Every shelf lamp on the ground floor held steady. Capitol Hill's stacks can rest easy."
+    "Every corner held tonight. A room stays real as long as somebody walks it. That's the whole job."
   ],
   "follower": {
     "npc_id": "npc_marcus_bell",
@@ -29,9 +34,14 @@
     "role": "scholar",
     "location_id": "dc:library-of-congress",
     "floor_id": "1F",
-    "home_at": [7, 7],
+    "home_at": [
+      7,
+      7
+    ],
     "max_gap": 3,
-    "allowed_time_bands": ["night"],
+    "allowed_time_bands": [
+      "night"
+    ],
     "end_line_gap": "Too fast — you outpaced my lantern! Meet me back at the center desk to restart.",
     "end_line_door": "Wait — we can't leave the ground floor mid-round. Catch me back at the center desk.",
     "end_line_time": "First light's breaking — we missed the night window. Let's try again after dark."
@@ -43,16 +53,46 @@
       "location_id": "dc:library-of-congress",
       "floor_id": "1F",
       "require_follower": true,
-      "time_bands": ["night"],
+      "time_bands": [
+        "night"
+      ],
       "objective": "Walk Marcus Bell's 4 clockwise 1F gallery spots at night (NW, NE, SE, SW).",
       "restart_lines": [
         "Lantern's trimmed. Clockwise from the northwest gallery: NW, NE, SE, then SW."
       ],
       "spots": [
-        {"id": "nw", "at": [3, 3], "line": "Northwest bindings look dry. Over to the northeast stacks next."},
-        {"id": "ne", "at": [16, 3], "line": "Northeast folios intact. Down to the southeast reading corner."},
-        {"id": "se", "at": [16, 7], "line": "Southeast map drawers sealed tight. Last stop: southwest alcove."},
-        {"id": "sw", "at": [3, 7], "line": "Southwest alcove checks out — all four corners held the night."}
+        {
+          "id": "nw",
+          "at": [
+            3,
+            3
+          ],
+          "line": "Northwest bindings look dry. Over to the northeast stacks next."
+        },
+        {
+          "id": "ne",
+          "at": [
+            16,
+            3
+          ],
+          "line": "Northeast folios intact. Down to the southeast reading corner."
+        },
+        {
+          "id": "se",
+          "at": [
+            16,
+            7
+          ],
+          "line": "Southeast map drawers sealed tight. Last stop: southwest alcove."
+        },
+        {
+          "id": "sw",
+          "at": [
+            3,
+            7
+          ],
+          "line": "Southwest alcove checks out — all four corners held the night."
+        }
       ],
       "wrong_spot_line": "Out of order — that throws off my tally! Let's start again from the center desk.",
       "wrong_time_line": "Dawn's creeping through the skylights — we'll have to run rounds another night.",
@@ -62,7 +102,10 @@
   "rewards": {
     "finish_neighbourhood": true,
     "items": [
-      {"item_id": 1213, "qty": 1}
+      {
+        "item_id": 1213,
+        "qty": 1
+      }
     ],
     "reward_lines": [
       "Take this technical manual from our quiet stacks — {item:1213} belongs with a careful walker."

@@ -210,7 +210,7 @@
   "people": [
     {
       "id": "rt_pa_courier",
-      "name": "Devon",
+      "name": "Cass",
       "at": [
         46,
         15
@@ -219,12 +219,13 @@
       "sprite": "youngster",
       "role": "talk",
       "lines": [
-        "Pennsylvania Avenue used to echo with parades \u2014 now only wind and {species:519}."
+        "Pennsylvania Avenue used to echo with parades. Now it's only wind and {species:519}.",
+        "Couriers run it every day between the Hill and the Mall. Miss a week and it'd be a meadow."
       ]
     },
     {
       "id": "rt_pa_archivist",
-      "name": "Mina",
+      "name": "Edwin",
       "at": [
         89,
         19
@@ -233,7 +234,8 @@
       "sprite": "scientist",
       "role": "talk",
       "lines": [
-        "The National Archives columns still stand straight over the avenue."
+        "The National Archives columns still stand straight over the avenue. Paper outlasts us, it seems.",
+        "Dr. Calder worked from the Archives before she moved to the Library. She trusted paper over screens."
       ]
     }
   ],
@@ -306,14 +308,14 @@
         40,
         13
       ],
-      "text": "Federal Triangle \u2014 overgrown avenue median toward the Mall."
+      "text": "Federal Triangle — overgrown avenue median toward the Mall."
     },
     {
       "at": [
         118,
         13
       ],
-      "text": "Capitol Approach \u2014 granite steps rising toward the Hill ahead."
+      "text": "Capitol Approach — granite steps rising toward the Hill ahead."
     }
   ],
   "hidden_items": [

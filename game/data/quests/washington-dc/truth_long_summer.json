@@ -21,7 +21,7 @@
     "Two DC notes stand out: an aerial chart at Air and Space, and a log at the Tidal Gauge House."
   ],
   "reminder_lines": [
-    "Calder's desk still waits. Check Air and Space, the Tidal Gauge House, and Clara's bindery."
+    "Calder's desk still waits. Check Air and Space, the Tidal Gauge House, and Hazel's bindery."
   ],
   "steps": [
     {
@@ -29,8 +29,28 @@
       "trigger": "interact_spot",
       "location_id": "dc:air-and-space",
       "floor_id": "1F",
-      "at": [17, 3],
-      "tiles": [[17, 2], [18, 2], [17, 3], [18, 3]],
+      "at": [
+        17,
+        3
+      ],
+      "tiles": [
+        [
+          17,
+          2
+        ],
+        [
+          18,
+          2
+        ],
+        [
+          17,
+          3
+        ],
+        [
+          18,
+          3
+        ]
+      ],
       "objective": "Find Calder's aerial vine-growth chart at the Air and Space east telemetry desk.",
       "advance_lines": [
         "You slide a folded aerial survey marked 'R. Calder' from the east telemetry desk.",
@@ -43,21 +63,41 @@
       "trigger": "interact_spot",
       "location_id": "dc:tb-tidal-gauge",
       "floor_id": "1F",
-      "at": [5, 5],
-      "tiles": [[5, 5], [6, 5], [5, 6], [6, 6]],
+      "at": [
+        5,
+        5
+      ],
+      "tiles": [
+        [
+          5,
+          5
+        ],
+        [
+          6,
+          5
+        ],
+        [
+          5,
+          6
+        ],
+        [
+          6,
+          6
+        ]
+      ],
       "objective": "Find Calder's river-crest vine record inside the Tidal Gauge House.",
       "advance_lines": [
         "On the chart table sits Calder's damp log of vine creep along the Potomac seawall.",
-        "A margin slip reads: 'Left the stitched cipher key with Clara at Capitol Hill's bindery.'"
+        "A margin slip reads: 'Left the stitched cipher key with Hazel at Capitol Hill's bindery.'"
       ]
     },
     {
       "id": "bookbinder_cipher_key",
       "trigger": "talk_npc",
       "npc_id": "npc_ch_clara",
-      "speaker": "Clara",
+      "speaker": "Hazel",
       "location_id": "dc:ch-bookbinder",
-      "objective": "Ask Clara at the Capitol Hill Bookbinder for Dr. Calder's stitched cipher key.",
+      "objective": "Ask Hazel at the Capitol Hill Bookbinder for Dr. Calder's stitched cipher key.",
       "advance_lines": [
         "You found Dr. Calder's charts? She asked me to stitch her cipher key inside this folio.",
         "Take the key strip back to her desk in the Library of Congress — her log will read clean."
@@ -72,7 +112,7 @@
       "require_gate_open": "gate_cipher_vault",
       "objective": "Return to Dr. Calder's 2F cipher desk in the Library of Congress to decode her log.",
       "advance_lines": [
-        "You lay Clara's cipher strip across the margin columns. Dr. Calder's log resolves cleanly:"
+        "You lay Hazel's cipher strip across the margin columns. Dr. Calder's log resolves cleanly:"
       ]
     }
   ],
@@ -80,7 +120,10 @@
     "finish_neighbourhood": false,
     "items": [],
     "key_item_flags": [
-      {"flag": "long_summer_dc_done", "value": 1}
+      {
+        "flag": "long_summer_dc_done",
+        "value": 1
+      }
     ],
     "journal_logs": [
       {

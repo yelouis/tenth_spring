@@ -87,7 +87,7 @@
   "people": [
     {
       "id": "rt_rc2_ranger",
-      "name": "Bram",
+      "name": "Delphine",
       "at": [
         12,
         27
@@ -96,7 +96,8 @@
       "sprite": "ranger",
       "role": "talk",
       "lines": [
-        "The zoo fences start right at the top of this wooded rise."
+        "The zoo fences start at the top of this rise. Mind the gates; they've stood open for ten years.",
+        "Most of what lives in this wood walked out of those paddocks. It stayed because it wanted to."
       ]
     }
   ],

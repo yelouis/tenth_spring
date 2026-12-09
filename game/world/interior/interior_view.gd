@@ -1768,16 +1768,35 @@ func _open_camp_bed_prompt() -> void:
 	pr.call("open_prompt", ExpeditionRecovery.CAMP_BED_PROMPT, true)
 	_sync_modal_input_lock()
 
+func _resolve_camp_bed_speaker() -> String:
+	for ent_v in _npc_entries_by_pos.values():
+		if ent_v is Dictionary:
+			var npc_d: Dictionary = (ent_v as Dictionary).get("npc", {}) as Dictionary
+			if str(npc_d.get("id", "")) == "npc_camp_nurse_hana":
+				var nm := str(npc_d.get("name", "")).strip_edges()
+				if not nm.is_empty(): return nm
+	var ipath := InteriorMap.resolve_interior_path("dc:camp-infirmary")
+	if not ipath.is_empty():
+		var doc := InteriorMap.load_json(ipath)
+		for fl_v in (doc.get("floors", []) as Array):
+			if fl_v is Dictionary:
+				for npc_v in ((fl_v as Dictionary).get("npcs", []) as Array):
+					if npc_v is Dictionary and str((npc_v as Dictionary).get("id", "")) == "npc_camp_nurse_hana":
+						var nm2 := str((npc_v as Dictionary).get("name", "")).strip_edges()
+						if not nm2.is_empty(): return nm2
+	return ""
+
 func _on_camp_bed_prompt_decided(accepted: bool) -> void:
+	var bed_speaker := _resolve_camp_bed_speaker()
 	if not accepted:
 		_last_camp_bed_result = {"ok": false, "reason": "declined", "message": ExpeditionRecovery.CAMP_BED_DECLINED_LINE}
-		open_dialogue([ExpeditionRecovery.CAMP_BED_DECLINED_LINE], "Nurse Hana"); _sync_modal_input_lock(); return
+		open_dialogue([ExpeditionRecovery.CAMP_BED_DECLINED_LINE], bed_speaker); _sync_modal_input_lock(); return
 	var res := ExpeditionRecovery.rest_at_camp_bed(_get_db(), get_place_id(), _world_clock.day_number() if _world_clock != null else 1)
 	_last_camp_bed_result = res
 	if bool(res.get("ok", false)) and _ui_audio != null and is_instance_valid(_ui_audio) and _ui_audio.has_method("play_sfx"):
 		_ui_audio.call("play_sfx", "use_item", "camp_bed_rest", {"restored_total": int(res.get("restored_total", 0))})
 	var msg := str(res.get("message", ""))
-	if not msg.is_empty(): open_dialogue([msg], "Nurse Hana")
+	if not msg.is_empty(): open_dialogue([msg], bed_speaker)
 	_sync_modal_input_lock()
 
 func get_follower_controller() -> RefCounted: return _follower

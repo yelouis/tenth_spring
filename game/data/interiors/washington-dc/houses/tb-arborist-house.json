@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 Cherry Grove Arborist",
+      "label": "1F — Cherry Grove Arborist",
       "theme": "wood",
       "kit": "cottage_wood",
       "width": 12,
@@ -91,12 +91,18 @@
       "npcs": [
         {
           "id": "npc_tb_hana",
-          "name": "Hana",
-          "at": [7, 4],
+          "name": "Hester",
+          "at": [
+            7,
+            4
+          ],
           "facing": "W",
           "sprite": "young_woman",
           "role": "talk",
-          "text": ["I prune the dead branches off the Tidal Basin cherries every March so the blossoms hold strong.", "Even ten springs after the collapse, those trees never once missed their week to bloom."]
+          "text": [
+            "Ten springs the cherries bloomed with nobody here. This spring the fog pulled back, and in walked Toshi.",
+            "A tree nobody tends gets swallowed by vines in one summer. These ones had luck. Now they have Toshi."
+          ]
         }
       ],
       "items": [],

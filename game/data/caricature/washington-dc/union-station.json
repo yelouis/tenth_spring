@@ -882,13 +882,13 @@
       "sprite": "elder_woman",
       "role": "elder",
       "lines": [
-        "Read the yellowed departure board on the west annex before you touch the rail-yard levers.",
-        "Throw all three signal arms in the board's exact order and the Last Departure bell still rings."
+        "The last train left with its doors open and nobody aboard. I watched it go.",
+        "The yard grew over from the far end inward, one siding a season. The board still shows the last order."
       ]
     },
     {
       "id": "us_lamplighter_ada",
-      "name": "Ada",
+      "name": "Quinn",
       "at": [
         61,
         61
@@ -897,7 +897,8 @@
       "sprite": "lamplighter",
       "role": "lamplighter",
       "lines": [
-        "Columbus Circle still gathers every road from Massachusetts Ave to Capitol Hill."
+        "Every road from Massachusetts Avenue to the Hill meets at Columbus Circle. The station kept them walked.",
+        "A hundred thousand people a day came through here. That's why the hall still stands."
       ]
     },
     {
@@ -911,12 +912,13 @@
       "sprite": "sailor",
       "role": "talk",
       "lines": [
-        "We kept the ticket annex and parcel room dry for travelers coming off the rails."
+        "We kept the ticket annex and parcel room dry, in case anyone came back for their things.",
+        "Nobody did. But there's a pouch for the Hill in there that never went out."
       ]
     },
     {
       "id": "us_engineer_ruth",
-      "name": "Ruth",
+      "name": "Wren",
       "at": [
         76,
         61
@@ -925,7 +927,8 @@
       "sprite": "scientist",
       "role": "talk",
       "lines": [
-        "{species:81} and {species:100} hum along the iron rails whenever a storm builds."
+        "Trains ran south from here to Atlanta, once. They say a woman named Lucía still grows food in the gardens there.",
+        "If anyone keeps the South, it's her. People say she's waiting to see who can hold the whole region."
       ]
     }
   ],

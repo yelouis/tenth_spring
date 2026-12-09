@@ -4,22 +4,25 @@
   "place_id": "city:washington-dc",
   "area_id": "hood:washington-dc:national-mall",
   "title": "Above the Mall",
-  "summary": "Release the monument lift latch, ride the upper wind, inspect the observation slit, and report to the Lookout Scout.",
+  "summary": "Release the monument lift latch, ride the upper wind, inspect the observation slit, and report to Lookout Gil.",
   "giver_npc": "npc_monument_keeper",
-  "giver_name": "Shaft Watchman",
+  "giver_name": "Watchman Odell",
   "requires": [
-    {"type": "hood_opened", "area_id": "hood:washington-dc:national-mall"}
+    {
+      "type": "hood_opened",
+      "area_id": "hood:washington-dc:national-mall"
+    }
   ],
   "start_trigger": "talk_npc",
   "start_lines": [
     "The shaft latch on this floor jams the lift gate, and the wind upstairs still whistles.",
-    "Trip the lift switch, climb past the gusts to the slit, and report to our Lookout Scout."
+    "Trip the lift switch, climb past the gusts to the slit, and report to Lookout Gil."
   ],
   "reminder_lines": [
-    "Flip the lift switch on 1F, ride the 2F drafts up, and check the slit for the Lookout Scout."
+    "Flip the lift switch on 1F, ride the 2F drafts up, and check the slit for Lookout Gil."
   ],
   "completed_lines": [
-    "The sightline across the Mall reads clear from the crown. Good climb up the shaft."
+    "Ten springs that edge has held, because people kept walking the Mall. Good climb."
   ],
   "steps": [
     {
@@ -43,7 +46,8 @@
       "stamp_id": 119,
       "objective": "Ride the 2F wind floor and inspect the 3F observation slit.",
       "advance_lines": [
-        "Clear air sweeps all the way from the Capitol dome to the river. Tell the Lookout Scout."
+        "From the slit you can see it plain: vines right up to the Mall on every side, and no further.",
+        "That's the Green Tide's edge. Tell Lookout Gil what you saw."
       ],
       "reminder_lines": [
         "Climb through the 2F gusts and inspect the observation slit at the top."
@@ -53,22 +57,31 @@
       "id": "report_scout",
       "trigger": "talk_npc",
       "npc_id": "npc_apex_scout",
-      "speaker": "Lookout Scout",
-      "objective": "Report your clear view of the Mall to the Lookout Scout on 3F.",
+      "speaker": "Lookout Gil",
+      "objective": "Report your clear view of the Mall to Lookout Gil on 3F.",
       "advance_lines": [
         "You rode the gusts all the way to the slit — and the whole Mall sightline is clear!"
       ],
       "reminder_lines": [
-        "Head up to the 3F crown and give your report to the Lookout Scout."
+        "Head up to the 3F crown and give your report to Lookout Gil."
       ]
     }
   ],
   "rewards": {
     "finish_neighbourhood": true,
     "items": [
-      {"item_id": 26, "qty": 2},
-      {"item_id": 3, "qty": 2},
-      {"item_id": 78, "qty": 1}
+      {
+        "item_id": 26,
+        "qty": 2
+      },
+      {
+        "item_id": 3,
+        "qty": 2
+      },
+      {
+        "item_id": 78,
+        "qty": 1
+      }
     ],
     "reward_lines": [
       "I logged National Mall clear on the Waypost chart. Take these spare climb supplies."

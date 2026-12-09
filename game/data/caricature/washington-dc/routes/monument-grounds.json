@@ -102,7 +102,7 @@
   "people": [
     {
       "id": "rt_mg_scout",
-      "name": "Claire",
+      "name": "Maude",
       "at": [
         14,
         29
@@ -111,7 +111,8 @@
       "sprite": "lass",
       "role": "talk",
       "lines": [
-        "The Sylvan Theater steps still catch the breeze off the Tidal Basin."
+        "The Sylvan Theater steps still catch the breeze off the Basin. They held plays here every summer.",
+        "Last night I heard footsteps on the stage, in time with mine. I stopped. They didn't."
       ]
     }
   ],

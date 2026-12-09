@@ -168,7 +168,7 @@ func _check_165a_quests_pressing_on_and_camp() -> String:
 	remove_child(iv_l); iv_l.free()
 	if int(DB.get_neighbourhood_state("hood:washington-dc:capitol-hill").get("state", 0)) != 3 or DB.get_inventory_qty(1213, 4) < 1 or int(DB.get_trip_progress().get("main_quests_this_trip", 0)) != 2 or DB.get_inventory_qty(28, 2) != prev_28 + 1:
 		return "Night Rounds finish / TM 1213 / Pressing On tier 2 mismatch"
-	# 3. Camp Stage 1 one-time cache, Pressing On tier 3, Demo shared finish, Stage 2 Briggs/Rowan, Home reset, Stage 3 DC complete ribbon
+	# 3. Camp Stage 1 one-time cache, Pressing On tier 3, Demo shared finish, Stage 2 Briggs/Quentin, Home reset, Stage 3 DC complete ribbon
 	if int(QuestEngineRef.call("get_camp_stage", DB)) != 1 or (QuestEngineRef.call("get_dynamic_npcs_for_interior", DB, "dc:camp-supply-cottage", "1F") as Array).size() != 1: return "Camp stage 1 missing"
 	var pre_27 := DB.get_inventory_qty(27, 2)
 	var c1a: Dictionary = QuestEngineRef.call("on_talk_npc", DB, "npc_camp_stage1_scout", {"game_day": 1}); var c1b: Dictionary = QuestEngineRef.call("on_talk_npc", DB, "npc_camp_stage1_scout", {"game_day": 1})
@@ -180,7 +180,7 @@ func _check_165a_quests_pressing_on_and_camp() -> String:
 	var d5: Dictionary = QuestEngineRef.call("finish_neighbourhood_shared", DB, "hood:washington-dc:union-station", {"demo": true, "game_day": 1})
 	if not bool(d5.get("finale_opened", false)) or int(DB.get_trip_progress().get("main_quests_this_trip", 0)) != 3 or int(QuestEngineRef.call("get_camp_stage", DB)) != 2: return "Demo finish / stage 2 / finale mismatch"
 	var br_ov: Dictionary = QuestEngineRef.call("on_talk_npc", DB, "camp_guard_briggs", {"game_day": 1}); var rw_ov: Dictionary = QuestEngineRef.call("on_talk_npc", DB, "camp_archivist_rowan", {"game_day": 1})
-	if not bool(br_ov.get("camp_override", false)) or not str((br_ov["lines"] as Array)[0]).contains("Lincoln") or not bool(rw_ov.get("camp_override", false)): return "Camp stage 2 Briggs/Rowan lines missing"
+	if not bool(br_ov.get("camp_override", false)) or not str((br_ov["lines"] as Array)[0]).contains("Lincoln") or not bool(rw_ov.get("camp_override", false)): return "Camp stage 2 Briggs/Quentin lines missing"
 	ExpeditionRecoveryRef.rest_at_home(DB, "", Callable(self, "_fake_species"))
 	if int(DB.get_trip_progress().get("main_quests_this_trip", -1)) != 0: return "Home rest did not reset trip_progress"
 	_open_hoods(["hood:washington-dc:georgetown", "hood:washington-dc:woodley-park", "hood:washington-dc:lincoln-memorial"])

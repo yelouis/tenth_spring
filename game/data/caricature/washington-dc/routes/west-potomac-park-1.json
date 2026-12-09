@@ -84,7 +84,7 @@
   "people": [
     {
       "id": "rt_wp1_stroller",
-      "name": "Arthur",
+      "name": "Clem",
       "at": [
         45,
         17
@@ -93,7 +93,8 @@
       "sprite": "gentleman",
       "role": "talk",
       "lines": [
-        "The cherry boughs along West Potomac stay quiet even when the fog drifts in."
+        "The cherry boughs along West Potomac stay quiet even when the fog drifts in.",
+        "Toshi says the trees bloomed every spring with nobody watching. I watch now. Somebody ought to."
       ]
     }
   ],

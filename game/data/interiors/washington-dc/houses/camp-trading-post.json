@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 Waypost Trading Post",
+      "label": "1F — Waypost Trading Post",
       "theme": "wood",
       "kit": "cottage_wood",
       "width": 12,
@@ -97,12 +97,18 @@
       "npcs": [
         {
           "id": "npc_camp_trader_tomas",
-          "name": "Trader Tomas",
-          "at": [7, 4],
+          "name": "Storekeeper Lou",
+          "at": [
+            7,
+            4
+          ],
           "facing": "S",
           "sprite": "shopkeeper",
           "role": "trader",
-          "text": ["Lantern oil, twine, and spare batteries move fastest whenever someone opens a new neighbourhood.", "Check the crates if you're hunting scraps, though half the city's goods still sit out in the tall grass."]
+          "text": [
+            "These shelves hold what searchers bring home. Nobody pays. Nobody's paid for anything in ten years.",
+            "A door out there gives up what it has, then it's picked clean. Spread your searching around."
+          ]
         }
       ],
       "items": [],

@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 Embassy Row Bookshop",
+      "label": "1F — Embassy Row Bookshop",
       "theme": "wood",
       "kit": "gallery_wood",
       "width": 12,
@@ -84,12 +84,18 @@
       "npcs": [
         {
           "id": "npc_dc_arthur",
-          "name": "Arthur",
-          "at": [8, 5],
+          "name": "Ansel",
+          "at": [
+            8,
+            5
+          ],
           "facing": "W",
           "sprite": "gentleman",
           "role": "talk",
-          "text": ["Every atlas on these shelves maps a world with open highways and lit borders.", "Strange how walking a single block on foot teaches you more than twenty old street guides."]
+          "text": [
+            "Every atlas on these shelves maps a world of open highways. After the fog rose, new maps came back blank.",
+            "Walking one block teaches you more than twenty old guides. The ground only shows itself to feet."
+          ]
         }
       ],
       "items": [],

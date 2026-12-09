@@ -91,7 +91,7 @@
   "people": [
     {
       "id": "rt_cg_walker",
-      "name": "Nora",
+      "name": "Wilma",
       "at": [
         50,
         15
@@ -100,7 +100,8 @@
       "sprite": "elder_woman",
       "role": "talk",
       "lines": [
-        "Just ducks, reeds, and quiet water here. No battles on this walk."
+        "Just ducks, reeds and quiet water here. No battles on this walk.",
+        "These gardens were half lawn once. Now they're half marsh. The green takes back what nobody mows."
       ]
     }
   ],
@@ -173,7 +174,7 @@
         26,
         15
       ],
-      "text": "Willow Shore \u2014 calm footpath curving around Constitution Gardens Pond."
+      "text": "Willow Shore — calm footpath curving around Constitution Gardens Pond."
     }
   ],
   "hidden_items": [

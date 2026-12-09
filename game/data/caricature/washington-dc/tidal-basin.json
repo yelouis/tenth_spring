@@ -1022,7 +1022,7 @@
   "people": [
     {
       "id": "tb_arborist_kenji",
-      "name": "Kenji",
+      "name": "Toshi",
       "at": [
         63,
         35
@@ -1031,13 +1031,13 @@
       "sprite": "hiker",
       "role": "talk",
       "lines": [
-        "Every cherry tree around the basin bloomed together this spring — the Tenth Bloom.",
-        "Jefferson's dome still reflects clean across the round water at sunrise."
+        "These cherries bloomed every spring of the Stillness, with nobody left to see them.",
+        "This is the tenth bloom, the first one anyone's come to watch. Help me tend them at dawn?"
       ]
     },
     {
       "id": "tb_boater_claire",
-      "name": "Claire",
+      "name": "Ferris",
       "at": [
         100,
         58
@@ -1046,7 +1046,8 @@
       "sprite": "sailor",
       "role": "talk",
       "lines": [
-        "The inlet footbridges on the west and east rims hold firm above the tide."
+        "The seawall kept the river out once. Nobody patched it, so now the Potomac comes and goes as it likes.",
+        "Further south the whole coast went under. They say Miami's streets are canals now."
       ]
     },
     {
@@ -1060,12 +1061,13 @@
       "sprite": "lamplighter",
       "role": "lamplighter",
       "lines": [
-        "North leads up Monument Grounds to the National Mall; west follows West Potomac Park."
+        "North up the Monument Grounds to the Mall, west along the river to the Memorial. Both are walked every day.",
+        "That's why they're still roads. Step off them at night and the fog has its say."
       ]
     },
     {
       "id": "tb_painter_lin",
-      "name": "Lin",
+      "name": "Elsie",
       "at": [
         54,
         95
@@ -1074,7 +1076,8 @@
       "sprite": "woman_2",
       "role": "talk",
       "lines": [
-        "Pink petals drift all the way onto the south shore steps whenever the breeze turns."
+        "I paint the basin every week, the same view. If I ever paint it wrong, I'll know something's changed.",
+        "Last week there was someone in my painting I never painted, standing on the far shore. Standing like you."
       ]
     }
   ],

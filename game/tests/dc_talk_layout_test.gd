@@ -1,0 +1,312 @@
+extends Node
+
+## game/tests/dc_talk_layout_test.gd — Item 168 (M229 / F157)
+## Lays out EVERY Washington DC person's line, camp stage override line, and quest line
+## inside DialogueBox at its real font and width (960x640 -> BoxPanel 720x116).
+## Asserts every line fits <= 2 rows and prints the widest line's pixel width beside the box width.
+
+const DialogueBoxScene := preload("res://scenes/dialogue_box.tscn")
+const AssetDBRef := preload("res://rom/asset_db.gd")
+const TextTokensRef := preload("res://ui/text_tokens.gd")
+const EmeraldFontRef := preload("res://ui/emerald_font.gd")
+
+const MAX_ROWS := 2
+const EMERALD_BODY_MAX_WIDTH := 324 # cw (336) - 12 in dialogue_box.gd:107
+
+const QUEST_LINE_ARRAY_KEYS: Array[String] = [
+	"start_lines", "start_wrong_time_lines", "reminder_lines", "completed_lines",
+	"advance_lines", "wrong_time_lines", "pass_lines", "fail_lines",
+	"intro_lines", "decline_lines", "win_lines", "after_win_lines",
+	"not_yet_lines", "restart_lines", "reward_lines", "first_lines", "after_lines", "lines",
+]
+
+const QUEST_SINGLE_LINE_KEYS: Array[String] = [
+	"complete_line", "wrong_spot_line", "wrong_time_line", "wrong_line",
+	"ok_line", "early_line", "late_line", "already_line", "progress_line",
+	"end_line_gap", "end_line_door", "end_line_time", "line",
+]
+
+
+func _force_layout_control_tree(n: Node) -> void:
+	if n is Container:
+		(n as Container).notification(Container.NOTIFICATION_SORT_CHILDREN)
+	for ch in n.get_children():
+		_force_layout_control_tree(ch)
+	if n is Control:
+		(n as Control).update_minimum_size()
+
+
+func _collect_json_files(dir_path: String, out: Array[String]) -> void:
+	var da := DirAccess.open(dir_path)
+	if da == null:
+		return
+	var dirs: Array[String] = []
+	var files: Array[String] = []
+	da.list_dir_begin()
+	var fname := da.get_next()
+	while not fname.is_empty():
+		if not fname.begins_with("."):
+			if da.current_is_dir():
+				dirs.append(fname)
+			elif fname.ends_with(".json"):
+				files.append(fname)
+		fname = da.get_next()
+	da.list_dir_end()
+	dirs.sort()
+	files.sort()
+	for fn in files:
+		out.append(dir_path.path_join(fn))
+	for dn in dirs:
+		_collect_json_files(dir_path.path_join(dn), out)
+
+
+func _expand_placeholders(raw: String) -> String:
+	var s := raw
+	while s.contains("%d"):
+		var pos := s.find("%d")
+		s = s.substr(0, pos) + "3" + s.substr(pos + 2)
+	return s
+
+
+func _collect_all_dc_lines() -> Dictionary:
+	var entries: Array[Dictionary] = []
+	var name_by_id: Dictionary = {}
+
+	# 1. Outdoor people (caricature/washington-dc)
+	var car_files: Array[String] = []
+	_collect_json_files("res://data/caricature/washington-dc", car_files)
+	for fp in car_files:
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(fp))
+		if not (parsed is Dictionary):
+			continue
+		for pe_v in ((parsed as Dictionary).get("people", []) as Array):
+			if not (pe_v is Dictionary):
+				continue
+			var pe := pe_v as Dictionary
+			var pid := str(pe.get("id", ""))
+			var pname := str(pe.get("name", ""))
+			if not pid.is_empty():
+				name_by_id[pid] = pname
+			var lines_a: Array = pe.get("lines", []) if pe.get("lines") is Array else []
+			for li in range(lines_a.size()):
+				var ln := str(lines_a[li]).strip_edges()
+				if not ln.is_empty():
+					entries.append({"src": "%s:%s.lines[%d]" % [fp.get_file(), pid, li], "speaker": pname, "text": ln})
+
+	# 2. Indoor people (interiors/washington-dc)
+	var int_files: Array[String] = []
+	_collect_json_files("res://data/interiors/washington-dc", int_files)
+	for fp in int_files:
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(fp))
+		if not (parsed is Dictionary):
+			continue
+		for fl_v in ((parsed as Dictionary).get("floors", []) as Array):
+			if not (fl_v is Dictionary):
+				continue
+			for npc_v in ((fl_v as Dictionary).get("npcs", []) as Array):
+				if not (npc_v is Dictionary):
+					continue
+				var npc := npc_v as Dictionary
+				var nid := str(npc.get("id", ""))
+				var nname := str(npc.get("name", ""))
+				if not nid.is_empty():
+					name_by_id[nid] = nname
+				for fld in ["text", "lines"]:
+					var arr_v: Variant = npc.get(fld, [])
+					if arr_v is Array:
+						for li in range((arr_v as Array).size()):
+							var ln := str((arr_v as Array)[li]).strip_edges()
+							if not ln.is_empty():
+								entries.append({"src": "%s:%s.%s[%d]" % [fp.get_file(), nid, fld, li], "speaker": nname, "text": ln})
+
+	# 3. Quest files & camp_growth.json (quests/washington-dc)
+	var q_files: Array[String] = []
+	_collect_json_files("res://data/quests/washington-dc", q_files)
+	for fp in q_files:
+		var fn := fp.get_file()
+		if fn == "interiors_meta.json":
+			continue
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(fp))
+		if not (parsed is Dictionary):
+			continue
+		var doc := parsed as Dictionary
+		if fn == "camp_growth.json":
+			for si in range((doc.get("stages", []) as Array).size()):
+				var st_v: Variant = (doc["stages"] as Array)[si]
+				if not (st_v is Dictionary) or not ((st_v as Dictionary).get("npc") is Dictionary):
+					continue
+				var nd := (st_v as Dictionary)["npc"] as Dictionary
+				var spk := str(nd.get("name", ""))
+				for lk in ["first_lines", "after_lines", "lines"]:
+					if nd.get(lk) is Array:
+						var la := nd[lk] as Array
+						for li in range(la.size()):
+							var ln := str(la[li]).strip_edges()
+							if not ln.is_empty():
+								entries.append({"src": "camp_growth.json:stages[%d].npc.%s[%d]" % [si, lk, li], "speaker": spk, "text": ln})
+			for oi in range((doc.get("npc_overrides", []) as Array).size()):
+				var ov_v: Variant = (doc["npc_overrides"] as Array)[oi]
+				if not (ov_v is Dictionary):
+					continue
+				var ov := ov_v as Dictionary
+				var onid := str(ov.get("npc_id", ""))
+				var ospk := str(name_by_id.get(onid, "Resident"))
+				var ola: Array = ov.get("lines", []) if ov.get("lines") is Array else []
+				for li in range(ola.size()):
+					var ln := str(ola[li]).strip_edges()
+					if not ln.is_empty():
+						entries.append({"src": "camp_growth.json:npc_overrides[%d](%s)[%d]" % [oi, onid, li], "speaker": ospk, "text": ln})
+			continue
+
+		var giver := str(doc.get("giver_name", ""))
+		for k in ["start_lines", "start_wrong_time_lines", "reminder_lines", "completed_lines"]:
+			if doc.get(k) is Array:
+				var la := doc[k] as Array
+				for li in range(la.size()):
+					var ln := str(la[li]).strip_edges()
+					if not ln.is_empty():
+						entries.append({"src": "%s:%s[%d]" % [fn, k, li], "speaker": giver, "text": ln})
+		if doc.get("rewards") is Dictionary:
+			var rw := doc["rewards"] as Dictionary
+			if rw.get("reward_lines") is Array:
+				var rla := rw["reward_lines"] as Array
+				for li in range(rla.size()):
+					var ln := str(rla[li]).strip_edges()
+					if not ln.is_empty():
+						entries.append({"src": "%s:rewards.reward_lines[%d]" % [fn, li], "speaker": giver, "text": ln})
+		if doc.get("follower") is Dictionary:
+			var fw := doc["follower"] as Dictionary
+			var fspk := str(fw.get("name", giver))
+			for fk in ["end_line_gap", "end_line_door", "end_line_time"]:
+				var fln := str(fw.get(fk, "")).strip_edges()
+				if not fln.is_empty():
+					entries.append({"src": "%s:follower.%s" % [fn, fk], "speaker": fspk, "text": fln})
+		var steps: Array = doc.get("steps", []) if doc.get("steps") is Array else []
+		for si in range(steps.size()):
+			if not (steps[si] is Dictionary):
+				continue
+			var step := steps[si] as Dictionary
+			var trig := str(step.get("trigger", ""))
+			var default_spk := giver if trig in ["talk_npc", "party_check", "trainer_battle", "ordered_spots", "follower_reach_spot"] else ""
+			var sspk := str(step.get("speaker", step.get("npc_name", default_spk)))
+			for lk in QUEST_LINE_ARRAY_KEYS:
+				if step.get(lk) is Array:
+					var sla := step[lk] as Array
+					for li in range(sla.size()):
+						var ln := str(sla[li]).strip_edges()
+						if not ln.is_empty():
+							entries.append({"src": "%s:steps[%d].%s[%d]" % [fn, si, lk, li], "speaker": sspk, "text": ln})
+			for sk in QUEST_SINGLE_LINE_KEYS:
+				if step.has(sk) and step[sk] is String:
+					var sln := _expand_placeholders(str(step[sk]).strip_edges())
+					if not sln.is_empty():
+						entries.append({"src": "%s:steps[%d].%s" % [fn, si, sk], "speaker": sspk, "text": sln})
+			if step.get("spots") is Array:
+				var spots := step["spots"] as Array
+				for spi in range(spots.size()):
+					if spots[spi] is Dictionary:
+						var spt_ln := str((spots[spi] as Dictionary).get("line", "")).strip_edges()
+						if not spt_ln.is_empty():
+							entries.append({"src": "%s:steps[%d].spots[%d].line" % [fn, si, spi], "speaker": sspk, "text": spt_ln})
+
+	return {"entries": entries, "people_count": name_by_id.size()}
+
+
+func run_test() -> bool:
+	var collected := _collect_all_dc_lines()
+	var entries: Array = collected["entries"] as Array
+	var people_count := int(collected["people_count"])
+	if people_count != 88 or entries.size() < 300:
+		push_error("FAIL [dc_talk_layout_test]: expected 88 DC map people and >=300 lines, got people=%d lines=%d" % [people_count, entries.size()])
+		return false
+
+	var dlg: Control = DialogueBoxScene.instantiate() as Control
+	add_child(dlg)
+	dlg.set_battle_ui_cache(AssetDBRef.DEFAULT_CACHE_DIR, true)
+
+	var bp := dlg.get_node_or_null("BoxPanel") as PanelContainer
+	var bl := dlg.get_node_or_null("BoxPanel/Margin/VBox/BodyLabel") as Label
+	if bp == null or bl == null:
+		remove_child(dlg)
+		dlg.free()
+		push_error("FAIL [dc_talk_layout_test]: DialogueBox missing BoxPanel or BodyLabel")
+		return false
+
+	var body_font: Font = bl.get_theme_font("font")
+	var body_font_size: int = bl.get_theme_font_size("font_size")
+	var has_rom_font := EmeraldFontRef.has_rom_font(AssetDBRef.DEFAULT_CACHE_DIR, false)
+
+	var overflow_errors: Array[String] = []
+	var max_fb_rows := 0
+	var widest_fb_px := 0.0
+	var widest_fb_src := ""
+	var box_fb_w := 0.0
+	var max_em_rows := 0
+	var widest_em_px := 0
+	var widest_em_src := ""
+
+	for ent_v in entries:
+		var ent: Dictionary = ent_v as Dictionary
+		var src := str(ent["src"])
+		var spk := str(ent["speaker"])
+		var raw := str(ent["text"])
+
+		dlg.open_lines([raw], spk)
+		bp.size = Vector2(720.0, 116.0)
+		for _pass in range(2):
+			_force_layout_control_tree(bp)
+
+		var resolved := str(dlg.call("current_text"))
+		var rows := bl.get_line_count()
+		var vis := bl.get_visible_line_count()
+		var cur_box_w := bl.size.x
+		if cur_box_w > box_fb_w:
+			box_fb_w = cur_box_w
+		if rows > max_fb_rows:
+			max_fb_rows = rows
+		if body_font != null and cur_box_w > 0.0:
+			var tp := TextParagraph.new()
+			tp.width = cur_box_w
+			tp.break_flags = TextServer.BREAK_MANDATORY | TextServer.BREAK_WORD_BOUND | TextServer.BREAK_TRIM_EDGE_SPACES
+			tp.add_string(resolved, body_font, body_font_size)
+			for li in range(tp.get_line_count()):
+				var lw := tp.get_line_size(li).x
+				if lw > widest_fb_px:
+					widest_fb_px = lw
+					widest_fb_src = src
+		if rows > MAX_ROWS or rows > vis:
+			overflow_errors.append("fallback %s (spk='%s'): rows=%d vis=%d box_w=%.1fpx text='%s'" % [src, spk, rows, vis, cur_box_w, resolved])
+
+		if has_rom_font:
+			var em_style := "small" if not spk.strip_edges().is_empty() else "normal"
+			var em_wrapped: Array[String] = EmeraldFontRef.wrap_lines(resolved, EMERALD_BODY_MAX_WIDTH, em_style, AssetDBRef.DEFAULT_CACHE_DIR, false)
+			if em_wrapped.size() > max_em_rows:
+				max_em_rows = em_wrapped.size()
+			for rln in em_wrapped:
+				var rw := EmeraldFontRef.measure_text(rln, em_style, AssetDBRef.DEFAULT_CACHE_DIR, false)
+				if rw > widest_em_px:
+					widest_em_px = rw
+					widest_em_src = src
+			if em_wrapped.size() > MAX_ROWS:
+				overflow_errors.append("emerald(%s) %s (spk='%s'): rows=%d > %d box_w=%dpx text='%s'" % [em_style, src, spk, em_wrapped.size(), MAX_ROWS, EMERALD_BODY_MAX_WIDTH, resolved])
+
+		dlg.call("close")
+
+	remove_child(dlg)
+	dlg.free()
+
+	if not overflow_errors.is_empty():
+		for err in overflow_errors:
+			push_error("FAIL [dc_talk_layout_test]: " + err)
+		return false
+
+	var em_part := ""
+	if has_rom_font:
+		em_part = " emerald_max_rows=%d/%d emerald_widest=%dpx/%dpx(screen %dpx/%dpx, %s)" % [
+			max_em_rows, MAX_ROWS, widest_em_px, EMERALD_BODY_MAX_WIDTH,
+			widest_em_px * 2, EMERALD_BODY_MAX_WIDTH * 2, widest_em_src,
+		]
+	print("[DC TALK LAYOUT OK] lines=%d people=%d max_rows=%d/%d fallback_widest=%.1fpx/%.1fpx (%s)%s" % [
+		entries.size(), people_count, max_fb_rows, MAX_ROWS, widest_fb_px, box_fb_w, widest_fb_src, em_part,
+	])
+	return true

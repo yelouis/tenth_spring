@@ -924,7 +924,7 @@
   "people": [
     {
       "id": "ch_guard_marcus",
-      "name": "Marcus Bell",
+      "name": "Porter Elwood",
       "at": [
         98,
         27
@@ -933,13 +933,13 @@
       "sprite": "gentleman",
       "role": "elder",
       "lines": [
-        "Walk the Library gallery rounds with me after dusk — each reading room still keeps its order.",
-        "Capitol dome on the west, Library dome on the east, and four fanning walks down to the brick rows."
+        "Marcus Bell still walks the Library galleries every night, same as before the Stillness.",
+        "The rooms nobody visits fade first, he says. Find him inside the Library; he'll show you why."
       ]
     },
     {
       "id": "ch_lamplighter_nora",
-      "name": "Nora",
+      "name": "Wade",
       "at": [
         69,
         44
@@ -948,12 +948,13 @@
       "sprite": "lamplighter",
       "role": "lamplighter",
       "lines": [
-        "Upper Senate Park leads north to Union Station; Pennsylvania Avenue runs west to the Mall."
+        "The Capitol dome never went grey. Too many people walked those steps for too many years.",
+        "Upper Senate Park takes you north to Union Station. Keep to the path; the lawns either side have gone wild."
       ]
     },
     {
       "id": "ch_scholar_dev",
-      "name": "Dev",
+      "name": "Aldo",
       "at": [
         46,
         27
@@ -962,7 +963,8 @@
       "sprite": "scientist",
       "role": "talk",
       "lines": [
-        "Even the stone fountains between the Capitol and the Library still hold rainwater."
+        "Dr. Calder worked in the Library here before she vanished. Her desk is still locked in the upstairs vault.",
+        "Whatever she learned about the fog in this city is in that desk. Marcus keeps the stacks."
       ]
     }
   ],

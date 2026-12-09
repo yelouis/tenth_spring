@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 West Basin Watch Lodge",
+      "label": "1F — West Basin Watch Lodge",
       "theme": "wood",
       "kit": "gallery_wood",
       "width": 12,
@@ -85,11 +85,17 @@
         {
           "id": "npc_lm_darius",
           "name": "Darius",
-          "at": [8, 5],
+          "at": [
+            8,
+            5
+          ],
           "facing": "W",
           "sprite": "elder_man",
           "role": "elder",
-          "text": ["Three brass lanterns burn on this table every evening for travelers coming up from the river.", "The water along the west basin goes mirror-flat right before dusk; that's your cue to head indoors."]
+          "text": [
+            "Three brass lanterns burn on this table every evening, one for each keeper below.",
+            "The pool goes mirror-flat just before dusk. That's your cue to start home."
+          ]
         }
       ],
       "items": [],

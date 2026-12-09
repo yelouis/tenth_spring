@@ -966,8 +966,8 @@
       "sprite": "elder_man",
       "role": "elder",
       "lines": [
-        "I mow the circle lawns every second morning so the Distortion forgets to creep in.",
-        "Eight avenues still point out from the fountain like spokes on a brass wheel."
+        "These are the only lawns for a mile that never grew wild. I've cut them every week for ten years.",
+        "The fog can't hide in grass somebody cuts. That's all the secret there is."
       ]
     },
     {
@@ -981,7 +981,8 @@
       "sprite": "woman_1",
       "role": "talk",
       "lines": [
-        "The stone chess tables stay dry under the circle benches."
+        "The birds kept the circle's trees open all these years. Wings don't care about fog.",
+        "I'm sketching the flocks round the fountain. Show me a Flying partner some time?"
       ]
     },
     {
@@ -995,7 +996,8 @@
       "sprite": "lamplighter",
       "role": "lamplighter",
       "lines": [
-        "Connecticut runs north to the Zoo, Q Street west to Georgetown, Mass Ave east to Union Station."
+        "Before the Stillness, half the city crossed this circle. Now it's Theo, his mower, and me.",
+        "Theo says the fog can't hide in grass somebody cuts. Ten years, and the circle's never once gone grey."
       ]
     },
     {
@@ -1009,7 +1011,8 @@
       "sprite": "youngster",
       "role": "talk",
       "lines": [
-        "Even the stray {species:396} follow the ring road around the fountain."
+        "I carry notes between the camps. Lately they all say the same thing: someone walking the edge of the fog.",
+        "They all describe your coat. You haven't been out at the edge after dark, have you?"
       ]
     }
   ],

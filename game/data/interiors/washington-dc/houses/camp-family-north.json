@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 Reid Family Cottage",
+      "label": "1F — Reid Family Cottage",
       "theme": "wood",
       "kit": "cottage_wood",
       "width": 12,
@@ -91,11 +91,17 @@
         {
           "id": "npc_camp_mara_reid",
           "name": "Mara Reid",
-          "at": [8, 5],
+          "at": [
+            8,
+            5
+          ],
           "facing": "W",
           "sprite": "town_woman",
           "role": "talk",
-          "text": ["Help yourself to a bowl off the stove before you head out — cold trails eat your strength fast.", "We chalk every scout's name inside the cupboard when they make it back before dark."]
+          "text": [
+            "We chalk every scout's name inside the cupboard when they make it back before dark.",
+            "Ten years of names in there. I'd like to chalk yours too. Back before dark, you hear?"
+          ]
         }
       ],
       "items": [],

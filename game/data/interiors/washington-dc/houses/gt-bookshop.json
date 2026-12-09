@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 M Street Used Books",
+      "label": "1F — M Street Used Books",
       "theme": "wood",
       "kit": "gallery_wood",
       "width": 12,
@@ -84,12 +84,18 @@
       "npcs": [
         {
           "id": "npc_gt_elena",
-          "name": "Elena Vance",
-          "at": [8, 5],
+          "name": "Josiah Abbott",
+          "at": [
+            8,
+            5
+          ],
           "facing": "W",
           "sprite": "scientist",
           "role": "scholar",
-          "text": ["I keep the canal histories by the window and the newer field journals stacked behind the counter.", "Dr. Calder stopped by once before the Stillness asking about high-water marks along the Potomac."]
+          "text": [
+            "Dr. Calder came in once, before the Stillness, asking after high-water marks along the Potomac.",
+            "She wrote down how far the ivy had climbed the seawall. Said she'd come back to measure it again."
+          ]
         }
       ],
       "items": [],

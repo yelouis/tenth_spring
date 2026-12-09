@@ -8,25 +8,31 @@
   "giver_npc": "us_dispatch_walt",
   "giver_name": "Dot Halloran",
   "requires": [
-    {"type": "hood_opened", "area_id": "hood:washington-dc:union-station"}
+    {
+      "type": "hood_opened",
+      "area_id": "hood:washington-dc:union-station"
+    }
   ],
   "start_trigger": "talk_npc",
   "start_lines": [
-    "Three iron switch levers in the north yard still lock the concourse signals.",
-    "Check the yellowed departure board at the West Ticket Annex, then throw them in order."
+    "The last train left with its doors open and nobody aboard. The board in the annex still shows its order.",
+    "Read the board in the West Ticket Annex, then throw the three yard levers in that order."
   ],
   "reminder_lines": [
     "Read the West Ticket Annex departure board first, then set the three yard levers in order."
   ],
   "completed_lines": [
-    "All three yard arms are lined up true. Union Station can breathe easy."
+    "The yard grew over from the far end inward, one siding a season. Tonight, at least, the signals stand clear."
   ],
   "steps": [
     {
       "id": "read_departure_board",
       "trigger": "interact_sign",
       "area_id": "hood:washington-dc:union-station",
-      "at": [43, 52],
+      "at": [
+        43,
+        52
+      ],
       "objective": "Read the departure board sign at the West Ticket Annex.",
       "advance_lines": [
         "Chalked across Last Departure: throw Signal Lever II, then Lever III, then Lever I."
@@ -40,9 +46,27 @@
       "trigger": "ordered_signs",
       "area_id": "hood:washington-dc:union-station",
       "sequence": [
-        {"id": "lever_2", "at": [64, 23]},
-        {"id": "lever_3", "at": [86, 33]},
-        {"id": "lever_1", "at": [42, 13]}
+        {
+          "id": "lever_2",
+          "at": [
+            64,
+            23
+          ]
+        },
+        {
+          "id": "lever_3",
+          "at": [
+            86,
+            33
+          ]
+        },
+        {
+          "id": "lever_1",
+          "at": [
+            42,
+            13
+          ]
+        }
       ],
       "ok_line": "The heavy iron arm locks with a clean clack (%d of %d signal levers set).",
       "wrong_line": "Wrong lever — the counterweights slam and all three signal arms snap back.",
@@ -56,7 +80,10 @@
   "rewards": {
     "finish_neighbourhood": true,
     "items": [
-      {"item_id": 384, "qty": 1}
+      {
+        "item_id": 384,
+        "qty": 1
+      }
     ],
     "reward_lines": [
       "Dot logged Union Station clear on the chart. You found an old rail-yard disc tucked inside."

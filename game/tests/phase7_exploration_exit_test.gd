@@ -344,9 +344,9 @@ func _seed_70004_truth_quest_calder_log() -> bool:
 	# Step 2: Tidal Gauge House chart table [5, 5]
 	var st2: Dictionary = qe.call("on_interact_spot", DB, "dc:tb-tidal-gauge", "1F", Vector2i(5, 5), ctx)
 	if not bool(st2.get("handled", false)): return _fail("70004", "Long Summer Tidal Gauge House failed: %s" % str(st2))
-	# Step 3: Clara at Capitol Hill Bookbinder
+	# Step 3: Hazel at Capitol Hill Bookbinder
 	var st3: Dictionary = qe.call("on_talk_npc", DB, "npc_ch_clara", ctx)
-	if not bool(st3.get("handled", false)): return _fail("70004", "Long Summer Clara handoff failed: %s" % str(st3))
+	if not bool(st3.get("handled", false)): return _fail("70004", "Long Summer Hazel handoff failed: %s" % str(st3))
 	# Step 4: Return to Library 2F stamp 127 -> completes & writes calder_the_untended + long_summer_dc_done
 	var st4: Dictionary = qe.call("on_interior_capstone", DB, "dc:library-of-congress", 127, false, ctx)
 	if not bool(st4.get("completed", false)) or str(DB.get_quest_state("dc_truth_long_summer").get("status", "")) != "completed":

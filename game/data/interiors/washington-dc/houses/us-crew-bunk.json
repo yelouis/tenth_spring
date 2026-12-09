@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 Trainman's Bunkhouse",
+      "label": "1F — Trainman's Bunkhouse",
       "theme": "wood",
       "kit": "cottage_wood",
       "width": 12,
@@ -91,12 +91,18 @@
       "npcs": [
         {
           "id": "npc_us_nina",
-          "name": "Nina",
-          "at": [7, 4],
+          "name": "Harriet",
+          "at": [
+            7,
+            4
+          ],
           "facing": "W",
           "sprite": "town_woman",
           "role": "talk",
-          "text": ["Old timetables for Boston and Richmond still hang on those brass hooks like the next train's just delayed.", "The bunkhouse roof never leaked a drop, so scouts heading east from Union Station still shelter here."]
+          "text": [
+            "Old timetables for Boston and Richmond still hang on the hooks, like the next train's just late.",
+            "The lines north went dark first. Crews said the fog came up through the tunnels before the trains stopped."
+          ]
         }
       ],
       "items": [],

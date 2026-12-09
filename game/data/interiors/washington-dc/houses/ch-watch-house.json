@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 East Capitol Watch House",
+      "label": "1F — East Capitol Watch House",
       "theme": "clinic",
       "kit": "clinic_clean",
       "width": 12,
@@ -90,12 +90,18 @@
       "npcs": [
         {
           "id": "npc_ch_owen",
-          "name": "Owen",
-          "at": [8, 5],
+          "name": "Ezra",
+          "at": [
+            8,
+            5
+          ],
           "facing": "W",
           "sprite": "lamplighter",
           "role": "lamplighter",
-          "text": ["We chalk every lamp round on the board by the door so nobody doubles back through the fog.", "East Capitol stays calm at noon, but the alleys toward the train yards turn chilly by evening."]
+          "text": [
+            "We chalk every lamp round on the board by the door, so nobody doubles back through the fog.",
+            "East Capitol is calm at noon. The alleys toward the rail yards turn cold by evening. That's where it starts."
+          ]
         }
       ],
       "items": [],

@@ -54,7 +54,7 @@
         {"fixture": "em_trash_can_1x1", "at": [16, 10]}
       ],
       "npcs": [
-        {"id": "npc_monument_keeper", "name": "Shaft Watchman", "at": [5, 8], "role": "warden", "text": ["The lift gate stays locked until you throw the brass lever on the west side of the lobby.", "Once you climb to the second floor, watch the floor grates — the crosswind carries you straight across the shaft."]}
+        {"id": "npc_monument_keeper", "name": "Watchman Odell", "at": [5, 8], "role": "warden", "text": ["The lift's been jammed since the power died. Throw the brass lever on the west side of the lobby.", "Then ride the gusts up the shaft. From the top you can see exactly where the city stops."]}
       ],
       "items": [
         {"id": "dc_monument_1f_coat", "at": [15, 9], "name": "{item:210}"}
@@ -158,7 +158,7 @@
         {"fixture": "em_potted_plant_1x2", "at": [17, 8]}
       ],
       "npcs": [
-        {"id": "npc_apex_scout", "name": "Lookout Scout", "at": [4, 7], "role": "talk", "text": ["Caught the updrafts all the way up? That wind shaft hasn't slowed down once in ten springs.", "Step up to the north viewing slit when you catch your breath — you can see the whole Mall from here."]}
+        {"id": "npc_apex_scout", "name": "Lookout Gil", "at": [4, 7], "role": "talk", "text": ["See it? Vines right up to the Mall on every side, and no further. That line is the Green Tide's edge.", "Ten springs it's held there, because people kept walking this lawn. Not one step more of green."]}
       ],
       "items": [
         {"id": "dc_monument_3f_scope", "at": [2, 8], "name": "{item:209}"}

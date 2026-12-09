@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 Yard Signal Office",
+      "label": "1F — Yard Signal Office",
       "theme": "clinic",
       "kit": "clinic_clean",
       "width": 12,
@@ -90,12 +90,18 @@
       "npcs": [
         {
           "id": "npc_us_hector",
-          "name": "Hector",
-          "at": [8, 5],
+          "name": "Teddy",
+          "at": [
+            8,
+            5
+          ],
           "facing": "W",
           "sprite": "hiker",
           "role": "talk",
-          "text": ["I kept the old siding diagrams pinned on the corkboard so nobody trips over the switch frogs outside.", "Steel rails hum before a storm rolls across the railyard — Electric Pokémon love it out there."]
+          "text": [
+            "I kept the siding diagrams pinned up so nobody trips on the switch frogs. The yard's half clover now.",
+            "Rails hum before a storm, and Electric Pokémon come to listen. They're the only traffic left."
+          ]
         }
       ],
       "items": [],

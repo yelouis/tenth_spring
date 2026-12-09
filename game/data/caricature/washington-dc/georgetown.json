@@ -1629,7 +1629,7 @@
   "people": [
     {
       "id": "gt_watchman_cole",
-      "name": "Cole",
+      "name": "Ilse",
       "at": [
         30,
         37
@@ -1638,13 +1638,13 @@
       "sprite": "ranger",
       "role": "guard",
       "lines": [
-        "The campus steps hold up, though frost splits another stone every winter.",
-        "Healy's tower still shows above the fog from every block on M Street."
+        "The campus steps hold, though frost splits another stone every winter. Nobody's here to reset them.",
+        "Keep Healy's tower in sight from M Street. The side streets loop back on you if you let them."
       ]
     },
     {
       "id": "gt_trader_may",
-      "name": "May",
+      "name": "Otto",
       "at": [
         62,
         49
@@ -1653,8 +1653,8 @@
       "sprite": "shopkeeper",
       "role": "trader",
       "lines": [
-        "Bookshop across the street still keeps dry paper if you have something to swap.",
-        "Stay out of the tall riverside grass without a partner ready."
+        "M Street was all shops once. The signs are still up. There's nothing behind them but vines.",
+        "People search the bookshop and the corner pharmacy now and then. Pick a door and see what's left."
       ]
     },
     {
@@ -1668,8 +1668,8 @@
       "sprite": "lamplighter",
       "role": "lamplighter",
       "lines": [
-        "We keep oil trimmed down East M so scouts can spot the alley back to Dupont.",
-        "Benches along the block stay dry under the brick eaves."
+        "We keep the oil trimmed down East M, so scouts can find the alley back to Dupont.",
+        "Past the last lock the canal's a wall of green. We light this side because this side's still ours."
       ]
     },
     {
@@ -1683,8 +1683,8 @@
       "sprite": "hiker",
       "role": "lockkeeper",
       "lines": [
-        "When dusk settles on the lockhouse, ghosts drift right out through the mortar.",
-        "Walk the towpath slowly with me when you are ready for the last lock."
+        "The canal stayed clear only as far as somebody walked it each day. That somebody is me.",
+        "Past the last lock, where I stop, it's a wall of green. Walk me down before dusk and you'll see."
       ]
     }
   ],

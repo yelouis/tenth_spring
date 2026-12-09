@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 Basin Paddle Boathouse",
+      "label": "1F — Basin Paddle Boathouse",
       "theme": "wood",
       "kit": "cottage_rowhouse",
       "width": 12,
@@ -99,11 +99,17 @@
         {
           "id": "npc_tb_graham",
           "name": "Graham",
-          "at": [5, 4],
+          "at": [
+            5,
+            4
+          ],
           "facing": "W",
           "sprite": "sailor",
           "role": "talk",
-          "text": ["Twelve cedar oars racked dry along the wall, though nobody rows past the inlet bridge anymore.", "Watch the shoreline sand outside — travelers drop useful gear near the piers when the mist rolls in."]
+          "text": [
+            "Twelve cedar oars racked dry. Nobody rows past the inlet bridge now. The fog sits on the open river.",
+            "Walk the shoreline at low water. Things wash up where people stopped walking."
+          ]
         }
       ],
       "items": [],

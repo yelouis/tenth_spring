@@ -863,13 +863,13 @@
       "sprite": "woman_2",
       "role": "elder",
       "lines": [
-        "Three fair battles wait in the stone undercroft beneath the marble chamber.",
-        "Walk the whole length of the Reflecting Pool first — the calm water steadies your team."
+        "The keepers under the Memorial test every challenger the same way: fight fair, or don't fight.",
+        "They bring as many Pokémon as you may. One, then two, then three. No tricks."
       ]
     },
     {
       "id": "lm_lamplighter_owen",
-      "name": "Owen",
+      "name": "Lyle",
       "at": [
         74,
         27
@@ -878,7 +878,8 @@
       "sprite": "lamplighter",
       "role": "lamplighter",
       "lines": [
-        "Potomac Riverfront runs north to Georgetown; Constitution Gardens east to the Mall; West Potomac south to the Basin."
+        "The riverfront runs north to Georgetown, the gardens east to the Mall, West Potomac south to the Basin.",
+        "Three roads, every one walked daily. That's what holds this end of the city."
       ]
     },
     {
@@ -892,7 +893,8 @@
       "sprite": "hiker",
       "role": "talk",
       "lines": [
-        "Past the east lawns sits the oval pond and its little timber bridge to the island."
+        "I reset the marble on the Memorial steps each spring. Something under this hill can't stand a crooked stone.",
+        "The keepers say it's older than the fog, and the fog can't copy it. I just keep the steps straight."
       ]
     }
   ],

@@ -211,7 +211,7 @@ func _check_all_8_main_quests_and_failures() -> String:
 	var wp_fin := QuestEngineRef.on_talk_npc(DB, "wp_keeper_graham", {"game_day": 3})
 	if not bool(wp_fin.get("completed", false)) or DB.get_inventory_qty(13, 3) < 3: return "Q7 Empty Paddocks finish / reward failed"
 
-	# 8. Lincoln Memorial — Fair Fights (5/7 open -> Envoy 1F -> 3 B1 trainers limit 1/2/3 -> sw_sanctum -> dais 130 -> Envoy -> DC complete)
+	# 8. Lincoln Memorial — Fair Fights (5/7 open -> Steward Hollis 1F -> 3 B1 keepers limit 1/2/3 -> sw_sanctum -> dais 130 -> Steward Hollis -> DC complete)
 	_open_hoods(["hood:washington-dc:lincoln-memorial"])
 	if str(QuestEngineRef.get_quest_status(DB, "dc_main_lincoln_memorial").get("status", "")) != "available": return "Q8 not available at 7/7"
 	var iv := InteriorViewScript.new(); add_child(iv)

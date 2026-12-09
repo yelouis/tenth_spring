@@ -245,7 +245,7 @@
   "people": [
     {
       "id": "rt_pr_boater",
-      "name": "Sora",
+      "name": "Wyatt",
       "at": [
         15,
         45
@@ -254,12 +254,13 @@
       "sprite": "sailor",
       "role": "talk",
       "lines": [
-        "The Potomac stays glassy below Georgetown even when mist hangs on the banks."
+        "The Potomac stays glassy below Georgetown, even when mist hangs on the banks.",
+        "Nobody's put a boat on it in years. At night you can still hear a wake go by."
       ]
     },
     {
       "id": "rt_pr_musician",
-      "name": "Iris",
+      "name": "Fern",
       "at": [
         17,
         63
@@ -268,7 +269,8 @@
       "sprite": "woman_2",
       "role": "talk",
       "lines": [
-        "The Kennedy Center terrace still looks out across the whole river bend."
+        "I play on the Kennedy Center terrace every evening. The Ghosts on the river come up to listen.",
+        "They don't mean harm. They just miss a crowd. Ten years is a long time to be alone."
       ]
     }
   ],

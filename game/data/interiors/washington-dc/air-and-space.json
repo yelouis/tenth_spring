@@ -75,7 +75,7 @@
         {"fixture": "em_rocket_table_2x2", "at": [16, 11]}
       ],
       "npcs": [
-        {"id": "npc_telemetry_curator", "name": "Curator Lin", "at": [9, 10], "role": "scholar", "text": ["The emergency relay console sits in the east wing, behind the security gate.", "Its lever is across the west doorway, though cracked rubble blocks that passage until a Pokémon can break it."]}
+        {"id": "npc_telemetry_curator", "name": "Curator Lin", "at": [9, 10], "role": "scholar", "text": ["Before the grid failed, this museum's relay could reach every city on the coast. Now it only hears static.", "If we get it working, we might hear who else is still out there."]}
       ],
       "items": [
         {"id": "dc_airspace_magnet", "at": [4, 11], "name": "{item:219}"},

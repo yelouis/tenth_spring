@@ -914,13 +914,13 @@
       "sprite": "woman_1",
       "role": "elder",
       "lines": [
-        "Wind howls straight up the Monument shaft — climb to the top lookout if you have the nerve.",
-        "Stand at the base and look east: the whole green Mall lawn runs unbroken between the museums."
+        "Millions walked this lawn every year. That's why the Mall held when the rest of the city went green.",
+        "Climb the Monument if you want to see it for yourself. The wind in the shaft is fierce, but the view tells it all."
       ]
     },
     {
       "id": "nm_lamplighter_sam",
-      "name": "Sam",
+      "name": "Barnaby",
       "at": [
         76,
         46
@@ -929,7 +929,8 @@
       "sprite": "lamplighter",
       "role": "lamplighter",
       "lines": [
-        "South drops to Tidal Basin, west to Constitution Gardens, and east along Pennsylvania Ave to Capitol Hill."
+        "Saw you on the Monument steps at dusk yesterday. Same coat, same walk. Then you came round the corner behind me.",
+        "I keep the lamps lit at both ends of the Mall now. Whatever that was, it didn't like the light."
       ]
     },
     {
@@ -943,7 +944,8 @@
       "sprite": "gentleman",
       "role": "talk",
       "lines": [
-        "Air and Space still holds its suspended flyer under the glass roof — go on inside."
+        "I sighted the elm rows from end to end so the lawns stayed straight. Straight lines are harder to lose.",
+        "The curator in Air and Space is trying to raise a voice on the old radio. She could use steady hands."
       ]
     }
   ],

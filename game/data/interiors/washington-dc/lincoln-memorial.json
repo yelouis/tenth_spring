@@ -51,7 +51,7 @@
         {"fixture": "em_potted_plant_1x2", "at": [17, 9]}
       ],
       "npcs": [
-        {"id": "npc_memorial_warden", "name": "Chamber Envoy", "at": [6, 7], "role": "warden", "text": ["Stairs along the north wall lead down into the pillared undercroft beneath this chamber.", "A switch waits in the far southwest corner down there, if you're ready to open the lower gate."]}
+        {"id": "npc_memorial_warden", "name": "Steward Hollis", "at": [6, 7], "role": "warden", "text": ["Stairs along the north wall lead down to the undercroft. Three keepers wait there.", "Something sleeps under this hall that can't abide a cheat. The keepers make sure nobody brings one."]}
       ],
       "items": [
         {"id": "dc_lincoln_1f_kings", "at": [1, 9], "name": "{item:198}"}

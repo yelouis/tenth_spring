@@ -8,22 +8,28 @@
   "giver_npc": "gt_lockkeeper_sam",
   "giver_name": "Lock-Keeper Sam",
   "requires": [
-    {"type": "hood_opened", "area_id": "hood:washington-dc:georgetown"}
+    {
+      "type": "hood_opened",
+      "area_id": "hood:washington-dc:georgetown"
+    }
   ],
   "start_trigger": "talk_npc",
-  "start_time_bands": ["dawn", "day"],
+  "start_time_bands": [
+    "dawn",
+    "day"
+  ],
   "start_wrong_time_lines": [
     "Too close to dusk — the canal mist rolls in fast. Catch me in daylight."
   ],
   "start_lines": [
-    "The east canal lock gate needs an extra pair of eyes before dusk settles on the water.",
-    "Walk me east along the towpath to the last lock before seven. Keep me close behind you."
+    "The canal stayed clear only as far as somebody walked it each day. That somebody is me.",
+    "Walk me east to the last lock before seven. Past it, where I stop, it's a wall of green."
   ],
   "reminder_lines": [
     "Meet me by the lockhouse in daylight and walk me east along the canal towpath."
   ],
   "completed_lines": [
-    "The east lock gate held tight before nightfall. Thanks for watching my back."
+    "Thanks for the company. The towpath's a little longer tonight for it."
   ],
   "steps": [
     {
@@ -31,9 +37,15 @@
       "trigger": "follower_reach_spot",
       "location_id": "hood:washington-dc:georgetown",
       "floor_id": "",
-      "at": [108, 63],
+      "at": [
+        108,
+        63
+      ],
       "radius": 2,
-      "time_bands": ["dawn", "day"],
+      "time_bands": [
+        "dawn",
+        "day"
+      ],
       "require_follower": true,
       "follower": {
         "npc_id": "gt_lockkeeper_sam",
@@ -42,9 +54,15 @@
         "role": "talk",
         "location_id": "hood:washington-dc:georgetown",
         "floor_id": "",
-        "home_at": [44, 63],
+        "home_at": [
+          44,
+          63
+        ],
         "max_gap": 3,
-        "allowed_time_bands": ["dawn", "day"],
+        "allowed_time_bands": [
+          "dawn",
+          "day"
+        ],
         "end_line_gap": "Slow down — I lost sight of you on the towpath. Meet me back by the lockhouse.",
         "end_line_door": "I'll wait outside by the water. Find me by the lockhouse when you are free.",
         "end_line_time": "Dusk caught us on the towpath. Let's turn back and try again another day."
@@ -53,16 +71,25 @@
         "Still plenty of daylight left — lead me east along the canal to the last lock."
       ],
       "wrong_time_line": "Dusk caught us on the towpath. Let's turn back and try again another day.",
-      "complete_line": "Made the east lock with light to spare! The timbers are sound and the path is clear.",
+      "complete_line": "The last lock. See the green past it? That's ten years of nobody walking.",
       "objective": "Escort Lock-Keeper Sam east along the canal towpath to the last lock before 19:00."
     }
   ],
   "rewards": {
     "finish_neighbourhood": true,
     "items": [
-      {"item_id": 26, "qty": 2},
-      {"item_id": 27, "qty": 2},
-      {"item_id": 28, "qty": 1}
+      {
+        "item_id": 26,
+        "qty": 2
+      },
+      {
+        "item_id": 27,
+        "qty": 2
+      },
+      {
+        "item_id": 28,
+        "qty": 1
+      }
     ],
     "reward_lines": [
       "I marked Georgetown clear for camp. Take these canal-house supplies for the road."

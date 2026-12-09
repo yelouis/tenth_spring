@@ -577,7 +577,7 @@
   "people": [
     {
       "id": "camp_healer_clara",
-      "name": "Healer Clara",
+      "name": "Orderly Pell",
       "at": [
         32,
         18
@@ -586,12 +586,13 @@
       "sprite": "healer",
       "role": "healer",
       "lines": [
-        "The infirmary beds are warm. Come inside if any of your team needs rest."
+        "The healing machines went dark with the grid that first winter. This infirmary is cots and a kettle.",
+        "A cot steadies a tired team once a day. Real mending only happens at home, behind your own door."
       ]
     },
     {
       "id": "camp_lamplighter_jude",
-      "name": "Jude the Lamplighter",
+      "name": "Jasper the Lamplighter",
       "at": [
         29,
         26
@@ -600,12 +601,13 @@
       "sprite": "lamplighter",
       "role": "lamplighter",
       "lines": [
-        "We keep the main plaza lamp trimmed till dawn so scouts find their way back."
+        "Ten winters I've trimmed this lamp. The fog won't settle where somebody's still looking after things.",
+        "After dark the Ghosts come out of every empty doorway. If you can see this lamp, you're nearly in."
       ]
     },
     {
       "id": "camp_elder_mae",
-      "name": "Elder Mae",
+      "name": "Elder Agnes",
       "at": [
         29,
         30
@@ -614,7 +616,8 @@
       "sprite": "elder_woman",
       "role": "elder",
       "lines": [
-        "The stone fountain pump still draws clear spring water after heavy rain."
+        "It wasn't snow that stilled this city. It was a summer that never broke, and the vines that came with it.",
+        "Whatever nobody tended went green, then grey. Porches, streets, whole blocks. Then people stopped going out."
       ]
     },
     {
@@ -628,12 +631,13 @@
       "sprite": "child_boy",
       "role": "kid",
       "lines": [
-        "Bet I can count all the lanterns from here to the west stalls without blinking."
+        "I saw you by the west stalls last night! You didn't wave back. You just stood there, copying me.",
+        "Then Mom said you'd gone home before dark. So who was that?"
       ]
     },
     {
       "id": "camp_trader_sam",
-      "name": "Trader Sam",
+      "name": "Quartermaster Abe",
       "at": [
         12,
         24
@@ -642,7 +646,8 @@
       "sprite": "shopkeeper",
       "role": "trader",
       "lines": [
-        "Dried berries, clean rope, and lamp oil. Everything sorted on the counter inside."
+        "Nothing here's for sale. There's nothing left to buy it with. We share what the searchers carry home.",
+        "Pharmacies still hold medicine and hardware stores hold catching gear, if the vines haven't got there first."
       ]
     },
     {
@@ -656,12 +661,13 @@
       "sprite": "ranger",
       "role": "guard",
       "lines": [
-        "South road stays barred while the mist sits low. Check the notice board before heading out."
+        "Ten winters I've watched the fog from this gate. This spring it pulled back, the morning you started walking.",
+        "Whatever you're doing out there, keep at it. Just be back by dark. Nothing out there gets kinder after sundown."
       ]
     },
     {
       "id": "camp_gardener_tessa",
-      "name": "Tessa",
+      "name": "Margot",
       "at": [
         19,
         45
@@ -670,7 +676,8 @@
       "sprite": "town_woman",
       "role": "gardener",
       "lines": [
-        "Beans and late tomatoes came up fine after we turned the ash into the beds."
+        "See these beds? Not a vine on them. The green only takes what nobody tends.",
+        "Keep a garden at home and weed it. Berries are the one thing in this city that grow back for you."
       ]
     },
     {
@@ -684,12 +691,13 @@
       "sprite": "elder_man",
       "role": "elder",
       "lines": [
-        "Good solid timber in that trading post. Built to last two winters."
+        "Before the Stillness you could heal and swap Pokémon in any town. Those networks ran through the fog and died.",
+        "Your boxes only live on the old terminal at home now. Out here you've got the six you brought."
       ]
     },
     {
       "id": "camp_kid_rose",
-      "name": "Little Rose",
+      "name": "Little Robin",
       "at": [
         40,
         33
@@ -698,7 +706,8 @@
       "sprite": "child_girl",
       "role": "kid",
       "lines": [
-        "Look how bright the pink flowers came up along the planter box."
+        "Dad says a lady way down south grows a garden big enough to feed three whole cities.",
+        "He says she's a Warden, and she only comes out for someone who can keep three cities safe. Can you?"
       ]
     },
     {
@@ -712,12 +721,13 @@
       "sprite": "hiker",
       "role": "talk",
       "lines": [
-        "We carry salvaged hinge pins here from Georgetown whenever the road stays dry."
+        "Brush grows back over any path nobody uses. Give a street one quiet year and you can't find the curb.",
+        "Owen in the workshop has a field kit for brush and cracked rock. Ask him before you go clearing anything."
       ]
     },
     {
       "id": "camp_archivist_rowan",
-      "name": "Archivist Rowan",
+      "name": "Archivist Quentin",
       "at": [
         42,
         18
@@ -726,7 +736,8 @@
       "sprite": "scientist",
       "role": "scholar",
       "lines": [
-        "Every courier logs which streets held clear water and which bridges need planks."
+        "Before the Stillness, a geographer named Dr. Ruth Calder mapped the places people had stopped visiting.",
+        "Her papers ended up in the Library of Congress. Marcus Bell keeps that archive now, up on Capitol Hill."
       ]
     },
     {
@@ -740,12 +751,13 @@
       "sprite": "young_man",
       "role": "talk",
       "lines": [
-        "Ran the Q Street footpath this morning. Overgrown past the bend, watch the grass."
+        "Blacked out on the Q Street path last week. Woke up at home with my team healed and no bag.",
+        "The fog holds what you drop for three days, right where you fell. I got mine back on the second."
       ]
     },
     {
       "id": "camp_baker_june",
-      "name": "June",
+      "name": "Hattie",
       "at": [
         47,
         43
@@ -754,7 +766,8 @@
       "sprite": "young_woman",
       "role": "talk",
       "lines": [
-        "Commons stove is lit from six to eight. Fresh bread beats cold rations any day."
+        "Commons stove is lit from six to eight. Eat something before you go. Nobody out there is cooking.",
+        "Carry what you need, my mother used to say. Past the lamps there's nobody to borrow from."
       ]
     },
     {
@@ -768,12 +781,13 @@
       "sprite": "town_man",
       "role": "guard",
       "lines": [
-        "Northwest woods stay quiet. Owls nesting in the big pines by the border."
+        "Dusk is when the Ghosts start. By full dark there are three for every one you'd meet at noon.",
+        "Your light shrinks out there at night, too. Plan the trip so you walk home with the sun still up."
       ]
     },
     {
       "id": "camp_carpenter_nora",
-      "name": "Carpenter Nora",
+      "name": "Carpenter Alex",
       "at": [
         30,
         40
@@ -782,7 +796,8 @@
       "sprite": "town_woman",
       "role": "talk",
       "lines": [
-        "Every brace on the south gate got fresh cedar wedges before the frost."
+        "Before the Stillness, folks stopped walking anywhere. Deliveries at the door, work on a screen.",
+        "The empty places went thin first: malls, rail yards, back lots. Then the fog came up out of them."
       ]
     },
     {
@@ -796,7 +811,8 @@
       "sprite": "young_man",
       "role": "guard",
       "lines": [
-        "Fog lifts off the river around nine. Leave word at the board before you cross."
+        "Found footprints along the fog's edge on the Mall this morning. Same size as yours. Same stride.",
+        "Old rule: never follow footprints into the fog. Not even ones that look like your own."
       ]
     }
   ],

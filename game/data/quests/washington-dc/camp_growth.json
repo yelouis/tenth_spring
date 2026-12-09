@@ -6,25 +6,37 @@
       "required_finished": 2,
       "claim_flag": "camp_stage_1_claimed",
       "cache_items": [
-        {"item_id": 26, "qty": 3},
-        {"item_id": 3, "qty": 3},
-        {"item_id": 27, "qty": 1}
+        {
+          "item_id": 26,
+          "qty": 3
+        },
+        {
+          "item_id": 3,
+          "qty": 3
+        },
+        {
+          "item_id": 27,
+          "qty": 1
+        }
       ],
       "npc": {
         "id": "npc_camp_stage1_scout",
-        "name": "Waypost Scout",
+        "name": "Scout Lorna",
         "interior_id": "dc:camp-supply-cottage",
         "floor_id": "1F",
-        "at": [7, 7],
+        "at": [
+          7,
+          7
+        ],
         "facing": "N",
         "sprite": "ranger",
         "role": "talk",
         "first_lines": [
-          "Two neighbourhoods held firm — more walkers came in off the river roads.",
-          "Nia asked me to set aside a supply pack for whoever cleared the trails."
+          "Two neighbourhoods held, and more walkers came in off the river roads to see it.",
+          "Nia set aside a pack for whoever cleared the trails. That's you."
         ],
         "after_lines": [
-          "The shelves stay stocked now that walkers bring news back from across the city."
+          "People are coming back because they heard the fog's going back. Keep it going."
         ]
       }
     },
@@ -33,16 +45,19 @@
       "required_finished": 5,
       "npc": {
         "id": "npc_camp_stage2_guide",
-        "name": "Waypost Guide",
+        "name": "Guide Barrett",
         "interior_id": "dc:camp-trading-post",
         "floor_id": "1F",
-        "at": [8, 7],
+        "at": [
+          8,
+          7
+        ],
         "facing": "N",
         "sprite": "hiker",
         "role": "talk",
         "lines": [
-          "Five neighbourhoods standing clear — the mist has finally lifted off the Lincoln steps.",
-          "Bring your strongest team if you climb the western terrace; the Envoy tests fair fights."
+          "Five neighbourhoods clear, and the mist lifted off the Lincoln steps for the first time in ten years.",
+          "Bring your best team west. The keepers under the Memorial only take fair fights."
         ]
       }
     },
@@ -52,16 +67,19 @@
       "ribbon_flag": "dc_complete_ribbon",
       "npc": {
         "id": "npc_camp_stage3_chronicler",
-        "name": "Camp Chronicler",
+        "name": "Chronicler Haskell",
         "interior_id": "dc:camp-family-north",
         "floor_id": "1F",
-        "at": [4, 7],
+        "at": [
+          4,
+          7
+        ],
         "facing": "N",
         "sprite": "scientist",
         "role": "scholar",
         "lines": [
-          "Every neighbourhood from the Mall to the Lincoln steps is logged clear in our ledger.",
-          "We pinned the Waypost ribbon for Washington DC in your honour — the whole camp thanks you."
+          "Every neighbourhood from the Mall to the Lincoln steps is logged clear. Washington stands whole.",
+          "Word will reach Atlanta. If Lucía Reyes is watching the South, she knows a Walker's coming."
         ]
       }
     }
@@ -71,30 +89,168 @@
       "npc_id": "camp_guard_briggs",
       "min_stage": 2,
       "lines": [
-        "Five neighbourhoods back on the board — the western causeway to Lincoln Memorial is open.",
-        "Keep your kit tight before you cross; the Envoy's undercroft asks for steady nerves."
+        "Five neighbourhoods back on the board, and the causeway to the Lincoln Memorial is open.",
+        "Keep your kit tight before you cross. The keepers below only take fair fights."
       ]
     },
     {
       "npc_id": "camp_archivist_rowan",
       "min_stage": 2,
       "lines": [
-        "Five lamps lit across the district! The mist broke over the Lincoln Memorial terrace.",
-        "If you head west to meet the Envoy, log what you find in the chamber below."
+        "Five lamps lit across the city. The mist broke over the Memorial terrace this morning.",
+        "Dr. Calder's notes say the fog hides in what grows untended. Five neighbourhoods tended, and look."
       ]
     },
     {
       "npc_id": "camp_guard_briggs",
       "min_stage": 3,
       "lines": [
-        "Every district road reads clear on the board. First quiet week since I took this watch."
+        "Every road in the city reads clear on the board. First quiet week since I took this watch.",
+        "Atlanta's next, and Miami after. Be back by dark, Walker."
       ]
     },
     {
       "npc_id": "camp_archivist_rowan",
       "min_stage": 3,
       "lines": [
-        "Washington DC stands whole in the ledger. Future walkers will follow the map you drew."
+        "Washington stands whole in the ledger. The next page is Atlanta's.",
+        "Dr. Calder went south along the old rail line. Her trail's yours now."
+      ]
+    },
+    {
+      "npc_id": "camp_guard_briggs",
+      "min_stage": 1,
+      "lines": [
+        "Two neighbourhoods back on the board. Ten years I've watched the fog line from this gate, and it's moving.",
+        "Moving back, for once. Keep at it, and keep being home by dark."
+      ]
+    },
+    {
+      "npc_id": "camp_archivist_rowan",
+      "min_stage": 1,
+      "lines": [
+        "Dr. Calder's papers name two places in this city: the Library's stacks, and the river's high-water marks.",
+        "Marcus Bell keeps the stacks. If she left anything here, he'll know where."
+      ]
+    },
+    {
+      "npc_id": "camp_kid_pip",
+      "min_stage": 1,
+      "lines": [
+        "I saw it again! Out past the lamps, by the fog. Your coat, your walk. I waved this time.",
+        "It waved back. Then it wasn't there. Mom says don't tell anyone, but I'm telling you."
+      ]
+    },
+    {
+      "npc_id": "camp_kid_pip",
+      "min_stage": 3,
+      "lines": [
+        "Everyone says you fixed the whole city. The one by the fog hasn't come back since.",
+        "Mom says maybe it went south, the same way you're going. Is that good?"
+      ]
+    },
+    {
+      "npc_id": "camp_scout_finn",
+      "min_stage": 1,
+      "lines": [
+        "The footprints at the fog's edge are fresher every morning. Somebody walks your routes at night.",
+        "They stop where the fog starts, every time. Like they're waiting for you to come and look."
+      ]
+    },
+    {
+      "npc_id": "camp_scout_finn",
+      "min_stage": 3,
+      "lines": [
+        "No footprints on the Mall this week. The trail picks up at the south road and keeps going.",
+        "Whatever walks like you, it's heading where you're heading. Don't follow it in. Make it follow you."
+      ]
+    },
+    {
+      "npc_id": "camp_elder_mae",
+      "min_stage": 1,
+      "lines": [
+        "Two neighbourhoods walked again, and you can see the green stop at their edges. That's how it was before.",
+        "It isn't magic, child. Walked streets stay streets. We just forgot to walk them."
+      ]
+    },
+    {
+      "npc_id": "camp_elder_mae",
+      "min_stage": 3,
+      "lines": [
+        "The whole city's walked again. I never thought I'd see the vines pull back off the Mall.",
+        "The South had it worse: a summer that never broke, all the way down to the coast. Go carefully."
+      ]
+    },
+    {
+      "npc_id": "camp_kid_rose",
+      "min_stage": 3,
+      "lines": [
+        "Dad says the garden lady in Atlanta will have heard about you by now.",
+        "He says a Warden only shows herself once three cities stand. That's two more! Can you do two more?"
+      ]
+    },
+    {
+      "npc_id": "camp_trader_sam",
+      "min_stage": 2,
+      "lines": [
+        "Shelves are fuller than they've been in years. Searchers go further now the roads hold.",
+        "Five neighbourhoods. Folks bring back things nobody's seen since the first winter."
+      ]
+    },
+    {
+      "npc_id": "camp_lamplighter_jude",
+      "min_stage": 3,
+      "lines": [
+        "Every lamp from here to the Memorial is lit tonight. First time since the grid went.",
+        "Leave this one burning when you go south. Somebody will need it to find their way back."
+      ]
+    },
+    {
+      "npc_id": "npc_camp_nia",
+      "min_stage": 1,
+      "lines": [
+        "Twelve new arrivals off the river roads this week. They heard the fog's going back in Washington.",
+        "Blankets are running short. Best problem I've had in ten years."
+      ]
+    },
+    {
+      "npc_id": "npc_camp_nia",
+      "min_stage": 3,
+      "lines": [
+        "Half the cots are full every night now. People walk in from towns I'd written off.",
+        "They all ask the same thing: is it true about the Walker? I tell them to look out the window."
+      ]
+    },
+    {
+      "npc_id": "npc_camp_old_arthur",
+      "min_stage": 3,
+      "lines": [
+        "Ten years I said the fog would never go back. Glad to be wrong, Walker.",
+        "Every city that went still had its own reason. Ours was neglect. Find out what Atlanta's was."
+      ]
+    },
+    {
+      "npc_id": "npc_camp_owen_bell",
+      "min_stage": 3,
+      "lines": [
+        "Marcus says the galleries haven't faded a single night since the city came back.",
+        "He's thinking of walking south with the next group. Says the rooms here will keep now."
+      ]
+    },
+    {
+      "npc_id": "us_engineer_ruth",
+      "min_stage": 3,
+      "lines": [
+        "They say the line south is clear as far as the river now. First time in ten years.",
+        "Dr. Calder's trail went to the conservatory in Atlanta. If Lucía's anywhere, she's near it."
+      ]
+    },
+    {
+      "npc_id": "nm_ranger_hannah",
+      "min_stage": 3,
+      "lines": [
+        "From the Monument you can't see the Green Tide's edge any more. It's pulled back past the city line.",
+        "Ten springs it held at the Mall. One spring of somebody walking, and look."
       ]
     }
   ]

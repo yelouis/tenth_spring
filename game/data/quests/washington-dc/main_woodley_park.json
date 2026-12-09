@@ -8,18 +8,21 @@
   "giver_npc": "wp_keeper_graham",
   "giver_name": "Ada Lindqvist",
   "requires": [
-    {"type": "hood_opened", "area_id": "hood:washington-dc:woodley-park"}
+    {
+      "type": "hood_opened",
+      "area_id": "hood:washington-dc:woodley-park"
+    }
   ],
   "start_trigger": "talk_npc",
   "start_lines": [
-    "Wild creatures took over the empty park paddocks, and I need a proper headcount.",
-    "Bring me three companions in your active party caught right here in Woodley Park."
+    "Somebody opened every gate on the first night. The Pokémon that stayed are the ones that chose to.",
+    "Bring three you caught here in the paddocks, and I'll write them in the keeper's ledger."
   ],
   "reminder_lines": [
     "Show me three party companions caught inside Woodley Park so I can log the paddocks."
   ],
   "completed_lines": [
-    "The paddock ledger looks right again. Thank you for logging Woodley Park's newcomers."
+    "The ledger has new names in it, the first in ten years."
   ],
   "steps": [
     {
@@ -29,7 +32,7 @@
       "caught_area_id": "hood:washington-dc:woodley-park",
       "min_count": 3,
       "pass_lines": [
-        "Three healthy companions caught right in these park paddocks — that fills my ledger."
+        "Three of them, caught right here. They chose this place, and now it's chosen you back."
       ],
       "fail_lines": [
         "Not enough Woodley Park catches on hand yet. Bring three in your party and show me."
@@ -40,7 +43,10 @@
   "rewards": {
     "finish_neighbourhood": true,
     "items": [
-      {"item_id": 13, "qty": 3}
+      {
+        "item_id": 13,
+        "qty": 3
+      }
     ],
     "reward_lines": [
       "I checked Woodley Park clear on the chart. Take these spare capture spheres."

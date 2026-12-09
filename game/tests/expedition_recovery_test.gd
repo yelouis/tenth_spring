@@ -258,7 +258,7 @@ func _case_outdoor_and_monument_2f_marker_interact_and_expiry_ui() -> bool:
 	remove_child(iv); iv.free(); remove_child(mv); mv.free()
 	return true
 
-func _case_camp_bed_nurse_hana_yes_no_once_per_day_and_streak() -> bool:
+func _case_camp_bed_nurse_odette_yes_no_once_per_day_and_streak() -> bool:
 	var rec := _load_rec()
 	if rec == null: return _fail("missing " + EXPEDITION_RECOVERY_PATH)
 	_reset_db()
@@ -271,12 +271,14 @@ func _case_camp_bed_nurse_hana_yes_no_once_per_day_and_streak() -> bool:
 	iv.get_player_walker().live_input_enabled = false
 	var dlg := iv.get_dialogue_box()
 	# 1. Decline (NO)
-	if not iv.trigger_interact_for_walker(): _cleanup([iv]); return _fail("could not talk to Nurse Hana")
+	if not iv.trigger_interact_for_walker(): _cleanup([iv]); return _fail("could not talk to Nurse Odette")
 	while dlg != null and dlg.is_open(): dlg.advance_or_close()
 	var pr: Control = iv.get_camp_bed_prompt()
 	if pr == null or not bool(pr.call("is_open")) or str(pr.call("get_prompt_text")) != str(rec.get("CAMP_BED_PROMPT")):
-		_cleanup([iv]); return _fail("Nurse Hana did not open camp bed Yes/No prompt")
+		_cleanup([iv]); return _fail("Nurse Odette did not open camp bed Yes/No prompt")
 	_send_key(KEY_DOWN); _send_key(KEY_ENTER)
+	if str(dlg.call("current_speaker")) != "Nurse Odette":
+		_cleanup([iv]); return _fail("camp bed decline speaker mismatch: got '%s'" % str(dlg.call("current_speaker")))
 	if DB.has_waypost_bed_rested("city:washington-dc", 1) or int((DB.get_party()[0] as Object).get("stamina")) != 20:
 		_cleanup([iv]); return _fail("declining camp bed wrongly rested party")
 	dlg.call("close")
@@ -286,7 +288,7 @@ func _case_camp_bed_nurse_hana_yes_no_once_per_day_and_streak() -> bool:
 	_send_key(KEY_ENTER)
 	var r1: Dictionary = iv.get_last_camp_bed_result()
 	var pa := DB.load_pokemon_instance("cb_a"); var pb := DB.load_pokemon_instance("cb_b")
-	if not bool(r1.get("ok", false)) or str(dlg.call("current_text")) != str(rec.get("CAMP_BED_RESTED_LINE")) \
+	if not bool(r1.get("ok", false)) or str(dlg.call("current_speaker")) != "Nurse Odette" or str(dlg.call("current_text")) != str(rec.get("CAMP_BED_RESTED_LINE")) \
 			or int(pa.get("stamina")) != 70 or int(pb.get("stamina")) != 100 or int(pa.get("current_hp")) != 5 or int(pa.get("status")) != 5 \
 			or int(((pa.get("moves") as Array)[0] as Dictionary)["pp"]) != 1 or int(clk.game_epoch_minutes) != 600 \
 			or int(DB.get_trip_progress().get("main_quests_this_trip", -1)) != 2 or not DB.has_waypost_bed_rested("city:washington-dc", 1):
@@ -297,7 +299,7 @@ func _case_camp_bed_nurse_hana_yes_no_once_per_day_and_streak() -> bool:
 	while dlg != null and dlg.is_open(): dlg.advance_or_close()
 	_send_key(KEY_ENTER)
 	var r2: Dictionary = iv.get_last_camp_bed_result()
-	if bool(r2.get("ok", true)) or str(r2.get("reason", "")) != "already_rested_today" or str(dlg.call("current_text")) != str(rec.get("CAMP_BED_ALREADY_USED_LINE")) or int(DB.load_pokemon_instance("cb_a").get("stamina")) != 70:
+	if bool(r2.get("ok", true)) or str(r2.get("reason", "")) != "already_rested_today" or str(dlg.call("current_speaker")) != "Nurse Odette" or str(dlg.call("current_text")) != str(rec.get("CAMP_BED_ALREADY_USED_LINE")) or int(DB.load_pokemon_instance("cb_a").get("stamina")) != 70:
 		_cleanup([iv]); return _fail("2nd same-day camp bed rest not refused: %s" % str(r2))
 	remove_child(iv); iv.free()
 	# 4. Day 2 succeeds; park camp (site:*) refused (Decision 88)
@@ -401,7 +403,7 @@ func run_test() -> bool:
 		["blackout_drop_survival_recovery_and_decay_vectors", Callable(self, "_case_blackout_drop_survival_recovery_and_decay_vectors")],
 		["second_blackout_merge_999_cap_and_expired_purge", Callable(self, "_case_second_blackout_merge_999_cap_and_expired_purge")],
 		["outdoor_and_monument_2f_marker_interact_and_expiry_ui", Callable(self, "_case_outdoor_and_monument_2f_marker_interact_and_expiry_ui")],
-		["camp_bed_nurse_hana_yes_no_once_per_day_and_streak", Callable(self, "_case_camp_bed_nurse_hana_yes_no_once_per_day_and_streak")],
+		["camp_bed_nurse_odette_yes_no_once_per_day_and_streak", Callable(self, "_case_camp_bed_nurse_odette_yes_no_once_per_day_and_streak")],
 		["r4_determinism_and_r6_1000_trial_exploration_batch", Callable(self, "_case_r4_determinism_and_r6_1000_trial_exploration_batch")],
 	]
 	for pair in cases:

@@ -8,18 +8,21 @@
   "giver_npc": "dc_keeper_elias",
   "giver_name": "Theo Vasquez",
   "requires": [
-    {"type": "hood_opened", "area_id": "hood:washington-dc:dupont-circle"}
+    {
+      "type": "hood_opened",
+      "area_id": "hood:washington-dc:dupont-circle"
+    }
   ],
   "start_trigger": "talk_npc",
   "start_lines": [
-    "I keep these circle paths clipped and calm, and I only trust the fountain to steady hands.",
-    "Step onto the flagstones and match my two circle companions in a real trainer fight."
+    "These are the only lawns for a mile that never grew wild. I've cut them every week for ten years.",
+    "The fountain hides something I only show to steady hands. Beat my two partners on the circle, and it's yours to see."
   ],
   "reminder_lines": [
     "Ready for our bout beside the Dupont Circle fountain?"
   ],
   "completed_lines": [
-    "The circle lawns feel steadier already. Good match by the fountain."
+    "Keep walking and the circle keeps. That's all the secret there is."
   ],
   "steps": [
     {
@@ -32,8 +35,12 @@
       "role": "talk",
       "party_limit": 0,
       "team": [
-        {"dex": 396},
-        {"dex": 506}
+        {
+          "dex": 396
+        },
+        {
+          "dex": 506
+        }
       ],
       "prompt_text": "Battle Theo Vasquez by the fountain?",
       "intro_lines": [
@@ -43,7 +50,7 @@
         "No hurry — catch your breath by the bench and speak up when you are ready."
       ],
       "win_lines": [
-        "Clean footwork and calm calls! You earned the trust of Dupont Circle."
+        "Steady hands. All right, come and see what the fountain hides."
       ],
       "objective": "Defeat Theo Vasquez in a trainer battle at Dupont Circle."
     }
@@ -51,7 +58,10 @@
   "rewards": {
     "finish_neighbourhood": true,
     "items": [
-      {"item_id": 230, "qty": 1}
+      {
+        "item_id": 230,
+        "qty": 1
+      }
     ],
     "reward_lines": [
       "I marked Dupont Circle secure for camp. Take this keepsake from the fountain bench."

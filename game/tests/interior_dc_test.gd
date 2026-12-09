@@ -15,11 +15,11 @@ const CACHE_EMPTY := "user://test/interior_dc_empty"
 const CACHE_EMERALD := "user://test/interior_dc_emerald"
 
 const PINNED_SHA256: Dictionary = {
-	"res://data/interiors/washington-dc/air-and-space.json": "84583cb5c8c275eac10bc717feb55d27d2d6ee34ef1e3749284bad1978068bd1",
+	"res://data/interiors/washington-dc/air-and-space.json": "dea06c5b83ba12a33d23ef0a7f1f3d3cbf9b89809967ee982dfb1d0c80ab4a2e",
 	"res://data/interiors/washington-dc/georgetown-ruins.json": "7e5b354eda950c0fcb8312256574775a3ff823b324faae0cba156c76fe71bc55",
-	"res://data/interiors/washington-dc/library-of-congress.json": "2289927e460877e90606031cb024b76f721abfa772c3574fa60b215398befcb1",
-	"res://data/interiors/washington-dc/lincoln-memorial.json": "7c171fd56e8831dcaa0f2d35e47f819776e8437ada29e7a9d531ccee0f08c851",
-	"res://data/interiors/washington-dc/washington-monument.json": "b7b5afb7371cdb195019843426acfbaafb7f616c812ccf9739bbc98db8af0318",
+	"res://data/interiors/washington-dc/library-of-congress.json": "035b14fab42caf2d33f37267f34e67f1bc5d2649204a255e548f7b73abeb2275",
+	"res://data/interiors/washington-dc/lincoln-memorial.json": "4fc11cd9c04dc9eab7a9f3dde9277c68584807531a2bad21aee41932b438ad1c",
+	"res://data/interiors/washington-dc/washington-monument.json": "a5195228c20b7ff8eaa280793e5ce5736c1b8bea5bde17bf235aff78b2efbe7d",
 	"res://data/interiors/washington-dc/woodley-vet.json": "90055e096d0815c611704a8bd11a03bdd117151f9b6600e534ff7a2b90951dd9",
 }
 

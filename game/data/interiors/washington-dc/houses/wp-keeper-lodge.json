@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 Head Zookeeper's Lodge",
+      "label": "1F — Head Zookeeper's Lodge",
       "theme": "wood",
       "kit": "cottage_wood",
       "width": 12,
@@ -91,12 +91,18 @@
       "npcs": [
         {
           "id": "npc_wp_soren",
-          "name": "Soren",
-          "at": [7, 4],
+          "name": "Sabine",
+          "at": [
+            7,
+            4
+          ],
           "facing": "W",
           "sprite": "ranger",
           "role": "talk",
-          "text": ["When the Stillness hit, the keepers unlatched every paddock gate so nothing would starve behind wire.", "Now wild Pokémon treat Rock Creek and the old enclosures like one big wooded valley."]
+          "text": [
+            "When the Stillness came, somebody unlatched every paddock gate so nothing would starve behind wire.",
+            "Now wild Pokémon treat Rock Creek and the old enclosures as one valley. Ada counts the ones who stayed."
+          ]
         }
       ],
       "items": [],
@@ -106,7 +112,7 @@
             4,
             2
           ],
-          "text": "Paddock rosters listing which Pok\u00e9mon stayed after the gates opened."
+          "text": "Paddock rosters listing which Pokémon stayed after the gates opened."
         }
       ]
     }

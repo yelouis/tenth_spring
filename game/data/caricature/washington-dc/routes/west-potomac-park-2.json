@@ -101,7 +101,7 @@
   "people": [
     {
       "id": "rt_wp2_botanist",
-      "name": "Mei",
+      "name": "Constance",
       "at": [
         15,
         34
@@ -110,7 +110,8 @@
       "sprite": "woman_1",
       "role": "talk",
       "lines": [
-        "Nothing stirs the grass here but river wind and {species:278}."
+        "Nothing stirs the grass here but river wind and {species:278}.",
+        "Grass past your boot tops means wild Pokémon. Keep to the short grass if your team is tired."
       ]
     }
   ],
@@ -161,7 +162,7 @@
         14,
         48
       ],
-      "text": "River Meadow Walk \u2014 north toward the Lincoln Memorial terrace."
+      "text": "River Meadow Walk — north toward the Lincoln Memorial terrace."
     }
   ],
   "hidden_items": [

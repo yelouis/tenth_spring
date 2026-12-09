@@ -4,23 +4,30 @@
   "place_id": "city:washington-dc",
   "area_id": "hood:washington-dc:lincoln-memorial",
   "title": "Fair Fights",
-  "summary": "Win the three Lincoln Memorial undercroft trials (1, 2, and 3 party companions), open the sanctum gate, inspect the dais, and report to the Chamber Envoy.",
+  "summary": "Win the undercroft keepers' three fair fights (one, two and three Pokémon a side), open the sanctum gate, inspect the dais, and report to Steward Hollis.",
   "giver_npc": "npc_memorial_warden",
-  "giver_name": "Chamber Envoy",
+  "giver_name": "Steward Hollis",
   "requires": [
-    {"type": "hood_opened", "area_id": "hood:washington-dc:lincoln-memorial"},
-    {"type": "hoods_finished_gte", "place_id": "city:washington-dc", "count": 5}
+    {
+      "type": "hood_opened",
+      "area_id": "hood:washington-dc:lincoln-memorial"
+    },
+    {
+      "type": "hoods_finished_gte",
+      "place_id": "city:washington-dc",
+      "count": 5
+    }
   ],
   "start_trigger": "talk_npc",
   "start_lines": [
-    "Five wards of the city stand with camp, so the undercroft trials are open to you.",
-    "Defeat our three wardens below with one, two, and three companions, then inspect the dais."
+    "Five neighbourhoods stand with the camp, so the keepers below will see you.",
+    "Something under this hall tests whether you fight fairly. Win three even battles: one, two, then three Pokémon a side."
   ],
   "reminder_lines": [
     "Descend to the B1 undercroft, clear the three fair-fight trials, open the gate, and check the dais."
   ],
   "completed_lines": [
-    "You met every trial on equal footing. Washington DC will remember your steadiness."
+    "You fought fair when nobody was watching. That's what it was waiting for."
   ],
   "steps": [
     {
@@ -29,17 +36,22 @@
       "battle_id": "dc_lincoln_trial_1",
       "interior_id": "dc:lincoln-memorial",
       "floor_id": "B1",
-      "at": [11, 8],
+      "at": [
+        11,
+        8
+      ],
       "facing": "W",
       "npc_id": "npc_lincoln_b1_trainer_1",
-      "npc_name": "First Warden",
+      "npc_name": "Keeper Ines",
       "sprite": "ranger",
       "role": "talk",
       "party_limit": 1,
       "team": [
-        {"dex": 447}
+        {
+          "dex": 447
+        }
       ],
-      "prompt_text": "Begin the 1-on-1 trial against the First Warden?",
+      "prompt_text": "Fight Keeper Ines, one Pokémon each?",
       "intro_lines": [
         "First trial: one against one. Only your lead able companion may step forward."
       ],
@@ -47,12 +59,12 @@
         "Order your lead companion however you wish, then speak when ready."
       ],
       "win_lines": [
-        "Steady lead, clean victory. Proceed to the Second Warden deeper in the hall."
+        "One against one, and you didn't flinch. Keeper Corwin waits deeper in the hall."
       ],
       "after_win_lines": [
         "You already cleared the first trial. Good luck against the rest of the hall."
       ],
-      "objective": "Defeat the First Warden in the B1 undercroft (first 1 able companion)."
+      "objective": "Beat Keeper Ines in the undercroft, one against one (your first able Pokémon)."
     },
     {
       "id": "trial_two",
@@ -60,18 +72,25 @@
       "battle_id": "dc_lincoln_trial_2",
       "interior_id": "dc:lincoln-memorial",
       "floor_id": "B1",
-      "at": [9, 9],
+      "at": [
+        9,
+        9
+      ],
       "facing": "E",
       "npc_id": "npc_lincoln_b1_trainer_2",
-      "npc_name": "Second Warden",
+      "npc_name": "Keeper Corwin",
       "sprite": "scientist",
       "role": "talk",
       "party_limit": 2,
       "team": [
-        {"dex": 304},
-        {"dex": 66}
+        {
+          "dex": 304
+        },
+        {
+          "dex": 66
+        }
       ],
-      "prompt_text": "Begin the 2-on-2 trial against the Second Warden?",
+      "prompt_text": "Fight Keeper Corwin, two Pokémon each?",
       "intro_lines": [
         "Second trial: two against two. Your first two able companions will answer my pair."
       ],
@@ -79,15 +98,15 @@
         "Check your first two slots and speak up when you are ready for the second trial."
       ],
       "win_lines": [
-        "Well balanced and decisive. The Third Warden waits by the sanctum lever."
+        "Two against two, fair and square. Keeper Roscoe waits by the sanctum lever."
       ],
       "not_yet_lines": [
-        "Face the First Warden near the stairs before stepping into the second trial."
+        "Face Keeper Ines by the stairs first."
       ],
       "after_win_lines": [
         "Our pair could not break your pace. Head onward toward the sanctum."
       ],
-      "objective": "Defeat the Second Warden in the B1 undercroft (first 2 able companions)."
+      "objective": "Beat Keeper Corwin in the undercroft, two against two (your first two able Pokémon)."
     },
     {
       "id": "trial_three",
@@ -95,19 +114,28 @@
       "battle_id": "dc_lincoln_trial_3",
       "interior_id": "dc:lincoln-memorial",
       "floor_id": "B1",
-      "at": [5, 11],
+      "at": [
+        5,
+        11
+      ],
       "facing": "E",
       "npc_id": "npc_lincoln_b1_trainer_3",
-      "npc_name": "Third Warden",
+      "npc_name": "Keeper Roscoe",
       "sprite": "hiker",
       "role": "talk",
       "party_limit": 3,
       "team": [
-        {"dex": 307},
-        {"dex": 624},
-        {"dex": 679}
+        {
+          "dex": 307
+        },
+        {
+          "dex": 624
+        },
+        {
+          "dex": 679
+        }
       ],
-      "prompt_text": "Begin the 3-on-3 trial against the Third Warden?",
+      "prompt_text": "Fight Keeper Roscoe, three Pokémon each?",
       "intro_lines": [
         "Final trial: three against three. Show me your first three able companions at their best."
       ],
@@ -115,15 +143,15 @@
         "Take a moment to check your top three slots. The undercroft is patient."
       ],
       "win_lines": [
-        "Three fair fights won cleanly! Pull the sanctum switch and inspect the stone dais."
+        "Three fair fights. Pull the sanctum switch and see what sleeps under the hall."
       ],
       "not_yet_lines": [
-        "Clear the earlier undercroft trials first, then bring your top three here."
+        "Face Keeper Ines and Keeper Corwin first, then bring me your first three."
       ],
       "after_win_lines": [
         "All three trials stand beaten. The sanctum gate is yours to open."
       ],
-      "objective": "Defeat the Third Warden in the B1 undercroft (first 3 able companions)."
+      "objective": "Beat Keeper Roscoe in the undercroft, three against three (your first three able Pokémon)."
     },
     {
       "id": "flip_sanctum_switch",
@@ -147,7 +175,7 @@
       "require_gate_open": "gate_cobalion",
       "objective": "Inspect the stone dais in the B1 sanctum.",
       "advance_lines": [
-        "A cool, steady hush fills the chamber. Return upstairs and report to the Chamber Envoy."
+        "A cool, steady hush fills the chamber. Whatever sleeps here knows you now. Report to Steward Hollis."
       ],
       "reminder_lines": [
         "Walk past the raised gate and inspect the stone dais in the B1 sanctum."
@@ -157,22 +185,31 @@
       "id": "report_envoy",
       "trigger": "talk_npc",
       "npc_id": "npc_memorial_warden",
-      "speaker": "Chamber Envoy",
-      "objective": "Report your completed trials to the Chamber Envoy on 1F.",
+      "speaker": "Steward Hollis",
+      "objective": "Report your three fair fights to Steward Hollis on 1F.",
       "advance_lines": [
-        "Three fair fights, an unbarred sanctum, and a quiet dais — the city stands whole."
+        "Three fair fights, an open sanctum and a quiet dais. The city stands whole."
       ],
       "reminder_lines": [
-        "Head back up to 1F and report to the Chamber Envoy."
+        "Head back up to 1F and report to Steward Hollis."
       ]
     }
   ],
   "rewards": {
     "finish_neighbourhood": true,
     "items": [
-      {"item_id": 29, "qty": 1},
-      {"item_id": 2, "qty": 2},
-      {"item_id": 50, "qty": 1}
+      {
+        "item_id": 29,
+        "qty": 1
+      },
+      {
+        "item_id": 2,
+        "qty": 2
+      },
+      {
+        "item_id": 50,
+        "qty": 1
+      }
     ],
     "reward_lines": [
       "Lincoln Memorial is marked complete. Carry the city's ribbon and these supplies back to camp."

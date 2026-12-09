@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "1F",
-      "label": "1F \u2014 Waypost Infirmary",
+      "label": "1F — Waypost Infirmary",
       "theme": "clinic",
       "kit": "clinic_clean",
       "width": 12,
@@ -97,12 +97,18 @@
       "npcs": [
         {
           "id": "npc_camp_nurse_hana",
-          "name": "Nurse Hana",
-          "at": [6, 3],
+          "name": "Nurse Odette",
+          "at": [
+            6,
+            3
+          ],
           "facing": "S",
           "sprite": "healer",
           "role": "healer",
-          "text": ["Boiled water's on the corner table, and fresh bandages stay sealed in the tin by the second cot.", "Patch up what you can on the road, and head all the way home when your team truly needs rest."]
+          "text": [
+            "Bandages and boiled water, that's all I've got. The old healing machines died with the grid.",
+            "Carry the medicine you find in pharmacies. On the road, what's in your bag is all the help there is."
+          ]
         }
       ],
       "items": [
