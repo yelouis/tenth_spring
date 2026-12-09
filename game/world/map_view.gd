@@ -5626,7 +5626,7 @@ func _on_trainer_battle_prompt_decided(accepted: bool) -> void:
 	var loc_t := CaricatureWalkerGrid.global_to_local(_caricature_compiled_by_area[aid] as Dictionary, _player_walker.grid_pos.x, _player_walker.grid_pos.y) if (_player_walker != null and _caricature_compiled_by_area.has(aid)) else Vector2i.ZERO
 	trainer_battle_requested.emit(TrainerBattleServiceRef.build_battle_payload(_get_db(), pb.get("spec", {}) as Dictionary, {
 		"source": "map", "place_id": _active_place_id, "area_id": aid, "zone": str(Neighbourhoods.area(aid).get("zone", "residential")),
-		"is_night": _world_clock != null and _world_clock.is_night(), "game_day": _current_game_day(), "cache_dir": _data_cache_dir,
+		"is_night": _world_clock != null and _world_clock.time_band() == "night", "game_day": _current_game_day(), "cache_dir": _data_cache_dir,
 		"no_rom": _force_no_rom, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup, "return_snapshot": {"area_id": aid, "local_tile": loc_t},
 	}))
 

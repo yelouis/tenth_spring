@@ -1875,7 +1875,7 @@ func _on_trainer_battle_prompt_decided(accepted: bool) -> void:
 	var aid := str(_compiled.get("area_id", _return_info.get("return_area_id", "hood:washington-dc:lincoln-memorial")))
 	trainer_battle_requested.emit(TrainerBattleServiceRef.build_battle_payload(_get_db(), pb.get("spec", {}) as Dictionary, {
 		"source": "interior", "place_id": get_place_id(), "area_id": aid, "zone": "building",
-		"is_night": _world_clock != null and _world_clock.is_night(), "game_day": _current_game_day(), "cache_dir": _cache_dir,
+		"is_night": _world_clock != null and _world_clock.time_band() == "night", "game_day": _current_game_day(), "cache_dir": _cache_dir,
 		"no_rom": _force_fallback, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup,
 		"return_snapshot": {"area_id": aid, "interior_id": get_interior_id(), "floor_id": get_current_floor_id(), "local_tile": _player_walker.grid_pos if _player_walker != null else Vector2i.ZERO},
 	}))
