@@ -1015,9 +1015,11 @@ func _case_f150_message_panel_click_and_field_noop() -> String:
 	if not found_a:
 		sca.free(); return "F150 (enter): never reached waiting burn message"
 	var msg_txt: String = str(anima.get("_tw_text"))
+	if msg_txt.length() <= 8:
+		sca.free(); return "F150 (enter): expected msg_txt.length() > 8, got %d ('%s')" % [msg_txt.length(), msg_txt]
 	for _f in range(8): sca.call("step_anim_frame")
-	if not bool(anima.call("is_typing")) or int(anima.call("get_typed_chars")) != 2:
-		sca.free(); return "F150 (enter): expected typing at 2 chars, got typing=%s chars=%d" % [str(anima.call("is_typing")), int(anima.call("get_typed_chars"))]
+	if not bool(anima.call("is_typing")) or int(anima.call("get_typed_chars")) != 8:
+		sca.free(); return "F150 (enter): expected typing at 8 chars, got typing=%s chars=%d" % [str(anima.call("is_typing")), int(anima.call("get_typed_chars"))]
 	_push_key(KEY_ENTER)
 	if bool(anima.call("is_typing")) or not bool(anima.call("is_waiting_for_confirm")) or int(anima.call("get_typed_chars")) != msg_txt.length():
 		sca.free(); return "F150 (enter): Enter while typing did not finish line"
@@ -1096,11 +1098,14 @@ func _case_f150_message_panel_click_and_field_noop() -> String:
 		scc.call("step_anim_frame")
 	if not found_c:
 		scc.free(); return "F150 (typing-click): failed to reach message"
+	var msg_txt_c: String = str(animc.get("_tw_text"))
+	if msg_txt_c.length() <= 8:
+		scc.free(); return "F150 (typing-click): expected msg_txt.length() > 8, got %d ('%s')" % [msg_txt_c.length(), msg_txt_c]
 	for _f in range(8): scc.call("step_anim_frame")
 	# Click on field (480, 300) while typing -> does nothing.
 	_push_click(Vector2(480, 300))
-	if not bool(animc.call("is_typing")) or int(animc.call("get_typed_chars")) != 2:
-		scc.free(); return "F150 (typing-click): field click (480, 300) interfered while typing"
+	if not bool(animc.call("is_typing")) or int(animc.call("get_typed_chars")) != 8:
+		scc.free(); return "F150 (typing-click): field click (480, 300) interfered while typing (typing=%s chars=%d)" % [str(animc.call("is_typing")), int(animc.call("get_typed_chars"))]
 	# Click on MessagePanel strip (480, 612) while typing -> finishes line identically to Enter.
 	_push_click(Vector2(480, 612))
 	if bool(animc.call("is_typing")) or not bool(animc.call("is_waiting_for_confirm")) or int(animc.call("get_typed_chars")) != msg_txt.length():

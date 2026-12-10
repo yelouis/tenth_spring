@@ -17,7 +17,7 @@ const HIT_BLINK_FRAMES: int = 32
 const HIT_BLINK_PERIOD: int = 4; const HIT_HB_SHAKE_FRAMES: int = 21
 const FAINT_OPP_FRAMES: int = 16; const FAINT_PLAYER_FRAMES: int = 13
 const SWITCH_OUT_FRAMES: int = 16; const EXP_PRE_DELAY_FRAMES: int = 13; const LEVEL_UP_FLASH_FRAMES: int = 18
-const STAT_STAGE1_FRAMES: int = 60; const STAT_STAGE2_FRAMES: int = 82; const TEXT_MID_FRAMES_PER_CHAR: int = 4
+const STAT_STAGE1_FRAMES: int = 60; const STAT_STAGE2_FRAMES: int = 82; const TEXT_FAST_FRAMES_PER_CHAR: int = 1
 const CATCH_THROW_FRAMES: int = 34; const CATCH_ABSORB_FRAMES: int = 49; const CATCH_DROP_FRAMES: int = 56
 const CATCH_PRE_WOBBLE_FRAMES: int = 31; const CATCH_WOBBLE_ACTIVE_FRAMES: int = 27; const CATCH_WOBBLE_PAUSE_FRAMES: int = 31
 const CATCH_CLICK_WAIT_FRAMES: int = 40; const CATCH_CLICK_STARS_FRAMES: int = 60
@@ -266,7 +266,7 @@ func step_frame() -> void:
 
 func _step_typewriter_only() -> void:
 	_tw_f += 1
-	if _tw_typing and _tw_f >= TEXT_MID_FRAMES_PER_CHAR:
+	if _tw_typing and _tw_f >= TEXT_FAST_FRAMES_PER_CHAR:
 		_tw_f = 0; _tw_chars += 1
 		if _tw_chars >= _tw_text.length(): _tw_chars = _tw_text.length(); _tw_typing = false
 		_render_typewriter()

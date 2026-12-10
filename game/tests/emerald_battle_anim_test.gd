@@ -2,7 +2,7 @@ extends Node
 
 ## Item 128 (M189 — Decisions 101 & 98): Emerald Battle Animations, Wild-Battle Transition,
 ## exact 60 fps frame-count verification (cited from pret/pokeemerald), 2-page B_WIN_LEVEL_UP_BOX,
-## MID-speed typewriter + Enter finish-then-advance, headless skip parity, and BPEE anim extraction.
+## FAST-speed typewriter + Enter finish-then-advance, headless skip parity, and BPEE anim extraction.
 
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const EmeraldFontRef := preload("res://ui/emerald_font.gd")
@@ -154,17 +154,22 @@ func _case_battle_animations_exact_frame_timings() -> String:
 	var anim: RefCounted = scene.call("get_animator") as RefCounted
 	if anim == null: scene.free(); return "BattleScene.get_animator() returned null"
 
-	# 1. Exact MID typewriter (4f/char) + Enter finish-then-turn-page
+	# 1. Exact FAST typewriter (1f/char) + Enter finish-then-turn-page
 	var line1 := "Wild #092 fainted!"
 	anim.call("start_typewriter", line1, false)
-	for _f in range(40): anim.call("step_frame")
+	for _f in range(10): anim.call("step_frame")
 	if not bool(anim.call("is_typing")) or int(anim.call("get_typed_chars")) != 10:
-		scene.free(); return "MID typewriter at f40 expected 10 chars, got %d (typing=%s)" % [int(anim.call("get_typed_chars")), str(anim.call("is_typing"))]
-	for _f in range(32): anim.call("step_frame")
+		scene.free(); return "FAST typewriter at f10 expected 10 chars, got %d (typing=%s)" % [int(anim.call("get_typed_chars")), str(anim.call("is_typing"))]
+	for _f in range(7): anim.call("step_frame")
+	if not bool(anim.call("is_typing")) or int(anim.call("get_typed_chars")) != 17:
+		scene.free(); return "FAST typewriter at f17 expected 17 chars while still typing, got %d (typing=%s)" % [int(anim.call("get_typed_chars")), str(anim.call("is_typing"))]
+	anim.call("step_frame")
 	if bool(anim.call("is_typing")) or int(anim.call("get_typed_chars")) != line1.length():
-		scene.free(); return "MID typewriter at f72 expected full %d chars, got %d" % [line1.length(), int(anim.call("get_typed_chars"))]
+		scene.free(); return "FAST typewriter at f18 expected full %d chars, got %d (typing=%s)" % [line1.length(), int(anim.call("get_typed_chars")), str(anim.call("is_typing"))]
 	anim.call("start_typewriter", line1, false)
 	for _f in range(12): anim.call("step_frame")
+	if not bool(anim.call("is_typing")) or int(anim.call("get_typed_chars")) != 12:
+		scene.free(); return "FAST typewriter at f12 before Enter expected 12 chars typing, got %d (typing=%s)" % [int(anim.call("get_typed_chars")), str(anim.call("is_typing"))]
 	if not bool(anim.call("finish_or_advance_text")) or bool(anim.call("is_typing")) or int(anim.call("get_typed_chars")) != line1.length():
 		scene.free(); return "first Enter during typing must complete line immediately without advancing page"
 	if bool(anim.call("finish_or_advance_text")):
@@ -814,7 +819,7 @@ func _case_f145_catch_enemy_visibility() -> String:
 		if str(anim.call("get_current_step_type")) != "message" or not tw_txt.begins_with("You threw"):
 			var st0 := str(anim.call("get_current_step_type")); scene.free()
 			return "F145 (%s): expected 'You threw...' message step, got step=%s text='%s'" % [label, st0, tw_txt]
-		var exp_threw_f := tw_txt.length() * 4 + 8
+		var exp_threw_f := tw_txt.length() * 1 + 8
 		var threw_f := 0
 		while str(anim.call("get_current_step_type")) == "message" and threw_f < 300:
 			scene.call("step_anim_frame"); threw_f += 1
