@@ -16,7 +16,7 @@ const CACHE_EMERALD := "user://test/interior_dc_emerald"
 
 const PINNED_SHA256: Dictionary = {
 	"res://data/interiors/washington-dc/air-and-space.json": "dea06c5b83ba12a33d23ef0a7f1f3d3cbf9b89809967ee982dfb1d0c80ab4a2e",
-	"res://data/interiors/washington-dc/georgetown-ruins.json": "7e5b354eda950c0fcb8312256574775a3ff823b324faae0cba156c76fe71bc55",
+	"res://data/interiors/washington-dc/georgetown-ruins.json": "6f904549ed3df750c15c14774d0cdff8576edb68abdf300e8f5d6769ada558b6",
 	"res://data/interiors/washington-dc/library-of-congress.json": "035b14fab42caf2d33f37267f34e67f1bc5d2649204a255e548f7b73abeb2275",
 	"res://data/interiors/washington-dc/lincoln-memorial.json": "55caa4252e626f683957f80fb147d8c629b3b7d314057e556b63af5400735eda",
 	"res://data/interiors/washington-dc/washington-monument.json": "a5195228c20b7ff8eaa280793e5ce5736c1b8bea5bde17bf235aff78b2efbe7d",

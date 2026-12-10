@@ -86,7 +86,7 @@ static func get_kept_rules(from_dex: int, cache_dir: String = AssetDBRef.DEFAULT
 	var rows: Array = evolutions_doc.get(str(from_dex), []) if not evolutions_doc.is_empty() else AssetDBRef.evolutions(from_dex, cache_dir)
 	var out: Array[Dictionary] = []
 	var seen := {}
-	var cord_id := RulesRef.get_int("B_LINKING_CORD_ITEM_ID", 2160)
+	var cord_id := RulesRef.get_int("B_ITEM_2160_ITEM_ID", 2160)
 	for idx in range(rows.size()):
 		var r: Dictionary = rows[idx]
 		var cls := classify_row(from_dex, r, idx)

@@ -30,10 +30,10 @@ const TYPE_SPECS: Array[Dictionary] = [
 	{"p": "jagged_spark", "ov": "cut_arc",      "ac": "shimmer",      "tint": Color(0.72, 1.00, 0.36, 1.0), "fb": Color8(152, 216, 56, 255)},  # 6 bug
 	{"p": "dark_orb",     "ov": "impact_splat", "ac": "spirit_flame", "tint": Color(0.86, 0.72, 1.00, 1.0), "fb": Color8(124, 92, 196, 255)},  # 7 ghost
 	{"p": "cut_arc",      "ov": "cut_arc",      "ac": "shimmer",      "tint": Color(0.84, 0.92, 1.00, 1.0), "fb": Color8(188, 206, 224, 255)}, # 8 steel
-	{"p": "flame_burst",  "ov": "impact_splat", "ac": "pulse_ring",   "tint": Color(1.00, 1.00, 1.00, 1.0), "fb": Color8(255, 124, 42, 255)},  # 9 fire
+	{"p": "move_481",  "ov": "impact_splat", "ac": "pulse_ring",   "tint": Color(1.00, 1.00, 1.00, 1.0), "fb": Color8(255, 124, 42, 255)},  # 9 fire
 	{"p": "water_drop",   "ov": "impact_splat", "ac": "pulse_ring",   "tint": Color(1.00, 1.00, 1.00, 1.0), "fb": Color8(72, 168, 255, 255)},  # 10 water
 	{"p": "leaf_flutter", "ov": "cut_arc",      "ac": "shimmer",      "tint": Color(1.00, 1.00, 1.00, 1.0), "fb": Color8(92, 208, 86, 255)},   # 11 grass
-	{"p": "bolt_strike",  "ov": "impact_splat", "ac": "jagged_spark", "tint": Color(1.00, 1.00, 1.00, 1.0), "fb": Color8(255, 228, 48, 255)},  # 12 electric
+	{"p": "move_550",  "ov": "impact_splat", "ac": "jagged_spark", "tint": Color(1.00, 1.00, 1.00, 1.0), "fb": Color8(255, 228, 48, 255)},  # 12 electric
 	{"p": "psy_ring",     "ov": "impact_splat", "ac": "pulse_ring",   "tint": Color(1.00, 0.52, 0.92, 1.0), "fb": Color8(248, 108, 192, 255)}, # 13 psychic
 	{"p": "frost_shard",  "ov": "cut_arc",      "ac": "shimmer",      "tint": Color(1.00, 1.00, 1.00, 1.0), "fb": Color8(136, 224, 255, 255)}, # 14 ice
 	{"p": "spirit_flame", "ov": "cut_arc",      "ac": "pulse_ring",   "tint": Color(0.62, 0.74, 1.00, 1.0), "fb": Color8(108, 118, 248, 255)}, # 15 dragon

@@ -73,7 +73,7 @@ static func _m272_on_hit(ctx: Dictionary) -> Variant:
 
 # #285 (data/moves.ts:16594-16596)
 static func _m285_on_hit(ctx: Dictionary) -> Variant:
-	return (ctx["battle"] as Object).call("skill_swap", ctx["source"], ctx["target"])
+	return (ctx["battle"] as Object).call("move_285", ctx["source"], ctx["target"])
 
 # #380 & cond_380 (data/moves.ts:6437-6456)
 static func _try_hit_suppressible(ctx: Dictionary) -> Variant:

@@ -588,7 +588,7 @@ func _seed_70007_item160_checks() -> bool:
 		return _fail("70007", "item 43 fling power != 30")
 	for bid_v in ITEM160_BERRIES_NG.keys():
 		var be: Dictionary = items_map.get(str(bid_v), {})
-		var ng: Dictionary = be.get("natural_gift", {})
+		var ng: Dictionary = be.get("move_363", {})
 		var exp: Array = ITEM160_BERRIES_NG[bid_v]
 		if int(ng.get("power", 0)) != int(exp[0]) or str(ng.get("type", "")) != str(exp[1]) or int((be.get("fling", {}) as Dictionary).get("power", 0)) != 10:
 			return _fail("70007", "berry %d meta mismatch" % int(bid_v))

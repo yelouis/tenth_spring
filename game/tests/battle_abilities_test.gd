@@ -140,7 +140,7 @@ func _case_ignoring_ability_flags() -> String:
 	return ""
 
 
-func _case_skill_swap_37_and_26() -> String:
+func _case_move_285_37_and_26() -> String:
 	# Showdown sim/battle.ts:1311-1342 verified on pokemon-showdown@0.11.11:
 	#   T1: #285 swaps #37<->#26; #89 Ground blocked by swapped #26 (hp 175, immune_ability=26).
 	#   T2: Side 0 (#26) #33 deals 26 (hp 209/235); Side 1 (#37+STAB) #33 deals 60 (hp 115/175).
@@ -149,7 +149,7 @@ func _case_skill_swap_37_and_26() -> String:
 		9902: {"hp": 160, "atk": 110, "def": 65, "spa": 65, "spd": 110, "spe": 30, "types": ["normal"]},
 	}
 	var b := _make_battle()
-	if not b.has_method("skill_swap"): return "BattleState missing skill_swap"
+	if not b.has_method("move_285"): return "BattleState missing move_285"
 	b.setup_sides([{"dex": 9901, "level": 50, "ability_id": 37, "moves": [285, 33]}], [{"dex": 9902, "level": 50, "ability_id": 26, "moves": [89, 33]}])
 	var s1: Dictionary = b.make_choices("move 1", "move 1")
 	if int(s1["sides"][0]["active"]["ability_id"]) != 26 or int(s1["sides"][1]["active"]["ability_id"]) != 37:
@@ -398,7 +398,7 @@ func run_test() -> bool:
 		["ab4_draws_crit_roll_and_blocks_crit", Callable(self, "_case_ab4_draws_crit_roll_and_blocks_crit")],
 		["ab109_ignores_foe_boosts_keeps_own", Callable(self, "_case_ab109_ignores_foe_boosts_keeps_own")],
 		["ignoring_ability_flags", Callable(self, "_case_ignoring_ability_flags")],
-		["skill_swap_37_and_26", Callable(self, "_case_skill_swap_37_and_26")],
+		["move_285_37_and_26", Callable(self, "_case_move_285_37_and_26")],
 		["start_order_tied_leads_zero_rolls", Callable(self, "_case_start_order_tied_leads_zero_rolls")],
 		["ab46_spends_2_pp", Callable(self, "_case_ab46_spends_2_pp")],
 		["ab212_poisons_steel_type", Callable(self, "_case_ab212_poisons_steel_type")],

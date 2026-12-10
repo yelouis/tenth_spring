@@ -20,8 +20,8 @@ const BALL_ITEM_TO_EMERALD_INDEX: Dictionary = {
 }
 const REQUIRED_PARTICLE_FILES := [
 	"impact_splat.png", "heavy_impact.png", "cut_arc.png", "wind_wave.png", "violet_flame.png",
-	"earth_shard.png", "boulder.png", "jagged_spark.png", "dark_orb.png", "flame_burst.png",
-	"water_drop.png", "leaf_flutter.png", "bolt_strike.png", "psy_ring.png", "frost_shard.png",
+	"earth_shard.png", "boulder.png", "jagged_spark.png", "dark_orb.png", "move_481.png",
+	"water_drop.png", "leaf_flutter.png", "move_550.png", "psy_ring.png", "frost_shard.png",
 	"spirit_flame.png", "dark_smoke.png", "shimmer.png", "star_flare.png", "pulse_ring.png",
 ]
 const BASE_REQUIRED_ANIM_FILES := [

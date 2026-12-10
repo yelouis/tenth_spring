@@ -2,3 +2,19 @@
 # One exact case-sensitive phrase per line; lines starting with # are comments.
 Persian rug
 Town Map
+# Decision 128: everyday words that match a multi-word move, ability or item name only by accident.
+pp_max
+town_map
+TownMap
+TOWN MAP
+town-map
+choice_lock_on
+soft-lock on
+as one
+double_edge
+lost_item
+dark stone
+run away
+cosmic power
+morning sun
+full heal

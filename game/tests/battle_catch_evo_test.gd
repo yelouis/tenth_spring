@@ -153,7 +153,7 @@ func _case_wild_battle_rules() -> String:
 	if not bool((bp.call("can_run", 0) as Dictionary)["ok"]): return "ghost type must bypass run trap"
 	var bf := _make_battle(BattleRandomRef.create_sequence([{"d": "crit_capture", "v": 255}, {"d": "catch_shake", "v": 65535}, {"d": "crit_capture", "v": 255}, {"d": "catch_shake", "v": 65535}])); bf.set("is_wild", true)
 	bf.setup_sides([{"dex": 9010, "level": 50, "ability_id": 237, "item_id": 0, "moves": [33]}], [{"dex": 9011, "level": 50, "moves": [33]}]); BA.call("execute_item", bf, 0, 2, 0)
-	if int(bf.sides[0].active_battler().get("item_id")) != 2 or not bool(bf.get("ball_fetch_used")): return "#237 1st fail mismatch"
+	if int(bf.sides[0].active_battler().get("item_id")) != 2 or not bool(bf.get("ability_237_used")): return "#237 1st fail mismatch"
 	bf.sides[0].active_battler().set("item_id", 0); BA.call("execute_item", bf, 0, 2, 0)
 	if int(bf.sides[0].active_battler().get("item_id")) != 0: return "#237 fired twice"
 	for is_w in [true, false]:

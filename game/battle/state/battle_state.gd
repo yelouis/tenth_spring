@@ -66,7 +66,7 @@ var is_wild: bool = false
 var can_flee: bool = true
 var end_reason: String = ""
 var escape_attempts: int = 0
-var ball_fetch_used: bool = false
+var ability_237_used: bool = false
 var medicine_cap: int = -1
 var medicine_used_count: int = 0
 var consumed_bag_items: Array[int] = []
@@ -75,7 +75,7 @@ var last_catch_result: Dictionary = {}
 var caught_pokemon: Object = null
 var caught_ball_id: int = 0
 var payday_coins: int = 0
-var happy_hour_used: bool = false
+var move_603_used: bool = false
 var prize_money_doubled_item: bool = false
 
 var _species_lookup: Callable = Callable()
@@ -210,14 +210,14 @@ func setup_sides(side0_specs: Array, side1_specs: Array) -> void:
 	winner = -1
 	end_reason = ""
 	escape_attempts = 0
-	ball_fetch_used = false
+	ability_237_used = false
 	medicine_used_count = 0
 	consumed_bag_items.clear()
 	last_catch_result = {}
 	caught_pokemon = null
 	caught_ball_id = 0
 	payday_coins = 0
-	happy_hour_used = false
+	move_603_used = false
 	prize_money_doubled_item = false
 	_effect_order = 0
 	faint_queue.clear()
@@ -517,7 +517,7 @@ func _ability_effect_or_stub(aid: int) -> Dictionary:
 	return eff
 
 
-func skill_swap(source: Object, target: Object) -> Variant:
+func move_285(source: Object, target: Object) -> Variant:
 	# sim/battle.ts:1311-1342 (Dynamax omitted per Gen 8 rules)
 	if source == null or target == null or bool(source.get("fainted")) or bool(target.get("fainted")):
 		return false
@@ -1376,14 +1376,14 @@ func run_action(action: Dictionary) -> bool:
 			var r_mhp: int = int(rp.get("max_hp"))
 			var r_hp: int = int(rp.get("hp"))
 			if r_hp > 0 and r_hp * 2 <= r_mhp and r_orig_hp * 2 > r_mhp:
-				event_core.run_event(self, "EmergencyExit", rp)
+				event_core.run_event(self, "Ability194", rp)
 
-	# EmergencyExit after runSwitch (sim/battle.ts:2867-2872)
+	# Ability194 after runSwitch (sim/battle.ts:2867-2872)
 	if ch == "runSwitch" and act_pkmn is Object:
 		var mhp: int = int((act_pkmn as Object).get("max_hp"))
 		var chp: int = int((act_pkmn as Object).get("hp"))
 		if chp > 0 and chp * 2 <= mhp and pkmn_orig_hp * 2 > mhp:
-			event_core.run_event(self, "EmergencyExit", act_pkmn)
+			event_core.run_event(self, "Ability194", act_pkmn)
 
 	# Switch requests (sim/battle.ts:2874-2912)
 	var switches: Array[bool] = []
@@ -1803,7 +1803,7 @@ func get_post_battle_hooks(side_idx: int = 0) -> Dictionary:
 			var ab: int = int((p as Object).get("base_ability_id"))
 			if ab == 53: pickup_slots.append(int((p as Object).get("orig_slot")))
 			elif ab == 118: honey_slots.append(int((p as Object).get("orig_slot")))
-	return {"payday_coins": payday_coins, "happy_hour_used": happy_hour_used, "prize_money_doubled_item": prize_money_doubled_item, "prize_money_mult": (2 if happy_hour_used else 1) * (2 if prize_money_doubled_item else 1), "pickup_candidates": pickup_slots, "honey_gather_candidates": honey_slots}
+	return {"payday_coins": payday_coins, "move_603_used": move_603_used, "prize_money_doubled_item": prize_money_doubled_item, "prize_money_mult": (2 if move_603_used else 1) * (2 if prize_money_doubled_item else 1), "pickup_candidates": pickup_slots, "ability_118_candidates": honey_slots}
 
 
 func check_win(faint_data: Dictionary = {}) -> bool:
@@ -1851,7 +1851,7 @@ func clone_readonly_snapshot(scripted_rng: RefCounted = null) -> RefCounted:
 		"gen", "turn", "request_state", "mid_turn", "active_per_half", "ended", "winner", "_effect_order",
 		"last_successful_move_this_turn", "field_effects_enabled", "place_field_id", "in_distortion_field",
 		"difficulty_id", "weariness_enabled", "is_wild", "can_flee", "end_reason", "escape_attempts",
-		"ball_fetch_used", "medicine_cap", "medicine_used_count",
+		"ability_237_used", "medicine_cap", "medicine_used_count",
 	]:
 		clone.set(k, get(k))
 	clone.speed_order = speed_order.duplicate()

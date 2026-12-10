@@ -166,8 +166,8 @@ static func execute_item(battle: Object, side_idx: int, item_id: int, target_slo
 		else:
 			# Ability #237 retrieves first failed ball if active user holds no item (Plan §4.1.4).
 			var ap: Object = (battle.get("sides")[side_idx] as Object).call("active_battler")
-			if not bool(battle.get("ball_fetch_used")) and ap != null and not bool(ap.get("fainted")) and bool(ap.call("has_ability", 237)) and int(ap.get("item_id")) == 0:
-				ap.call("set_item", item_id); battle.set("ball_fetch_used", true); fetched = true
+			if not bool(battle.get("ability_237_used")) and ap != null and not bool(ap.get("fainted")) and bool(ap.call("has_ability", 237)) and int(ap.get("item_id")) == 0:
+				ap.call("set_item", item_id); battle.set("ability_237_used", true); fetched = true
 			res["ball_fetched"] = fetched; battle.set("last_catch_result", res)
 			battle.call("record_action", {"side": side_idx, "kind": "ball", "item_id": item_id, "caught": false, "is_crit": bool(res["is_crit"]), "shakes": int(res["shakes"]), "ball_fetched": fetched})
 			battle.call("emit_event", "ball", {"side": side_idx, "slot": 0, "item_id": item_id, "caught": false, "is_crit": bool(res["is_crit"]), "shakes": int(res["shakes"]), "ball_fetched": fetched})

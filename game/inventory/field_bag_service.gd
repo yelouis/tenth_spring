@@ -137,16 +137,16 @@ static func _consume_one(db: Object, item_id: int, cache_dir: String) -> bool:
 		return bool(db.call("consume_inventory_item", item_id, 1, canon_p))
 	return bool(db.call("consume_inventory_item", item_id, 1, -1))
 
-static func _resolve_pp_slot(moves: Array, move_slot: int, for_pp_up: bool = false) -> int:
+static func _resolve_pp_slot(moves: Array, move_slot: int, for_item_51: bool = false) -> int:
 	if move_slot >= 0:
 		if move_slot >= moves.size(): return -1
 		var md: Dictionary = moves[move_slot]
-		if for_pp_up: return move_slot if int(md.get("pp_ups", 0)) < 3 and int(md.get("pp_max", 0)) > 1 else -1
+		if for_item_51: return move_slot if int(md.get("pp_ups", 0)) < 3 and int(md.get("pp_max", 0)) > 1 else -1
 		return move_slot if int(md.get("pp", 0)) < int(md.get("pp_max", 0)) else -1
 	for i in range(moves.size()):
 		var md2: Dictionary = moves[i]
-		if (for_pp_up and int(md2.get("pp_ups", 0)) < 3 and int(md2.get("pp_max", 0)) > 1) \
-				or (not for_pp_up and int(md2.get("pp", 0)) < int(md2.get("pp_max", 0))):
+		if (for_item_51 and int(md2.get("pp_ups", 0)) < 3 and int(md2.get("pp_max", 0)) > 1) \
+				or (not for_item_51 and int(md2.get("pp", 0)) < int(md2.get("pp_max", 0))):
 			return i
 	return -1
 
@@ -236,7 +236,7 @@ static func use_item_on_party(db: Object, party_slot: int, item_id: int, move_sl
 		var old_max: int = int(md3.get("pp_max", base_pp)); var new_max: int = (base_pp * (5 + new_ups)) / 5
 		md3["pp_ups"] = new_ups; md3["pp_max"] = new_max
 		md3["pp"] = mini(new_max, int(md3.get("pp", 0)) + maxi(0, new_max - old_max))
-		out["kind"] = "pp_up"; out["move_slot"] = u_idx; out["pp_ups"] = new_ups; out["pp_max"] = new_max; out["ok"] = true
+		out["kind"] = "item_51"; out["move_slot"] = u_idx; out["pp_ups"] = new_ups; out["pp_max"] = new_max; out["ok"] = true
 	else:
 		return {"ok": false, "reason": "unsupported_field_item"}
 

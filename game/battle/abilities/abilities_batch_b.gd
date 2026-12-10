@@ -135,7 +135,7 @@ static func register_all(event_core: Object) -> void:
 	})
 	_reg_ab(event_core, 183, {"onDamagingHit": Callable(scr, "_ab183_on_dmg_hit")}) # :1632
 	for aid in [193, 194]: # :5485, :1240
-		_reg_ab(event_core, aid, {"onEmergencyExit": Callable(scr, "_emergency_exit")})
+		_reg_ab(event_core, aid, {"onAbility194": Callable(scr, "_ability_194")})
 	_reg_ab(event_core, 201, { # :404
 		"onDamage": Callable(scr, "_ab201_on_damage"),
 		"onTryEatItem": Callable(scr, "_ab201_on_try_eat_item"),
@@ -574,7 +574,7 @@ static func _ab183_on_dmg_hit(ctx: Dictionary) -> Variant:
 		battle.call("boost", {"spe": -1}, src, tgt, null, true)
 	return EventCoreRef.NO_CHANGE
 
-static func _emergency_exit(ctx: Dictionary) -> Variant:
+static func _ability_194(ctx: Dictionary) -> Variant:
 	var battle: Object = ctx["battle"]
 	var tgt: Object = ctx["target"]
 	if int(battle.call("can_switch", tgt.get("side"))) <= 0 or bool(tgt.get("force_switch_flag")) or bool(tgt.call("has_switch_flag")):
@@ -662,7 +662,7 @@ static func _ab254_on_dmg_hit(ctx: Dictionary) -> Variant:
 	var tgt: Object = ctx["target"]
 	var src: Variant = ctx["source"]
 	if src is Object and ctx["effect"] is Dictionary and bool(battle.call("check_move_makes_contact", ctx["effect"], src, tgt)):
-		battle.call("skill_swap", src, tgt)
+		battle.call("move_285", src, tgt)
 	return EventCoreRef.NO_CHANGE
 
 

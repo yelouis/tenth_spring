@@ -322,7 +322,7 @@ func _case_rule3_healing() -> String:
 	b.sides[1].active_battler().call("add_volatile", "cond_377", b.sides[0].active_battler())
 	var act_hb: Dictionary = AI.call("choose_action", b, 1, "TACTICAL")
 	if int(act_hb.get("move_id", 0)) != 9004 or _find_score(act_hb, 105) != 0:
-		return "R3 cond_377 heal-block failed: %s" % str(act_hb)
+		return "R3 cond_377 move-377 failed: %s" % str(act_hb)
 
 	# Cemetery 0.75x non-Ghost heal interaction: player #9012 deals 140; AI at 60/200 heals 100 (160>140)
 	# off-field -> picks #105, but only 75 (135<=140) in cemetery -> does NOT pick #105!

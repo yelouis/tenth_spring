@@ -104,7 +104,7 @@ static func _is_hit_val(v: Variant) -> bool: return _is_zero(v) or (not _is_unde
 static func _check_ee(battle: Object, pkmn: Object, orig_hp: int, source: Variant = null) -> void:
 	var mhp: int = int(pkmn.get("max_hp"))
 	if int(pkmn.get("hp")) * 2 <= mhp and orig_hp * 2 > mhp:
-		battle.get("event_core").run_event(battle, "EmergencyExit", pkmn, source)
+		battle.get("event_core").run_event(battle, "Ability194", pkmn, source)
 
 static func _result_priority(v: Variant) -> int:
 	# Mirrors JS typeof priority (sim/battle-actions.ts:1565-1567): undef(0) < NOT_FAIL(1) < NULL(2) < bool(3) < num(4).
@@ -810,7 +810,7 @@ static func run_move_effects(battle: Object, damage: Array, targets: Array, sour
 				if mv_num == 6 and _is_num(damage[i]) and int(damage[i]) > 0:
 					battle.set("payday_coins", int(battle.get("payday_coins")) + 5 * int(source.get("level")))
 				elif mv_num == 603:
-					battle.set("happy_hour_used", true)
+					battle.set("move_603_used", true)
 		if str(move_data.get("selfdestruct", "")) == "ifHit" and not _is_false(damage[i]):
 			battle.call("faint", source, source, move)
 		if _has_self_switch(move_data):

@@ -258,9 +258,9 @@ func remove_pseudo_weather(cond_id: String) -> bool:
 
 
 func has_pseudo_weather(cond_id: String) -> bool: return pseudo_weather.has(cond_id)
-func is_trick_room_active() -> bool: return pseudo_weather.has("cond_433")
-func is_wonder_room_active() -> bool: return pseudo_weather.has("cond_472")
-func is_magic_room_active() -> bool: return pseudo_weather.has("cond_478")
+func is_move_433_active() -> bool: return pseudo_weather.has("cond_433")
+func is_move_472_active() -> bool: return pseudo_weather.has("cond_472")
+func is_move_478_active() -> bool: return pseudo_weather.has("cond_478")
 
 
 func snapshot() -> Dictionary:

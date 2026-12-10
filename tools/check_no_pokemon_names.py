@@ -1,17 +1,22 @@
 #!/usr/bin/env python3
 """
-tools/check_no_pokemon_names.py — Local Public-Repo Nintendo Name Guard (Item 89 / F113, Item 170a / F158).
+tools/check_no_pokemon_names.py — Local Public-Repo Nintendo Name Guard (Item 89 / F113, Item 170a / F158, Item 170b / Decision 128).
 
-Two-pass guard against the player's local data cache (`user://rom_cache/text/en/{species,moves,abilities,items}.json`):
+Three-pass guard against the player's local data cache (`user://rom_cache/text/en/{species,moves,abilities,items}.json`):
   - Pass 1 (exact-case whole-word): every species name, every multi-word/special move, ability,
     and item name, and the case-insensitive F121 character name.
   - Pass 2 (lowercase token & tracked path, Item 170a / F158): every species name (including
     multi-part species names as consecutive token runs) and the F121 character name, across
     every scanned file's text (lowercase, accent-stripped, camelCase-split, non-alphanumeric-split)
     and every tracked path (each folder name and file stem without extension).
+  - Pass 3 (multi-word lowercase & tracked path, Item 170b / Decision 128): every move, ability,
+    and item name with two or more tokens (without the special-character filter, precedence
+    move > ability > item by ascending numeric id), matched longest-first only when consecutive
+    tokens are joined exclusively by characters in `MULTIWORD_JOIN_CHARS` across scanned file text
+    (after Pass 1 masking, skipping `MULTIWORD_FROZEN_FIXTURES`), tracked paths, and commit messages.
 
-Also supports `--message-file <path>` (for `.githooks/commit-msg`) running both passes over one
-file's text.
+Also supports `--message-file <path>` (for `.githooks/commit-msg`) running all three passes over
+one file's text.
 
 If no local data cache is present (e.g. on CI runners), prints
 `[NAME GUARD SKIPPED] no data cache` and exits 0.
@@ -28,6 +33,15 @@ import unicodedata
 
 SCANNED_EXTENSIONS = {".gd", ".py", ".json", ".tscn", ".dart", ".yml", ".cfg", ".md"}
 SPECIAL_CHARS = set(" -'’.")
+MULTIWORD_JOIN_CHARS = set(" -_.'’")
+# Frozen battle-oracle recordings: they are the battle oracle's recorded output,
+# tied to the generator that wrote them by generator_sha256 (game/tests/battle_parity_test.gd:431-433),
+# so editing them by hand would make them disagree with what that generator writes (Decision 128).
+MULTIWORD_FROZEN_FIXTURES = frozenset({
+    "game/tests/fixtures/battle_parity_gen8/slice2.json",
+    "game/tests/fixtures/battle_parity_gen8/slice6b.json",
+    "game/tests/fixtures/battle_parity_gen8/slice11a.json",
+})
 # Forbidden Nintendo protagonist name (F121), hex-encoded so the name never appears literally in the repo.
 FORBIDDEN_CHARACTER_NAMES = {
     bytes.fromhex("6272656e64616e").decode("ascii"): ("character", "gen3-protagonist"),
@@ -77,19 +91,34 @@ def strip_accents(text):
     )
 
 
-def tokenize_lowercase(text):
+def tokenize_with_gaps(text):
     """
-    Tokenizes text for Pass 2:
-      1. strip accents;
-      2. split camelCase (aB -> a B, ABc -> A Bc);
-      3. lowercase;
-      4. split on every non-alphanumeric character (_, -, ., ', :, spaces, etc.).
+    Tokenizes text like tokenize_lowercase and returns (tokens, gap_joined) where
+    gap_joined[i] is True iff every character between token i and token i+1 in the
+    accent-stripped, camelCase-split, lowercased string is in MULTIWORD_JOIN_CHARS.
     """
     s = strip_accents(text)
     s = _CAMEL_LOWER_UPPER_RE.sub(r"\1 \2", s)
     s = _CAMEL_ACRONYM_RE.sub(r"\1 \2", s)
     s = s.lower()
-    return tuple(_ALNUM_TOKEN_RE.findall(s))
+    matches = list(_ALNUM_TOKEN_RE.finditer(s))
+    tokens = tuple(m.group(0) for m in matches)
+    gap_joined = tuple(
+        all(ch in MULTIWORD_JOIN_CHARS for ch in s[matches[i].end() : matches[i + 1].start()])
+        for i in range(len(matches) - 1)
+    )
+    return tokens, gap_joined
+
+
+def tokenize_lowercase(text):
+    """
+    Tokenizes text for Pass 2 and Pass 3:
+      1. strip accents;
+      2. split camelCase (aB -> a B, ABc -> A Bc);
+      3. lowercase;
+      4. split on every non-alphanumeric character (_, -, ., ', :, spaces, etc.).
+    """
+    return tokenize_with_gaps(text)[0]
 
 
 def load_forbidden_names(cache_dir):
@@ -126,6 +155,42 @@ def load_forbidden_names(cache_dir):
                 names[s] = (kind_sing, str(kid))
 
     return names, True
+
+
+def load_multiword_index(cache_dir):
+    """
+    Loads Pass 3 multi-word index from <cache_dir>/text/en/{moves,abilities,items}.json
+    without the is_special_name filter, keeping names with >= 2 tokens.
+    Precedence on token collision: move > ability > item, each by ascending numeric id.
+    Returns (tok_map: dict[tuple[str,...] -> (kind, id_str)], max_len: int).
+    """
+    text_dir = os.path.join(cache_dir, "text", "en")
+    tok_map = {}
+    max_len = 0
+    for kind, kind_sing in (("moves", "move"), ("abilities", "ability"), ("items", "item")):
+        kpath = os.path.join(text_dir, f"{kind}.json")
+        if not os.path.isfile(kpath):
+            continue
+        with open(kpath, "r", encoding="utf-8") as fh:
+            kdoc = json.load(fh)
+        if not isinstance(kdoc, dict):
+            continue
+        ordered = sorted(
+            kdoc.items(),
+            key=lambda kv: (int(kv[0]) if str(kv[0]).isdigit() else 999999, str(kv[0])),
+        )
+        for kid, raw_name in ordered:
+            s = str(raw_name).strip()
+            if not s:
+                continue
+            toks = tokenize_lowercase(s)
+            if len(toks) < 2:
+                continue
+            if toks not in tok_map:
+                tok_map[toks] = (kind_sing, str(kid))
+                if len(toks) > max_len:
+                    max_len = len(toks)
+    return tok_map, max_len
 
 
 def load_allowlist(allow_path):
@@ -299,13 +364,50 @@ def scan_tokens_lowercase(tokens, lower_index, allow_tokens):
     return hits
 
 
-def scan_text(rel_path, text, matchers, names_dict, allow_phrases, lower_index=None, allow_tokens=None):
+def scan_tokens_multiword(tokens, gap_joined, multiword_index):
+    """Matches joined >=2-token runs longest-first against multiword_index."""
+    tok_map, max_len = multiword_index
+    if not tokens or len(tokens) < 2 or not tok_map or max_len < 2:
+        return []
+    hits = []
+    i = 0
+    n = len(tokens)
+    while i < n:
+        matched = None
+        limit = min(max_len, n - i)
+        for length in range(limit, 1, -1):
+            sub = tokens[i : i + length]
+            if sub in tok_map and all(gap_joined[i : i + length - 1]):
+                matched = (length, tok_map[sub])
+                break
+        if matched is not None:
+            length, (kind, obj_id) = matched
+            hits.append((kind, obj_id))
+            i += length
+        else:
+            i += 1
+    return hits
+
+
+def scan_text(
+    rel_path,
+    text,
+    matchers,
+    names_dict,
+    allow_phrases,
+    lower_index=None,
+    allow_tokens=None,
+    multiword_index=None,
+):
     """
-    Scans a file's text line-by-line with Pass 1 (exact-case) then Pass 2 (lowercase tokens).
-    Returns list of (rel_path, line_no, kind, id_str, mode) where mode is None (Pass 1) or 'lowercase'.
+    Scans a file's text line-by-line with Pass 1 (exact-case), Pass 2 (lowercase tokens),
+    and Pass 3 (joined multi-word move/ability/item tokens unless in MULTIWORD_FROZEN_FIXTURES).
+    Returns list of (rel_path, line_no, kind, id_str, mode) where mode is None, 'lowercase', or 'multiword'.
     """
     if allow_tokens is None:
         allow_tokens = set()
+    norm = rel_path.replace("\\", "/")
+    scan_mw = multiword_index is not None and norm not in MULTIWORD_FROZEN_FIXTURES
     hits = []
     for line_no, raw_line in enumerate(text.splitlines(), 1):
         line = mask_allowlisted(raw_line, allow_phrases)
@@ -324,15 +426,20 @@ def scan_text(rel_path, text, matchers, names_dict, allow_phrases, lower_index=N
         for _, kind, obj_id in found_on_line:
             hits.append((rel_path, line_no, kind, obj_id, None))
 
-        if lower_index is not None:
+        if lower_index is not None or scan_mw:
             rem_line = _mask_spans(line, matched_spans)
-            toks = tokenize_lowercase(rem_line)
-            for kind, obj_id in scan_tokens_lowercase(toks, lower_index, allow_tokens):
-                hits.append((rel_path, line_no, kind, obj_id, "lowercase"))
+            if lower_index is not None:
+                toks = tokenize_lowercase(rem_line)
+                for kind, obj_id in scan_tokens_lowercase(toks, lower_index, allow_tokens):
+                    hits.append((rel_path, line_no, kind, obj_id, "lowercase"))
+            if scan_mw:
+                mw_toks, gap_joined = tokenize_with_gaps(rem_line)
+                for kind, obj_id in scan_tokens_multiword(mw_toks, gap_joined, multiword_index):
+                    hits.append((rel_path, line_no, kind, obj_id, "multiword"))
     return hits
 
 
-def scan_path(rel_path, lower_index, allow_phrases, allow_tokens):
+def scan_path(rel_path, lower_index, allow_phrases, allow_tokens, multiword_index=None):
     """Scans each folder name and file stem (without extension) of a tracked path."""
     norm = rel_path.replace("\\", "/")
     if norm == "docs" or norm.startswith("docs/"):
@@ -340,12 +447,17 @@ def scan_path(rel_path, lower_index, allow_phrases, allow_tokens):
     parts = norm.split("/")
     stem, _ = os.path.splitext(parts[-1])
     segments = parts[:-1] + [stem]
+    scan_mw = multiword_index is not None and norm not in MULTIWORD_FROZEN_FIXTURES
     hits = []
     for seg in segments:
         masked = mask_allowlisted(seg, allow_phrases)
         toks = tokenize_lowercase(masked)
         for kind, obj_id in scan_tokens_lowercase(toks, lower_index, allow_tokens):
             hits.append((rel_path, None, kind, obj_id, "path"))
+        if scan_mw:
+            mw_toks, gap_joined = tokenize_with_gaps(masked)
+            for kind, obj_id in scan_tokens_multiword(mw_toks, gap_joined, multiword_index):
+                hits.append((rel_path, None, kind, obj_id, "path"))
     return hits
 
 
@@ -418,6 +530,7 @@ def run_guard(
     allow_tokens = load_tokens_allowlist(tokens_allow_path)
     matchers = compile_name_matchers(names_dict)
     lower_index = compile_lowercase_index(names_dict)
+    multiword_index = load_multiword_index(cache_dir)
 
     if message_file is not None:
         with open(message_file, "r", encoding="utf-8", errors="replace") as fh:
@@ -430,6 +543,7 @@ def run_guard(
             allow_phrases,
             lower_index=lower_index,
             allow_tokens=allow_tokens,
+            multiword_index=multiword_index,
         )
         return {"status": "fail" if hits else "ok", "scanned": 1, "hits": hits}
 
@@ -437,7 +551,15 @@ def run_guard(
     all_hits = []
     scanned = 0
     for rel_path in all_paths:
-        all_hits.extend(scan_path(rel_path, lower_index, allow_phrases, allow_tokens))
+        all_hits.extend(
+            scan_path(
+                rel_path,
+                lower_index,
+                allow_phrases,
+                allow_tokens,
+                multiword_index=multiword_index,
+            )
+        )
         if not should_scan_path(rel_path):
             continue
         txt = read_target_text(repo_root, rel_path, staged=staged, rev=rev)
@@ -453,6 +575,7 @@ def run_guard(
                 allow_phrases,
                 lower_index=lower_index,
                 allow_tokens=allow_tokens,
+                multiword_index=multiword_index,
             )
         )
     return {"status": "fail" if all_hits else "ok", "scanned": scanned, "hits": all_hits}
@@ -466,7 +589,7 @@ def main():
     parser.add_argument(
         "--message-file",
         default=None,
-        help="Run both passes over a single message file's text (for commit-msg hook).",
+        help="Run all three passes over a single message file's text (for commit-msg hook).",
     )
     parser.add_argument(
         "--cache-dir",
@@ -512,8 +635,8 @@ def main():
     for rel_path, line_no, kind, obj_id, mode in result["hits"]:
         if mode == "path":
             print(f"[NAME GUARD FAIL] {rel_path} ({kind} #{obj_id}, path)")
-        elif mode == "lowercase":
-            print(f"[NAME GUARD FAIL] {rel_path}:{line_no} ({kind} #{obj_id}, lowercase)")
+        elif mode in ("lowercase", "multiword"):
+            print(f"[NAME GUARD FAIL] {rel_path}:{line_no} ({kind} #{obj_id}, {mode})")
         else:
             print(f"[NAME GUARD FAIL] {rel_path}:{line_no} ({kind} #{obj_id})")
     file_count = len({h[0] for h in result["hits"]})

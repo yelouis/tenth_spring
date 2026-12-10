@@ -104,8 +104,8 @@ static func apply_accuracy_stage(accuracy: int, net_stage: int) -> int:
 	return accuracy
 
 
-static func calc_action_speed(modified_spe: int, trick_room_active: bool) -> int:
+static func calc_action_speed(modified_spe: int, move_433_active: bool) -> int:
 	var spe: int = trunc_int(modified_spe, 13)
-	if trick_room_active:
+	if move_433_active:
 		spe = trunc_int(10000 - spe, 13)
 	return spe

@@ -613,7 +613,7 @@ func ignoring_item(is_fling: bool = false) -> bool:
 		return true
 	if b != null:
 		var fld: Object = b.get("field")
-		if fld != null and bool(fld.call("is_magic_room_active")):
+		if fld != null and bool(fld.call("is_move_478_active")):
 			return true
 	if is_fling:
 		return (b == null or int(b.get("gen")) >= 5) and has_ability(103)

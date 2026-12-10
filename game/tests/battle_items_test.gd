@@ -110,7 +110,7 @@ func _case_item_meta_schema() -> String:
 	for bid_v in ITEM160_BERRIES_NG.keys():
 		var bid: int = int(bid_v)
 		var be: Dictionary = (items_map as Dictionary).get(str(bid), {})
-		var ng: Dictionary = be.get("natural_gift", {})
+		var ng: Dictionary = be.get("move_363", {})
 		var fl: Dictionary = be.get("fling", {})
 		var exp_ng: Array = ITEM160_BERRIES_NG[bid]
 		if be.get("flags", []) != ["berry"] or int(fl.get("power", 0)) != 10 or str(fl.get("effect", "")) != "eaten" or int(ng.get("power", 0)) != int(exp_ng[0]) or str(ng.get("type", "")) != str(exp_ng[1]):
@@ -742,7 +742,7 @@ func _case_item_43_threshold_m374_and_suppression() -> String:
 
 
 func _case_items_141_to_160_berries_and_on_eat_false() -> String:
-	# Item 160 / P7-0: pokemon-showdown@0.11.11 data/items.ts (141..160: isBerry, onEat: false, naturalGift, move #374 BP 10)
+	# Item 160 / P7-0: pokemon-showdown@0.11.11 data/items.ts (141..160: isBerry, onEat: false, move363, move #374 BP 10)
 	_species_overrides = {9901: {"types": ["psychic"], "spe": 110}, 9902: {"types": ["normal"], "spe": 90}}
 	# Move #363 exact damage: 141 (80 BP)->138, 146 (90 BP)->134, 158 (100 BP)->129
 	for row in [[141, 138], [146, 134], [158, 129]]:

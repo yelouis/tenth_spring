@@ -79,9 +79,9 @@ static func ball_modifiers(ball_id: int, params: Dictionary) -> Dictionary:
 		10: mult = mini(16384, 4096 + maxi(0, turn - 1) * 1229)
 		13:
 			if bool(params.get("is_night", false)) or bool(params.get("is_haunted_interior", false)):
-				mult = RulesRef.get_int("B_DUSK_BALL_MULT_4096", 12288)
+				mult = RulesRef.get_int("B_ITEM_13_MULT_4096", 12288)
 		15:
-			if turn == 1: mult = RulesRef.get_int("B_QUICK_BALL_MULT_4096", 20480)
+			if turn == 1: mult = RulesRef.get_int("B_ITEM_15_MULT_4096", 20480)
 		449:
 			# Decision 92 (Slice 12b): 4.0x only on fishing encounters (waterfront stays 4096).
 			if bool(params.get("is_fishing", false)): mult = 16384

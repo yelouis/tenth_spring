@@ -430,7 +430,7 @@ static func _score_status_move(snap: Object, ai: Object, foe: Object, mv: Dictio
 			base_sc = int(w["status_burn_score"])
 	elif st_id == StatsRef.STATUS_PAR:
 		var fld: Object = snap.get("field")
-		if (fld == null or not bool(fld.call("is_trick_room_active"))) and int(foe.call("get_stat", "spe", false, false)) > int(ai.call("get_stat", "spe", false, false)):
+		if (fld == null or not bool(fld.call("is_move_433_active"))) and int(foe.call("get_stat", "spe", false, false)) > int(ai.call("get_stat", "spe", false, false)):
 			base_sc = int(w["status_paralysis_score"])
 	elif st_id == StatsRef.STATUS_TOX and best_dmg_ttk >= int(w["status_bulky_min_ttk"]):
 		base_sc = int(w["status_toxic_score"])

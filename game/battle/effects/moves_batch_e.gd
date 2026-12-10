@@ -304,7 +304,7 @@ static func _m363_on_modify_type(ctx: Dictionary) -> Variant:
 	if not (mv is Dictionary) or bool(pkmn.call("ignoring_item")):
 		return EventCoreRef.NO_CHANGE
 	var item: Dictionary = pkmn.call("get_item")
-	var ng: Variant = item.get("natural_gift", null)
+	var ng: Variant = item.get("move_363", null)
 	if ng is Dictionary and str((ng as Dictionary).get("type", "")) != "":
 		(mv as Dictionary)["type"] = str((ng as Dictionary)["type"]).to_lower()
 	return EventCoreRef.NO_CHANGE
@@ -315,7 +315,7 @@ static func _m363_on_prepare_hit(ctx: Dictionary) -> Variant:
 	if bool(pkmn.call("ignoring_item")):
 		return false
 	var item: Dictionary = pkmn.call("get_item")
-	var ng: Variant = item.get("natural_gift", null)
+	var ng: Variant = item.get("move_363", null)
 	if not (ng is Dictionary):
 		return false
 	var iid: int = int(item.get("item_id", 0))

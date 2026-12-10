@@ -52,7 +52,7 @@ func _test_rules_config() -> bool:
 	if RulesRef.get_int("B_BURN_DAMAGE_DIVISOR") != 16:
 		push_error("battle_formulas_test: B_BURN_DAMAGE_DIVISOR != 16")
 		return false
-	if RulesRef.get_int("B_SHINY_DENOM") != 4096 or RulesRef.get_int("B_DUSK_BALL_MULT_4096") != 12288:
+	if RulesRef.get_int("B_SHINY_DENOM") != 4096 or RulesRef.get_int("B_ITEM_13_MULT_4096") != 12288:
 		push_error("battle_formulas_test: Gen 8 shiny/ball rule mismatch")
 		return false
 	if RulesRef.get_bool("B_ZMOVE", true) or RulesRef.get_bool("B_DYNAMAX", true) or RulesRef.get_bool("B_PRIMAL", true):

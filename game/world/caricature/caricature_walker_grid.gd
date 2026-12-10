@@ -569,7 +569,7 @@ func evaluate_step(from_gx: int, from_gy: int, dir: Vector2i) -> Dictionary:
 	elif cls == TileSynth2.TILE_CUT_TREE:
 		reason = "cut"
 	elif cls == TileSynth2.TILE_SMASH_ROCK:
-		reason = "rock_smash"
+		reason = "move_249"
 	elif cls == TileSynth2.TILE_BOULDER:
 		reason = "boulder"
 	elif cls == TileSynth2.TILE_ITEM_BALL:

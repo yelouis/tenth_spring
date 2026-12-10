@@ -129,7 +129,7 @@ func run_test() -> bool:
 						tested_cliff = true
 					elif rsn == "cut":
 						tested_cut = true
-					elif rsn == "rock_smash":
+					elif rsn == "move_249":
 						tested_smash = true
 					elif rsn == "boulder":
 						tested_boulder = true

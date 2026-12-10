@@ -30,11 +30,11 @@ class TestCheckNoPokemonNames(unittest.TestCase):
         with open(os.path.join(en_dir, "species.json"), "w", encoding="utf-8") as fh:
             json.dump({"1": "Zorbax", "2": "Rugcat", "3": "Krel Moss", "4": "Fliréa"}, fh)
         with open(os.path.join(en_dir, "moves.json"), "w", encoding="utf-8") as fh:
-            json.dump({"10": "Void Slash", "11": "Protect"}, fh)
+            json.dump({"10": "Void Slash", "11": "Protect", "900": "Glimmer Hook"}, fh)
         with open(os.path.join(en_dir, "abilities.json"), "w", encoding="utf-8") as fh:
-            json.dump({"20": "Mist Veil", "21": "Sturdy"}, fh)
+            json.dump({"20": "Mist Veil", "21": "Sturdy", "300": "Quiet Lantern"}, fh)
         with open(os.path.join(en_dir, "items.json"), "w", encoding="utf-8") as fh:
-            json.dump({"30": "Star Elixir", "31": "Potion"}, fh)
+            json.dump({"30": "Star Elixir", "31": "Potion", "2000": "Brass Kettle"}, fh)
 
     def _run_guard(self, repo_dir, cache_dir, allow_path, extra_args=None, tokens_allow_path=None):
         cmd = [
@@ -491,6 +491,212 @@ class TestCheckNoPokemonNames(unittest.TestCase):
             )
             self.assertEqual(res_fb.returncode, 1, res_fb.stdout + res_fb.stderr)
             self.assertIn("[NAME GUARD FAIL] game/sample.gd:1 (species #1)", res_fb.stdout)
+
+    def test_multiword_snake_case_caught(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(tmp, "repo")
+            cache = os.path.join(tmp, "cache")
+            os.makedirs(os.path.join(repo, "game"))
+            self._init_temp_repo(repo)
+            self._write_synthetic_cache(cache)
+            allow = os.path.join(tmp, "allow.txt")
+            with open(allow, "w", encoding="utf-8") as fh:
+                fh.write("# empty\n")
+
+            f = os.path.join(repo, "game", "mw_snake.gd")
+            with open(f, "w", encoding="utf-8") as fh:
+                fh.write("var x_glimmer_hook := 1\n")
+            subprocess.run(["git", "add", "game/mw_snake.gd"], cwd=repo, check=True)
+
+            res = self._run_guard(repo, cache, allow, ["--staged"])
+            self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+            self.assertIn("[NAME GUARD FAIL] game/mw_snake.gd:1 (move #900, multiword)", res.stdout)
+            self.assertIn("1 hit(s) in 1 file(s)", res.stdout)
+
+    def test_multiword_case_styles_and_kinds_caught(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(tmp, "repo")
+            cache = os.path.join(tmp, "cache")
+            os.makedirs(os.path.join(repo, "game"))
+            self._init_temp_repo(repo)
+            self._write_synthetic_cache(cache)
+            allow = os.path.join(tmp, "allow.txt")
+            with open(allow, "w", encoding="utf-8") as fh:
+                fh.write("# empty\n")
+
+            f = os.path.join(repo, "game", "mw_styles.gd")
+            with open(f, "w", encoding="utf-8") as fh:
+                fh.write(
+                    "var a := GlimmerHook\n"
+                    "const GLIMMER_HOOK := 2\n"
+                    'var c := "glimmer-hook"\n'
+                    "# glimmer hook comment\n"
+                    "var d := quiet_lantern\n"
+                    "var e := brass_kettle\n"
+                )
+            subprocess.run(["git", "add", "game/mw_styles.gd"], cwd=repo, check=True)
+
+            res = self._run_guard(repo, cache, allow, ["--staged"])
+            self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+            self.assertIn("[NAME GUARD FAIL] game/mw_styles.gd:1 (move #900, multiword)", res.stdout)
+            self.assertIn("[NAME GUARD FAIL] game/mw_styles.gd:2 (move #900, multiword)", res.stdout)
+            self.assertIn("[NAME GUARD FAIL] game/mw_styles.gd:3 (move #900, multiword)", res.stdout)
+            self.assertIn("[NAME GUARD FAIL] game/mw_styles.gd:4 (move #900, multiword)", res.stdout)
+            self.assertIn("[NAME GUARD FAIL] game/mw_styles.gd:5 (ability #300, multiword)", res.stdout)
+            self.assertIn("[NAME GUARD FAIL] game/mw_styles.gd:6 (item #2000, multiword)", res.stdout)
+            self.assertIn("6 hit(s) in 1 file(s)", res.stdout)
+
+    def test_multiword_non_joined_separators_ignored(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(tmp, "repo")
+            cache = os.path.join(tmp, "cache")
+            os.makedirs(os.path.join(repo, "game"))
+            self._init_temp_repo(repo)
+            self._write_synthetic_cache(cache)
+            allow = os.path.join(tmp, "allow.txt")
+            with open(allow, "w", encoding="utf-8") as fh:
+                fh.write("# empty\n")
+
+            f = os.path.join(repo, "game", "mw_sep.gd")
+            with open(f, "w", encoding="utf-8") as fh:
+                fh.write(
+                    "var list := [glimmer, hook]\n"
+                    "var eq := glimmer = hook\n"
+                    'var pair := ["glimmer", "hook"]\n'
+                    "var cmp := glimmer >= hook\n"
+                    'var split := ("_glimmer"), "hookBefore"\n'
+                )
+            subprocess.run(["git", "add", "game/mw_sep.gd"], cwd=repo, check=True)
+
+            res = self._run_guard(repo, cache, allow, ["--staged"])
+            self.assertEqual(res.returncode, 0, res.stdout + res.stderr)
+            self.assertIn("[NAME GUARD OK]", res.stdout)
+
+    def test_multiword_exact_phrase_allowlist_case_sensitive(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(tmp, "repo")
+            cache = os.path.join(tmp, "cache")
+            os.makedirs(os.path.join(repo, "game"))
+            self._init_temp_repo(repo)
+            self._write_synthetic_cache(cache)
+            allow = os.path.join(tmp, "allow.txt")
+            with open(allow, "w", encoding="utf-8") as fh:
+                fh.write("glimmer_hook\n")
+
+            f = os.path.join(repo, "game", "mw_allow.gd")
+            with open(f, "w", encoding="utf-8") as fh:
+                fh.write("var glimmer_hook := 1\n")
+            subprocess.run(["git", "add", "game/mw_allow.gd"], cwd=repo, check=True)
+            res_ok = self._run_guard(repo, cache, allow, ["--staged"])
+            self.assertEqual(res_ok.returncode, 0, res_ok.stdout + res_ok.stderr)
+
+            with open(f, "w", encoding="utf-8") as fh:
+                fh.write("var glimmer_hook := 1\nvar GlimmerHook := 2\n")
+            subprocess.run(["git", "add", "game/mw_allow.gd"], cwd=repo, check=True)
+            res_fail = self._run_guard(repo, cache, allow, ["--staged"])
+            self.assertEqual(res_fail.returncode, 1, res_fail.stdout + res_fail.stderr)
+            self.assertIn("[NAME GUARD FAIL] game/mw_allow.gd:2 (move #900, multiword)", res_fail.stdout)
+            self.assertIn("1 hit(s) in 1 file(s)", res_fail.stdout)
+
+    def test_multiword_frozen_parity_fixture_exemption(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(tmp, "repo")
+            cache = os.path.join(tmp, "cache")
+            fix_dir = os.path.join(repo, "game", "tests", "fixtures", "battle_parity_gen8")
+            os.makedirs(fix_dir)
+            self._init_temp_repo(repo)
+            self._write_synthetic_cache(cache)
+            allow = os.path.join(tmp, "allow.txt")
+            with open(allow, "w", encoding="utf-8") as fh:
+                fh.write("# empty\n")
+
+            frozen_path = os.path.join(fix_dir, "slice2.json")
+            with open(frozen_path, "w", encoding="utf-8") as fh:
+                json.dump({"label": "glimmer_hook"}, fh)
+            subprocess.run(
+                ["git", "add", "game/tests/fixtures/battle_parity_gen8/slice2.json"],
+                cwd=repo,
+                check=True,
+            )
+            res_frozen_ok = self._run_guard(repo, cache, allow, ["--staged"])
+            self.assertEqual(res_frozen_ok.returncode, 0, res_frozen_ok.stdout + res_frozen_ok.stderr)
+
+            # Species pass (Pass 2) still scans frozen fixtures
+            with open(frozen_path, "w", encoding="utf-8") as fh:
+                json.dump({"label": "glimmer_hook_zorbax"}, fh)
+            subprocess.run(
+                ["git", "add", "game/tests/fixtures/battle_parity_gen8/slice2.json"],
+                cwd=repo,
+                check=True,
+            )
+            res_frozen_sp = self._run_guard(repo, cache, allow, ["--staged"])
+            self.assertEqual(res_frozen_sp.returncode, 1, res_frozen_sp.stdout + res_frozen_sp.stderr)
+            self.assertIn(
+                "[NAME GUARD FAIL] game/tests/fixtures/battle_parity_gen8/slice2.json:1 (species #1, lowercase)",
+                res_frozen_sp.stdout,
+            )
+            self.assertNotIn("(move #900", res_frozen_sp.stdout)
+
+            # Non-frozen parity fixture is still scanned by Pass 3
+            with open(frozen_path, "w", encoding="utf-8") as fh:
+                json.dump({"label": "glimmer_hook"}, fh)
+            other_path = os.path.join(fix_dir, "slice3a.json")
+            with open(other_path, "w", encoding="utf-8") as fh:
+                json.dump({"label": "glimmer_hook"}, fh)
+            subprocess.run(
+                [
+                    "git", "add",
+                    "game/tests/fixtures/battle_parity_gen8/slice2.json",
+                    "game/tests/fixtures/battle_parity_gen8/slice3a.json",
+                ],
+                cwd=repo,
+                check=True,
+            )
+            res_other = self._run_guard(repo, cache, allow, ["--staged"])
+            self.assertEqual(res_other.returncode, 1, res_other.stdout + res_other.stderr)
+            self.assertIn(
+                "[NAME GUARD FAIL] game/tests/fixtures/battle_parity_gen8/slice3a.json:1 (move #900, multiword)",
+                res_other.stdout,
+            )
+            self.assertIn("1 hit(s) in 1 file(s)", res_other.stdout)
+
+    def test_multiword_tracked_path_caught(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(tmp, "repo")
+            cache = os.path.join(tmp, "cache")
+            os.makedirs(os.path.join(repo, "game", "scenes"))
+            self._init_temp_repo(repo)
+            self._write_synthetic_cache(cache)
+            allow = os.path.join(tmp, "allow.txt")
+            with open(allow, "w", encoding="utf-8") as fh:
+                fh.write("# empty\n")
+
+            p = os.path.join(repo, "game", "scenes", "glimmer_hook_screen.gd")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write("# clean body\n")
+            subprocess.run(["git", "add", "game/scenes/glimmer_hook_screen.gd"], cwd=repo, check=True)
+
+            res = self._run_guard(repo, cache, allow, ["--staged"])
+            self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+            self.assertIn("[NAME GUARD FAIL] game/scenes/glimmer_hook_screen.gd (move #900, path)", res.stdout)
+
+    def test_multiword_message_file_caught(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            repo = os.path.join(tmp, "repo")
+            cache = os.path.join(tmp, "cache")
+            os.makedirs(repo)
+            self._init_temp_repo(repo)
+            self._write_synthetic_cache(cache)
+            allow = os.path.join(tmp, "allow.txt")
+            with open(allow, "w", encoding="utf-8") as fh:
+                fh.write("# empty\n")
+
+            msg = os.path.join(tmp, "COMMIT_EDITMSG")
+            with open(msg, "w", encoding="utf-8") as fh:
+                fh.write("fix(x): rename glimmer_hook (Item 170b)\n\nBody.\n")
+            res = self._run_guard(repo, cache, allow, ["--message-file", msg])
+            self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+            self.assertIn("(move #900, multiword)", res.stdout)
 
 
 if __name__ == "__main__":

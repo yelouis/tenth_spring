@@ -346,12 +346,12 @@ static func _aura_on_any_bp(ctx: Dictionary, ab_id: int, req_type: String) -> Va
 		mv["aura_booster"] = holder
 	if mv.get("aura_booster", null) != holder:
 		return EventCoreRef.NO_CHANGE
-	ctx["event_core"].chain_modify(ctx["battle"], 3072 if bool(mv.get("has_aura_break", false)) else 5448, 4096)
+	ctx["event_core"].chain_modify(ctx["battle"], 3072 if bool(mv.get("has_ability_188", false)) else 5448, 4096)
 	return EventCoreRef.NO_CHANGE
 
 static func _ab188_on_any_try_primary_hit(ctx: Dictionary) -> Variant:
 	if ctx["target"] != ctx["source"] and _move_cat(ctx) != "status" and ctx["effect"] is Dictionary:
-		(ctx["effect"] as Dictionary)["has_aura_break"] = true
+		(ctx["effect"] as Dictionary)["has_ability_188"] = true
 	return EventCoreRef.NO_CHANGE
 
 static func _ab198_on_mod_off(ctx: Dictionary) -> Variant:
