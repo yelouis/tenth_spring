@@ -44,6 +44,7 @@ var stamina_weary_below: int = 40
 var stamina_waypost_bed_restore: int = 50
 var stamina_item_restore: int = 25
 var battle_volume: float = 0.8
+var music_volume: float = 1.0
 
 func _ready() -> void:
 	load_tuning_config("res://config/tuning.json")
@@ -96,3 +97,4 @@ func load_tuning_config(path: String) -> void:
 		stamina_waypost_bed_restore = int(json.get("staminaWaypostBedRestore", stamina_waypost_bed_restore))
 		stamina_item_restore = int(json.get("staminaItemRestore", stamina_item_restore))
 		battle_volume = clampf(float(json.get("battleVolume", battle_volume)), 0.0, 1.0)
+		music_volume = clampf(float(json.get("musicVolume", music_volume)), 0.0, 1.0)

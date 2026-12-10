@@ -49,6 +49,7 @@ signal door_entered(interior_id: String, return_info: Dictionary)
 signal wild_encounter_triggered(encounter_payload: Dictionary)
 signal trainer_battle_requested(battle_payload: Dictionary)
 signal remote_pc_requested()
+signal walk_area_changed(place_id: String, area_id: String, how: String)
 
 const CELL_SIZE_PX := 1024.0
 const TILE_SIZE_PX := 32
@@ -1751,6 +1752,7 @@ func place_player_in_area(area_id: String, local_tile: Vector2i = Vector2i(-1, -
 		lpos = comp.get("arrival", Vector2i(16, 16))
 	var gpos := CaricatureWalkerGrid.local_to_global(comp, lpos.x, lpos.y)
 	_current_walk_area_id = area_id
+	walk_area_changed.emit(_active_place_id, area_id, "warp")
 	_focused_area_id = area_id
 	if not preserve_route_state:
 		_route_origin_area_id = ""
@@ -1926,6 +1928,8 @@ func _on_walker_step_completed(tile: Vector2i, info: Dictionary) -> void:
 		_route_idle_seconds = 0.0
 
 	_current_walk_area_id = to_aid
+	if to_aid != from_aid:
+		walk_area_changed.emit(_active_place_id, to_aid, "walk")
 	_focused_area_id = to_aid
 	if _camera_follows_player and _camera != null and _player_walker != null:
 		_camera.position = _player_walker.get_camera_target()

@@ -366,6 +366,7 @@ def main():
 		"interior_map_test",
 		"interior_puzzles_and_clear_test",
 		"local_origin_test",
+		"map_music_test",
 		"map_view_test",
 		"neighbourhood_progress_test",
 		"neighbourhoods_test",

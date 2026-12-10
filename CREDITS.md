@@ -51,3 +51,7 @@ COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 ```
+
+## Music
+
+The map themes in `game/assets/original/music/` are Tenth Spring's own loops, generated with **ACE-Step 1.5** under the MIT Licence (`https://github.com/ACE-Step/ACE-Step-1.5`; model card `https://huggingface.co/ACE-Step/Ace-Step1.5`), picked by the developer, and listed with their prompts and seeds in `game/assets/original/music/music_manifest.json`.

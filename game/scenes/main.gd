@@ -513,6 +513,7 @@ func distort_to_place(place_id: String, force_no_rom: bool = false, host_overrid
 	if force_no_rom and map_view.has_method("set_force_no_rom"):
 		map_view.set_force_no_rom(true)
 	host.add_child(map_view)
+	_connect_encounter_source(map_view, force_no_rom)
 	if not map_view.load_place(place_id, false):
 		return null
 	var city_dict: Dictionary = Neighbourhoods.city(place_id)
@@ -523,7 +524,6 @@ func distort_to_place(place_id: String, force_no_rom: bool = false, host_overrid
 	var pname := _resolve_place_name(place_id)
 	if map_view.has_method("show_banner"):
 		map_view.show_banner(map_view.format_arrival_banner(pname))
-	_connect_encounter_source(map_view, force_no_rom)
 	return map_view
 
 func _is_outdoor_resume_tile_standable(map_view: Node, area_id: String, local_tile: Vector2i) -> bool:
@@ -644,6 +644,7 @@ func resume_from_session(force_no_rom: bool = false, host_override: Node = null)
 			}
 			var iv := enter_interior_from_map(map_view, interior_id, ret_info, ifloor, ipos, facing_str, host)
 			if iv != null:
+				MapMusic.on_area(str(ret_info.get("place_id", "")), str(ret_info.get("return_area_id", "")), "warp")
 				return iv
 		map_view.show_banner(map_view.format_resume_banner(resume_place_id, sess_area, pname, TravelItemsService.has_bicycle(DB)))
 	else:
@@ -698,6 +699,7 @@ func clear_current_view(keep_battle_audio: bool = false) -> void:
 func open_rom_screen(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, cfg_path: String = RomImporterRef.ROM_SOURCES_CFG_PATH, allow_test_user_dir: bool = false, gate_info: Dictionary = {}) -> Node:
 	if not ResourceLoader.exists("res://scenes/rom_screen.tscn"): return null
 	clear_current_view()
+	MapMusic.stop_all()
 	var rom_res := load("res://scenes/rom_screen.tscn")
 	if rom_res == null: return null
 	var scr = rom_res.instantiate()
@@ -781,18 +783,24 @@ func open_map_view_for_place(place_id: String) -> Node:
 	if map_view_scene != null:
 		var map_view = map_view_scene.instantiate()
 		add_child(map_view)
+		_connect_encounter_source(map_view, false)
 		if map_view.has_method("load_place"):
 			map_view.load_place(place_id)
-		_connect_encounter_source(map_view, false)
 		return map_view
 	return null
 
 func open_home_hub(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, force_no_rom: bool = false) -> Node:
 	clear_current_view()
+	var starter := str(DB.get_db_meta("starter_place", "")) if DB.is_open() else ""
+	MapMusic.on_home(starter)
 	var hub_scene = load("res://scenes/home_hub.tscn")
 	if hub_scene != null:
 		var hub = hub_scene.instantiate()
 		add_child(hub)
+		if hub.has_signal("starter_chosen"):
+			var scb := Callable(MapMusic, "on_home")
+			if not hub.is_connected("starter_chosen", scb):
+				hub.connect("starter_chosen", scb)
 		if hub.has_method("set_battle_ui_cache"):
 			hub.call("set_battle_ui_cache", cache_dir, force_no_rom)
 		if hub.has_method("set_battle_audio"):
@@ -830,6 +838,7 @@ func should_open_first_partner_pick_for_db(db_obj: Object = null) -> bool:
 	return party.is_empty() and int(settings.get("starter_chosen", 0)) == 0
 
 func open_battle_demo(demo_cfg: Dictionary = {}, read_only_preview: bool = false, force_no_rom: bool = false) -> Node:
+	MapMusic.on_battle_start()
 	clear_current_view(true)
 	var battle_res = load("res://scenes/battle_scene.tscn")
 	if battle_res == null:
@@ -845,6 +854,7 @@ func open_battle_demo(demo_cfg: Dictionary = {}, read_only_preview: bool = false
 
 
 func start_battle_with_transition(capture_img: Image, on_ready_cb: Callable, trans_opts: Dictionary = {}) -> Node:
+	MapMusic.on_battle_start()
 	if not ResourceLoader.exists("res://scenes/battle_transition.tscn"):
 		if on_ready_cb.is_valid(): on_ready_cb.call()
 		return null
@@ -886,6 +896,10 @@ func _connect_encounter_source(view: Node, force_no_rom: bool = false) -> void:
 		var tcb := Callable(self, "_on_source_trainer_battle_requested").bind(view)
 		if not view.is_connected("trainer_battle_requested", tcb):
 			view.connect("trainer_battle_requested", tcb)
+	if view.has_signal("walk_area_changed"):
+		var mcb := Callable(MapMusic, "on_area")
+		if not view.is_connected("walk_area_changed", mcb):
+			view.connect("walk_area_changed", mcb)
 
 func _on_source_wild_encounter_triggered(payload: Dictionary, source_view: Node) -> void:
 	if _wb_active or _tgv_active or _battle_handoff_active: return
@@ -986,6 +1000,7 @@ func start_walking_wild_battle(source_view: Node, payload: Dictionary, host_over
 		"saved_facing": walker.facing if walker != null else "S",
 	}
 	if bool(payload.get("skip_transition", false)) or DisplayServer.get_name() == "headless" or _ws_active:
+		MapMusic.on_battle_start()
 		return _mount_wild_battle_overlay()
 	var vp := host.get_viewport() if (host != null and host.is_inside_tree()) else get_viewport()
 	var cap: Image = vp.get_texture().get_image() if (vp != null and vp.get_texture() != null) else null
@@ -1145,6 +1160,7 @@ func _on_walking_battle_finished(outcome: Dictionary) -> void:
 				host.add_child(hub)
 				if hub.has_method("set_battle_ui_cache"):
 					hub.call("set_battle_ui_cache", c_dir, no_rom)
+				MapMusic.on_home(str(DB.get_db_meta("starter_place", "")) if DB.is_open() else "")
 		var b_lines: Array = rec.get("lines", ExpeditionRecovery.blackout_lines(false)) as Array
 		if hub != null and is_instance_valid(hub) and hub.has_method("open_dialogue"):
 			hub.call("open_dialogue", b_lines)
@@ -1207,6 +1223,7 @@ func _finish_walking_battle_resume(ctx: Dictionary, summary: Dictionary, pb_summ
 			source_view.call("show_repel_expiry_prompt", def_repel)
 		if bool(ctx.get("is_trainer", false)) and int(summary.get("winner", -1)) == 0 and source_view.has_method("on_quest_trainer_battle_won"):
 			summary["quest_result"] = source_view.call("on_quest_trainer_battle_won", str(ctx.get("battle_id", "")), str(ctx.get("quest_id", "")))
+		MapMusic.on_battle_end()
 	_last_battle_summary = summary; walking_battle_completed.emit(summary)
 
 

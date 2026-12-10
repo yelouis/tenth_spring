@@ -46,5 +46,6 @@
   "staminaWearyBelow": 40,
   "staminaWaypostBedRestore": 50,
   "staminaItemRestore": 25,
-  "battleVolume": 0.8
+  "battleVolume": 0.8,
+  "musicVolume": 1.0
 }

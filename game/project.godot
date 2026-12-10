@@ -15,6 +15,7 @@ config/features=PackedStringArray("4.3", "Forward Plus")
 
 Config="*res://autoloads/config.gd"
 DB="*res://autoloads/db.gd"
+MapMusic="*res://autoloads/map_music.gd"
 
 [display]
 
