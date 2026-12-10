@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-tools/test_check_commit_msgs.py — Unit tests for tools/check_commit_msgs.py (Item 170 / F160).
+tools/test_check_commit_msgs.py — Unit tests for tools/check_commit_msgs.py (Item 170 / F160, Item 171 / F162).
 Uses strictly synthetic messages and throwaway git repositories.
 """
 
@@ -206,6 +206,202 @@ class TestCheckCommitMsgs(unittest.TestCase):
         )
         self.assertEqual(res_merge.returncode, 0, res_merge.stdout + res_merge.stderr)
         self.assertIn("[COMMIT MSG OK] checked 3", res_merge.stdout)
+
+    def _install_commit_msg_hook(self):
+        hooks_dir = os.path.join(self.repo, ".githooks")
+        os.makedirs(hooks_dir, exist_ok=True)
+        hook_path = os.path.join(hooks_dir, "commit-msg")
+        with open(hook_path, "w", encoding="utf-8") as fh:
+            fh.write(
+                "#!/bin/sh\n"
+                "set -e\n"
+                f'"{sys.executable}" -I "{SCRIPT}" --file "$1"\n'
+            )
+        os.chmod(hook_path, 0o755)
+        self._git(["config", "core.hooksPath", ".githooks"])
+
+    def _commit_with_hook_check(self, message_args):
+        self._counter += 1
+        fname = f"file_{self._counter}.txt"
+        with open(os.path.join(self.repo, fname), "w", encoding="utf-8") as fh:
+            fh.write(f"payload {self._counter}\n")
+        self._git(["add", fname])
+        return subprocess.run(
+            ["git", "commit"] + message_args,
+            cwd=self.repo,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+
+    def test_merge_message_passes_during_real_merge(self):
+        self._install_commit_msg_hook()
+        self._commit("feat(core): base commit (Item 1)\n\nWhy: base.\n")
+        main_branch = self._git(["rev-parse", "--abbrev-ref", "HEAD"]).stdout.strip()
+
+        self._git(["checkout", "-q", "-b", "item-x"])
+        self._commit("feat(core): side commit (Item 2)\n\nWhy: branch work.\n")
+
+        self._git(["checkout", "-q", main_branch])
+        self._commit("feat(core): main commit (Item 3)\n\nWhy: diverge main.\n")
+
+        merge_res = subprocess.run(
+            ["git", "merge", "--no-ff", "--no-commit", "item-x"],
+            cwd=self.repo,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self.assertEqual(merge_res.returncode, 0, merge_res.stdout + merge_res.stderr)
+
+        merge_msg_path = os.path.join(self.repo, ".git", "MERGE_MSG")
+        self.assertTrue(os.path.exists(merge_msg_path))
+        with open(merge_msg_path, "r", encoding="utf-8") as fh:
+            self.assertEqual(fh.read().splitlines()[0], "Merge branch 'item-x'")
+
+        res_file = self._run_checker(["--file", merge_msg_path])
+        self.assertEqual(res_file.returncode, 0, res_file.stdout + res_file.stderr)
+        self.assertIn("[COMMIT MSG OK] checked 1", res_file.stdout)
+
+        # Non-merge subject without valid format must still fail during a merge.
+        bad_p = os.path.join(self.tmp, "bad_during_merge.txt")
+        with open(bad_p, "w", encoding="utf-8") as fh:
+            fh.write("not a valid merge or conventional message\n")
+        res_bad = self._run_checker(["--file", bad_p])
+        self.assertEqual(res_bad.returncode, 1, res_bad.stdout + res_bad.stderr)
+
+        # Finishing the merge commit with the hook enabled must also succeed.
+        finish_res = subprocess.run(
+            ["git", "commit", "--no-edit"],
+            cwd=self.repo,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self.assertEqual(finish_res.returncode, 0, finish_res.stdout + finish_res.stderr)
+
+        # Direct non-ff merge (without --no-commit) also triggers commit-msg hook and passes.
+        self._git(["checkout", "-q", "-b", "item-y"])
+        self._commit("feat(core): second branch commit (Item 4)\n\nWhy: second merge.\n")
+        self._git(["checkout", "-q", main_branch])
+        self._commit("feat(core): advance main (Item 5)\n\nWhy: force non-ff.\n")
+        auto_merge = subprocess.run(
+            ["git", "merge", "--no-ff", "item-y"],
+            cwd=self.repo,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self.assertEqual(auto_merge.returncode, 0, auto_merge.stdout + auto_merge.stderr)
+
+    def test_merge_message_fails_without_merge_in_progress(self):
+        self._install_commit_msg_hook()
+        self._commit("feat(core): base commit (Item 1)\n\nWhy: base.\n")
+
+        msg_path = os.path.join(self.tmp, "fake_merge.txt")
+        with open(msg_path, "w", encoding="utf-8") as fh:
+            fh.write("Merge branch 'item-x'\n")
+        res_file = self._run_checker(["--file", msg_path])
+        self.assertEqual(res_file.returncode, 1, res_file.stdout + res_file.stderr)
+        self.assertIn("[COMMIT MSG FAIL]", res_file.stdout)
+        self.assertIn("line 1 must match", res_file.stdout)
+
+        # Hand-written merge subject outside a merge must be refused by the hook.
+        hook_res = self._commit_with_hook_check(["-m", "Merge branch 'item-x'"])
+        self.assertNotEqual(hook_res.returncode, 0, hook_res.stdout + hook_res.stderr)
+
+        # A non-merge commit with a merge subject (bypassing hook) fails --range too.
+        fake_sha = self._commit_no_verify("Merge branch 'item-x'\n\nWhy: fake merge body.\n")
+        res_range = self._run_checker(
+            ["--repo-root", self.repo, "--range", "HEAD", "--exempt-ancestor", ""]
+        )
+        self.assertEqual(res_range.returncode, 1, res_range.stdout + res_range.stderr)
+        self.assertIn(fake_sha[:7], res_range.stdout)
+
+    def test_real_git_revert_passes_file_hook_and_range(self):
+        self._install_commit_msg_hook()
+        self._commit("feat(core): base commit (Item 1)\n\nWhy: base.\n")
+        target_sha = self._commit("feat(core): add feature (Item 2)\n\nWhy: feature to revert.\n")
+
+        rev_res = subprocess.run(
+            ["git", "revert", "--no-edit", target_sha],
+            cwd=self.repo,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self.assertEqual(rev_res.returncode, 0, rev_res.stdout + rev_res.stderr)
+
+        revert_msg = self._git(["show", "-s", "--format=%B", "HEAD"]).stdout
+        self.assertIn(f"This reverts commit {target_sha}.", revert_msg)
+
+        msg_path = os.path.join(self.tmp, "revert_msg.txt")
+        with open(msg_path, "w", encoding="utf-8") as fh:
+            fh.write(revert_msg)
+        res_file = self._run_checker(["--file", msg_path])
+        self.assertEqual(res_file.returncode, 0, res_file.stdout + res_file.stderr)
+        self.assertIn("[COMMIT MSG OK] checked 1", res_file.stdout)
+
+        res_range = self._run_checker(
+            ["--repo-root", self.repo, "--range", "HEAD", "--exempt-ancestor", ""]
+        )
+        self.assertEqual(res_range.returncode, 0, res_range.stdout + res_range.stderr)
+        self.assertIn("[COMMIT MSG OK] checked 3", res_range.stdout)
+
+        # Also exercise the live commit-msg hook via git revert --no-commit + git commit --no-edit.
+        target2_sha = self._commit("feat(core): add second feature (Item 3)\n\nWhy: revert via hook.\n")
+        self._git(["revert", "--no-commit", target2_sha])
+        hook_commit = subprocess.run(
+            ["git", "commit", "--no-edit"],
+            cwd=self.repo,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self.assertEqual(hook_commit.returncode, 0, hook_commit.stdout + hook_commit.stderr)
+
+    def test_revert_subject_without_reverts_line_fails(self):
+        self._install_commit_msg_hook()
+        self._commit("feat(core): base commit (Item 1)\n\nWhy: base.\n")
+
+        bad_cases = [
+            'Revert "feat(core): add feature (Item 2)"\n\nManual revert without commit hash.\n',
+            'Revert "feat(core): add feature (Item 2)"\n\nThis reverts commit 1234567.\n',
+            f'Revert "feat(core): add feature (Item 2)"\nThis reverts commit {"a" * 40}.\n',
+        ]
+        for idx, msg in enumerate(bad_cases, 1):
+            p = os.path.join(self.tmp, f"bad_revert_{idx}.txt")
+            with open(p, "w", encoding="utf-8") as fh:
+                fh.write(msg)
+            res = self._run_checker(["--file", p])
+            self.assertEqual(res.returncode, 1, res.stdout + res.stderr)
+            self.assertIn("[COMMIT MSG FAIL]", res.stdout)
+
+        hook_res = self._commit_with_hook_check(
+            ["-m", 'Revert "feat(core): add feature (Item 2)"', "-m", "Why: no reverts line."]
+        )
+        self.assertNotEqual(hook_res.returncode, 0, hook_res.stdout + hook_res.stderr)
+
+        bad_sha = self._commit_no_verify(
+            'Revert "feat(core): add feature (Item 2)"\n\nManual revert without commit hash.\n'
+        )
+        res_range = self._run_checker(
+            ["--repo-root", self.repo, "--range", "HEAD", "--exempt-ancestor", ""]
+        )
+        self.assertEqual(res_range.returncode, 1, res_range.stdout + res_range.stderr)
+        self.assertIn(bad_sha[:7], res_range.stdout)
+
+    def _commit_no_verify(self, message):
+        self._counter += 1
+        fname = f"file_{self._counter}.txt"
+        with open(os.path.join(self.repo, fname), "w", encoding="utf-8") as fh:
+            fh.write(f"payload {self._counter}\n")
+        self._git(["add", fname])
+        msg_path = os.path.join(self.tmp, f"msg_{self._counter}.txt")
+        with open(msg_path, "w", encoding="utf-8") as fh:
+            fh.write(message)
+        self._git(["commit", "--no-verify", "--cleanup=verbatim", "-F", msg_path])
+        return self._git(["rev-parse", "HEAD"]).stdout.strip()
 
 
 if __name__ == "__main__":
