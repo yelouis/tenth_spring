@@ -5,3 +5,4 @@ set -e
 
 python3 -I tools/check_no_nintendo_assets.py --staged
 python3 -I tools/check_no_pokemon_names.py --staged
+python3 -I tools/check_showdown_notice.py --staged

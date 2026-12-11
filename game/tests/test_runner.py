@@ -688,6 +688,23 @@ def main():
 		sys.exit(1)
 	print("[STORY TALK TESTS OK] DC story-talk contract and unit tests passed.\n")
 
+	# F167: every file translated from Showdown starts with its MIT notice (standing constraint 26).
+	notice_check_path = os.path.join(repo_root, "tools", "check_showdown_notice.py")
+	notice_test_path = os.path.join(repo_root, "tools", "test_check_showdown_notice.py")
+	if not os.path.exists(notice_check_path) or not os.path.exists(notice_test_path):
+		print("\n[SHOWDOWN NOTICE ERROR] Showdown notice check or test suite missing")
+		sys.exit(1)
+	print("=== Showdown MIT Notice Check & Unit Tests (F167) ===")
+	notice_res = subprocess.run([sys.executable, "-I", notice_check_path], cwd=repo_root)
+	if notice_res.returncode != 0:
+		print("\n[SHOWDOWN NOTICE FAIL] A file translated from Showdown misses its MIT notice.")
+		sys.exit(1)
+	notice_test_res = subprocess.run([sys.executable, "-I", notice_test_path], cwd=repo_root)
+	if notice_test_res.returncode != 0:
+		print("\n[SHOWDOWN NOTICE TEST FAIL] Showdown notice unit tests failed.")
+		sys.exit(1)
+	print("[SHOWDOWN NOTICE TESTS OK] Showdown notice check and unit tests passed.\n")
+
 	# Shared Web-Mercator Grid & Places Pack Builder Test Suite (Item 26)
 	grid_py_test_path = os.path.join(repo_root, "tools", "test_grid.py")
 	pack_builder_test_path = os.path.join(repo_root, "tools", "test_build_places_pack.py")

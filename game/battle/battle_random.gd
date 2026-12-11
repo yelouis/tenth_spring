@@ -1,3 +1,4 @@
+# Translated from Pokémon Showdown (MIT); see CREDITS.md.
 extends RefCounted
 
 # Injected randomness seam with named draws (Decision 85 / §6.6).
