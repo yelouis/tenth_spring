@@ -1,7 +1,7 @@
 extends Node
 
-## game/tests/map_music_test.gd — Item 173 / 175 Map Music Tests (Decision 129, F165)
-## Covers all 10 test groups in agent_execution_guide.md §3.4 & §3.2:
+## game/tests/map_music_test.gd — Item 173 / 175 / 176 Map Music Tests (Decisions 129, 132; F163, F165)
+## Covers all 11 test groups in agent_execution_guide.md §3.4, §3.2 & §3.3:
 ##   1. 35 Ogg Vorbis files load, length, loop/loop_offset, SHA-256 & byte size
 ##   2. theme_for_area & theme_for_home lookups (DC 9 areas, routes, one-theme cities, parks, Home)
 ##   3. Walk fade (128f = 16x8) and warp fade (64f = 16x4) vectors + 60 Hz _process
@@ -12,6 +12,7 @@ extends Node
 ##   8. Headless AudioStreamPlayer.playing stays false
 ##   9. Real map with real InputEventKey events (Distort, walk, route, door in/out, lamp, indoor resume Hook #7, battle)
 ##  10. Place with no theme fades to silence (Item 175 / F165, 8 hand-worked vectors)
+##  11. Manifest version 2 & Decision 132 gap-filled provenance for the 7 remade themes (Item 176 / F163)
 
 const MainScript := preload("res://scenes/main.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
@@ -25,6 +26,16 @@ const MANIFEST_PATH := "res://assets/original/music/music_manifest.json"
 const MUSIC_DIR := "res://assets/original/music/"
 const TEST_DB_PATH := "user://test/map_music_test.db"
 const TEST_TMP_PATH := "user://test/map_music_test.db.tmp"
+
+const GAP_FILLED: Array[String] = [
+	"camp_wilson_waypost",
+	"national_mall",
+	"dupont_circle",
+	"georgetown",
+	"boston",
+	"providence",
+	"portland_maine",
+]
 
 const DC_AREA_TRACKS := {
 	"camp:washington-dc": "camp_wilson_waypost",
@@ -945,6 +956,44 @@ func _test_10_no_theme() -> bool:
 	return _assert_headless_silent("no_theme", mm) and ok
 
 
+func _test_11_remade() -> bool:
+	if not FileAccess.file_exists(MANIFEST_PATH):
+		return _fail("remade", "missing manifest at %s" % MANIFEST_PATH)
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(MANIFEST_PATH))
+	if not (parsed is Dictionary):
+		return _fail("remade", "manifest JSON did not parse to Dictionary")
+	var doc := parsed as Dictionary
+	if int(doc.get("version", -1)) != 2:
+		return _fail("remade", "expected manifest version 2, got %s" % str(doc.get("version")))
+	var tracks_v: Variant = doc.get("tracks", [])
+	if not (tracks_v is Array):
+		return _fail("remade", "manifest tracks missing")
+	var seen_gap_filled: Array[String] = []
+	for t_v in (tracks_v as Array):
+		if not (t_v is Dictionary):
+			continue
+		var t := t_v as Dictionary
+		var tid := str(t.get("id", ""))
+		var prov := t.get("provenance", {}) as Dictionary
+		var has_gf := prov.has("gap_fill")
+		if GAP_FILLED.has(tid):
+			if not has_gf:
+				return _fail("remade", "missing provenance.gap_fill for %s" % tid)
+			var gf := str(prov.get("gap_fill", ""))
+			if not gf.begins_with("Decision 132:"):
+				return _fail("remade", "provenance.gap_fill for %s does not start with 'Decision 132:': %s" % [tid, gf])
+			var appr := str(prov.get("approval", ""))
+			if appr.find("Decision 132 (2026-12-10)") < 0:
+				return _fail("remade", "provenance.approval for %s missing 'Decision 132 (2026-12-10)'" % tid)
+			seen_gap_filled.append(tid)
+		else:
+			if has_gf:
+				return _fail("remade", "unexpected provenance.gap_fill on unchanged track %s" % tid)
+	if seen_gap_filled.size() != GAP_FILLED.size():
+		return _fail("remade", "expected %d GAP_FILLED tracks in manifest, saw %d" % [GAP_FILLED.size(), seen_gap_filled.size()])
+	return true
+
+
 func run_test() -> bool:
 	var ok := true
 	ok = _test_1_files() and ok
@@ -957,6 +1006,7 @@ func run_test() -> bool:
 	ok = _test_8_headless_silent() and ok
 	ok = _test_9_real_map_keys() and ok
 	ok = _test_10_no_theme() and ok
+	ok = _test_11_remade() and ok
 	if ok:
 		var mm := _mm()
 		print("MAP_MUSIC_TEST_OK tracks=35 globalize_fallback=%s" % str(mm.call("used_globalize_fallback") if mm != null else false))

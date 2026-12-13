@@ -1,5 +1,5 @@
 {
- "version": 1,
+ "version": 2,
  "decision": 129,
  "sample_rate": 48000,
  "loudness_dbfs_rms": -20.0,
@@ -9,8 +9,8 @@
    "file": "washington-dc/camp.ogg",
    "scope": "area",
    "area": "camp:washington-dc",
-   "sha256": "99e595c3dbd853f619927b7cf812e875d2c441a567a9181637c85a78b3caaf31",
-   "bytes": 656746,
+   "sha256": "d30689cc206e96ddf01cfe82e9f6a160ade95bd796ebf0b8e3abe690132e0b61",
+   "bytes": 660499,
    "sample_rate": 48000,
    "channels": 2,
    "frames": 1178208,
@@ -19,7 +19,7 @@
    "intro_seconds": 2.727,
    "loop_seconds": 21.819,
    "bpm": 88.01,
-   "gain_db": -3.64,
+   "gain_db": -3.81,
    "provenance": {
     "model": "ACE-Step/Ace-Step1.5 (acestep-v15-turbo + acestep-5Hz-lm-1.7B, MLX)",
     "licence": "MIT (model card https://huggingface.co/ACE-Step/Ace-Step1.5 and code https://github.com/ACE-Step/ACE-Step-1.5)",
@@ -32,7 +32,8 @@
     "loop": "bar-aligned cut at a matching bar (30 ms blend)",
     "intro": "1 bar(s) before loop, 25 ms fade-in",
     "encode": "Ogg Vorbis quality 0.6 (libsndfile 1.2.2), uniform gain to -20.0 dBFS loop RMS",
-    "approval": "Decision 129 (2026-12-08): the human asked to add the 35 themes from the music trial to the game"
+    "approval": "Decision 129 (2026-12-08): the human asked to add the 35 themes from the music trial to the game; Decision 132 (2026-12-10): the human chose to fill the silent stretches and approved these files after hearing them before and after",
+    "gap_fill": "Decision 132: 21.82-23.18 s replaced by the same beats from another bar of this loop (30 ms equal-power crossfades on the beats); every other sample of the source loop unchanged before the gain and the encode"
    }
   },
   {
@@ -40,8 +41,8 @@
    "file": "washington-dc/national-mall.ogg",
    "scope": "area",
    "area": "hood:washington-dc:national-mall",
-   "sha256": "8e351db2603471cb0e6c713209b131fa28153005dd2154cadebd44dca6451225",
-   "bytes": 751222,
+   "sha256": "f6e1e3043b9edea05c170c4254a8a6ea808a9a20fc9b686285da552daae0e449",
+   "bytes": 771645,
    "sample_rate": 48000,
    "channels": 2,
    "frames": 1382832,
@@ -50,7 +51,7 @@
    "intro_seconds": 4.8,
    "loop_seconds": 24.009,
    "bpm": 100.0,
-   "gain_db": -2.91,
+   "gain_db": -3.07,
    "provenance": {
     "model": "ACE-Step/Ace-Step1.5 (acestep-v15-turbo + acestep-5Hz-lm-1.7B, MLX)",
     "licence": "MIT (model card https://huggingface.co/ACE-Step/Ace-Step1.5 and code https://github.com/ACE-Step/ACE-Step-1.5)",
@@ -63,7 +64,8 @@
     "loop": "two-bar bridge from the end back into the opening, written with the same model's repaint mode",
     "intro": "2 bar(s) before loop, 25 ms fade-in",
     "encode": "Ogg Vorbis quality 0.6 (libsndfile 1.2.2), uniform gain to -20.0 dBFS loop RMS",
-    "approval": "Decision 129 (2026-12-08): the human asked to add the 35 themes from the music trial to the game"
+    "approval": "Decision 129 (2026-12-08): the human asked to add the 35 themes from the music trial to the game; Decision 132 (2026-12-10): the human chose to fill the silent stretches and approved these files after hearing them before and after",
+    "gap_fill": "Decision 132: 10.80-12.00 s, 25.21-26.41 s replaced by the same beats from another bar of this loop (30 ms equal-power crossfades on the beats); every other sample of the source loop unchanged before the gain and the encode"
    }
   },
   {
@@ -102,8 +104,8 @@
    "file": "washington-dc/dupont-circle.ogg",
    "scope": "area",
    "area": "hood:washington-dc:dupont-circle",
-   "sha256": "0448c4ee1450b7d066a89f682ba57049cb7eb4d6204dda2bbec3661b230b1f17",
-   "bytes": 1244100,
+   "sha256": "5443542c1f5c7877b7baf611563fb1943038dba384eff8217f2622c8402aef8c",
+   "bytes": 1246006,
    "sample_rate": 48000,
    "channels": 2,
    "frames": 2591164,
@@ -125,7 +127,8 @@
     "loop": "two-bar bridge from the end back into the opening, written with the same model's repaint mode",
     "intro": "2 bar(s) before loop, 25 ms fade-in",
     "encode": "Ogg Vorbis quality 0.6 (libsndfile 1.2.2), uniform gain to -20.0 dBFS loop RMS",
-    "approval": "Decision 129 (2026-12-08): the human asked to add the 35 themes from the music trial to the game"
+    "approval": "Decision 129 (2026-12-08): the human asked to add the 35 themes from the music trial to the game; Decision 132 (2026-12-10): the human chose to fill the silent stretches and approved these files after hearing them before and after",
+    "gap_fill": "Decision 132: 26.24-27.74 s replaced by the same beats from another bar of this loop (30 ms equal-power crossfades on the beats); every other sample of the source loop unchanged before the gain and the encode"
    }
   },
   {
@@ -195,8 +198,8 @@
    "file": "washington-dc/georgetown.ogg",
    "scope": "area",
    "area": "hood:washington-dc:georgetown",
-   "sha256": "4ba60454b192083f9cf0dc551c00c760538dff9f90d6d020284959363aae531b",
-   "bytes": 940608,
+   "sha256": "84657a8ddaf60fd1f4af5aeb3134ce296600c364a065f0e6271e079d0806e11d",
+   "bytes": 943647,
    "sample_rate": 48000,
    "channels": 2,
    "frames": 1799697,
@@ -205,7 +208,7 @@
    "intro_seconds": 2.499,
    "loop_seconds": 34.994,
    "bpm": 96.02,
-   "gain_db": 0.0,
+   "gain_db": -0.18,
    "provenance": {
     "model": "ACE-Step/Ace-Step1.5 (acestep-v15-turbo + acestep-5Hz-lm-1.7B, MLX)",
     "licence": "MIT (model card https://huggingface.co/ACE-Step/Ace-Step1.5 and code https://github.com/ACE-Step/ACE-Step-1.5)",
@@ -218,7 +221,8 @@
     "loop": "two-bar bridge from the end back into the opening, written with the same model's repaint mode",
     "intro": "1 bar(s) before loop, 25 ms fade-in",
     "encode": "Ogg Vorbis quality 0.6 (libsndfile 1.2.2), uniform gain to -20.0 dBFS loop RMS",
-    "approval": "Decision 129 (2026-12-08): the human asked to add the 35 themes from the music trial to the game"
+    "approval": "Decision 129 (2026-12-08): the human asked to add the 35 themes from the music trial to the game; Decision 132 (2026-12-10): the human chose to fill the silent stretches and approved these files after hearing them before and after",
+    "gap_fill": "Decision 132: 12.50-14.37 s replaced by the same beats from another bar of this loop (30 ms equal-power crossfades on the beats); every other sample of the source loop unchanged before the gain and the encode"
    }
   },
   {
@@ -288,8 +292,8 @@
    "file": "boston/city.ogg",
    "scope": "city",
    "area": "city:boston",
-   "sha256": "ade701b89ede1d0757c1e34d091a1b5aa952398a44a1f42d6fd86834a979f8a5",
-   "bytes": 1315008,
+   "sha256": "6d229dd95a4540ae7336a6681012fe54ac131c3039b6b1031d8fa2b7d0737a85",
+   "bytes": 1325814,
    "sample_rate": 48000,
    "channels": 2,
    "frames": 2545158,
@@ -298,7 +302,7 @@
    "intro_seconds": 2.525,
    "loop_seconds": 50.499,
    "bpm": 95.04,
-   "gain_db": -3.47,
+   "gain_db": -4.01,
    "provenance": {
     "model": "ACE-Step/Ace-Step1.5 (acestep-v15-turbo + acestep-5Hz-lm-1.7B, MLX)",
     "licence": "MIT (model card https://huggingface.co/ACE-Step/Ace-Step1.5 and code https://github.com/ACE-Step/ACE-Step-1.5)",
@@ -311,7 +315,8 @@
     "loop": "two-bar bridge from the end back into the opening, written with the same model's repaint mode",
     "intro": "1 bar(s) before loop, 25 ms fade-in",
     "encode": "Ogg Vorbis quality 0.6 (libsndfile 1.2.2), uniform gain to -20.0 dBFS loop RMS",
-    "approval": "Decision 129 (2026-12-08): the human asked to add the 35 themes from the music trial to the game"
+    "approval": "Decision 129 (2026-12-08): the human asked to add the 35 themes from the music trial to the game; Decision 132 (2026-12-10): the human chose to fill the silent stretches and approved these files after hearing them before and after",
+    "gap_fill": "Decision 132: 22.73-25.88 s, 29.67-30.93 s replaced by the same beats from another bar of this loop (30 ms equal-power crossfades on the beats); every other sample of the source loop unchanged before the gain and the encode"
    }
   },
   {
@@ -319,8 +324,8 @@
    "file": "providence/city.ogg",
    "scope": "city",
    "area": "city:providence",
-   "sha256": "ff857e48f17eef4f0edf194fbc50a1ad965c4d56dc091d0aa694a707ed8ba5a7",
-   "bytes": 649904,
+   "sha256": "9fe9432b40b783ec73dac3b54e1a083d22f22e2fd5c81c33626953336f1e09ba",
+   "bytes": 653719,
    "sample_rate": 48000,
    "channels": 2,
    "frames": 1190425,
@@ -329,7 +334,7 @@
    "intro_seconds": 2.756,
    "loop_seconds": 22.044,
    "bpm": 87.08,
-   "gain_db": -2.12,
+   "gain_db": -2.28,
    "provenance": {
     "model": "ACE-Step/Ace-Step1.5 (acestep-v15-turbo + acestep-5Hz-lm-1.7B, MLX)",
     "licence": "MIT (model card https://huggingface.co/ACE-Step/Ace-Step1.5 and code https://github.com/ACE-Step/ACE-Step-1.5)",
@@ -342,7 +347,8 @@
     "loop": "two-bar bridge from the end back into the opening, written with the same model's repaint mode",
     "intro": "1 bar(s) before loop, 25 ms fade-in",
     "encode": "Ogg Vorbis quality 0.6 (libsndfile 1.2.2), uniform gain to -20.0 dBFS loop RMS",
-    "approval": "Decision 129 (2026-12-08): the human asked to add the 35 themes from the music trial to the game"
+    "approval": "Decision 129 (2026-12-08): the human asked to add the 35 themes from the music trial to the game; Decision 132 (2026-12-10): the human chose to fill the silent stretches and approved these files after hearing them before and after",
+    "gap_fill": "Decision 132: 6.89-8.96 s replaced by the same beats from another bar of this loop (30 ms equal-power crossfades on the beats); every other sample of the source loop unchanged before the gain and the encode"
    }
   },
   {
@@ -350,8 +356,8 @@
    "file": "portland/city.ogg",
    "scope": "city",
    "area": "city:portland",
-   "sha256": "a4fcb4cb3301dd5ac8b5544cbecb63c61bb26e62de4903c4079b9e9df6c0ecba",
-   "bytes": 733100,
+   "sha256": "628bf937325af276c7498e7e962f402151724ae698814539ec8c4fa407b8f2a3",
+   "bytes": 733645,
    "sample_rate": 48000,
    "channels": 2,
    "frames": 1354910,
@@ -360,7 +366,7 @@
    "intro_seconds": 5.647,
    "loop_seconds": 22.58,
    "bpm": 85.0,
-   "gain_db": -3.62,
+   "gain_db": -4.15,
    "provenance": {
     "model": "ACE-Step/Ace-Step1.5 (acestep-v15-turbo + acestep-5Hz-lm-1.7B, MLX)",
     "licence": "MIT (model card https://huggingface.co/ACE-Step/Ace-Step1.5 and code https://github.com/ACE-Step/ACE-Step-1.5)",
@@ -373,7 +379,8 @@
     "loop": "bar-aligned cut at a matching bar (30 ms blend)",
     "intro": "2 bar(s) before loop, 25 ms fade-in",
     "encode": "Ogg Vorbis quality 0.6 (libsndfile 1.2.2), uniform gain to -20.0 dBFS loop RMS",
-    "approval": "Decision 129 (2026-12-08): the human asked to add the 35 themes from the music trial to the game"
+    "approval": "Decision 129 (2026-12-08): the human asked to add the 35 themes from the music trial to the game; Decision 132 (2026-12-10): the human chose to fill the silent stretches and approved these files after hearing them before and after",
+    "gap_fill": "Decision 132: 16.23-18.35 s replaced by the same beats from another bar of this loop (30 ms equal-power crossfades on the beats); every other sample of the source loop unchanged before the gain and the encode"
    }
   },
   {
