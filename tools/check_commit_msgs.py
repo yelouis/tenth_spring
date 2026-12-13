@@ -1,18 +1,28 @@
 #!/usr/bin/env python3
 """
-tools/check_commit_msgs.py — Commit-Message Format Guard (Item 170 / F160, Item 171 / F162).
+tools/check_commit_msgs.py — Commit-Message Format Guard (Item 170 / F160, Item 171 / F162, Item 174 / F164, F166).
 
-Enforces standing constraint 13 on commit messages in --file mode (for .githooks/commit-msg)
-or across git commit ranges in --range mode (for CI and test_runner.py):
-  - Line 1 matches ^(feat|fix|docs|test|refactor|chore|perf|build|ci|style)\\([a-z0-9-]+\\): .+ \\((Item \\d+[a-c]?|F\\d+)\\)$
-  - Line 2 is empty
-  - A non-empty body follows on Line 3+
-
-Also accepts git's own merge and revert messages (Item 171 / F162):
-  - In --file mode while a merge is in progress (MERGE_HEAD exists in the repo root),
-    line 1 matching ^Merge (branch|branches|remote-tracking branch|tag|commit) .+$ (no body required)
-  - In both --file and --range modes, line 1 matching ^Revert ".+"$ with an empty line 2
-    and a line matching ^This reverts commit [0-9a-f]{40}\\.$ on line 3+
+Enforces standing constraint 13 and standing constraint 5 on commit messages in --file mode
+(for .githooks/commit-msg) or across git commit ranges in --range mode (for CI and test_runner.py):
+  - Rule 1 (Item 174 / F164): no line may hold a home-folder path (/Users/<name>/, /home/<name>/,
+    C:\\Users\\<name>\\, C:/Users/<name>/, or the running machine's home directory). Applies to every
+    message (ordinary, merge, revert, reapply) in both --file and --range modes; refusal never
+    prints the path.
+  - Rule 2 (Item 174 / F164, Decision 131): in --range mode, ancestors of PATH_RULE_EXEMPT_THROUGH
+    (5c27fa1db1e63ad854f520250edcc3d33d43bd2e, inclusive) skip Rule 1 only so history is never
+    rewritten. Nothing is exempt in --file mode or when that commit is absent.
+  - Ordinary messages:
+    - Line 1 matches ^(feat|fix|docs|test|refactor|chore|perf|build|ci|style)\\([a-z0-9-]+\\): .+ \\((Item \\d+[a-c]?|F\\d+)\\)$
+    - Line 2 is empty
+    - A non-empty body follows on Line 3+
+  - Git's own merge messages (Item 171 / F162):
+    - In --file mode while a merge is in progress (MERGE_HEAD exists in the repo root),
+      line 1 matching ^Merge (branch|branches|remote-tracking branch|tag|commit) .+$ (no body required)
+  - Git's own revert and reapply messages (Item 171 / F162, Item 174 / F166):
+    - In both --file and --range modes, line 1 matching ^Revert "<S>"$ or ^Reapply "<T>"$ with an
+      empty line 2 and a line matching ^This reverts commit ([0-9a-f]{40})\\.$ on line 3+ (using the
+      first such line's hash <H>), only when <H> names a commit in the repository and line 1 matches
+      the exact subject git writes from <H>'s first non-blank line.
 
 Skips merge commits in --range mode and any commit that is an ancestor of EXEMPT_ANCESTOR
 (6c70a60e640e3f012789a5e510b8f94cd0a13736) so public history is never rewritten.
@@ -25,13 +35,17 @@ import subprocess
 import sys
 
 EXEMPT_ANCESTOR = "6c70a60e640e3f012789a5e510b8f94cd0a13736"
+PATH_RULE_EXEMPT_THROUGH = "5c27fa1db1e63ad854f520250edcc3d33d43bd2e"
 
 SUBJECT_RE = re.compile(
     r"^(feat|fix|docs|test|refactor|chore|perf|build|ci|style)\([a-z0-9-]+\): .+ \((Item \d+[a-c]?|F\d+)\)$"
 )
 MERGE_SUBJECT_RE = re.compile(r"^Merge (branch|branches|remote-tracking branch|tag|commit) .+$")
-REVERT_SUBJECT_RE = re.compile(r'^Revert ".+"$')
-REVERTS_LINE_RE = re.compile(r"^This reverts commit [0-9a-f]{40}\.$")
+REVERT_SUBJECT_RE = re.compile(r'^Revert "(.+)"$')
+REAPPLY_SUBJECT_RE = re.compile(r'^Reapply "(.+)"$')
+REVERTS_LINE_RE = re.compile(r"^This reverts commit ([0-9a-f]{40})\.$")
+HOME_PATH_RE = re.compile(r"""(?:^|[\s"'`(<\[{=:,;])(?:/Users|/home)/[A-Za-z0-9._-]+""")
+WIN_HOME_RE = re.compile(r"(?i)\b[A-Z]:\\Users\\[^\\\s]+")
 
 SCISSORS_PREFIX = "# ------------------------ >8 ------------------------"
 
@@ -49,7 +63,14 @@ def _clean_hook_message(raw_text):
     return "\n".join(kept)
 
 
-def validate_message(raw_text, is_hook_file=False, merging=False):
+def validate_message(
+    raw_text,
+    is_hook_file=False,
+    merging=False,
+    commit_subject=None,
+    check_paths=True,
+    home=None,
+):
     """
     Validates a commit message and returns a list of failure reason strings (empty if valid).
     """
@@ -61,6 +82,19 @@ def validate_message(raw_text, is_hook_file=False, merging=False):
     lines = text.split("\n")
     errors = []
 
+    if check_paths:
+        effective_home = os.path.expanduser("~") if home is None else home
+        check_home = bool(effective_home) and len(effective_home) > 1
+        for idx, ln in enumerate(lines, 1):
+            if (
+                HOME_PATH_RE.search(ln)
+                or WIN_HOME_RE.search(ln)
+                or (check_home and effective_home in ln)
+            ):
+                errors.append(
+                    f"line {idx} holds a home-folder path; write a repo-relative path, or ~/… for a private folder"
+                )
+
     if not lines or not lines[0].strip():
         errors.append("line 1 is empty")
         return errors
@@ -70,9 +104,33 @@ def validate_message(raw_text, is_hook_file=False, merging=False):
     if merging and MERGE_SUBJECT_RE.match(subject):
         return errors
 
-    if REVERT_SUBJECT_RE.match(subject):
-        if len(lines) >= 3 and lines[1] == "" and any(REVERTS_LINE_RE.match(ln) for ln in lines[2:]):
-            return errors
+    revert_match = REVERT_SUBJECT_RE.match(subject)
+    reapply_match = REAPPLY_SUBJECT_RE.match(subject) if not revert_match else None
+    if (revert_match or reapply_match) and len(lines) >= 3 and lines[1] == "":
+        rev_hash = None
+        for ln in lines[2:]:
+            m = REVERTS_LINE_RE.match(ln)
+            if m:
+                rev_hash = m.group(1)
+                break
+        if rev_hash is not None:
+            target_subject = commit_subject(rev_hash) if commit_subject is not None else None
+            if target_subject is None:
+                errors.append("the revert names a commit that isn't in this repository")
+            elif revert_match:
+                if subject == f'Revert "{target_subject}"':
+                    return errors
+                errors.append("the revert's subject isn't the one git writes for that commit")
+            else:
+                if (
+                    target_subject.startswith('Revert "')
+                    and target_subject.endswith('"')
+                    and len(target_subject) > len('Revert ""')
+                    and not target_subject[len('Revert "'):].startswith('Revert "')
+                    and subject == 'Reapply "' + target_subject[len('Revert "'):]
+                ):
+                    return errors
+                errors.append("the revert's subject isn't the one git writes for that commit")
 
     if not SUBJECT_RE.match(subject):
         errors.append(
@@ -106,6 +164,38 @@ def _commit_exists(repo_root, rev):
     return res.returncode == 0
 
 
+def _get_commit_subject(repo_root, rev):
+    """Returns the first non-blank line of commit `rev`'s message, or None if not in `repo_root`."""
+    if not _commit_exists(repo_root, rev):
+        return None
+    res = subprocess.run(
+        ["git", "show", "-s", "--format=%B", rev],
+        cwd=repo_root,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+        text=True,
+        check=False,
+    )
+    if res.returncode != 0:
+        return None
+    text = res.stdout.replace("\r\n", "\n").replace("\r", "\n")
+    for ln in text.split("\n"):
+        if ln.strip():
+            return ln
+    return ""
+
+
+def _make_subject_lookup(repo_root):
+    cache = {}
+
+    def lookup(rev):
+        if rev not in cache:
+            cache[rev] = _get_commit_subject(repo_root, rev)
+        return cache[rev]
+
+    return lookup
+
+
 def _is_ancestor(repo_root, maybe_ancestor, descendant):
     res = subprocess.run(
         ["git", "merge-base", "--is-ancestor", maybe_ancestor, descendant],
@@ -135,17 +225,29 @@ def check_file(msg_path, repo_root=None):
         raw_text = fh.read()
     effective_root = repo_root if repo_root is not None else os.getcwd()
     merging = _is_merge_in_progress(effective_root)
-    errors = validate_message(raw_text, is_hook_file=True, merging=merging)
+    lookup = _make_subject_lookup(effective_root)
+    errors = validate_message(
+        raw_text,
+        is_hook_file=True,
+        merging=merging,
+        commit_subject=lookup,
+        check_paths=True,
+    )
     if errors:
         return 1, [(msg_path, errors)]
     return 1, []
 
 
-def check_range(repo_root, commit_range, exempt_ancestor=EXEMPT_ANCESTOR):
+def check_range(
+    repo_root,
+    commit_range,
+    exempt_ancestor=EXEMPT_ANCESTOR,
+    path_exempt_through=PATH_RULE_EXEMPT_THROUGH,
+):
     """
     Checks all non-merge commits in `commit_range`, skipping commits that are ancestors of
-    `exempt_ancestor`. Returns (checked_count, failures) where failures is a list of
-    (short_sha, [reasons]).
+    `exempt_ancestor`, and exempting ancestors of `path_exempt_through` from Rule 1 only.
+    Returns (checked_count, failures) where failures is a list of (short_sha, [reasons]).
     """
     if ".." in commit_range:
         left, right = commit_range.split("..", 1)
@@ -169,6 +271,8 @@ def check_range(repo_root, commit_range, exempt_ancestor=EXEMPT_ANCESTOR):
 
     commits = [c.strip() for c in res.stdout.splitlines() if c.strip()]
     exempt_present = _commit_exists(repo_root, exempt_ancestor)
+    path_exempt_present = _commit_exists(repo_root, path_exempt_through)
+    lookup = _make_subject_lookup(repo_root)
 
     checked = 0
     failures = []
@@ -186,7 +290,14 @@ def check_range(repo_root, commit_range, exempt_ancestor=EXEMPT_ANCESTOR):
         if msg_res.returncode != 0:
             raise RuntimeError(f"git show failed for {sha}: {msg_res.stderr.strip()}")
         checked += 1
-        errors = validate_message(msg_res.stdout, is_hook_file=False)
+        check_paths = not (path_exempt_present and _is_ancestor(repo_root, sha, path_exempt_through))
+        errors = validate_message(
+            msg_res.stdout,
+            is_hook_file=False,
+            merging=False,
+            commit_subject=lookup,
+            check_paths=check_paths,
+        )
         if errors:
             failures.append((sha[:7], errors))
 
@@ -196,7 +307,7 @@ def check_range(repo_root, commit_range, exempt_ancestor=EXEMPT_ANCESTOR):
 def main():
     script_repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     parser = argparse.ArgumentParser(
-        description="Check commit message format (Item 170 / F160, Item 171 / F162)."
+        description="Check commit message format (Item 170 / F160, Item 171 / F162, Item 174 / F164, F166)."
     )
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--file", dest="msg_file", default=None, help="Path to a commit message file.")
@@ -211,6 +322,11 @@ def main():
         default=EXEMPT_ANCESTOR,
         help="Skip commits that are ancestors of this SHA (empty string disables exemption).",
     )
+    parser.add_argument(
+        "--path-exempt-through",
+        default=PATH_RULE_EXEMPT_THROUGH,
+        help="Skip Rule 1 (home-folder path check) for ancestors of this SHA (empty string disables exemption).",
+    )
     args = parser.parse_args()
 
     try:
@@ -219,7 +335,12 @@ def main():
             checked, failures = check_file(args.msg_file, repo_root=repo_root)
         else:
             repo_root = args.repo_root if args.repo_root is not None else script_repo_root
-            checked, failures = check_range(repo_root, args.commit_range, exempt_ancestor=args.exempt_ancestor)
+            checked, failures = check_range(
+                repo_root,
+                args.commit_range,
+                exempt_ancestor=args.exempt_ancestor,
+                path_exempt_through=args.path_exempt_through,
+            )
     except Exception as exc:
         print(f"[COMMIT MSG ERROR] {exc}", file=sys.stderr)
         sys.exit(1)

@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
 """
-tools/test_check_commit_msgs.py — Unit tests for tools/check_commit_msgs.py (Item 170 / F160, Item 171 / F162).
+tools/test_check_commit_msgs.py — Unit tests for tools/check_commit_msgs.py (Item 170 / F160, Item 171 / F162, Item 174 / F164, F166).
 Uses strictly synthetic messages and throwaway git repositories.
 """
 
+import importlib.util
 import os
 import shutil
 import subprocess
@@ -12,6 +13,16 @@ import tempfile
 import unittest
 
 SCRIPT = os.path.abspath(os.path.join(os.path.dirname(__file__), "check_commit_msgs.py"))
+
+
+def _load_checker_module():
+    spec = importlib.util.spec_from_file_location("check_commit_msgs", SCRIPT)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+CHECKER = _load_checker_module()
 
 
 class TestCheckCommitMsgs(unittest.TestCase):
@@ -402,6 +413,182 @@ class TestCheckCommitMsgs(unittest.TestCase):
             fh.write(message)
         self._git(["commit", "--no-verify", "--cleanup=verbatim", "-F", msg_path])
         return self._git(["rev-parse", "HEAD"]).stdout.strip()
+
+    def test_home_folder_paths_refused_without_printing_path(self):
+        refused_lines = [
+            "- Spec: /Users/example/project/docs/x.md §4a",
+            "(/home/someone/notes.txt)",
+            'see "C:\\Users\\someone\\x"',
+            "C:/Users/someone/x",
+            "cd x=/Users/example",
+        ]
+        for body_line in refused_lines:
+            msg = f"feat(guard): sample commit (Item 174)\n\n{body_line}\n"
+            errors = CHECKER.validate_message(msg, home="/Users/example")
+            self.assertTrue(errors, f"expected refusal for: {body_line!r}")
+            joined = "; ".join(errors)
+            self.assertIn(
+                "line 3 holds a home-folder path; write a repo-relative path, or ~/… for a private folder",
+                joined,
+            )
+            self.assertNotIn("example", joined)
+            self.assertNotIn("someone", joined)
+
+        # Also refused via the running machine's home parameter even without /Users or /home prefix
+        custom_home = "/opt/acct_secret"
+        msg_home = f"feat(guard): sample commit (Item 174)\n\nRef {custom_home}/notes\n"
+        errors_home = CHECKER.validate_message(msg_home, home=custom_home)
+        self.assertTrue(errors_home)
+        self.assertNotIn("acct_secret", "; ".join(errors_home))
+
+        # Rule 1 also runs before merge and revert early returns
+        merge_bad = "Merge branch 'item-x'\n\nNote /Users/example/a\n"
+        merge_errs = CHECKER.validate_message(merge_bad, merging=True, home="/Users/example")
+        self.assertTrue(merge_errs)
+        self.assertNotIn("example", "; ".join(merge_errs))
+
+        fake_sha = "b" * 40
+        revert_bad = (
+            'Revert "feat(core): add feature (Item 2)"\n\n'
+            f"This reverts commit {fake_sha}.\n"
+            "- Spec: /Users/example/docs/x.md\n"
+        )
+        revert_errs = CHECKER.validate_message(
+            revert_bad,
+            commit_subject=lambda h: "feat(core): add feature (Item 2)" if h == fake_sha else None,
+            home="/Users/example",
+        )
+        self.assertTrue(revert_errs)
+        self.assertNotIn("example", "; ".join(revert_errs))
+
+    def test_allowed_paths_and_tokens_pass(self):
+        allowed_lines = [
+            "game/home/pc_box_service.gd",
+            "tools/home/x.py",
+            "https://example.com/home/page",
+            "~/tenth_spring_private/music_trial/promote_v2/",
+            "the /Users/ and /home/ folders",
+            "/Users/<name>/",
+        ]
+        for body_line in allowed_lines:
+            msg = f"feat(guard): sample commit (Item 174)\n\n{body_line}\n"
+            errors = CHECKER.validate_message(msg, home="/Users/example")
+            self.assertEqual(errors, [], f"unexpected refusal for {body_line!r}: {errors}")
+
+    def test_range_path_rule_and_exemption(self):
+        self._commit("feat(core): clean base (Item 1)\n\nWhy: clean commit.\n")
+        bad_sha = self._commit(
+            "feat(audio): legacy path commit (Item 173)\n\n- Spec: /Users/example/x\n"
+        )
+        self._commit("feat(guard): later clean commit (Item 174)\n\nWhy: clean follow-up.\n")
+
+        # Without exemption (5c27fa1 not in temp repo), --range HEAD fails and does not leak path
+        checked, failures = CHECKER.check_range(self.repo, "HEAD", exempt_ancestor="")
+        self.assertEqual(checked, 3)
+        self.assertEqual(len(failures), 1)
+        self.assertEqual(failures[0][0], bad_sha[:7])
+        joined = "; ".join(failures[0][1])
+        self.assertIn("line 3 holds a home-folder path", joined)
+        self.assertNotIn("example", joined)
+
+        res_cli_fail = self._run_checker(
+            ["--repo-root", self.repo, "--range", "HEAD", "--exempt-ancestor", ""]
+        )
+        self.assertEqual(res_cli_fail.returncode, 1, res_cli_fail.stdout + res_cli_fail.stderr)
+        self.assertIn(bad_sha[:7], res_cli_fail.stdout)
+        self.assertNotIn("example", res_cli_fail.stdout)
+
+        # Passing bad_sha as path_exempt_through exempts Rule 1 for bad_sha and its ancestors
+        checked_ok, failures_ok = CHECKER.check_range(
+            self.repo, "HEAD", exempt_ancestor="", path_exempt_through=bad_sha
+        )
+        self.assertEqual(checked_ok, 3)
+        self.assertEqual(failures_ok, [])
+
+        # A newer commit after path_exempt_through with a home path is still refused
+        newer_bad = self._commit(
+            "feat(guard): newer path commit (Item 175)\n\nSee (/home/someone/a)\n"
+        )
+        _, failures_after = CHECKER.check_range(
+            self.repo, "HEAD", exempt_ancestor="", path_exempt_through=bad_sha
+        )
+        self.assertEqual(len(failures_after), 1)
+        self.assertEqual(failures_after[0][0], newer_bad[:7])
+        self.assertNotIn("someone", "; ".join(failures_after[0][1]))
+
+    def test_reverts_and_reapplies_verified_against_repo(self):
+        self._install_commit_msg_hook()
+        self._commit("feat(core): base commit (Item 1)\n\nWhy: base.\n")
+        orig_subj = "feat(core): add feature (Item 2)"
+        orig_sha = self._commit(f"{orig_subj}\n\nWhy: feature to revert and reapply.\n")
+
+        # 1. Real git revert passes hook, --file, and --range
+        rev_res = subprocess.run(
+            ["git", "revert", "--no-edit", orig_sha],
+            cwd=self.repo,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self.assertEqual(rev_res.returncode, 0, rev_res.stdout + rev_res.stderr)
+        revert_sha = self._git(["rev-parse", "HEAD"]).stdout.strip()
+
+        # 2. Real git revert of the revert (Reapply "...") passes hook, --file, and --range
+        reapply_res = subprocess.run(
+            ["git", "revert", "--no-edit", revert_sha],
+            cwd=self.repo,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.PIPE,
+            text=True,
+        )
+        self.assertEqual(reapply_res.returncode, 0, reapply_res.stdout + reapply_res.stderr)
+        reapply_msg = self._git(["show", "-s", "--format=%B", "HEAD"]).stdout
+        self.assertTrue(
+            reapply_msg.splitlines()[0] == f'Reapply "{orig_subj}"',
+            f"unexpected reapply subject: {reapply_msg!r}",
+        )
+
+        res_range_ok = self._run_checker(
+            ["--repo-root", self.repo, "--range", "HEAD", "--exempt-ancestor", ""]
+        )
+        self.assertEqual(res_range_ok.returncode, 0, res_range_ok.stdout + res_range_ok.stderr)
+        self.assertIn("[COMMIT MSG OK] checked 4", res_range_ok.stdout)
+
+        # 3a. Twin: Revert "<real subject>" naming a made-up 40-hex hash fails hook and --file
+        fake_hash = "f" * 40
+        hook_missing = self._commit_with_hook_check(
+            ["-m", f'Revert "{orig_subj}"', "-m", f"This reverts commit {fake_hash}."]
+        )
+        self.assertNotEqual(hook_missing.returncode, 0, hook_missing.stdout + hook_missing.stderr)
+        self.assertIn("the revert names a commit that isn't in this repository", hook_missing.stdout + hook_missing.stderr)
+
+        # 3b. Twin: Revert "<wrong subject>" naming real orig_sha fails hook and --file
+        hook_wrong = self._commit_with_hook_check(
+            ["-m", 'Revert "feat(core): wrong subject (Item 999)"', "-m", f"This reverts commit {orig_sha}."]
+        )
+        self.assertNotEqual(hook_wrong.returncode, 0, hook_wrong.stdout + hook_wrong.stderr)
+        self.assertIn("the revert's subject isn't the one git writes for that commit", hook_wrong.stdout + hook_wrong.stderr)
+
+        # 3c. Twin: Reapply "<T>" naming a commit whose line 1 isn't Revert "<T>" fails hook
+        hook_bad_reapply = self._commit_with_hook_check(
+            ["-m", f'Reapply "{orig_subj}"', "-m", f"This reverts commit {orig_sha}."]
+        )
+        self.assertNotEqual(hook_bad_reapply.returncode, 0, hook_bad_reapply.stdout + hook_bad_reapply.stderr)
+        self.assertIn("the revert's subject isn't the one git writes for that commit", hook_bad_reapply.stdout + hook_bad_reapply.stderr)
+
+        # 3d. validate_message with commit_subject=None never accepts a revert or reapply
+        no_lookup_rev = CHECKER.validate_message(
+            f'Revert "{orig_subj}"\n\nThis reverts commit {orig_sha}.\n',
+            commit_subject=None,
+            home="/Users/example",
+        )
+        self.assertTrue(no_lookup_rev)
+        no_lookup_reapply = CHECKER.validate_message(
+            f'Reapply "{orig_subj}"\n\nThis reverts commit {revert_sha}.\n',
+            commit_subject=None,
+            home="/Users/example",
+        )
+        self.assertTrue(no_lookup_reapply)
 
 
 if __name__ == "__main__":
