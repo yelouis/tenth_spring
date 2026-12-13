@@ -148,6 +148,75 @@ func _case_exit_rope_indoor_monument_3f_and_outdoor_refusal() -> bool:
 	remove_child(m); m.free()
 	return true
 
+func _case_trip_clears_banner() -> bool:
+	_reset_db()
+	var now := int(Time.get_unix_time_from_system())
+	for aid in ["hood:washington-dc:national-mall", "hood:washington-dc:capitol-hill"]:
+		DB.upsert_neighbourhood_state(aid, "city:washington-dc", 2, "pick", now)
+	var mv := MapViewScene.instantiate()
+	mv.set_force_no_rom(true)
+	add_child(mv)
+	if not mv.load_place("city:washington-dc", true):
+		_cleanup([mv]); return _fail("MapView.load_place failed")
+	if not mv.enable_walk_mode("camp:washington-dc", Vector2i(31, 26), "S"):
+		_cleanup([mv]); return _fail("MapView.enable_walk_mode failed")
+	mv.get_player_walker().live_input_enabled = false
+	var banner_panel := mv.get_node_or_null("AttributionUI/WalkBannerPanel") as PanelContainer
+	if banner_panel == null:
+		_cleanup([mv]); return _fail("AttributionUI/WalkBannerPanel missing")
+
+	# Vector 1: The board's Go clears a banner and keeps it hidden for 5 s (300 frames), while showing the toast.
+	var arrival_banner := "You are in Washington DC. You have what you carry. The way home is this Waypost."
+	mv.show_banner(arrival_banner)
+	if not banner_panel.visible:
+		_cleanup([mv]); return _fail("vector 1: WalkBannerPanel not visible after show_banner")
+	mv._on_board_go_requested("hood:washington-dc:national-mall")
+	if str(mv.get_current_walk_area_id()) != "hood:washington-dc:national-mall":
+		var got_area := str(mv.get_current_walk_area_id())
+		_cleanup([mv]); return _fail("vector 1: expected national-mall after board Go, got '%s'" % got_area)
+	if banner_panel.visible or str(mv.get_last_banner_text()) != "":
+		var msg1 := "vector 1: board Go left banner visible=%s text='%s'" % [str(banner_panel.visible), str(mv.get_last_banner_text())]
+		_cleanup([mv]); return _fail(msg1)
+	if str(mv.get_last_toast_text()) != "National Mall (took 2 min)":
+		var got_toast := str(mv.get_last_toast_text())
+		_cleanup([mv]); return _fail("vector 1: expected toast 'National Mall (took 2 min)', got '%s'" % got_toast)
+	for _i in range(300):
+		mv._process(1.0 / 60.0)
+	if banner_panel.visible or str(mv.get_last_banner_text()) != "":
+		var msg1b := "vector 1: banner reappeared after 300 frames visible=%s text='%s'" % [str(banner_panel.visible), str(mv.get_last_banner_text())]
+		_cleanup([mv]); return _fail(msg1b)
+
+	# Vector 2: A lamp trip clears a banner.
+	mv.show_banner("x")
+	if not banner_panel.visible:
+		_cleanup([mv]); return _fail("vector 2: WalkBannerPanel not visible after show_banner('x')")
+	mv._on_lamp_travel_requested("camp:washington-dc", 0)
+	if str(mv.get_current_walk_area_id()) != "camp:washington-dc":
+		var got_area2 := str(mv.get_current_walk_area_id())
+		_cleanup([mv]); return _fail("vector 2: expected camp after lamp trip, got '%s'" % got_area2)
+	if banner_panel.visible or str(mv.get_last_banner_text()) != "":
+		var msg2 := "vector 2: lamp trip left banner visible=%s text='%s'" % [str(banner_panel.visible), str(mv.get_last_banner_text())]
+		_cleanup([mv]); return _fail(msg2)
+
+	# Vector 3: A refused trip leaves the banner alone.
+	if NeighbourhoodProgress.can_go(DB, "hood:washington-dc:woodley-park"):
+		_cleanup([mv]); return _fail("vector 3: expected woodley-park locked after _reset_db")
+	mv.show_banner("y")
+	if not banner_panel.visible:
+		_cleanup([mv]); return _fail("vector 3: WalkBannerPanel not visible after show_banner('y')")
+	var refused_ok: bool = mv.travel_to_area_via_waypost("hood:washington-dc:woodley-park", true)
+	if refused_ok:
+		_cleanup([mv]); return _fail("vector 3: locked woodley-park trip unexpectedly returned true")
+	if str(mv.get_current_walk_area_id()) != "camp:washington-dc":
+		var got_area3 := str(mv.get_current_walk_area_id())
+		_cleanup([mv]); return _fail("vector 3: refused trip changed area to '%s'" % got_area3)
+	if not banner_panel.visible or str(mv.get_last_banner_text()) != "y":
+		var msg3 := "vector 3: refused trip altered banner visible=%s text='%s'" % [str(banner_panel.visible), str(mv.get_last_banner_text())]
+		_cleanup([mv]); return _fail(msg3)
+
+	remove_child(mv); mv.free()
+	return true
+
 func run_test() -> bool:
 	DB.configure_paths(TEST_DB_PATH, TEST_TMP_PATH)
 	if not DB.assert_test_safe(): return _fail("DB.assert_test_safe failed")
@@ -155,6 +224,7 @@ func run_test() -> bool:
 		["has_bicycle_pocket8_and_blackout_survival", Callable(self, "_case_has_bicycle_pocket8_and_blackout_survival")],
 		["bicycle_halves_all_five_travel_time_sites", Callable(self, "_case_bicycle_halves_all_five_travel_time_sites")],
 		["exit_rope_indoor_monument_3f_and_outdoor_refusal", Callable(self, "_case_exit_rope_indoor_monument_3f_and_outdoor_refusal")],
+		["trip_clears_banner", Callable(self, "_case_trip_clears_banner")],
 	]
 	for pair in cases:
 		if not bool((pair[1] as Callable).call()): _cleanup(); return false

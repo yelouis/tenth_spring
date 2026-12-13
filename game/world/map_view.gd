@@ -1418,6 +1418,12 @@ func show_banner(msg: String, duration: float = 5.0) -> void:
 	if _banner_panel != null:
 		_banner_panel.visible = not msg.is_empty()
 
+func hide_banner() -> void:
+	_last_banner_text = ""
+	_banner_timer = 0.0
+	if _banner_panel != null:
+		_banner_panel.visible = false
+
 func _area_meta(area_id: String) -> Dictionary:
 	if _walker_grid != null:
 		return _walker_grid.area_meta(area_id)
@@ -2432,6 +2438,7 @@ func travel_to_area_via_waypost(area_id: String, from_board: bool = false) -> bo
 		_world_clock.advance_minutes(cost)
 	if not place_player_in_area(area_id, Vector2i(-1, -1), "S", false):
 		return false
+	hide_banner()
 	invalidate_neighbourhood_state_cache()
 	_fog_dirty = true
 	_sync_fog_field()
