@@ -156,9 +156,12 @@ func theme_for_home(starter_place_id: String) -> String:
 
 func on_area(place_id: String, area_id: String, how: String = "walk") -> void:
 	var next_id := theme_for_area(place_id, area_id)
-	if next_id.is_empty():
-		return
 	var step_f := WARP_STEP_FRAMES if how == "warp" else WALK_STEP_FRAMES
+	if next_id.is_empty():
+		if area_id.strip_edges().begins_with("route:"):
+			return
+		_request_theme("", step_f)
+		return
 	_request_theme(next_id, step_f)
 
 

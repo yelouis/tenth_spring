@@ -1,7 +1,7 @@
 extends Node
 
-## game/tests/map_music_test.gd — Item 173 Map Music Tests (Decision 129)
-## Covers all 9 test groups in agent_execution_guide.md §3.4:
+## game/tests/map_music_test.gd — Item 173 / 175 Map Music Tests (Decision 129, F165)
+## Covers all 10 test groups in agent_execution_guide.md §3.4 & §3.2:
 ##   1. 35 Ogg Vorbis files load, length, loop/loop_offset, SHA-256 & byte size
 ##   2. theme_for_area & theme_for_home lookups (DC 9 areas, routes, one-theme cities, parks, Home)
 ##   3. Walk fade (128f = 16x8) and warp fade (64f = 16x4) vectors + 60 Hz _process
@@ -11,6 +11,7 @@ extends Node
 ##   7. Home silence -> starter_chosen -> camp theme + ROM screen stop_all
 ##   8. Headless AudioStreamPlayer.playing stays false
 ##   9. Real map with real InputEventKey events (Distort, walk, route, door in/out, lamp, indoor resume Hook #7, battle)
+##  10. Place with no theme fades to silence (Item 175 / F165, 8 hand-worked vectors)
 
 const MainScript := preload("res://scenes/main.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
@@ -786,6 +787,164 @@ func _test_9_real_map_keys() -> bool:
 	return true
 
 
+func _test_10_no_theme() -> bool:
+	var mm := _mm()
+	if mm == null:
+		return _fail("no_theme", "MapMusic autoload missing")
+	var ok := true
+
+	# Vector 1: Warp into a park (64f = 16 x 4)
+	var v1_ok := true
+	mm.call("stop_all")
+	mm.call("on_area", "city:washington-dc", "camp:washington-dc", "warp")
+	var s1 := int(mm.call("get_start_count"))
+	mm.call("on_area", "site:yellowstone", "site:yellowstone", "warp")
+	mm.call("step_frames", 3)
+	if not is_equal_approx(float(mm.call("get_volume_linear")), 1.0):
+		v1_ok = _fail("no_theme:v1", "after 3f expected volume 1.0, got %s" % str(mm.call("get_volume_linear")))
+	mm.call("step_frames", 1) # total 4
+	if v1_ok and not is_equal_approx(float(mm.call("get_volume_linear")), 15.0 / 16.0):
+		v1_ok = _fail("no_theme:v1", "after 4f expected volume 15/16, got %s" % str(mm.call("get_volume_linear")))
+	mm.call("step_frames", 28) # total 32
+	if v1_ok and not is_equal_approx(float(mm.call("get_volume_linear")), 8.0 / 16.0):
+		v1_ok = _fail("no_theme:v1", "after 32f expected volume 8/16, got %s" % str(mm.call("get_volume_linear")))
+	mm.call("step_frames", 31) # total 63
+	if v1_ok and not is_equal_approx(float(mm.call("get_volume_linear")), 1.0 / 16.0):
+		v1_ok = _fail("no_theme:v1", "after 63f expected volume 1/16, got %s" % str(mm.call("get_volume_linear")))
+	mm.call("step_frames", 1) # total 64
+	if v1_ok and (str(mm.call("get_playing_id")) != "" or not is_equal_approx(float(mm.call("get_volume_linear")), 0.0) or int(mm.call("get_start_count")) != s1):
+		v1_ok = _fail("no_theme:v1", "after 64f expected silence (playing='', vol=0.0, starts=%d), got playing='%s' vol=%s starts=%d" % [s1, str(mm.call("get_playing_id")), str(mm.call("get_volume_linear")), int(mm.call("get_start_count"))])
+	ok = v1_ok and ok
+
+	# Vector 6 (run right after Vector 1 when Vector 1 reached silence): Battle in a silent place
+	var v6_ok := true
+	if not v1_ok:
+		mm.call("stop_all")
+		mm.call("on_area", "site:yellowstone", "site:yellowstone", "warp")
+	var s6 := int(mm.call("get_start_count"))
+	mm.call("on_battle_start")
+	mm.call("on_battle_end")
+	if str(mm.call("get_playing_id")) != "" or str(mm.call("get_target_id")) != "" or int(mm.call("get_start_count")) != s6:
+		v6_ok = _fail("no_theme:v6", "battle in silent place must stay silent (playing='%s' target='%s')" % [str(mm.call("get_playing_id")), str(mm.call("get_target_id"))])
+	ok = v6_ok and ok
+
+	# Vector 2: On foot from National Mall into a park (128f = 16 x 8)
+	var v2_ok := true
+	mm.call("stop_all")
+	mm.call("on_area", "city:washington-dc", "hood:washington-dc:national-mall", "warp")
+	var s2 := int(mm.call("get_start_count"))
+	mm.call("on_area", "site:yellowstone", "site:yellowstone", "walk")
+	mm.call("step_frames", 7)
+	if not is_equal_approx(float(mm.call("get_volume_linear")), 1.0):
+		v2_ok = _fail("no_theme:v2", "after 7f expected volume 1.0, got %s" % str(mm.call("get_volume_linear")))
+	mm.call("step_frames", 1) # total 8
+	if v2_ok and not is_equal_approx(float(mm.call("get_volume_linear")), 15.0 / 16.0):
+		v2_ok = _fail("no_theme:v2", "after 8f expected volume 15/16, got %s" % str(mm.call("get_volume_linear")))
+	mm.call("step_frames", 56) # total 64
+	if v2_ok and not is_equal_approx(float(mm.call("get_volume_linear")), 8.0 / 16.0):
+		v2_ok = _fail("no_theme:v2", "after 64f expected volume 8/16, got %s" % str(mm.call("get_volume_linear")))
+	mm.call("step_frames", 63) # total 127
+	if v2_ok and not is_equal_approx(float(mm.call("get_volume_linear")), 1.0 / 16.0):
+		v2_ok = _fail("no_theme:v2", "after 127f expected volume 1/16, got %s" % str(mm.call("get_volume_linear")))
+	mm.call("step_frames", 1) # total 128
+	if v2_ok and (str(mm.call("get_playing_id")) != "" or not is_equal_approx(float(mm.call("get_volume_linear")), 0.0) or int(mm.call("get_start_count")) != s2):
+		v2_ok = _fail("no_theme:v2", "after 128f expected silence (playing='', vol=0.0, starts=%d), got playing='%s' vol=%s starts=%d" % [s2, str(mm.call("get_playing_id")), str(mm.call("get_volume_linear")), int(mm.call("get_start_count"))])
+	ok = v2_ok and ok
+
+	# Vector 3: Silence, then a themed area starts immediately at 1.0
+	var v3_ok := true
+	if not v2_ok:
+		mm.call("stop_all")
+	var s3 := int(mm.call("get_start_count"))
+	mm.call("on_area", "city:washington-dc", "hood:washington-dc:national-mall", "warp")
+	if str(mm.call("get_playing_id")) != "national_mall" or not is_equal_approx(float(mm.call("get_volume_linear")), 1.0) or int(mm.call("get_fade_step")) != 0 or int(mm.call("get_start_count")) != s3 + 1:
+		v3_ok = _fail("no_theme:v3", "themed area from silence must start national_mall at 1.0 immediately (playing='%s' vol=%s starts=%d/%d)" % [str(mm.call("get_playing_id")), str(mm.call("get_volume_linear")), int(mm.call("get_start_count")), s3 + 1])
+	ok = v3_ok and ok
+
+	# Vector 4: A route still keeps the theme
+	var v4_ok := true
+	mm.call("stop_all")
+	mm.call("on_area", "city:washington-dc", "hood:washington-dc:dupont-circle", "warp")
+	var s4 := int(mm.call("get_start_count"))
+	mm.call("on_area", "city:washington-dc", "route:washington-dc:connecticut-avenue#1", "walk")
+	mm.call("step_frames", 16)
+	if int(mm.call("get_fade_step")) != 0 or not is_equal_approx(float(mm.call("get_volume_linear")), 1.0) or str(mm.call("get_playing_id")) != "dupont_circle" or int(mm.call("get_start_count")) != s4:
+		v4_ok = _fail("no_theme:v4", "route must keep dupont_circle untouched (playing='%s' step=%d vol=%s)" % [str(mm.call("get_playing_id")), int(mm.call("get_fade_step")), str(mm.call("get_volume_linear"))])
+	ok = v4_ok and ok
+
+	# Vector 5: An empty area id in a place with no theme fades to silence after 64f
+	var v5_ok := true
+	mm.call("stop_all")
+	mm.call("on_area", "city:washington-dc", "camp:washington-dc", "warp")
+	var s5 := int(mm.call("get_start_count"))
+	mm.call("on_area", "site:yellowstone", "", "warp")
+	mm.call("step_frames", 64)
+	if str(mm.call("get_playing_id")) != "" or not is_equal_approx(float(mm.call("get_volume_linear")), 0.0) or int(mm.call("get_start_count")) != s5:
+		v5_ok = _fail("no_theme:v5", "empty area_id in park after 64f expected silence, got playing='%s' vol=%s" % [str(mm.call("get_playing_id")), str(mm.call("get_volume_linear"))])
+	ok = v5_ok and ok
+
+	# Vector 7: A change during the fade to silence
+	var v7_ok := true
+	mm.call("stop_all")
+	mm.call("on_area", "city:washington-dc", "camp:washington-dc", "warp")
+	var s7 := int(mm.call("get_start_count"))
+	mm.call("on_area", "site:yellowstone", "site:yellowstone", "warp")
+	mm.call("step_frames", 20)
+	if int(mm.call("get_fade_step")) != 5 or not is_equal_approx(float(mm.call("get_volume_linear")), 11.0 / 16.0):
+		v7_ok = _fail("no_theme:v7", "at frame 20 expected step 5 vol 11/16, got step %d vol %s" % [int(mm.call("get_fade_step")), str(mm.call("get_volume_linear"))])
+	mm.call("on_area", "city:washington-dc", "hood:washington-dc:national-mall", "warp")
+	mm.call("step_frames", 43) # total 63
+	if v7_ok and (str(mm.call("get_playing_id")) != "camp_wilson_waypost" or not is_equal_approx(float(mm.call("get_volume_linear")), 1.0 / 16.0) or int(mm.call("get_start_count")) != s7):
+		v7_ok = _fail("no_theme:v7", "at frame 63 expected camp still fading at 1/16, got playing='%s' vol=%s" % [str(mm.call("get_playing_id")), str(mm.call("get_volume_linear"))])
+	mm.call("step_frames", 1) # total 64
+	if v7_ok and (str(mm.call("get_playing_id")) != "national_mall" or not is_equal_approx(float(mm.call("get_volume_linear")), 1.0) or int(mm.call("get_start_count")) != s7 + 1):
+		v7_ok = _fail("no_theme:v7", "at frame 64 expected national_mall at 1.0 (starts=%d), got playing='%s' vol=%s starts=%d" % [s7 + 1, str(mm.call("get_playing_id")), str(mm.call("get_volume_linear")), int(mm.call("get_start_count"))])
+	ok = v7_ok and ok
+
+	# Vector 8: All 19 DC areas in game/config/neighbourhoods.json keep exact theme_for_area mappings
+	var v8_ok := true
+	var nb_path := "res://config/neighbourhoods.json"
+	var nb_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(nb_path))
+	if not (nb_parsed is Dictionary):
+		v8_ok = _fail("no_theme:v8", "could not parse %s" % nb_path)
+	else:
+		var dc_city: Dictionary = {}
+		for c_v in (nb_parsed as Dictionary).get("cities", []):
+			if c_v is Dictionary and str((c_v as Dictionary).get("place_id", "")) == "city:washington-dc":
+				dc_city = c_v as Dictionary
+				break
+		if dc_city.is_empty():
+			v8_ok = _fail("no_theme:v8", "city:washington-dc missing from neighbourhoods.json")
+		else:
+			var area_count := 0
+			var camp_id := str((dc_city.get("camp", {}) as Dictionary).get("id", ""))
+			if not camp_id.is_empty():
+				area_count += 1
+				var got_camp := str(mm.call("theme_for_area", "city:washington-dc", camp_id))
+				if got_camp != str(DC_AREA_TRACKS.get(camp_id, "")):
+					v8_ok = _fail("no_theme:v8", "camp theme mismatch for %s: '%s'" % [camp_id, got_camp])
+			for h_v in dc_city.get("neighbourhoods", []):
+				if h_v is Dictionary:
+					var hid := str((h_v as Dictionary).get("id", ""))
+					area_count += 1
+					var got_h := str(mm.call("theme_for_area", "city:washington-dc", hid))
+					if got_h != str(DC_AREA_TRACKS.get(hid, "")):
+						v8_ok = _fail("no_theme:v8", "hood theme mismatch for %s: '%s'" % [hid, got_h])
+			for r_v in dc_city.get("routes", []):
+				if r_v is Dictionary:
+					var rid := str((r_v as Dictionary).get("id", ""))
+					area_count += 1
+					var got_r := str(mm.call("theme_for_area", "city:washington-dc", rid))
+					if got_r != "":
+						v8_ok = _fail("no_theme:v8", "route %s expected '', got '%s'" % [rid, got_r])
+			if area_count != 19:
+				v8_ok = _fail("no_theme:v8", "expected 19 DC areas in neighbourhoods.json, got %d" % area_count)
+	ok = v8_ok and ok
+
+	mm.call("stop_all")
+	return _assert_headless_silent("no_theme", mm) and ok
+
+
 func run_test() -> bool:
 	var ok := true
 	ok = _test_1_files() and ok
@@ -797,6 +956,7 @@ func run_test() -> bool:
 	ok = _test_7_home_and_rom() and ok
 	ok = _test_8_headless_silent() and ok
 	ok = _test_9_real_map_keys() and ok
+	ok = _test_10_no_theme() and ok
 	if ok:
 		var mm := _mm()
 		print("MAP_MUSIC_TEST_OK tracks=35 globalize_fallback=%s" % str(mm.call("used_globalize_fallback") if mm != null else false))
