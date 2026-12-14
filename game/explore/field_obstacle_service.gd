@@ -8,12 +8,14 @@ extends RefCounted
 ## Zero new screens, zero new art, zero schema changes, zero franchise names.
 
 const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
+const ToolServiceRef := preload("res://explore/tool_service.gd")
+const InteriorMapRef := preload("res://world/interior/interior_map.gd")
+const NeighbourhoodsRef := preload("res://world/neighbourhoods.gd")
+const NeighbourhoodProgressRef := preload("res://world/neighbourhood_progress.gd")
 
 const FIELD_KIT_FLAG := "field_kit"
 const PROMPT_USE_FIELD_KIT := "Use the field kit?"
 
-const OWEN_BELL_INTERIOR_ID := "dc:camp-workshop"
-const OWEN_BELL_NPC_ID := "npc_camp_owen_bell"
 const CURATOR_LIN_INTERIOR_ID := "dc:air-and-space"
 const CURATOR_LIN_NPC_ID := "npc_telemetry_curator"
 
@@ -23,19 +25,61 @@ const INDOOR_RUBBLE_STAMP_ID: int = 115
 const MSG_BRUSH_NO_KIT := "Tangled brush blocks the path. Something sharp could clear it."
 const MSG_ROCK_NO_KIT := "A cracked rock blocks the path. A strong blow could break it."
 const MSG_BOULDER := "A heavy boulder blocks the way. It won't move by hand."
-
-## Owen Bell first-talk lines granting the field kit ("new", F101 & §9 clean, fits 960x640 box).
-const OWEN_BELL_GRANT_LINES: Array[String] = [
-	"Take a spare field kit before you head past the lamps — shears for brush and a hammer for cracked stone.",
-	"You received the Field Kit!",
-	"It won't budge a heavy boulder, mind you, so leave those be for now.",
-]
+const MSG_BOULDER_CAN_PUSH := "The Lift Gloves can shift this boulder. Walk into it to push it."
+const MSG_BOULDER_BLOCKED := "The boulder won't budge. Something is in the way."
 
 ## Curator Lin lines while player does not yet hold the field kit ("new", F101 & §9 clean).
 const CURATOR_LIN_NO_KIT_LINES: Array[String] = [
 	"The emergency relay console sits in the east wing, behind the security gate.",
 	"Cracked rubble blocks the west doorway to its lever. Ask Owen Bell at the camp workshop for a field kit.",
 ]
+
+static var _interior_npc_cache: Dictionary = {} # abs_path -> {"doc_place_id": String, "npcs": Dictionary}
+
+
+static func _load_interior_npc_entry(interior_id: String, npc_id: String) -> Dictionary:
+	var path := InteriorMapRef.resolve_interior_path(interior_id)
+	if path.is_empty():
+		return {}
+	var use_cache := not path.begins_with("user://")
+	if use_cache and _interior_npc_cache.has(path):
+		var cached: Dictionary = _interior_npc_cache[path] as Dictionary
+		var npcs_c: Dictionary = cached.get("npcs", {}) as Dictionary
+		return {"npc": npcs_c.get(npc_id, {}), "place_id": str(cached.get("place_id", ""))}
+	var doc := InteriorMapRef.load_json(path)
+	if doc.is_empty():
+		return {}
+	var npcs_map: Dictionary = {}
+	for fl_v in (doc.get("floors", []) as Array):
+		if not (fl_v is Dictionary):
+			continue
+		for npc_v in ((fl_v as Dictionary).get("npcs", []) as Array):
+			if npc_v is Dictionary:
+				var nid := str((npc_v as Dictionary).get("id", "")).strip_edges()
+				if not nid.is_empty():
+					npcs_map[nid] = npc_v
+	var doc_pid := str(doc.get("place_id", "")).strip_edges()
+	if doc_pid.is_empty():
+		doc_pid = NeighbourhoodsRef.place_id_from_area(str(doc.get("area_id", "")))
+	if use_cache:
+		_interior_npc_cache[path] = {"place_id": doc_pid, "npcs": npcs_map}
+	return {"npc": npcs_map.get(npc_id, {}), "place_id": doc_pid}
+
+
+static func _str_lines(raw: Variant) -> Array[String]:
+	var out: Array[String] = []
+	if raw is Array:
+		for ln in (raw as Array):
+			var s := str(ln).strip_edges()
+			if not s.is_empty():
+				out.append(s)
+	return out
+
+
+static func boulder_talk_line(db, can_push: bool) -> String:
+	if ToolServiceRef.has_tool(db, ToolServiceRef.TOOL_LIFT_GLOVES):
+		return MSG_BOULDER_CAN_PUSH if can_push else MSG_BOULDER_BLOCKED
+	return MSG_BOULDER
 
 
 static func has_field_kit(db) -> bool:
@@ -46,7 +90,7 @@ static func has_field_kit(db) -> bool:
 	return bool(db.call("has_key_item_flag", FIELD_KIT_FLAG))
 
 
-static func grant_field_kit(db, game_day: int = 1) -> Dictionary:
+static func grant_field_kit(db, game_day: int = 1, lines: Array = []) -> Dictionary:
 	if db == null or not db.has_method("is_open") or not bool(db.call("is_open")):
 		return {"ok": false, "granted": false, "already_held": false, "lines": []}
 	if has_field_kit(db):
@@ -56,28 +100,56 @@ static func grant_field_kit(db, game_day: int = 1) -> Dictionary:
 	var ok: bool = bool(db.call("set_key_item_flag", FIELD_KIT_FLAG, 1, maxi(0, game_day)))
 	if not ok:
 		return {"ok": false, "granted": false, "already_held": false, "lines": []}
-	var out_lines: Array[String] = []
-	for ln in OWEN_BELL_GRANT_LINES:
-		out_lines.append(ln)
-	return {"ok": true, "granted": true, "already_held": false, "lines": out_lines}
+	return {"ok": true, "granted": true, "already_held": false, "lines": _str_lines(lines)}
 
 
-## Checks if talking to an indoor NPC triggers a field-kit grant or workshop hint override.
-static func handle_npc_talk(db, interior_id: String, npc_id: String, game_day: int = 1) -> Dictionary:
+## Checks if talking to an indoor NPC triggers a field-kit grant, city-complete tool grant, or Curator Lin hint.
+## Accepts npc as either a Dictionary (from InteriorView) or a String npc_id (resolved from interior JSON).
+static func handle_npc_talk(db, interior_id: String, npc: Variant, game_day: int = 1, place_id: String = "") -> Dictionary:
 	var iid := interior_id.strip_edges()
-	var nid := npc_id.strip_edges()
-	if iid == OWEN_BELL_INTERIOR_ID and nid == OWEN_BELL_NPC_ID:
-		if not has_field_kit(db):
-			var gr := grant_field_kit(db, game_day)
-			if bool(gr.get("granted", false)):
-				return {"override": true, "granted_field_kit": true, "lines": gr.get("lines", [])}
-	elif iid == CURATOR_LIN_INTERIOR_ID and nid == CURATOR_LIN_NPC_ID:
+	var npc_dict: Dictionary = {}
+	var nid := ""
+	var pid := place_id.strip_edges()
+	if npc is Dictionary:
+		npc_dict = npc as Dictionary
+		nid = str(npc_dict.get("id", "")).strip_edges()
+	else:
+		nid = str(npc).strip_edges()
+		var loaded := _load_interior_npc_entry(iid, nid)
+		if loaded.get("npc") is Dictionary:
+			npc_dict = loaded["npc"] as Dictionary
+		if pid.is_empty():
+			pid = str(loaded.get("place_id", "")).strip_edges()
+
+	var fk_lines := _str_lines(npc_dict.get("field_kit_lines", []))
+	if not fk_lines.is_empty() and not has_field_kit(db):
+		var gr := grant_field_kit(db, game_day, fk_lines)
+		if bool(gr.get("granted", false)):
+			return {"override": true, "granted_field_kit": true, "granted_tools": [], "lines": gr.get("lines", [])}
+
+	var t_line := str(npc_dict.get("tool_line", "")).strip_edges()
+	if not t_line.is_empty():
+		if pid.is_empty():
+			pid = NeighbourhoodsRef.place_id_from_interior(iid)
+		if pid.is_empty():
+			var loaded_p := _load_interior_npc_entry(iid, nid)
+			pid = str(loaded_p.get("place_id", "")).strip_edges()
+		if not pid.is_empty() and NeighbourhoodProgressRef.city_complete(db, pid):
+			var owed := ToolServiceRef.owed_tools(db)
+			if not owed.is_empty():
+				var t_lines := ToolServiceRef.grant_owed_tools(db, game_day)
+				if not t_lines.is_empty():
+					var t_out: Array[String] = [t_line]
+					t_out.append_array(t_lines)
+					return {"override": true, "granted_field_kit": false, "granted_tools": owed, "lines": t_out}
+
+	if iid == CURATOR_LIN_INTERIOR_ID and nid == CURATOR_LIN_NPC_ID:
 		if not has_field_kit(db):
 			var lin_lines: Array[String] = []
 			for ln in CURATOR_LIN_NO_KIT_LINES:
 				lin_lines.append(ln)
-			return {"override": true, "granted_field_kit": false, "lines": lin_lines}
-	return {"override": false, "granted_field_kit": false, "lines": []}
+			return {"override": true, "granted_field_kit": false, "granted_tools": [], "lines": lin_lines}
+	return {"override": false, "granted_field_kit": false, "granted_tools": [], "lines": []}
 
 
 static func outdoor_clear_key(local_pos: Vector2i) -> String:

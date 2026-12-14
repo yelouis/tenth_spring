@@ -9,7 +9,8 @@
   "title": "The Bicycle",
   "summary": "Find a spare drive chain at a shuttered Dupont Circle hardware door so Owen Bell can finish a road bicycle.",
   "requires": [
-    {"type": "has_key_item_flag", "flag": "field_kit"}
+    {"type": "has_key_item_flag", "flag": "field_kit"},
+    {"type": "lacks_item", "item_id": 427}
   ],
   "start_trigger": "talk_npc",
   "start_lines": [

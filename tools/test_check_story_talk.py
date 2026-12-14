@@ -252,6 +252,20 @@ class TestCheckStoryTalk(unittest.TestCase):
             len_fails = [f for f in fails if "T-length" in f]
             self.assertEqual(len(len_fails), 2)
 
+    def test_t_length_indoor_field_kit_and_tool_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir, tests_dir = _build_valid_fixture(tmp)
+            hall = os.path.join(data_dir, "interiors", "washington-dc", "hall.json")
+            doc = _read_json(hall)
+            doc["floors"][0]["npcs"][0]["field_kit_lines"] = ["k" * 121]
+            doc["floors"][0]["npcs"][0]["tool_line"] = "t" * 121
+            _write_json(hall, doc)
+            fails, _ = _run_fixture_check(data_dir, tests_dir)
+            len_fails = [f for f in fails if "T-length" in f]
+            self.assertEqual(len(len_fails), 2)
+            self.assertTrue(any("field_kit_lines[0]" in f for f in len_fails))
+            self.assertTrue(any(".tool_line " in f for f in len_fails))
+
     def test_t_reveal(self):
         with tempfile.TemporaryDirectory() as tmp:
             data_dir, tests_dir = _build_valid_fixture(tmp)

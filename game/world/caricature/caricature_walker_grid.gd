@@ -22,6 +22,8 @@ var _doors_by_area: Dictionary = {} # area_id -> Dictionary(Vector2i local -> Di
 var _collected_ball_keys: Dictionary = {} # "ball:<area_id>:<lx>:<ly>" -> true
 var _cleared_street_keys: Dictionary = {} # "<area_id>@<lx>,<ly>" -> true (Decision 103)
 var _cleared_obstacle_keys: Dictionary = {} # "<area_id>|clear:<lx>,<ly>" -> true (Decision 123 / Item 164)
+var _pushed_boulder_orig_vacated: Dictionary = {} # area_id -> {Vector2i orig_local: true} (Item 188)
+var _pushed_boulder_cur: Dictionary = {} # area_id -> {Vector2i cur_local: Vector2i orig_local} (Item 188)
 var _seams_by_step: Dictionary = {} # "gx,gy|dx,dy" -> seam Dictionary
 var _seam_list: Array[Dictionary] = [] # 1 representative entry per directed link (44 for DC's 22 links)
 var _seam_link_count: int = 0
@@ -66,6 +68,8 @@ func setup(compiled_by_area: Dictionary, cells_map: Dictionary, reveal_fn: Calla
 	_collected_ball_keys = collected_keys.duplicate()
 	_cleared_street_keys.clear()
 	_cleared_obstacle_keys.clear()
+	_pushed_boulder_orig_vacated.clear()
+	_pushed_boulder_cur.clear()
 	for sk_v in cleared_street_keys.keys():
 		var sk := str(sk_v).strip_edges()
 		if not sk.is_empty() and bool(cleared_street_keys[sk_v]):
@@ -371,6 +375,78 @@ func is_obstacle_cleared(area_id: String, lx: int, ly: int) -> bool:
 	var key := obstacle_clear_key(area_id, lx, ly)
 	return (not key.is_empty()) and _cleared_obstacle_keys.has(key)
 
+func is_boulder_origin_vacated(area_id: String, lx: int, ly: int) -> bool:
+	if not _pushed_boulder_orig_vacated.has(area_id):
+		return false
+	return (_pushed_boulder_orig_vacated[area_id] as Dictionary).has(Vector2i(lx, ly))
+
+func has_boulder_at(area_id: String, lx: int, ly: int) -> bool:
+	if not _compiled_by_area.has(area_id):
+		return false
+	var lpos := Vector2i(lx, ly)
+	if _pushed_boulder_cur.has(area_id) and (_pushed_boulder_cur[area_id] as Dictionary).has(lpos):
+		return true
+	var comp: Dictionary = _compiled_by_area[area_id]
+	var w: int = int(comp.get("w", 0))
+	var h: int = int(comp.get("h", 0))
+	if lx < 0 or lx >= w or ly < 0 or ly >= h:
+		return false
+	var cls_buf: PackedByteArray = comp["class"]
+	var idx := ly * w + lx
+	if idx < 0 or idx >= cls_buf.size():
+		return false
+	return int(cls_buf[idx]) == TileSynth2.TILE_BOULDER and not is_boulder_origin_vacated(area_id, lx, ly)
+
+func can_push_boulder_to(area_id: String, target_lx: int, target_ly: int, extra_blocked_globals: Array[Vector2i] = []) -> bool:
+	if not _compiled_by_area.has(area_id):
+		return false
+	var comp: Dictionary = _compiled_by_area[area_id]
+	var w: int = int(comp.get("w", 0))
+	var h: int = int(comp.get("h", 0))
+	# Reject border walls and opening seams so boulders stay inside the same map
+	if not CaricatureCheck._in_interior(target_lx, target_ly, w, h):
+		return false
+	var idx := target_ly * w + target_lx
+	var cls_buf: PackedByteArray = comp["class"]
+	var cls: int = int(cls_buf[idx])
+	if cls == TileSynth2.TILE_DOOR or cls == TileSynth2.TILE_LEDGE:
+		return false
+	if not is_local_tile_walkable(area_id, target_lx, target_ly, false):
+		return false
+	if not extra_blocked_globals.is_empty():
+		var gpos := local_to_global(comp, target_lx, target_ly)
+		if extra_blocked_globals.has(gpos):
+			return false
+	return true
+
+func push_boulder(area_id: String, from_local: Vector2i, to_local: Vector2i) -> Dictionary:
+	if not has_boulder_at(area_id, from_local.x, from_local.y):
+		return {"ok": false}
+	if not _pushed_boulder_orig_vacated.has(area_id):
+		_pushed_boulder_orig_vacated[area_id] = {}
+	if not _pushed_boulder_cur.has(area_id):
+		_pushed_boulder_cur[area_id] = {}
+	var vac: Dictionary = _pushed_boulder_orig_vacated[area_id] as Dictionary
+	var cur: Dictionary = _pushed_boulder_cur[area_id] as Dictionary
+	var orig_local := from_local
+	if cur.has(from_local):
+		orig_local = cur[from_local] as Vector2i
+		cur.erase(from_local)
+	if to_local == orig_local:
+		vac.erase(orig_local)
+	else:
+		vac[orig_local] = true
+		cur[to_local] = orig_local
+	return {"ok": true, "orig_local": orig_local, "from_local": from_local, "to_local": to_local}
+
+func clear_pushed_boulders(area_id: String = "") -> void:
+	if area_id.is_empty():
+		_pushed_boulder_orig_vacated.clear()
+		_pushed_boulder_cur.clear()
+		return
+	_pushed_boulder_orig_vacated.erase(area_id)
+	_pushed_boulder_cur.erase(area_id)
+
 func get_active_street_pokemon(area_id: String, lx: int, ly: int) -> Dictionary:
 	var sp_map: Dictionary = _street_pokemon_by_area.get(area_id, {})
 	var lpos := Vector2i(lx, ly)
@@ -417,7 +493,9 @@ func tile_class_at_global(gx: int, gy: int) -> int:
 	if idx < 0 or idx >= cls_buf.size():
 		return TileSynth2.TILE_VOID
 	var cls := int(cls_buf[idx])
-	if (cls == TileSynth2.TILE_CUT_TREE or cls == TileSynth2.TILE_SMASH_ROCK) and is_obstacle_cleared(aid, lpos.x, lpos.y):
+	if has_boulder_at(aid, lpos.x, lpos.y):
+		return TileSynth2.TILE_BOULDER
+	if ((cls == TileSynth2.TILE_CUT_TREE or cls == TileSynth2.TILE_SMASH_ROCK) and is_obstacle_cleared(aid, lpos.x, lpos.y)) or (cls == TileSynth2.TILE_BOULDER and is_boulder_origin_vacated(aid, lpos.x, lpos.y)):
 		var nc := int(cls_buf[(lpos.y - 1) * w + lpos.x]) if lpos.y > 0 else TileSynth2.TILE_VOID
 		var ec := int(cls_buf[lpos.y * w + (lpos.x + 1)]) if lpos.x + 1 < w else TileSynth2.TILE_VOID
 		var sc := int(cls_buf[(lpos.y + 1) * w + lpos.x]) if lpos.y + 1 < h else TileSynth2.TILE_VOID
@@ -445,6 +523,8 @@ func is_local_tile_walkable(area_id: String, lx: int, ly: int, treat_hm_as_passa
 	var idx := ly * w + lx
 	if _is_entity_solid_at(area_id, comp, lx, ly, idx, w * h):
 		return false
+	if not treat_hm_as_passable and has_boulder_at(area_id, lx, ly):
+		return false
 	var cls_buf: PackedByteArray = comp["class"]
 	var var_buf: PackedByteArray = comp["variant"]
 	var mask_buf: PackedByteArray = comp["mask"]
@@ -452,6 +532,8 @@ func is_local_tile_walkable(area_id: String, lx: int, ly: int, treat_hm_as_passa
 	if cls == TileSynth2.TILE_ITEM_BALL:
 		return is_ball_collected(area_id, lx, ly)
 	if (cls == TileSynth2.TILE_CUT_TREE or cls == TileSynth2.TILE_SMASH_ROCK) and is_obstacle_cleared(area_id, lx, ly):
+		return true
+	if cls == TileSynth2.TILE_BOULDER and is_boulder_origin_vacated(area_id, lx, ly):
 		return true
 	if treat_hm_as_passable and TileSynth2.is_field_clearable(cls):
 		return true
@@ -528,7 +610,7 @@ func evaluate_step(from_gx: int, from_gy: int, dir: Vector2i) -> Dictionary:
 				if land_cls == TileSynth2.TILE_ITEM_BALL and is_ball_collected(to_aid, land_l.x, land_l.y):
 					land_cls = TileSynth2.TILE_GRASS
 					land_mask = 0
-				elif (land_cls == TileSynth2.TILE_CUT_TREE or land_cls == TileSynth2.TILE_SMASH_ROCK) and is_obstacle_cleared(to_aid, land_l.x, land_l.y):
+				elif ((land_cls == TileSynth2.TILE_CUT_TREE or land_cls == TileSynth2.TILE_SMASH_ROCK) and is_obstacle_cleared(to_aid, land_l.x, land_l.y)) or (land_cls == TileSynth2.TILE_BOULDER and is_boulder_origin_vacated(to_aid, land_l.x, land_l.y)):
 					land_cls = TileSynth2.TILE_GRASS
 					land_mask = 0
 				if TileSynth2.can_jump_ledge(TileSynth2.TILE_LEDGE, var_buf[idx], land_cls, land_mask, dir):
@@ -560,7 +642,9 @@ func evaluate_step(from_gx: int, from_gy: int, dir: Vector2i) -> Dictionary:
 
 	# 5. Classify exact block reason for interact / bump feedback
 	var reason := "wall"
-	if _is_entity_solid_at(to_aid, comp, lx, ly, idx, w * h):
+	if has_boulder_at(to_aid, lx, ly):
+		reason = "boulder"
+	elif _is_entity_solid_at(to_aid, comp, lx, ly, idx, w * h):
 		reason = "entity"
 	elif cls == TileSynth2.TILE_WATER:
 		reason = "water"
@@ -570,10 +654,8 @@ func evaluate_step(from_gx: int, from_gy: int, dir: Vector2i) -> Dictionary:
 		reason = "cut"
 	elif cls == TileSynth2.TILE_SMASH_ROCK:
 		reason = "move_249"
-	elif cls == TileSynth2.TILE_BOULDER:
-		reason = "boulder"
 	elif cls == TileSynth2.TILE_ITEM_BALL:
 		reason = "item_ball"
 	elif cls == TileSynth2.TILE_SIGN:
 		reason = "sign"
-	return {"action": "blocked", "reason": reason, "tile": Vector2i(tx, ty), "area_id": to_aid}
+	return {"action": "blocked", "reason": reason, "tile": Vector2i(tx, ty), "area_id": to_aid, "dir": dir, "to_local": Vector2i(lx, ly)}

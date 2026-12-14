@@ -298,6 +298,9 @@ static func check_requires(db: Object, reqs: Array, ctx: Dictionary = {}) -> boo
 			"has_item":
 				var iid := int(r.get("item_id", 0)); var pid := int(r.get("pocket_id", FieldBagServiceRef.resolve_canonical_pocket(iid, str(ctx.get("cache_dir", AssetDBRef.DEFAULT_CACHE_DIR)))))
 				if int(db.call("get_inventory_qty", iid, pid)) < maxi(1, int(r.get("qty", 1))): return false
+			"lacks_item":
+				var liid := int(r.get("item_id", 0)); var lpid := int(r.get("pocket_id", FieldBagServiceRef.resolve_canonical_pocket(liid, str(ctx.get("cache_dir", AssetDBRef.DEFAULT_CACHE_DIR)))))
+				if liid > 0 and int(db.call("get_inventory_qty", liid, lpid)) >= 1: return false
 			"anchors_gte":
 				if int(ctx.get("anchors_held", db.call("get_key_item_flag_value", "anchors_held", 0))) < int(r.get("count", 1)): return false
 			"time_band":
@@ -405,9 +408,16 @@ static func _complete_quest(db: Object, qd: Dictionary, st: Dictionary, ctx: Dic
 	_save_state(db, qid, "completed", (qd.get("steps", []) as Array).size() if qd.get("steps") is Array else 0, {}, maxi(1, int(st.get("accepted_game_day", game_day))), game_day)
 	var rewards: Dictionary = qd.get("rewards", {}) if qd.get("rewards") is Dictionary else {}
 	var granted: Array[Dictionary] = []; var r_items: Array = rewards.get("items", []) if rewards.get("items") is Array else []
+	var granted_reward_items: Array = []
 	for it_v in r_items:
 		if it_v is Dictionary and int((it_v as Dictionary).get("item_id", 0)) > 0:
-			granted.append(FieldBagServiceRef.grant_item(db, int((it_v as Dictionary)["item_id"]), maxi(1, int((it_v as Dictionary).get("qty", 1))), cache_dir))
+			var r_iid := int((it_v as Dictionary)["item_id"])
+			var r_pid := FieldBagServiceRef.resolve_canonical_pocket(r_iid, cache_dir)
+			if r_pid == 8 and int(db.call("get_inventory_qty", r_iid, 8)) >= 1:
+				print("[KEY ITEM HELD] %d" % r_iid)
+				continue
+			granted.append(FieldBagServiceRef.grant_item(db, r_iid, maxi(1, int((it_v as Dictionary).get("qty", 1))), cache_dir))
+			granted_reward_items.append(it_v)
 	var flags_set: Array[String] = []; var logs_added: Array[String] = []
 	for fl_v in (rewards.get("key_item_flags", []) if rewards.get("key_item_flags") is Array else []):
 		if fl_v is Dictionary and not str((fl_v as Dictionary).get("flag", "")).strip_edges().is_empty():
@@ -422,7 +432,7 @@ static func _complete_quest(db: Object, qd: Dictionary, st: Dictionary, ctx: Dic
 			db.call("add_journal_log", eid, str((lg_v as Dictionary).get("kind", "calder_log")), lg_pid, game_day); logs_added.append(eid)
 	var fin_res: Dictionary = finish_neighbourhood_shared(db, str(qd["area_id"]), {"demo": false, "game_day": game_day, "cache_dir": cache_dir, "place_id": q_pid}) if (bool(rewards.get("finish_neighbourhood", false)) and not str(qd.get("area_id", "")).is_empty()) else {}
 	var lines: Array[String] = extra_lines.duplicate(); lines.append_array(_str_lines(rewards.get("reward_lines", [])))
-	if not r_items.is_empty(): lines.append("Received %s." % _format_item_pack(r_items))
+	if not granted_reward_items.is_empty(): lines.append("Received %s." % _format_item_pack(granted_reward_items))
 	var streak := int(fin_res.get("trip_streak", 0))
 	if streak == 2: lines.append("Pressing on paid off! Bonus: %s." % _format_item_pack(PRESSING_ON_TIER_2))
 	elif streak >= 3: lines.append("Pressing on paid off! Bonus: %s." % _format_item_pack(PRESSING_ON_TIER_3))

@@ -108,7 +108,13 @@
           "text": [
             "My brother Marcus walks the Library galleries every night. Says the rooms nobody visits fade first.",
             "Light a Waypost lamp at the far end of a road you've walked, and you can travel straight between them."
-          ]
+          ],
+          "field_kit_lines": [
+            "Take a spare field kit before you head past the lamps — shears for brush and a hammer for cracked stone.",
+            "You received the Field Kit!",
+            "It won't budge a heavy boulder, mind you, so leave those be for now."
+          ],
+          "tool_line": "You walked a whole city back from the fog. I keep something on my bench for whoever does that. Here."
         }
       ],
       "items": [

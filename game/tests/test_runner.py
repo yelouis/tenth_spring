@@ -338,6 +338,7 @@ def main():
 		"battle_switch_test",
 		"battle_volatiles_test",
 		"board_and_lamp_travel_test",
+		"boulder_push_test",
 		"caricature_check_test",
 		"caricature_dc_test",
 		"caricature_map_test",
@@ -397,6 +398,7 @@ def main():
 		"tall_grass_rustle_test",
 		"tile_synth2_test",
 		"time_of_day_test",
+		"tool_service_test",
 		"town_map_test",
 		"trainer_pic_schema_test",
 		"travel_items_test",
@@ -1178,9 +1180,12 @@ def main():
 									texts_to_check.append(("floor.sign", sg["text"]))
 							for pe in fl.get("npcs", []) if isinstance(fl.get("npcs"), list) else []:
 								if isinstance(pe, dict):
-									for ln in pe.get("lines", []) if isinstance(pe.get("lines"), list) else []:
-										if isinstance(ln, str):
-											texts_to_check.append(("floor.npc.line", ln))
+									for fld in ("text", "lines", "field_kit_lines"):
+										for ln in pe.get(fld, []) if isinstance(pe.get(fld), list) else []:
+											if isinstance(ln, str):
+												texts_to_check.append((f"floor.npc.{fld}", ln))
+									if isinstance(pe.get("tool_line"), str):
+										texts_to_check.append(("floor.npc.tool_line", pe["tool_line"]))
 					# Item 165a: scan quest & camp-growth player-facing strings under game/data/quests/
 					if os.path.sep + "quests" + os.path.sep in jp or os.path.sep + "lore" + os.path.sep in jp:
 						_q_keys = {

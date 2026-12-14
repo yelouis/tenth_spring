@@ -42,6 +42,7 @@ const ExpeditionRecovery := preload("res://explore/expedition_recovery.gd")
 const FamiliarityService := preload("res://explore/familiarity_service.gd")
 const TravelItemsService := preload("res://explore/travel_items_service.gd")
 const FieldObstacleService := preload("res://explore/field_obstacle_service.gd")
+const ToolService := preload("res://explore/tool_service.gd")
 const QuestEngineRef := preload("res://quests/quest_engine.gd")
 const FollowerControllerRef := preload("res://quests/follower_controller.gd")
 const TrainerBattleServiceRef := preload("res://quests/trainer_battle_service.gd")
@@ -269,6 +270,10 @@ var _street_dialogue_token: int = 0
 var _using_rom_atlas: bool = false
 var _fallback_sign_texture: ImageTexture = null
 var _outdoor_ball_sprite_info: Dictionary = {} # {texture, scale, tex_h}
+var _outdoor_boulder_sprite_info: Dictionary = {} # {texture, scale, tex_h}
+var _pushed_boulder_sprites: Dictionary = {} # Vector2i cur_global -> Sprite2D
+var _pushed_boulder_orig_tiles: Dictionary = {} # String area_id -> {Vector2i orig_global: Vector2i atlas_coord}
+var _active_boulder_push: Dictionary = {} # {sprite, from_px, to_px, elapsed, duration}
 static var _fallback_atlas_cache: Dictionary = {} # {texture, json, sign_texture}
 var _stamp_images: Dictionary = {} # stamp_id (int) -> Image
 var _stamp_textures: Dictionary = {} # stamp_id (int) -> ImageTexture
@@ -707,6 +712,7 @@ func _clear_rendered_layers() -> void:
 	_cell_stamp_sprites.clear()
 	_ball_sprites_by_global.clear()
 	_cell_ball_globals.clear()
+	reset_pushed_boulders("", false)
 	_street_pokemon_sprites_by_key.clear()
 	_cell_street_pokemon_keys.clear()
 	for s in _overview_sprites.values():
@@ -727,6 +733,7 @@ func _init_tile_sets() -> void:
 	_using_rom_atlas = false
 	_fallback_sign_texture = null
 	_outdoor_ball_sprite_info.clear()
+	_outdoor_boulder_sprite_info.clear()
 
 	if atlas_data != null and atlas_data is Dictionary and atlas_data.has("texture") and atlas_data.has("json"):
 		texture = atlas_data["texture"]
@@ -1053,6 +1060,7 @@ func set_tile_cache_dir(dir_path: String) -> void:
 	var changed := (_tile_cache_dir != next_dir)
 	_tile_cache_dir = next_dir
 	_outdoor_ball_sprite_info.clear()
+	_outdoor_boulder_sprite_info.clear()
 	if _player_walker != null:
 		_player_walker.set_rom_cache_dir(_tile_cache_dir)
 	if changed and is_inside_tree():
@@ -1062,6 +1070,7 @@ func set_force_no_rom(enabled: bool) -> void:
 	var changed := (_force_no_rom != enabled)
 	_force_no_rom = enabled
 	_outdoor_ball_sprite_info.clear()
+	_outdoor_boulder_sprite_info.clear()
 	if _player_walker != null:
 		_player_walker.set_force_no_rom(enabled)
 	if changed and is_inside_tree():
@@ -1613,6 +1622,7 @@ func enable_walk_mode(area_id: String = "", local_tile: Vector2i = Vector2i(-1, 
 	return placed
 
 func disable_walk_mode() -> void:
+	reset_pushed_boulders()
 	_walk_mode_active = false
 	_street_dialogue_token += 1
 	_camera_follows_player = false
@@ -1769,6 +1779,8 @@ func place_player_in_area(area_id: String, local_tile: Vector2i = Vector2i(-1, -
 	if lpos.x < 0 or lpos.y < 0:
 		lpos = comp.get("arrival", Vector2i(16, 16))
 	var gpos := CaricatureWalkerGrid.local_to_global(comp, lpos.x, lpos.y)
+	if not _current_walk_area_id.is_empty() and _current_walk_area_id != area_id:
+		reset_pushed_boulders(_current_walk_area_id)
 	_current_walk_area_id = area_id
 	walk_area_changed.emit(_active_place_id, area_id, "warp")
 	_focused_area_id = area_id
@@ -1806,9 +1818,12 @@ func _on_walker_auto_run_toggled(enabled: bool) -> void:
 		_player_walker.save_auto_run_to_db(db)
 	show_toast("Auto-run: ON" if enabled else "Auto-run: OFF")
 
-func _on_walker_step_blocked(_tile: Vector2i, info: Dictionary) -> void:
-	if str(info.get("reason", "")) == "fog":
+func _on_walker_step_blocked(blocked_tile: Vector2i, info: Dictionary) -> void:
+	var reason := str(info.get("reason", ""))
+	if reason == "fog":
 		show_toast("Thick fog blocks the way — open the next neighbourhood at the Waypost board first.")
+	elif reason == "boulder":
+		_try_start_outdoor_boulder_push(blocked_tile, info)
 
 func _on_walker_door_stepped(door_info: Dictionary) -> void:
 	if not _walk_mode_active or _screenshot_mode:
@@ -1825,6 +1840,7 @@ func _on_walker_door_stepped(door_info: Dictionary) -> void:
 			open_dialogue([str(fend["line"])], str(fend.get("npc_name", "")))
 		return
 	_dexnav_on_enter_interior()
+	reset_pushed_boulders(aid)
 	var d_local: Vector2i = door_info.get("door_local", Vector2i.ZERO)
 	var ret_global := Vector2i(d_local.x, d_local.y + 1)
 	if _caricature_compiled_by_area.has(aid):
@@ -1851,6 +1867,7 @@ func set_overlays_visible(show: bool) -> void:
 		attr_ui.visible = show
 
 func resume_from_interior(return_info: Dictionary) -> void:
+	reset_pushed_boulders()
 	visible = true
 	set_overlays_visible(true)
 	process_mode = Node.PROCESS_MODE_INHERIT
@@ -1947,6 +1964,7 @@ func _on_walker_step_completed(tile: Vector2i, info: Dictionary) -> void:
 
 	_current_walk_area_id = to_aid
 	if to_aid != from_aid:
+		reset_pushed_boulders(from_aid)
 		walk_area_changed.emit(_active_place_id, to_aid, "walk")
 	_focused_area_id = to_aid
 	if _camera_follows_player and _camera != null and _player_walker != null:
@@ -2296,7 +2314,8 @@ func _sync_modal_input_lock() -> void:
 			_dexnav_bar.call("close_picker", true)
 		_dexnav_bar.call("set_tracker_suppressed", other_modal)
 	var dexnav_open := (_dexnav_bar != null and is_instance_valid(_dexnav_bar) and bool(_dexnav_bar.call("is_picker_open")))
-	_player_walker.input_enabled = _walk_mode_active and not (other_modal or dexnav_open)
+	var pushing_boulder := not _active_boulder_push.is_empty()
+	_player_walker.input_enabled = _walk_mode_active and not (other_modal or dexnav_open or pushing_boulder)
 
 func get_dialogue_box() -> Control:
 	if _dialogue_box == null or not is_instance_valid(_dialogue_box):
@@ -2771,12 +2790,17 @@ func _dispatch_walker_interact_inner(facing_tile: Vector2i, standing_tile: Vecto
 			return true
 		# 8. HM / Water / Ordinary Door hints (plan §(d), §(g))
 		if f_local.x >= 0 and f_local.x < w and f_local.y >= 0 and f_local.y < h:
+			if _walker_grid.has_boulder_at(aid, f_local.x, f_local.y):
+				var b_dir := facing_tile - standing_tile
+				var can_push_b := _can_push_outdoor_boulder_to(aid, f_local + b_dir)
+				open_dialogue([FieldObstacleService.boulder_talk_line(_get_db(), can_push_b)])
+				return true
 			var cls_buf2: PackedByteArray = comp["class"]
 			var f_cls2: int = cls_buf2[f_local.y * w + f_local.x]
 			if f_cls2 == TileSynth2.TILE_WATER:
 				open_dialogue(["The water is deep here. You'd need a way across."])
 				return true
-			if f_cls2 == TileSynth2.TILE_CUT_TREE or f_cls2 == TileSynth2.TILE_SMASH_ROCK or f_cls2 == TileSynth2.TILE_BOULDER:
+			if f_cls2 == TileSynth2.TILE_CUT_TREE or f_cls2 == TileSynth2.TILE_SMASH_ROCK:
 				var obs_eval := FieldObstacleService.evaluate_outdoor_interact(_get_db(), aid, f_local, f_cls2)
 				var obs_act := str(obs_eval.get("action", "none"))
 				if obs_act == "prompt":
@@ -3048,6 +3072,7 @@ func _focus_landmark() -> void:
 func _process(delta: float) -> void:
 	var t0 := Time.get_ticks_usec()
 	if _walk_mode_active and _player_walker != null:
+		_advance_boulder_push(delta)
 		if _camera_follows_player and _camera != null:
 			_camera.position = _player_walker.get_camera_target()
 		if not _screenshot_mode:
@@ -3673,6 +3698,16 @@ func _blit_cell(cx: int, cy: int, item: Dictionary) -> void:
 							if is_outdoor_obstacle_cleared_at(obs_aid, obs_loc.x, obs_loc.y):
 								var gnd_obs := _ground_under_object(cx, cy, tx, ty, tile_buf)
 								base_coord = get_atlas_coords(gnd_obs.x, 0, gnd_obs.y)
+					elif _is_caricature_place and cls == TileSynth2.TILE_BOULDER and _walker_grid != null:
+						var b_aid := _caricature_area_id_for_cell(cell)
+						if b_aid.is_empty():
+							b_aid = _walker_grid.area_at_global(gst.x, gst.y)
+						if not b_aid.is_empty() and _caricature_compiled_by_area.has(b_aid):
+							var b_loc := CaricatureWalkerGrid.global_to_local(_caricature_compiled_by_area[b_aid] as Dictionary, gst.x, gst.y)
+							var orig_map: Dictionary = _pushed_boulder_orig_tiles.get(b_aid, {}) as Dictionary
+							if _walker_grid.is_boulder_origin_vacated(b_aid, b_loc.x, b_loc.y) or orig_map.has(gst):
+								var gnd_b := _ground_under_object(cx, cy, tx, ty, tile_buf)
+								base_coord = get_atlas_coords(gnd_b.x, 0, gnd_b.y)
 					elif not _force_no_rom and cls == TileSynth2.TILE_SIGN:
 						var nb := _paving_under_tile(cx, cy, tx, ty, tile_buf)
 						if nb.x >= 0:
@@ -4255,6 +4290,199 @@ func _resolve_outdoor_ball_sprite() -> Dictionary:
 	if ftex != null:
 		_outdoor_ball_sprite_info = {"texture": ftex, "scale": 2.0, "tex_h": 16}
 	return _outdoor_ball_sprite_info
+
+func _resolve_outdoor_boulder_sprite() -> Dictionary:
+	if not _outdoor_boulder_sprite_info.is_empty():
+		return _outdoor_boulder_sprite_info
+	var cdir := _tile_cache_dir if not _tile_cache_dir.is_empty() else AssetDB.DEFAULT_CACHE_DIR
+	var bundle: Dictionary = InteriorTiles.resolve_atlas_bundle(cdir, _force_no_rom)
+	var stamp_overrides: Dictionary = bundle.get("stamp_overrides", {})
+	var strip_tex: Texture2D = bundle.get("texture", null)
+	var sid_key := str(FieldObstacleService.INDOOR_BOULDER_STAMP_ID)
+	if not _force_no_rom and strip_tex != null and stamp_overrides.has(sid_key):
+		var ov_coords: Array = stamp_overrides[sid_key] as Array
+		if ov_coords.size() >= 2:
+			var atex := AtlasTexture.new()
+			atex.atlas = strip_tex
+			atex.region = Rect2(
+				float(int(ov_coords[0]) * TILE_SIZE_PX),
+				float(int(ov_coords[1]) * TILE_SIZE_PX),
+				float(TILE_SIZE_PX),
+				float(TILE_SIZE_PX)
+			)
+			_outdoor_boulder_sprite_info = {"texture": atex, "scale": 1.0, "tex_h": TILE_SIZE_PX}
+			return _outdoor_boulder_sprite_info
+	var def114: Dictionary = TileSynth2.get_stamp_def(FieldObstacleService.INDOOR_BOULDER_STAMP_ID)
+	var ftex: Texture2D = _get_stamp_texture(FieldObstacleService.INDOOR_BOULDER_STAMP_ID, 1, 1, def114)
+	if ftex != null:
+		_outdoor_boulder_sprite_info = {"texture": ftex, "scale": 2.0, "tex_h": 16}
+	return _outdoor_boulder_sprite_info
+
+func is_boulder_pushing() -> bool:
+	return not _active_boulder_push.is_empty()
+
+func _boulder_sprite_pos(global_tile: Vector2i) -> Vector2:
+	return Vector2(
+		float((global_tile.x - _render_origin_tile.x) * TILE_SIZE_PX),
+		float((global_tile.y + 1 - _render_origin_tile.y) * TILE_SIZE_PX)
+	)
+
+func _outdoor_boulder_extra_blocked() -> Array[Vector2i]:
+	var blocked: Array[Vector2i] = []
+	if _player_walker != null:
+		blocked.append(_player_walker.grid_pos)
+	if bool(_follower.get("active")):
+		var f_aid := str(_follower.get("location_id"))
+		if _caricature_compiled_by_area.has(f_aid):
+			var f_loc: Vector2i = _follower.get("grid_pos") as Vector2i
+			blocked.append(CaricatureWalkerGrid.local_to_global(_caricature_compiled_by_area[f_aid] as Dictionary, f_loc.x, f_loc.y))
+	if not _bag_cache_marker_area.is_empty() and _bag_cache_marker_global.x != -1:
+		blocked.append(_bag_cache_marker_global)
+	return blocked
+
+func _can_push_outdoor_boulder_to(aid: String, target_local: Vector2i) -> bool:
+	if _walker_grid == null or aid.is_empty():
+		return false
+	return _walker_grid.can_push_boulder_to(aid, target_local.x, target_local.y, _outdoor_boulder_extra_blocked())
+
+func _paint_vacated_boulder_ground(aid: String, orig_global: Vector2i) -> void:
+	var cell := CaricatureWalkerGrid.global_tile_to_cell(orig_global.x, orig_global.y)
+	var tx := posmod(orig_global.x, 32)
+	var ty := posmod(orig_global.y, 32)
+	var repl_coord := get_atlas_coords(TileSynth2.TILE_GRASS, 0, 0)
+	var orig_coord := get_atlas_coords(TileSynth2.TILE_BOULDER, 0, 0)
+	if _synth_cache.has(cell):
+		var item: Dictionary = _synth_cache.get_item(cell)
+		var buf: PackedByteArray = item.get("buf", PackedByteArray())
+		var tidx := (ty * 32 + tx) * 3
+		if tidx + 2 < buf.size():
+			var gnd := _ground_under_object(cell.x, cell.y, tx, ty, buf)
+			repl_coord = get_atlas_coords(gnd.x, 0, gnd.y)
+	var rst := _global_to_render_tile(orig_global)
+	if _world_cleared != null and _world_cleared.get_cell_source_id(rst) != -1:
+		orig_coord = _world_cleared.get_cell_atlas_coords(rst)
+		_world_cleared.set_cell(rst, 0, repl_coord)
+	if _world_known != null and _world_known.get_cell_source_id(rst) != -1:
+		orig_coord = _world_known.get_cell_atlas_coords(rst)
+		_world_known.set_cell(rst, 0, repl_coord)
+	if not _pushed_boulder_orig_tiles.has(aid):
+		_pushed_boulder_orig_tiles[aid] = {}
+	(_pushed_boulder_orig_tiles[aid] as Dictionary)[orig_global] = orig_coord
+
+func _try_start_outdoor_boulder_push(blocked_tile: Vector2i, info: Dictionary) -> bool:
+	if not _walk_mode_active or _walker_grid == null or _player_walker == null or not _active_boulder_push.is_empty():
+		return false
+	if not ToolService.has_tool(_get_db(), ToolService.TOOL_LIFT_GLOVES):
+		return false
+	var aid := str(info.get("area_id", _walker_grid.area_at_global(blocked_tile.x, blocked_tile.y)))
+	if aid.is_empty() or not _caricature_compiled_by_area.has(aid):
+		return false
+	var comp: Dictionary = _caricature_compiled_by_area[aid]
+	var from_local: Vector2i = info.get("to_local", CaricatureWalkerGrid.global_to_local(comp, blocked_tile.x, blocked_tile.y))
+	var dir: Vector2i = info.get("dir", blocked_tile - _player_walker.grid_pos)
+	if dir == Vector2i.ZERO:
+		return false
+	var to_local := from_local + dir
+	if not _can_push_outdoor_boulder_to(aid, to_local):
+		return false
+	var pres := _walker_grid.push_boulder(aid, from_local, to_local)
+	if not bool(pres.get("ok", false)):
+		return false
+	var to_global := blocked_tile + dir
+	var sp: Sprite2D = null
+	if _pushed_boulder_sprites.has(blocked_tile) and is_instance_valid(_pushed_boulder_sprites[blocked_tile]):
+		sp = _pushed_boulder_sprites[blocked_tile] as Sprite2D
+		_pushed_boulder_sprites.erase(blocked_tile)
+	else:
+		_paint_vacated_boulder_ground(aid, blocked_tile)
+		sp = Sprite2D.new()
+		sp.centered = false
+		sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		var binfo := _resolve_outdoor_boulder_sprite()
+		var btex: Texture2D = binfo.get("texture", null) as Texture2D
+		if btex != null:
+			var bscale := float(binfo.get("scale", 1.0))
+			sp.texture = btex
+			sp.scale = Vector2(bscale, bscale)
+			sp.offset = Vector2(0.0, -float(int(binfo.get("tex_h", TILE_SIZE_PX))))
+		sp.position = _boulder_sprite_pos(blocked_tile)
+		(_stamp_base_layer if _stamp_base_layer != null else self).add_child(sp)
+	_pushed_boulder_sprites[to_global] = sp
+	_active_boulder_push = {
+		"sprite": sp,
+		"from_px": _boulder_sprite_pos(blocked_tile),
+		"to_px": _boulder_sprite_pos(to_global),
+		"elapsed": 0.0,
+		"duration": PlayerWalker.walk_step_duration(),
+	}
+	_player_walker.cancel_bump()
+	_sync_modal_input_lock()
+	return true
+
+func _advance_boulder_push(delta: float) -> void:
+	if _active_boulder_push.is_empty():
+		return
+	var sp = _active_boulder_push.get("sprite", null)
+	if sp == null or not is_instance_valid(sp):
+		_active_boulder_push.clear()
+		_sync_modal_input_lock()
+		return
+	var elapsed := float(_active_boulder_push.get("elapsed", 0.0)) + maxf(0.0, delta)
+	var dur := maxf(0.0001, float(_active_boulder_push.get("duration", PlayerWalker.walk_step_duration())))
+	var from_px: Vector2 = _active_boulder_push.get("from_px", Vector2.ZERO) as Vector2
+	var to_px: Vector2 = _active_boulder_push.get("to_px", Vector2.ZERO) as Vector2
+	if elapsed + 1e-6 >= dur:
+		(sp as Sprite2D).position = Vector2(round(to_px.x), round(to_px.y))
+		_active_boulder_push.clear()
+		_sync_modal_input_lock()
+	else:
+		_active_boulder_push["elapsed"] = elapsed
+		var p := from_px.lerp(to_px, clampf(elapsed / dur, 0.0, 1.0))
+		(sp as Sprite2D).position = Vector2(round(p.x), round(p.y))
+
+func reset_pushed_boulders(area_id: String = "", restore_tiles: bool = true) -> void:
+	_active_boulder_push.clear()
+	if _walker_grid != null:
+		_walker_grid.clear_pushed_boulders(area_id)
+	if area_id.is_empty():
+		for sp_v in _pushed_boulder_sprites.values():
+			if sp_v != null and is_instance_valid(sp_v):
+				(sp_v as Node).queue_free()
+		_pushed_boulder_sprites.clear()
+		if restore_tiles:
+			for aid_k in _pushed_boulder_orig_tiles.keys():
+				var omap: Dictionary = _pushed_boulder_orig_tiles[aid_k] as Dictionary
+				for og_v in omap.keys():
+					var rst := _global_to_render_tile(og_v as Vector2i)
+					var coord := omap[og_v] as Vector2i
+					if _world_cleared != null and _world_cleared.get_cell_source_id(rst) != -1:
+						_world_cleared.set_cell(rst, 0, coord)
+					if _world_known != null and _world_known.get_cell_source_id(rst) != -1:
+						_world_known.set_cell(rst, 0, coord)
+		_pushed_boulder_orig_tiles.clear()
+	else:
+		var to_erase: Array[Vector2i] = []
+		for gp_v in _pushed_boulder_sprites.keys():
+			var gp := gp_v as Vector2i
+			if _walker_grid == null or _walker_grid.area_at_global(gp.x, gp.y) == area_id:
+				to_erase.append(gp)
+		for gp in to_erase:
+			var sp_v = _pushed_boulder_sprites[gp]
+			if sp_v != null and is_instance_valid(sp_v):
+				(sp_v as Node).queue_free()
+			_pushed_boulder_sprites.erase(gp)
+		if _pushed_boulder_orig_tiles.has(area_id):
+			if restore_tiles:
+				var omap2: Dictionary = _pushed_boulder_orig_tiles[area_id] as Dictionary
+				for og_v2 in omap2.keys():
+					var rst2 := _global_to_render_tile(og_v2 as Vector2i)
+					var coord2 := omap2[og_v2] as Vector2i
+					if _world_cleared != null and _world_cleared.get_cell_source_id(rst2) != -1:
+						_world_cleared.set_cell(rst2, 0, coord2)
+					if _world_known != null and _world_known.get_cell_source_id(rst2) != -1:
+						_world_known.set_cell(rst2, 0, coord2)
+			_pushed_boulder_orig_tiles.erase(area_id)
+	_sync_modal_input_lock()
 
 func _load_stamp_image(sid: int, def: Dictionary) -> Image:
 	if _stamp_images.has(sid):

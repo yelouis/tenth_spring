@@ -28,6 +28,7 @@ const ExpeditionRecovery := preload("res://explore/expedition_recovery.gd")
 const FamiliarityService := preload("res://explore/familiarity_service.gd")
 const TravelItemsService := preload("res://explore/travel_items_service.gd")
 const FieldObstacleService := preload("res://explore/field_obstacle_service.gd")
+const ToolService := preload("res://explore/tool_service.gd")
 const InteriorClearService := preload("res://explore/interior_clear_service.gd")
 const QuestEngineRef := preload("res://quests/quest_engine.gd")
 const FollowerControllerRef := preload("res://quests/follower_controller.gd")
@@ -92,6 +93,9 @@ var _camp_bed_prompt: Control = null
 var _camp_bed_speaker_name: String = ""
 var _last_camp_bed_result: Dictionary = {}
 var _rubble_sprites_by_pos: Dictionary = {} # Vector2i -> Sprite2D (stamp 115)
+var _boulder_sprites_by_pos: Dictionary = {} # Vector2i cur_pos -> Sprite2D (stamp 114, Item 188)
+var _boulder_orig_positions: Array[Vector2i] = []
+var _active_boulder_push: Dictionary = {} # {sprite, from_px, to_px, elapsed, duration}
 var _field_kit_prompt: Control = null
 var _pending_field_kit_rubble: Dictionary = {}
 var _follower: RefCounted = FollowerControllerRef.new()
@@ -386,6 +390,9 @@ func _clear_scene() -> void:
 	_field_kit_prompt = null
 	_pending_field_kit_rubble.clear()
 	_rubble_sprites_by_pos.clear()
+	_boulder_sprites_by_pos.clear()
+	_boulder_orig_positions.clear()
+	_active_boulder_push.clear()
 	_follower_sprite = null
 	_trainer_battle_prompt = null
 	_pending_trainer_prompt.clear()
@@ -606,6 +613,9 @@ func _rebuild_scene(cache_dir: String, force_fallback: bool) -> void:
 			_rubble_sprites_by_pos[at] = sp
 			if _open_gates.has(FieldObstacleService.indoor_clear_key(floor_id, at)):
 				sp.visible = false
+		elif sid == FieldObstacleService.INDOOR_BOULDER_STAMP_ID:
+			_boulder_sprites_by_pos[at] = sp
+			_boulder_orig_positions.append(at)
 
 		if sid == 120:
 			# Ceiling-hung suspended flyer: draw subtle shadow on floor below + sprite overhead
@@ -830,6 +840,13 @@ func _rebuild_block_mask() -> void:
 			continue
 		if npos.x >= 0 and npos.x < w and npos.y >= 0 and npos.y < h:
 			_block_mask[npos.y * w + npos.x] = 1
+	for bop in _boulder_orig_positions:
+		if bop.x >= 0 and bop.x < w and bop.y >= 0 and bop.y < h:
+			_block_mask[bop.y * w + bop.x] = 0
+	for bpos_v in _boulder_sprites_by_pos.keys():
+		var bpos: Vector2i = bpos_v
+		if bpos.x >= 0 and bpos.x < w and bpos.y >= 0 and bpos.y < h:
+			_block_mask[bpos.y * w + bpos.x] = 1
 
 func is_tile_passable_for_walker(x: int, y: int) -> bool:
 	var floors: Array = _compiled.get("floors", [])
@@ -1002,6 +1019,7 @@ func _spawn_or_place_walker(tile: Vector2i, facing_str: String) -> void:
 		_player_walker.set_force_no_rom(_force_fallback)
 		_player_walker.set_step_evaluator(Callable(self, "_evaluate_interior_step"))
 		_player_walker.step_completed.connect(_on_interior_step_completed)
+		_player_walker.step_blocked.connect(_on_interior_step_blocked)
 		_player_walker.door_stepped.connect(_on_interior_door_stepped)
 		_player_walker.interact_pressed.connect(_on_interior_interact_pressed)
 		_player_walker.auto_run_toggled.connect(_on_interior_auto_run_toggled)
@@ -1009,8 +1027,11 @@ func _spawn_or_place_walker(tile: Vector2i, facing_str: String) -> void:
 			_ysort_layer.add_child(_player_walker)
 		else:
 			add_child(_player_walker)
-	elif not _player_walker.auto_run_toggled.is_connected(_on_interior_auto_run_toggled):
-		_player_walker.auto_run_toggled.connect(_on_interior_auto_run_toggled)
+	else:
+		if not _player_walker.step_blocked.is_connected(_on_interior_step_blocked):
+			_player_walker.step_blocked.connect(_on_interior_step_blocked)
+		if not _player_walker.auto_run_toggled.is_connected(_on_interior_auto_run_toggled):
+			_player_walker.auto_run_toggled.connect(_on_interior_auto_run_toggled)
 	var db = _get_db()
 	var sidx := 0
 	if db != null and db.is_open() and db.has_method("get_player_sprite_index"):
@@ -1116,9 +1137,115 @@ func _evaluate_interior_step(from_tile: Vector2i, dir: Vector2i) -> Dictionary:
 				return {"action": "door", "exit_interior": true}
 
 	var to := from_tile + dir
+	if _boulder_sprites_by_pos.has(to):
+		return {"action": "blocked", "reason": "boulder", "tile": to, "dir": dir}
 	if InteriorCheck._is_tile_passable(fd, _block_mask, to.x, to.y):
 		return {"action": "step", "to": to}
 	return {"action": "blocked", "reason": "wall", "tile": to}
+
+func is_boulder_pushing() -> bool:
+	return not _active_boulder_push.is_empty()
+
+func can_push_indoor_boulder_to(target: Vector2i) -> bool:
+	var floors: Array = _compiled.get("floors", [])
+	if _floor_index < 0 or _floor_index >= floors.size():
+		return false
+	var fd: Dictionary = floors[_floor_index]
+	var w := int(fd["w"])
+	var h := int(fd["h"])
+	if not InteriorCheck._in_bounds(target.x, target.y, w, h):
+		return false
+	if not InteriorCheck._is_tile_passable(fd, _block_mask, target.x, target.y):
+		return false
+	var tiles: PackedByteArray = fd["tiles"]
+	var cls := int(tiles[target.y * w + target.x])
+	if cls == InteriorTiles.TILE_INT_DOOR_MAT or InteriorTiles.is_gust_arrow(cls):
+		return false
+	for tr_key in ["stairs", "warps"]:
+		for tr_v in (fd.get(tr_key, []) as Array):
+			if tr_v is Dictionary:
+				var at_v: Variant = InteriorMap._parse_vec2i((tr_v as Dictionary).get("at", null))
+				if at_v is Vector2i and (at_v as Vector2i) == target:
+					return false
+	if _player_walker != null and _player_walker.grid_pos == target:
+		return false
+	if bool(_follower.get("active")) and (_follower.get("grid_pos") as Vector2i) == target:
+		return false
+	if _bag_cache_marker_tile == target:
+		return false
+	return true
+
+func _on_interior_step_blocked(blocked_tile: Vector2i, info: Dictionary) -> void:
+	if str(info.get("reason", "")) != "boulder":
+		return
+	if not _walk_mode or _player_walker == null or not _active_boulder_push.is_empty():
+		return
+	if not ToolService.has_tool(_get_db(), ToolService.TOOL_LIFT_GLOVES):
+		return
+	if not _boulder_sprites_by_pos.has(blocked_tile) or not is_instance_valid(_boulder_sprites_by_pos[blocked_tile]):
+		return
+	var dir: Vector2i = info.get("dir", blocked_tile - _player_walker.grid_pos)
+	if dir == Vector2i.ZERO:
+		return
+	var target := blocked_tile + dir
+	if not can_push_indoor_boulder_to(target):
+		return
+	var sp: Sprite2D = _boulder_sprites_by_pos[blocked_tile] as Sprite2D
+	_boulder_sprites_by_pos.erase(blocked_tile)
+	_boulder_sprites_by_pos[target] = sp
+	_rebuild_block_mask()
+	var from_px := Vector2(float(blocked_tile.x * TILE_PX), float((blocked_tile.y + 1) * TILE_PX))
+	var to_px := Vector2(float(target.x * TILE_PX), float((target.y + 1) * TILE_PX))
+	sp.position = from_px
+	_active_boulder_push = {
+		"sprite": sp,
+		"from_px": from_px,
+		"to_px": to_px,
+		"elapsed": 0.0,
+		"duration": PlayerWalker.walk_step_duration(),
+	}
+	_player_walker.cancel_bump()
+	_sync_modal_input_lock()
+
+func _advance_boulder_push(delta: float) -> void:
+	if _active_boulder_push.is_empty():
+		return
+	var sp = _active_boulder_push.get("sprite", null)
+	if sp == null or not is_instance_valid(sp):
+		_active_boulder_push.clear()
+		_sync_modal_input_lock()
+		return
+	var elapsed := float(_active_boulder_push.get("elapsed", 0.0)) + maxf(0.0, delta)
+	var dur := maxf(0.0001, float(_active_boulder_push.get("duration", PlayerWalker.walk_step_duration())))
+	var from_px: Vector2 = _active_boulder_push.get("from_px", Vector2.ZERO) as Vector2
+	var to_px: Vector2 = _active_boulder_push.get("to_px", Vector2.ZERO) as Vector2
+	if elapsed + 1e-6 >= dur:
+		(sp as Sprite2D).position = Vector2(round(to_px.x), round(to_px.y))
+		_active_boulder_push.clear()
+		_sync_modal_input_lock()
+	else:
+		_active_boulder_push["elapsed"] = elapsed
+		var p := from_px.lerp(to_px, clampf(elapsed / dur, 0.0, 1.0))
+		(sp as Sprite2D).position = Vector2(round(p.x), round(p.y))
+
+func reset_pushed_boulders() -> void:
+	_active_boulder_push.clear()
+	if _boulder_orig_positions.is_empty():
+		_sync_modal_input_lock()
+		return
+	var sprites: Array[Sprite2D] = []
+	for sp_v in _boulder_sprites_by_pos.values():
+		if sp_v != null and is_instance_valid(sp_v):
+			sprites.append(sp_v as Sprite2D)
+	_boulder_sprites_by_pos.clear()
+	var cnt := mini(sprites.size(), _boulder_orig_positions.size())
+	for i in range(cnt):
+		var op := _boulder_orig_positions[i]
+		var sp := sprites[i]
+		sp.position = Vector2(float(op.x * TILE_PX), float((op.y + 1) * TILE_PX))
+		_boulder_sprites_by_pos[op] = sp
+	_rebuild_block_mask()
+	_sync_modal_input_lock()
 
 func _on_interior_door_stepped(door_info: Dictionary) -> void:
 	if bool(door_info.get("exit_interior", false)):
@@ -1127,6 +1254,7 @@ func _on_interior_door_stepped(door_info: Dictionary) -> void:
 			_end_indoor_follower(fend)
 			if not str(fend.get("line", "")).is_empty(): open_dialogue([str(fend["line"])], str(fend.get("npc_name", "")))
 			return
+		reset_pushed_boulders()
 		exit_requested.emit(_return_info.duplicate(true))
 
 func _on_interior_step_completed(tile: Vector2i, info: Dictionary) -> void:
@@ -1202,7 +1330,8 @@ func _sync_modal_input_lock() -> void:
 		or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible) \
 		or (_camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.visible) \
 		or (_field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.visible) \
-		or (_trainer_battle_prompt != null and is_instance_valid(_trainer_battle_prompt) and _trainer_battle_prompt.visible)
+		or (_trainer_battle_prompt != null and is_instance_valid(_trainer_battle_prompt) and _trainer_battle_prompt.visible) \
+		or not _active_boulder_push.is_empty()
 	_player_walker.input_enabled = _walk_mode and not modal_open
 
 func get_field_kit_prompt() -> Control:
@@ -1482,7 +1611,7 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 				_cache_dir
 			)
 		var nlines: Array = []
-		var npc_fk := FieldObstacleService.handle_npc_talk(_get_db(), str(_compiled.get("id", "")), str(npc.get("id", "")), _current_game_day())
+		var npc_fk := FieldObstacleService.handle_npc_talk(_get_db(), str(_compiled.get("id", "")), npc, _current_game_day(), get_place_id())
 		if bool(npc_fk.get("override", false)):
 			nlines = npc_fk.get("lines", []) as Array
 		elif npc.get("text") is Array and not (npc.get("text") as Array).is_empty():
@@ -1517,7 +1646,11 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 			open_dialogue(["Found %s!" % TextTokens.resolve(str(it_d.get("name", "Item")), _cache_dir)])
 			return true
 
-	# 5. Indoor rubble, boulders & goal pieces / capstones (Decision 82 / Item 81 / F102 / Item 164)
+	# 5. Indoor rubble, boulders & goal pieces / capstones (Decision 82 / Item 81 / F102 / Item 164 / Item 188)
+	if _boulder_sprites_by_pos.has(facing_tile):
+		var b_dir := facing_tile - standing_tile
+		open_dialogue([FieldObstacleService.boulder_talk_line(_get_db(), can_push_indoor_boulder_to(facing_tile + b_dir))])
+		return true
 	var iid_st := str(_compiled.get("id", ""))
 	var fid_st := str(fd.get("floor_id", str(_floor_index)))
 	var game_day_st := _current_game_day()
@@ -1534,6 +1667,8 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 		if facing_tile.x < sp.x or facing_tile.x >= sp.x + sw or facing_tile.y < sp.y or facing_tile.y >= sp.y + sh:
 			continue
 		var sid := int(st.get("stamp_id", -1))
+		if sid == FieldObstacleService.INDOOR_BOULDER_STAMP_ID:
+			continue
 		if sid == FieldObstacleService.INDOOR_RUBBLE_STAMP_ID:
 			var r_eval := FieldObstacleService.evaluate_indoor_stamp_interact(_get_db(), iid_st, fid_st, sp, sid, _open_gates)
 			var r_act := str(r_eval.get("action", "none"))
@@ -1651,6 +1786,7 @@ func setup_screenshot(path: String, zoom_val: float = 1.0, frames: int = 10, int
 
 func _process(delta: float) -> void:
 	if _walk_mode and not _screenshot_active:
+		_advance_boulder_push(delta)
 		if _camera != null and _player_walker != null:
 			_camera.position = _player_walker.get_camera_target()
 		if _world_clock != null:

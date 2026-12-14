@@ -24,11 +24,11 @@ FORBIDDEN_RE = re.compile(r'washington-dc|washington_dc|Washington DC|"dc:|\'dc:
 
 # Explicit file-by-file, inclusive line-range allow-list (end=None means through EOF).
 # Keep narrow; remove entries as later items retire them (e.g. check_interior.gd in Item 181,
-# field_obstacle_service.gd:15 in Item 188, tile_synth2.gd in round T).
+# tile_synth2.gd in round T).
 ALLOWLIST = {
     # Developer-only demo/benchmark paths (--walk-bench, --walk-shot, demo videos).
     "game/scenes/main.gd": [(1365, None)],
-    "game/world/map_view.gd": [(1632, 1632)],
+    "game/world/map_view.gd": [(1642, 1642)],
     "game/scenes/measure_synth.gd": [(1, None)],
     # DC's grandfathered caricature baselines.
     "game/world/caricature/caricature_check.gd": [
@@ -39,11 +39,11 @@ ALLOWLIST = {
     ],
     # Street-accurate builder and stamp table (retired in round T).
     "game/world/tile_synth/tile_synth2.gd": [(1, None)],
-    # Owen Bell's workshop id (line 15, until Item 188) and Curator Lin's DC scroll (line 17).
-    "game/explore/field_obstacle_service.gd": [(15, 15), (17, 17)],
+    # Curator Lin's DC field-kit reminder (Owen Bell retired in Item 188).
+    "game/explore/field_obstacle_service.gd": [(19, 19)],
     # DC's own move scroll id (dc_lincoln_b1_sacred).
     "game/inventory/field_bag_service.gd": [(369, 369), (397, 397)],
-    "game/world/interior/interior_view.gd": [(860, 860)],
+    "game/world/interior/interior_view.gd": [(877, 877)],
     # Header comment referencing DC's 21 maps.
     "game/world/caricature/caricature_walker_grid.gd": [(6, 6)],
     # Thin compatibility wrappers kept for existing DC tests (Item 179).

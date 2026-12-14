@@ -259,6 +259,14 @@ func is_turning() -> bool:
 func is_bumping() -> bool:
 	return _state == State.BUMPING
 
+func cancel_bump() -> void:
+	if _state == State.BUMPING:
+		_state = State.IDLE
+		_bump_elapsed = 0.0
+		_cur_mode = "walk"
+		_cur_pose = "stand"
+		_apply_sprite_visual()
+
 func is_shadow_visible() -> bool:
 	return _shadow_sprite != null and _shadow_sprite.visible
 

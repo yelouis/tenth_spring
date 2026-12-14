@@ -373,7 +373,7 @@ def check_story_talk(
                 if pid:
                     people_by_id[pid] = (pname, src)
                     map_person_ids.add(pid)
-                for field in ("text", "lines"):
+                for field in ("text", "lines", "field_kit_lines"):
                     arr = npc.get(field, [])
                     if isinstance(arr, list):
                         for lidx, ln in enumerate(arr):
@@ -381,6 +381,11 @@ def check_story_talk(
                                 failures.append(
                                     f"[STORY TALK FAIL] T-length: {src}.{field}[{lidx}] len={len(ln)} > {max_line_length}: {ln!r}"
                                 )
+                tline = npc.get("tool_line")
+                if isinstance(tline, str) and len(tline) > max_line_length:
+                    failures.append(
+                        f"[STORY TALK FAIL] T-length: {src}.tool_line len={len(tline)} > {max_line_length}: {tline!r}"
+                    )
 
     # 3. Quest & camp-growth files
     quest_count = 0
