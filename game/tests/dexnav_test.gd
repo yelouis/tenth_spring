@@ -214,7 +214,7 @@ func _case_encounter_chain_and_db_persistence() -> String:
 	if not bool(s5.get("ok", false)) or int(s5["search_level"]) != 50 or int(s5["chain"]) != 5: return "SL/chain mismatch: %s" % str(s5)
 	var payload := svc.build_step_ctx_payload("hood:washington-dc:national-mall")
 	if bool(svc.build_step_ctx_payload("hood:washington-dc:tidal-basin").get("active", true)): return "cross-area payload active"
-	var step_ctx := {"area_id": "hood:washington-dc:national-mall", "starter_place_id": "city:washington-dc", "zone": "parkland", "biome": "city", "region": "South Atlantic", "time_band": "day", "tile_class": TileSynth2Scr.TILE_TALL_GRASS, "player_tile": tg, "repel_steps": 50, "lead_party_level": 80, "dexnav": payload, "species_lookup": Callable(self, "_synth_sp"), "move_lookup": Callable(self, "_synth_mv")}
+	var step_ctx := {"area_id": "hood:washington-dc:national-mall", "starter_place_id": "city:washington-dc", "zone": "parkland", "biome": "city", "region": "South Atlantic", "time_band": "day", "trainer_level": 10, "tile_class": TileSynth2Scr.TILE_TALL_GRASS, "player_tile": tg, "repel_steps": 50, "lead_party_level": 80, "dexnav": payload, "species_lookup": Callable(self, "_synth_sp"), "move_lookup": Callable(self, "_synth_mv")}
 	var ha_hits := 0; var last_er := {}
 	for _i in range(40):
 		var er := EncounterRollerScr.on_player_step(step_ctx, rng)

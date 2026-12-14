@@ -152,7 +152,7 @@ func _count_hits(tier: String, steps: int, seed_val: int) -> int:
 	var ctx := {
 		"tile_class": 2, "in_haunted_interior": false, "in_home_porch": false, "intrusion_active": false,
 		"area_id": "hood:washington-dc:national-mall", "starter_place_id": "city:washington-dc",
-		"zone": "parkland", "biome": "temperate", "region": "South Atlantic", "time_band": "day",
+		"zone": "parkland", "biome": "temperate", "region": "South Atlantic", "time_band": "day", "trainer_level": 10,
 		"haunt_stage": 0, "familiarity_tier": tier, "in_distortion_field": false, "anchors_held": 0,
 		"lead_pokemon": _make_lead(), "species_lookup": Callable(self, "_stub_species"),
 	}

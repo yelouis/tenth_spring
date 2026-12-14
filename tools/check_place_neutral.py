@@ -28,7 +28,7 @@ FORBIDDEN_RE = re.compile(r'washington-dc|washington_dc|Washington DC|"dc:|\'dc:
 ALLOWLIST = {
     # Developer-only demo/benchmark paths (--walk-bench, --walk-shot, demo videos).
     "game/scenes/main.gd": [(1365, None)],
-    "game/world/map_view.gd": [(1637, 1637)],
+    "game/world/map_view.gd": [(1632, 1632)],
     "game/scenes/measure_synth.gd": [(1, None)],
     # DC's grandfathered caricature baselines.
     "game/world/caricature/caricature_check.gd": [
@@ -43,7 +43,7 @@ ALLOWLIST = {
     "game/explore/field_obstacle_service.gd": [(15, 15), (17, 17)],
     # DC's own move scroll id (dc_lincoln_b1_sacred).
     "game/inventory/field_bag_service.gd": [(369, 369), (397, 397)],
-    "game/world/interior/interior_view.gd": [(859, 859)],
+    "game/world/interior/interior_view.gd": [(860, 860)],
     # Header comment referencing DC's 21 maps.
     "game/world/caricature/caricature_walker_grid.gd": [(6, 6)],
     # Thin compatibility wrappers kept for existing DC tests (Item 179).

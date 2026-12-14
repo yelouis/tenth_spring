@@ -20,6 +20,7 @@ const Neighbourhoods := preload("res://world/neighbourhoods.gd")
 const CellClassifier := preload("res://world/cell_classifier.gd")
 const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
 const RepelService := preload("res://encounters/repel_service.gd")
+const LevelRule := preload("res://encounters/level_rule.gd")
 const PcBoxService := preload("res://home/pc_box_service.gd")
 const EmeraldYesNoPrompt := preload("res://ui/emerald_yes_no_prompt.gd")
 const FieldBagService := preload("res://inventory/field_bag_service.gd")
@@ -1294,7 +1295,7 @@ func _evaluate_indoor_step_encounter(tile: Vector2i) -> void:
 	var time_band := _world_clock.time_band() if _world_clock != null else "day"
 	var step_ctx: Dictionary = {
 		"tile_class": TileSynth2.TILE_GRASS, "in_haunted_interior": true, "in_home_porch": false, "intrusion_active": false,
-		"area_id": parent_aid, "starter_place_id": starter_pid, "zone": haunt_site,
+		"area_id": parent_aid, "starter_place_id": starter_pid, "zone": haunt_site, "trainer_level": LevelRule.trainer_level_for_db(db),
 		"biome": CellClassifier.place_baseline_biome(place_id),
 		"region": str(CellClassifier.resolve_region_and_place(0, 0, place_id).get("region", Neighbourhoods.place_region(place_id))),
 		"time_band": time_band, "haunt_stage": 0, "familiarity_tier": FamiliarityService.get_tier(db, place_id),

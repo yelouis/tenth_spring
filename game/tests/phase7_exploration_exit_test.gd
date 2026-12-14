@@ -303,7 +303,7 @@ func _seed_70003_familiarity_rise_and_intel_only() -> bool:
 				"tile_class": TileSynth2.TILE_TALL_GRASS, "in_haunted_interior": false, "in_home_porch": false,
 				"intrusion_active": false, "area_id": "hood:washington-dc:national-mall",
 				"starter_place_id": "city:washington-dc", "zone": "parkland", "biome": "city",
-				"region": "South Atlantic", "time_band": "day", "haunt_stage": 0,
+				"region": "South Atlantic", "time_band": "day", "haunt_stage": 0, "trainer_level": 10,
 				"familiarity_tier": tier, "in_distortion_field": false, "anchors_held": 0,
 				"lead_pokemon": lead, "species_lookup": sp_cb, "move_lookup": mv_cb,
 			}, rng)

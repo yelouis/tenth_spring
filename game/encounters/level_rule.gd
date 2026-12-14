@@ -1,0 +1,119 @@
+class_name LevelRule
+extends RefCounted
+
+## game/encounters/level_rule.gd — Team-Relative Trainer & Wild Level Rule (Item 187 / M249, Decision 142)
+## Contract: docs/implementation_plan_caricature_rollout.md §5.11; docs/design_long_game.md §4.2.
+
+const NeighbourhoodsRef := preload("res://world/neighbourhoods.gd")
+const NeighbourhoodProgressRef := preload("res://world/neighbourhood_progress.gd")
+
+const DEFAULT_TRAINER_LEVEL_STEPS: Array = [
+	{"minCitiesComplete": 0, "offset": -4},
+	{"minCitiesComplete": 2, "offset": -2},
+	{"minCitiesComplete": 4, "offset": 0},
+	{"minCitiesComplete": 8, "offset": 2},
+	{"minCitiesComplete": 14, "offset": 4},
+]
+const DEFAULT_WILD_LEVEL_SPREAD: int = 10
+const DEFAULT_EMPTY_PARTY_LEVEL: int = 5
+
+
+static func _get_config() -> Node:
+	var ml := Engine.get_main_loop()
+	if ml is SceneTree and (ml as SceneTree).root != null:
+		return (ml as SceneTree).root.get_node_or_null("/root/Config")
+	return null
+
+
+static func trainer_level_steps() -> Array:
+	var cfg := _get_config()
+	if cfg != null and "trainer_level_steps" in cfg:
+		var steps_v: Variant = cfg.get("trainer_level_steps")
+		if steps_v is Array and not (steps_v as Array).is_empty():
+			return steps_v as Array
+	return DEFAULT_TRAINER_LEVEL_STEPS
+
+
+static func wild_level_spread() -> int:
+	var cfg := _get_config()
+	if cfg != null and "wild_level_spread" in cfg:
+		return int(cfg.get("wild_level_spread"))
+	return DEFAULT_WILD_LEVEL_SPREAD
+
+
+static func empty_party_level() -> int:
+	var cfg := _get_config()
+	if cfg != null and "empty_party_level" in cfg:
+		return int(cfg.get("empty_party_level"))
+	return DEFAULT_EMPTY_PARTY_LEVEL
+
+
+static func party_top_level(party: Array) -> int:
+	var best: int = 0
+	for m_v in party:
+		var lv: int = 0
+		if m_v is Dictionary:
+			lv = int((m_v as Dictionary).get("level", 0))
+		elif m_v is Object:
+			lv = int((m_v as Object).get("level"))
+		if lv > best:
+			best = lv
+	return best if best > 0 else empty_party_level()
+
+
+static func cities_complete(db) -> int:
+	if db == null or not db.has_method("is_open") or not bool(db.call("is_open")):
+		return 0
+	var count: int = 0
+	for pid in NeighbourhoodsRef.city_ids():
+		if NeighbourhoodProgressRef.city_complete(db, pid):
+			count += 1
+	return count
+
+
+static func step_for(n: int) -> int:
+	var rows := trainer_level_steps()
+	var eff_n: int = maxi(0, n)
+	var offset: int = -4
+	if not rows.is_empty() and rows[0] is Dictionary:
+		offset = int((rows[0] as Dictionary).get("offset", -4))
+	for row_v in rows:
+		if row_v is Dictionary:
+			var row: Dictionary = row_v as Dictionary
+			if int(row.get("minCitiesComplete", 0)) <= eff_n:
+				offset = int(row.get("offset", offset))
+	return offset
+
+
+static func trainer_level(top: int, n: int) -> int:
+	return clampi(top + step_for(n), 2, 100)
+
+
+static func wild_band(
+	t: int,
+	is_haunted_pool: bool = false,
+	time_band: String = "day",
+	haunt_stage: int = 0
+) -> Vector2i:
+	var min_lv: int = maxi(2, t - wild_level_spread())
+	var max_lv: int = clampi(t, 2, 100)
+	var bonus: int = 0
+	if is_haunted_pool and time_band == "night":
+		bonus += 2
+	if haunt_stage > 0:
+		bonus += 2 * maxi(0, haunt_stage)
+	return Vector2i(clampi(min_lv + bonus, 1, 100), clampi(max_lv + bonus, 1, 100))
+
+
+static func trainer_level_for_db(db) -> int:
+	if db == null or not db.has_method("is_open") or not bool(db.call("is_open")):
+		return trainer_level(empty_party_level(), 0)
+	var party: Array = db.call("get_party") as Array if db.has_method("get_party") else []
+	return trainer_level(party_top_level(party), cities_complete(db))
+
+
+static func resolve_ctx_trainer_level(ctx: Dictionary, caller_name: String) -> int:
+	if ctx.has("trainer_level"):
+		return clampi(int(ctx["trainer_level"]), 2, 100)
+	printerr("[LEVEL MISSING] %s" % caller_name)
+	return trainer_level(empty_party_level(), 0)

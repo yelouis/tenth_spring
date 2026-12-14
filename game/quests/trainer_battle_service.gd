@@ -4,17 +4,11 @@ extends RefCounted
 ## game/quests/trainer_battle_service.gd — Map Trainer Battle Builder & Party Limiter (Item 165a / §3.10)
 
 const PokemonRef := preload("res://creatures/pokemon.gd")
-const SpawnDirectorRef := preload("res://encounters/spawn_director.gd")
+const LevelRuleRef := preload("res://encounters/level_rule.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const PcBoxServiceRef := preload("res://home/pc_box_service.gd")
 const EmeraldYesNoPromptRef := preload("res://ui/emerald_yes_no_prompt.gd")
 const NeighbourhoodsRef := preload("res://world/neighbourhoods.gd")
-
-static func resolve_trainer_level(area_id: String, starter_place_id: String = "", time_band: String = "day") -> int:
-	var eff := starter_place_id.strip_edges()
-	if eff.is_empty(): eff = NeighbourhoodsRef.place_id_from_area(area_id)
-	var band: Vector2i = SpawnDirectorRef.compute_area_level_band(area_id, eff, false, time_band, 0)
-	return clampi(band.y, 1, 100)
 
 static func select_party_for_limit(party: Array, party_limit: int = 0) -> Array:
 	if party_limit <= 0: return party.duplicate()
@@ -43,8 +37,8 @@ static func _pick_moves_for_level(dex: int, lv: int, cache_dir: String, move_loo
 	if learned.is_empty(): learned.append(33)
 	return _build_move_list(learned.slice(maxi(0, learned.size() - 4)), cache_dir, move_lookup)
 
-static func build_trainer_team(team_defs: Array, area_id: String, starter_place_id: String = "", seed_val: int = 16501, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, sp_lookup: Callable = Callable(), mv_lookup: Callable = Callable()) -> Array:
-	var lv := resolve_trainer_level(area_id, starter_place_id, "day")
+static func build_trainer_team(team_defs: Array, trainer_level: int, seed_val: int = 16501, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, sp_lookup: Callable = Callable(), mv_lookup: Callable = Callable()) -> Array:
+	var lv := clampi(trainer_level, 2, 100)
 	var rng := RandomNumberGenerator.new(); rng.seed = seed_val; var team: Array = []
 	for i in range(team_defs.size()):
 		if not (team_defs[i] is Dictionary): continue
@@ -66,11 +60,10 @@ static func build_battle_payload(db: Object, spec: Dictionary, ctx: Dictionary =
 	var pid := str(ctx.get("place_id", "")).strip_edges()
 	if pid.is_empty() and not aid.is_empty(): pid = NeighbourhoodsRef.place_id_from_area(aid)
 	var db_ok := db != null and db.has_method("is_open") and bool(db.call("is_open"))
-	var starter_pid := str(db.call("get_db_meta", "starter_place", pid)).strip_edges() if (db_ok and db.has_method("get_db_meta")) else pid
-	if starter_pid.is_empty(): starter_pid = pid
 	var cdir := str(ctx.get("cache_dir", AssetDBRef.DEFAULT_CACHE_DIR)); var sp_l: Callable = ctx.get("species_lookup", Callable()); var mv_l: Callable = ctx.get("move_lookup", Callable())
 	var bid := str(spec.get("battle_id", "quest_trainer")); var seed_val := int(ctx.get("team_seed", absi(bid.hash()) + 16500))
-	var enemies := build_trainer_team(spec.get("team", []) if spec.get("team") is Array else [], aid, starter_pid, seed_val, cdir, sp_l, mv_l)
+	var trainer_lv := LevelRuleRef.trainer_level_for_db(db)
+	var enemies := build_trainer_team(spec.get("team", []) if spec.get("team") is Array else [], trainer_lv, seed_val, cdir, sp_l, mv_l)
 	var zone := str(ctx.get("zone", "residential")); var plim := maxi(0, int(spec.get("party_limit", 0)))
 	var party: Array = db.call("get_party") as Array if db_ok else []
 	var tname := str(spec.get("npc_name", "Trainer")); var tspr := str(spec.get("sprite", "")); var trole := str(spec.get("role", "talk")); var tpic := int(spec.get("trainer_pic", -1))

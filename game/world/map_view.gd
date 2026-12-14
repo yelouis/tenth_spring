@@ -21,6 +21,7 @@ const PlayerWalker := preload("res://world/player_walker.gd")
 const CaricatureWalkerGrid := preload("res://world/caricature/caricature_walker_grid.gd")
 const MapConstants := preload("res://world/map_constants.gd")
 const SpawnDirector := preload("res://encounters/spawn_director.gd")
+const LevelRule := preload("res://encounters/level_rule.gd")
 const EncounterRoller := preload("res://encounters/encounter_roller.gd")
 const RepelService := preload("res://encounters/repel_service.gd")
 const DistortionFields := preload("res://world/distortion_fields.gd")
@@ -1398,13 +1399,7 @@ func refresh_time_of_day_and_hud() -> void:
 			var area_title := _area_name(_current_walk_area_id)
 			var hud_line := "%s · %s · %s" % [clock_str, _band_display_name(band_str), area_title]
 			if _area_kind(_current_walk_area_id) != "camp" and not _current_walk_area_id.is_empty():
-				var db = _get_db()
-				var starter_pid := _active_place_id
-				if db != null and db.is_open():
-					var sp_meta: String = db.get_db_meta("starter_place", "")
-					if not sp_meta.is_empty():
-						starter_pid = sp_meta
-				var band_vec: Vector2i = SpawnDirector.compute_area_level_band(_current_walk_area_id, starter_pid, false, band_str, 0)
+				var band_vec: Vector2i = LevelRule.wild_band(LevelRule.trainer_level_for_db(_get_db()), false, band_str, 0)
 				hud_line += " · Wild Lv. %d–%d" % [band_vec.x, band_vec.y]
 			_walk_hud_label.text = hud_line
 	if _is_caricature_place and not _distortion_field_manual:
@@ -5190,7 +5185,7 @@ func _evaluate_outdoor_step_encounter(tile: Vector2i, to_aid: String, info: Dict
 	var step_ctx: Dictionary = {
 		"tile_class": int(info.get("to_class", _query_walker_tile_class(tile))),
 		"in_haunted_interior": false, "in_home_porch": false, "intrusion_active": false,
-		"area_id": to_aid, "starter_place_id": starter_pid, "zone": zone,
+		"area_id": to_aid, "starter_place_id": starter_pid, "zone": zone, "trainer_level": LevelRule.trainer_level_for_db(db),
 		"biome": CellClassifier.place_baseline_biome(_active_place_id),
 		"region": str(CellClassifier.resolve_region_and_place(0, 0, _active_place_id).get("region", "South Atlantic")),
 		"time_band": time_band, "haunt_stage": 0, "familiarity_tier": FamiliarityService.get_tier(db, _active_place_id),
@@ -5299,7 +5294,7 @@ func _launch_street_pokemon_encounter(area_id: String, sp: Dictionary, standing_
 	var in_dist := DistortionFields.is_area_in_city_field(_active_distortion_field, area_id)
 	var party: Array = db.get_party()
 	var step_ctx: Dictionary = {
-		"area_id": area_id, "starter_place_id": starter_pid, "zone": zone,
+		"area_id": area_id, "starter_place_id": starter_pid, "zone": zone, "trainer_level": LevelRule.trainer_level_for_db(db),
 		"time_band": time_band, "haunt_stage": 0, "is_haunted_pool": false,
 		"cache_dir": _data_cache_dir,
 	}
@@ -5449,6 +5444,7 @@ func evaluate_dexnav_step(tile: Vector2i, area_id: String = "", extra_ctx: Dicti
 	var ctx := _build_dexnav_area_ctx(aid)
 	ctx["player_tile"] = tile; ctx["tile_class"] = _query_walker_tile_class(tile)
 	ctx["cache_dir"] = _data_cache_dir; ctx["dexnav"] = get_dexnav_step_ctx_payload(aid)
+	ctx["trainer_level"] = LevelRule.trainer_level_for_db(_get_db())
 	for k in extra_ctx.keys(): ctx[k] = extra_ctx[k]
 	var res := EncounterRoller.on_player_step(ctx, rng)
 	res["dexnav_transition"] = on_dexnav_step_encounter_resolved(tile, aid, res)

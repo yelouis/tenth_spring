@@ -8,6 +8,7 @@ const MapViewerScene := preload("res://world/map_view.tscn")
 const InteriorView := preload("res://world/interior/interior_view.gd")
 const ScreenshotConfig := preload("res://scripts/screenshot_config.gd")
 const NeighbourhoodProgress := preload("res://world/neighbourhood_progress.gd")
+const LevelRule := preload("res://encounters/level_rule.gd")
 
 func _fail(msg: String) -> bool:
 	push_error("time_of_day_test: " + msg)
@@ -159,7 +160,9 @@ func run_test() -> bool:
 	mv.get_world_clock().set_minutes(1380)
 	mv.refresh_time_of_day_and_hud()
 	var gt_hud: String = mv.get_walk_hud_text()
-	if not ("23:00" in gt_hud and "Night" in gt_hud and "Georgetown" in gt_hud and "Wild Lv. 8–22" in gt_hud):
+	var exp_gt_band: Vector2i = LevelRule.wild_band(LevelRule.trainer_level_for_db(DB), false, "night", 0)
+	var exp_gt_lv := "Wild Lv. %d–%d" % [exp_gt_band.x, exp_gt_band.y]
+	if exp_gt_lv != "Wild Lv. 2–2" or not ("23:00" in gt_hud and "Night" in gt_hud and "Georgetown" in gt_hud and exp_gt_lv in gt_hud):
 		NeighbourhoodProgress.set_demo_override_for_tests(-1)
 		mv.queue_free()
 		DB.close()

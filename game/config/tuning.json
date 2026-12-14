@@ -31,15 +31,15 @@
     "3": "familiar",
     "10": "mastered"
   },
-  "levelBandsByMiles": [
-    {"maxMiles": 2.0, "minLevel": 2, "maxLevel": 10},
-    {"maxMiles": 10.0, "minLevel": 8, "maxLevel": 22},
-    {"maxMiles": 50.0, "minLevel": 18, "maxLevel": 38},
-    {"maxMiles": 300.0, "minLevel": 30, "maxLevel": 50},
-    {"maxMiles": 1000.0, "minLevel": 42, "maxLevel": 62},
-    {"maxMiles": 2000.0, "minLevel": 55, "maxLevel": 75},
-    {"maxMiles": 999999.0, "minLevel": 65, "maxLevel": 85}
+  "trainerLevelSteps": [
+    {"minCitiesComplete": 0, "offset": -4},
+    {"minCitiesComplete": 2, "offset": -2},
+    {"minCitiesComplete": 4, "offset": 0},
+    {"minCitiesComplete": 8, "offset": 2},
+    {"minCitiesComplete": 14, "offset": 4}
   ],
+  "wildLevelSpread": 10,
+  "emptyPartyLevel": 5,
   "staminaMax": 100,
   "staminaBattleCost": 4,
   "staminaFaintCost": 10,

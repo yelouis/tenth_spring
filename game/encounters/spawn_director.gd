@@ -1,30 +1,17 @@
 class_name SpawnDirector
 extends RefCounted
 
-## game/encounters/spawn_director.gd — Ghost-Share, Distance Level Bands & Wild Spawn Director (Slice 3, Item 46)
-## Contract: docs/implementation_plan_world_generation_slice3.md §3, §4, §5,
-##           docs/design_encounters_and_haunted_zones.md §2–§4, Decision 32, Decision 35
+## game/encounters/spawn_director.gd — Ghost-Share, Team-Relative Levels & Wild Spawn Director (Slice 3, Item 46 / Item 187)
+## Contract: docs/implementation_plan_world_generation_slice3.md §3–§5,
+##           docs/design_encounters_and_haunted_zones.md §2–§4, docs/design_long_game.md §4.2, Decision 142
 
-const Grid := preload("res://world/grid.gd")
-const PlacesPack := preload("res://world/places_pack.gd")
 const CellClassifier := preload("res://world/cell_classifier.gd")
 const DistortionFields := preload("res://world/distortion_fields.gd")
-const Neighbourhoods := preload("res://world/neighbourhoods.gd")
+const LevelRule := preload("res://encounters/level_rule.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const OverworldAbilitiesRef := preload("res://encounters/overworld_abilities.gd")
 
 const SPAWN_TABLES_PATH: String = "res://config/spawn_tables.json"
-const METERS_PER_MILE: float = 1609.344
-
-const LEVEL_BANDS: Array = [
-	{"max_miles": 2.0, "min_lv": 2, "max_lv": 10},
-	{"max_miles": 10.0, "min_lv": 8, "max_lv": 22},
-	{"max_miles": 50.0, "min_lv": 18, "max_lv": 38},
-	{"max_miles": 300.0, "min_lv": 30, "max_lv": 50},
-	{"max_miles": 1000.0, "min_lv": 42, "max_lv": 62},
-	{"max_miles": 2000.0, "min_lv": 55, "max_lv": 75},
-	{"max_miles": INF, "min_lv": 65, "max_lv": 85},
-]
 
 static var _tables_cache: Dictionary = {}
 static var _filtered_pool_cache: Dictionary = {}
@@ -48,94 +35,6 @@ static func compute_ghost_share(zone: String, time_band: String, haunt_stage: in
 	elif time_band == "dusk":
 		night_mult = 1.5
 	return clampf(zone_base * night_mult + 0.10 * float(maxi(0, haunt_stage)), 0.0, 0.80)
-
-static func compute_distance_miles(cell: Vector2i, starter_place_id: String = "") -> float:
-	if starter_place_id.is_empty() or not PlacesPack.has_place(starter_place_id):
-		return 0.0
-	var wp: Dictionary = PlacesPack.waypost(starter_place_id)
-	if wp.is_empty():
-		return 0.0
-	var cell_ll: Vector2 = Grid.cell_center_latlon(cell)
-	var dist_m: float = Grid.ground_distance_m(cell_ll.x, cell_ll.y, float(wp.get("lat", 0.0)), float(wp.get("lon", 0.0)))
-	return dist_m / METERS_PER_MILE
-
-static func resolve_area_real_anchor(area_id: String) -> Dictionary:
-	if area_id.is_empty():
-		return {"ok": false}
-	var a: Dictionary = Neighbourhoods.area(area_id)
-	if not a.is_empty():
-		var anch_var: Variant = a.get("anchor", null)
-		if anch_var is Dictionary and not (anch_var as Dictionary).is_empty():
-			var anch: Dictionary = anch_var
-			return {"ok": true, "lat": float(anch.get("lat", 0.0)), "lon": float(anch.get("lon", 0.0))}
-		if str(a.get("kind", "")) == "route":
-			var rid := str(a.get("route_id", ""))
-			if not rid.is_empty():
-				return resolve_area_real_anchor(rid)
-	var bare_rid := area_id.split("#")[0] if area_id.contains("#") else area_id
-	var r: Dictionary = Neighbourhoods.route(bare_rid)
-	if not r.is_empty():
-		var ends_var: Variant = r.get("ends", [])
-		if ends_var is Array and (ends_var as Array).size() >= 2:
-			var e0: Dictionary = resolve_area_real_anchor(str((ends_var as Array)[0]))
-			var e1: Dictionary = resolve_area_real_anchor(str((ends_var as Array)[1]))
-			if bool(e0.get("ok", false)) and bool(e1.get("ok", false)):
-				return {
-					"ok": true,
-					"lat": (float(e0["lat"]) + float(e1["lat"])) * 0.5,
-					"lon": (float(e0["lon"]) + float(e1["lon"])) * 0.5,
-				}
-	return {"ok": false}
-
-static func compute_area_distance_miles(area_id: String, starter_place_id: String = "") -> float:
-	if starter_place_id.is_empty() or not PlacesPack.has_place(starter_place_id):
-		return 0.0
-	var wp: Dictionary = PlacesPack.waypost(starter_place_id)
-	if wp.is_empty():
-		return 0.0
-	var anch := resolve_area_real_anchor(area_id)
-	if not bool(anch.get("ok", false)):
-		return 0.0
-	var dist_m: float = Grid.ground_distance_m(
-		float(anch["lat"]),
-		float(anch["lon"]),
-		float(wp.get("lat", 0.0)),
-		float(wp.get("lon", 0.0))
-	)
-	return dist_m / METERS_PER_MILE
-
-static func compute_area_level_band(
-	area_id: String,
-	starter_place_id: String = "",
-	is_haunted_pool: bool = false,
-	time_band: String = "day",
-	haunt_stage: int = 0
-) -> Vector2i:
-	var d := compute_area_distance_miles(area_id, starter_place_id)
-	return compute_level_band(d, is_haunted_pool, time_band, haunt_stage)
-
-static func compute_level_band(
-	distance_miles: float,
-	is_haunted_pool: bool = false,
-	time_band: String = "day",
-	haunt_stage: int = 0
-) -> Vector2i:
-	var d: float = maxf(0.0, distance_miles)
-	var min_lv: int = 65
-	var max_lv: int = 85
-	for band in LEVEL_BANDS:
-		if d < float(band["max_miles"]):
-			min_lv = int(band["min_lv"])
-			max_lv = int(band["max_lv"])
-			break
-
-	var bonus: int = 0
-	if is_haunted_pool and time_band == "night":
-		bonus += 2
-	if haunt_stage > 0:
-		bonus += 2 * maxi(0, haunt_stage)
-
-	return Vector2i(clampi(min_lv + bonus, 1, 100), clampi(max_lv + bonus, 1, 100))
 
 static func _filter_pool_cached(zone: String, pool_kind: String, biome: String, region: String) -> Array[Dictionary]:
 	var key := "%s|%s|%s|%s" % [zone, pool_kind, biome, region]
@@ -164,17 +63,6 @@ static func filter_pool(zone: String, pool_kind: String, biome: String, region: 
 	var out: Array[Dictionary] = []
 	out.assign(cached.duplicate(false))
 	return out
-
-static func resolve_distance_miles(ctx: Dictionary) -> float:
-	if ctx.has("distance_miles"):
-		return float(ctx.get("distance_miles", 0.0))
-	if ctx.has("area_id") and not str(ctx.get("area_id", "")).is_empty():
-		return compute_area_distance_miles(str(ctx.get("area_id", "")), str(ctx.get("starter_place_id", "")))
-	if ctx.has("cell"):
-		var cell: Vector2i = ctx["cell"]
-		var starter_pid: String = str(ctx.get("starter_place_id", ""))
-		return compute_distance_miles(cell, starter_pid)
-	return 0.0
 
 static func _species_has_type(dex: int, target_type: String, species_lookup: Callable, cache_dir: String) -> bool:
 	if target_type.is_empty():
@@ -216,7 +104,7 @@ static func roll_encounter(ctx: Dictionary, rng: RandomNumberGenerator = null) -
 	var in_distortion_field: bool = bool(ctx.get("in_distortion_field", false))
 	var anchors_held: int = int(ctx.get("anchors_held", 0))
 	var ub_gate_cleared: bool = bool(ctx.get("ub_gate_cleared", false))
-	var distance_miles: float = resolve_distance_miles(ctx)
+	var trainer_lv: int = LevelRule.resolve_ctx_trainer_level(ctx, "SpawnDirector.roll_encounter")
 
 	var lead_ability_id: int = OverworldAbilitiesRef.extract_lead_ability_id(ctx)
 	var lure_type: String = OverworldAbilitiesRef.type_lure_for_ability(lead_ability_id)
@@ -237,7 +125,7 @@ static func roll_encounter(ctx: Dictionary, rng: RandomNumberGenerator = null) -
 				var ub_pool: Array = tables.get("ultra_beast_pool", [793])
 				var ub_idx: int = clampi(floori(u_pick * float(ub_pool.size())), 0, ub_pool.size() - 1)
 				var ub_dex: int = int(ub_pool[ub_idx])
-				var ub_band: Vector2i = compute_level_band(distance_miles, false, time_band, haunt_stage)
+				var ub_band: Vector2i = LevelRule.wild_band(trainer_lv, false, time_band, haunt_stage)
 				var ub_lv: int = ub_band.x + floori(u_lv * float(ub_band.y - ub_band.x + 1))
 				return {
 					"dex": ub_dex,
@@ -265,7 +153,7 @@ static func roll_encounter(ctx: Dictionary, rng: RandomNumberGenerator = null) -
 						field_lure_applied = true
 				var f_idx: int = clampi(floori(u_pick * float(active_field_pool.size())), 0, active_field_pool.size() - 1)
 				var f_dex: int = int(active_field_pool[f_idx])
-				var f_band: Vector2i = compute_level_band(distance_miles, false, time_band, haunt_stage)
+				var f_band: Vector2i = LevelRule.wild_band(trainer_lv, false, time_band, haunt_stage)
 				var f_lv: int = f_band.x + floori(u_lv * float(f_band.y - f_band.x + 1))
 				return {
 					"dex": f_dex,
@@ -304,7 +192,7 @@ static func roll_encounter(ctx: Dictionary, rng: RandomNumberGenerator = null) -
 	var u_species: float = rng.randf()
 	var u_level: float = rng.randf()
 	var chosen_dex: int = _weighted_pick(active_candidates, u_species)
-	var band: Vector2i = compute_level_band(distance_miles, is_haunted, time_band, haunt_stage)
+	var band: Vector2i = LevelRule.wild_band(trainer_lv, is_haunted, time_band, haunt_stage)
 	var level: int = band.x + floori(u_level * float(band.y - band.x + 1))
 
 	return {

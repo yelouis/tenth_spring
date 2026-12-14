@@ -11,7 +11,7 @@ const NeighbourhoodProgressRef := preload("res://world/neighbourhood_progress.gd
 const InteriorClearServiceRef := preload("res://explore/interior_clear_service.gd")
 const BattleEngineRef := preload("res://battle/battle_engine.gd")
 const PokemonRef := preload("res://creatures/pokemon.gd")
-const SpawnDirectorRef := preload("res://encounters/spawn_director.gd")
+const LevelRuleRef := preload("res://encounters/level_rule.gd")
 const InteriorViewScript := preload("res://world/interior/interior_view.gd")
 const MapViewPacked := preload("res://world/map_view.tscn")
 const CaricatureWalkerGridRef := preload("res://world/caricature/caricature_walker_grid.gd")
@@ -30,7 +30,7 @@ static func _fake_species(dex: int) -> Dictionary:
 	return {"dex": dex, "types": ["fighting"] if dex in [66, 307, 447] else (["steel"] if dex in [304, 624, 679] else ["normal"]), "base_stats": {"hp": 55, "atk": 65, "def": 55, "spa": 50, "spd": 55, "spe": 65}, "abilities": [1], "base_exp": 64, "growth_rate_id": 4, "ev_yield": {"atk": 1}, "gender_rate": 4}
 
 static func _fake_move(mid: int) -> Dictionary:
-	return {"id": mid, "power": 40, "accuracy": 100, "pp": 35, "priority": 0, "type": "normal", "damage_class": "physical", "target": "normal", "flags": ["contact"]}
+	return {"id": mid, "power": 120 if mid == 89 else 40, "accuracy": 100, "pp": 35, "priority": 0, "type": "normal", "damage_class": "physical", "target": "normal", "flags": ["contact"]}
 
 func _cleanup_test_db() -> void:
 	DB.close()
@@ -52,7 +52,7 @@ func _seed_party(levels: Array[int], areas: Array[String] = []) -> Array:
 	for i in range(levels.size()):
 		var dex := 396 if i == 0 else (447 if i == 1 else (506 if i == 2 else 399))
 		var m := PokemonRef.generate_wild(dex, levels[i], rng, {"uid": "qflow_p_%d" % i, "species_data": _fake_species(dex), "caught_area_id": areas[i] if i < areas.size() else "hood:washington-dc:national-mall"})
-		m.moves = [{"move_id": 33, "pp": 35, "pp_max": 35}]; DB.save_pokemon_instance(m); uids.append(m.uid); out.append(m)
+		m.moves = [{"move_id": 89, "pp": 35, "pp_max": 35}]; DB.save_pokemon_instance(m); uids.append(m.uid); out.append(m)
 	DB.set_party_slots(uids); return out
 
 func _open_hoods(ids: Array[String]) -> void:
@@ -62,11 +62,11 @@ func _win_trainer_prompt(pb: Dictionary, area_id: String, seed_val: int, expect_
 	var spec: Dictionary = pb.get("spec", {}) as Dictionary
 	var lim := int(spec.get("party_limit", 0))
 	if lim != expect_limit: return {"ok": false, "err": "party_limit got=%d exp=%d" % [lim, expect_limit]}
-	var band := SpawnDirectorRef.compute_area_level_band(area_id, "city:washington-dc", false, "day", 0)
-	var enemies: Array = TrainerBattleServiceRef.build_trainer_team(spec.get("team", []) as Array, area_id, "city:washington-dc", seed_val, "", Callable(self, "_fake_species"), Callable(self, "_fake_move"))
+	var exp_lv: int = LevelRuleRef.trainer_level_for_db(DB)
+	var enemies: Array = TrainerBattleServiceRef.build_trainer_team(spec.get("team", []) as Array, exp_lv, seed_val, "", Callable(self, "_fake_species"), Callable(self, "_fake_move"))
 	if enemies.is_empty(): return {"ok": false, "err": "empty enemy team"}
 	for e_v in enemies:
-		if int((e_v as Object).get("level")) != band.y: return {"ok": false, "err": "enemy level != band.y (%d vs %d)" % [int((e_v as Object).get("level")), band.y]}
+		if int((e_v as Object).get("level")) != exp_lv: return {"ok": false, "err": "enemy level != LevelRule (%d vs %d)" % [int((e_v as Object).get("level")), exp_lv]}
 	var eng := BattleEngineRef.new(null, "", Callable(self, "_fake_species"), Callable(self, "_fake_move"))
 	var st: Dictionary = eng.start_trainer_battle_from_db(DB, enemies, {"seed": seed_val, "trainer_name": str(spec.get("npc_name", "")), "trainer_sprite": str(spec.get("sprite", "")), "party_limit": lim, "zone": "residential"})
 	if not bool(st.get("ok", false)) or bool(eng.battle.get("can_flee")): return {"ok": false, "err": "trainer start/can_flee invalid"}
@@ -75,7 +75,12 @@ func _win_trainer_prompt(pb: Dictionary, area_id: String, seed_val: int, expect_
 	if bool((eng.submit_player_choice("run") as Dictionary).get("ok", true)): return {"ok": false, "err": "run allowed in trainer battle"}
 	var g := 0
 	while not eng.is_ended() and g < 80:
-		g += 1; eng.submit_player_choice("move 1")
+		g += 1
+		var ch_res: Dictionary = eng.submit_player_choice("move 1")
+		if not bool(ch_res.get("ok", false)):
+			for sw in range(2, 7):
+				if bool((eng.submit_player_choice("switch %d" % sw) as Dictionary).get("ok", false)):
+					break
 	if not eng.is_ended() or int(eng.battle.get("winner")) != 0: return {"ok": false, "err": "trainer battle did not win"}
 	eng.commit_outcome_to_db(DB, {})
 	return {"ok": true, "battle_id": str(spec.get("battle_id", "")), "enemies": enemies}

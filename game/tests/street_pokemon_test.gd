@@ -8,6 +8,7 @@ const MainScript := preload("res://scenes/main.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const PokemonInstanceRef := preload("res://creatures/pokemon.gd")
 const EncounterRoller := preload("res://encounters/encounter_roller.gd")
+const LevelRule := preload("res://encounters/level_rule.gd")
 const ExpeditionRecovery := preload("res://explore/expedition_recovery.gd")
 const NeighbourhoodProgress := preload("res://world/neighbourhood_progress.gd")
 const CaricatureWalkerGrid := preload("res://world/caricature/caricature_walker_grid.gd")
@@ -256,25 +257,25 @@ func _test_level_bands_overworld_abilities_and_f136() -> bool:
 	for s in range(1, 21):
 		r.seed = 14000 + s
 		var rm := EncounterRoller.build_street_pokemon_encounter(396, {
-			"area_id": MALL_AREA, "starter_place_id": "city:washington-dc", "zone": "parkland", "time_band": "day",
+			"area_id": MALL_AREA, "starter_place_id": "city:washington-dc", "zone": "parkland", "time_band": "day", "trainer_level": 10,
 			"species_lookup": Callable(self, "_stub_species"), "move_lookup": Callable(self, "_stub_move"),
 		}, r)
 		var lvm := int(rm.get("level", 0))
 		if int(rm.get("dex", 0)) != 396 or (rm.get("level_band", Vector2i.ZERO) as Vector2i) != Vector2i(2, 10) or lvm < 2 or lvm > 10:
 			return _fail("national-mall band/dex mismatch: %s" % str(rm))
 		var rg := EncounterRoller.build_street_pokemon_encounter(52, {
-			"area_id": GEORGETOWN_AREA, "starter_place_id": "city:washington-dc", "zone": "retail", "time_band": "night",
+			"area_id": GEORGETOWN_AREA, "starter_place_id": "city:washington-dc", "zone": "retail", "time_band": "night", "trainer_level": 22,
 			"species_lookup": Callable(self, "_stub_species"), "move_lookup": Callable(self, "_stub_move"),
 		}, r)
 		var lvg := int(rg.get("level", 0))
-		if int(rg.get("dex", 0)) != 52 or (rg.get("level_band", Vector2i.ZERO) as Vector2i) != Vector2i(8, 22) or lvg < 8 or lvg > 22:
+		if int(rg.get("dex", 0)) != 52 or (rg.get("level_band", Vector2i.ZERO) as Vector2i) != Vector2i(12, 22) or lvg < 12 or lvg > 22:
 			return _fail("georgetown band/dex mismatch: %s" % str(rg))
 	# Ability #28 nature lock (fainted lead, ignores mint_nature)
 	var fainted_sync := {"ability_id": 28, "original_nature": 3, "mint_nature": 15, "gender": 1, "level": 10, "current_hp": 0}
 	for s2 in range(1, 13):
 		r.seed = 24000 + s2
 		var rs := EncounterRoller.build_street_pokemon_encounter(396, {
-			"area_id": MALL_AREA, "starter_place_id": "city:washington-dc", "zone": "parkland", "lead_pokemon": fainted_sync,
+			"area_id": MALL_AREA, "starter_place_id": "city:washington-dc", "zone": "parkland", "trainer_level": 10, "lead_pokemon": fainted_sync,
 			"species_lookup": Callable(self, "_stub_species"), "move_lookup": Callable(self, "_stub_move"),
 		}, r)
 		var wi: Object = rs["wild_instance"] as Object
@@ -286,7 +287,7 @@ func _test_level_bands_overworld_abilities_and_f136() -> bool:
 	for s3 in range(1, 31):
 		r.seed = 34000 + s3
 		var rcc := EncounterRoller.build_street_pokemon_encounter(396, {
-			"area_id": MALL_AREA, "starter_place_id": "city:washington-dc", "zone": "parkland", "lead_pokemon": cc_lead,
+			"area_id": MALL_AREA, "starter_place_id": "city:washington-dc", "zone": "parkland", "trainer_level": 10, "lead_pokemon": cc_lead,
 			"species_lookup": Callable(self, "_stub_species"), "move_lookup": Callable(self, "_stub_move"),
 		}, r)
 		if int((rcc["wild_instance"] as Object).get("gender")) == 2:
@@ -295,7 +296,7 @@ func _test_level_bands_overworld_abilities_and_f136() -> bool:
 		return _fail("ability #56 female_hits too low: %d/30" % female_hits)
 	r.seed = 34099
 	var rgl := EncounterRoller.build_street_pokemon_encounter(81, {
-		"area_id": GEORGETOWN_AREA, "starter_place_id": "city:washington-dc", "zone": "retail", "lead_pokemon": cc_lead,
+		"area_id": GEORGETOWN_AREA, "starter_place_id": "city:washington-dc", "zone": "retail", "trainer_level": 10, "lead_pokemon": cc_lead,
 		"species_lookup": Callable(self, "_stub_species"), "move_lookup": Callable(self, "_stub_move"),
 	}, r)
 	if int((rgl["wild_instance"] as Object).get("gender")) != 0:
@@ -307,11 +308,11 @@ func _test_level_bands_overworld_abilities_and_f136() -> bool:
 		var r1 := RandomNumberGenerator.new(); r1.seed = 44000 + s4
 		var r2 := RandomNumberGenerator.new(); r2.seed = 44000 + s4
 		var w_ce: Object = EncounterRoller.build_street_pokemon_encounter(396, {
-			"area_id": MALL_AREA, "starter_place_id": "city:washington-dc", "lead_pokemon": {"ability_id": 14, "level": 10},
+			"area_id": MALL_AREA, "starter_place_id": "city:washington-dc", "trainer_level": 10, "lead_pokemon": {"ability_id": 14, "level": 10},
 			"wild_held_item_table": tbl, "species_lookup": Callable(self, "_stub_species"), "move_lookup": Callable(self, "_stub_move"),
 		}, r1)["wild_instance"] as Object
 		var w_base: Object = EncounterRoller.build_street_pokemon_encounter(396, {
-			"area_id": MALL_AREA, "starter_place_id": "city:washington-dc", "lead_pokemon": {"ability_id": 50, "level": 10},
+			"area_id": MALL_AREA, "starter_place_id": "city:washington-dc", "trainer_level": 10, "lead_pokemon": {"ability_id": 50, "level": 10},
 			"wild_held_item_table": tbl, "species_lookup": Callable(self, "_stub_species"), "move_lookup": Callable(self, "_stub_move"),
 		}, r2)["wild_instance"] as Object
 		if int(w_ce.get("held_item_id")) == 17: ce_hits += 1
@@ -387,8 +388,9 @@ func _test_flee_ko_catch_blackout_and_reload() -> bool:
 	var snap1: Dictionary = m.get_active_battle_engine().call("get_ui_snapshot") as Dictionary
 	var en1: Dictionary = snap1["enemy"] as Dictionary
 	var seed1 := int(snap1.get("seed", 0))
-	if int(en1.get("dex", 0)) != 396 or int(en1.get("level", 0)) < 2 or int(en1.get("level", 0)) > 10:
-		_free_nodes([m]); return _fail("wrong street species/level for #396: %s" % str(en1))
+	var exp_b1: Vector2i = LevelRule.wild_band(LevelRule.trainer_level_for_db(DB), false, "day", 0)
+	if int(en1.get("dex", 0)) != 396 or int(en1.get("level", 0)) < exp_b1.x or int(en1.get("level", 0)) > exp_b1.y:
+		_free_nodes([m]); return _fail("wrong street species/level for #396 (expected %s): %s" % [str(exp_b1), str(en1)])
 	if int(DB.get_battle_settings().get("repel_steps_remaining", -1)) != 5:
 		_free_nodes([m]); return _fail("street interaction wrongly modified active Repel steps")
 	if not _flee_active_battle(m):
@@ -443,8 +445,8 @@ func _test_flee_ko_catch_blackout_and_reload() -> bool:
 	if not m.is_battle_handoff_active():
 		_free_nodes([m]); return _fail("failed to start street battle for #406")
 	var en406: Dictionary = (m.get_active_battle_engine().call("get_ui_snapshot") as Dictionary)["enemy"] as Dictionary
-	if int(en406.get("dex", 0)) != 406 or int(en406.get("level", 0)) < 2 or int(en406.get("level", 0)) > 10:
-		_free_nodes([m]); return _fail("wrong species/level for #406: %s" % str(en406))
+	if int(en406.get("dex", 0)) != 406 or int(en406.get("level", 0)) < exp_b1.x or int(en406.get("level", 0)) > exp_b1.y:
+		_free_nodes([m]); return _fail("wrong species/level for #406 (expected %s): %s" % [str(exp_b1), str(en406)])
 	var bs_cat: Node = m.get_active_battle_scene()
 	_drain_battle_dialogue(bs_cat); bs_cat.call("_submit_choice", "ball 1"); _drain_battle_dialogue(bs_cat)
 	if str(m.get_last_battle_summary().get("end_reason", "")) != "caught" or not bool(m.get_last_battle_summary().get("street_pokemon_cleared", false)):
@@ -468,8 +470,9 @@ func _test_flee_ko_catch_blackout_and_reload() -> bool:
 	if not m.is_battle_handoff_active():
 		_free_nodes([m]); return _fail("failed to start Georgetown #52 street battle")
 	var en52: Dictionary = (m.get_active_battle_engine().call("get_ui_snapshot") as Dictionary)["enemy"] as Dictionary
-	if int(en52.get("dex", 0)) != 52 or int(en52.get("level", 0)) < 8 or int(en52.get("level", 0)) > 22:
-		_free_nodes([m]); return _fail("wrong Georgetown #52 species/level (expected 8..22): %s" % str(en52))
+	var exp_b52: Vector2i = LevelRule.wild_band(LevelRule.trainer_level_for_db(DB), false, "day", 0)
+	if int(en52.get("dex", 0)) != 52 or int(en52.get("level", 0)) < exp_b52.x or int(en52.get("level", 0)) > exp_b52.y:
+		_free_nodes([m]); return _fail("wrong Georgetown #52 species/level (expected %s): %s" % [str(exp_b52), str(en52)])
 	var bs_loss: Node = m.get_active_battle_scene()
 	for _t in range(10):
 		if not m.is_battle_handoff_active():

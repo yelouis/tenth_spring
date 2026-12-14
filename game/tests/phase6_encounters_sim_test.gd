@@ -49,7 +49,7 @@ func _synth_mv(mid: int) -> Dictionary:
 func _step_ctx(extra: Dictionary = {}) -> Dictionary:
 	var d := {
 		"tile_class": TileSynth2.TILE_TALL_GRASS, "zone": "parkland", "biome": "city",
-		"region": "South Atlantic", "distance_miles": 0.5, "familiarity_tier": "known",
+		"region": "South Atlantic", "trainer_level": 10, "familiarity_tier": "known",
 		"species_lookup": Callable(self, "_synth_sp"), "move_lookup": Callable(self, "_synth_mv"),
 	}
 	for k in extra.keys(): d[k] = extra[k]
@@ -102,7 +102,7 @@ func _make_mon(uid: String, dex: int, lv: int, hp: int, opts: Dictionary = {}) -
 # EC-1: Night cemetery draws >= 75% from haunted pool (Seed 60001)
 func _case_ec1_night_cemetery() -> String:
 	var rng := RandomNumberGenerator.new(); rng.seed = 60001
-	var ctx := {"zone": "cemetery", "biome": "city", "region": "South Atlantic", "time_band": "night", "haunt_stage": 0, "distance_miles": 1.0, "in_distortion_field": false}
+	var ctx := {"zone": "cemetery", "biome": "city", "region": "South Atlantic", "time_band": "night", "haunt_stage": 0, "trainer_level": 10, "in_distortion_field": false}
 	var haunted := 0
 	for _i in range(1000):
 		var r := SpawnDirector.roll_encounter(ctx, rng)
@@ -115,7 +115,7 @@ func _case_ec1_night_cemetery() -> String:
 # EC-2: Day suburb (residential) draws <= 10% from haunted pool (Seed 60002)
 func _case_ec2_day_suburb() -> String:
 	var rng := RandomNumberGenerator.new(); rng.seed = 60002
-	var ctx := {"zone": "residential", "biome": "city", "region": "South Atlantic", "time_band": "day", "haunt_stage": 0, "distance_miles": 1.0, "in_distortion_field": false}
+	var ctx := {"zone": "residential", "biome": "city", "region": "South Atlantic", "time_band": "day", "haunt_stage": 0, "trainer_level": 10, "in_distortion_field": false}
 	var haunted := 0
 	for _i in range(1000):
 		var r := SpawnDirector.roll_encounter(ctx, rng)
@@ -147,14 +147,14 @@ func _case_ec3_region_isolation_and_city_distortion() -> String:
 	# Part A: 9 divisions x 11 zones x 1,000 rolls = 99,000 rolls -> 0 out-of-region exclusives
 	for div_name in CellClassifier.DIVISIONS:
 		for z_name in zone_names:
-			var ctx := {"zone": str(z_name), "biome": "city", "region": str(div_name), "time_band": "day", "haunt_stage": 0, "distance_miles": 1.0, "in_distortion_field": false}
+			var ctx := {"zone": str(z_name), "biome": "city", "region": str(div_name), "time_band": "day", "haunt_stage": 0, "trainer_level": 10, "in_distortion_field": false}
 			for _i in range(1000):
 				var dex := int(SpawnDirector.roll_encounter(ctx, rng).get("dex", 0))
 				if single_region_owner.has(dex) and str(single_region_owner[dex]) != str(div_name):
 					return "region leak: dex %d (owner %s) rolled in %s/%s" % [dex, str(single_region_owner[dex]), str(div_name), str(z_name)]
 
 	# Part B: 1,000 rolls in DC (South Atlantic, parkland) with in_distortion_field=true
-	var dc_ctx := {"zone": "parkland", "biome": "city", "region": "South Atlantic", "time_band": "day", "haunt_stage": 0, "distance_miles": 0.438, "in_distortion_field": true}
+	var dc_ctx := {"zone": "parkland", "biome": "city", "region": "South Atlantic", "time_band": "day", "haunt_stage": 0, "trainer_level": 10, "in_distortion_field": true}
 	var foreign_count := 0; var non_sa_excl := 0
 	for _i in range(1000):
 		var r := SpawnDirector.roll_encounter(dc_ctx, rng)
@@ -201,7 +201,7 @@ func _case_ec4_zero_legendary_and_ub_gate() -> String:
 	for d in tables.get("excluded_legendary_mythical_dex", []): leg_set[int(d)] = true
 	for d in tables.get("ultra_beast_pool", []): ub_set[int(d)] = true
 	var rng := RandomNumberGenerator.new(); rng.seed = 60004
-	var ctx_pre := {"zone": "parkland", "biome": "city", "region": "South Atlantic", "time_band": "day", "haunt_stage": 0, "distance_miles": 1.0, "in_distortion_field": true, "anchors_held": 0, "ub_gate_cleared": false}
+	var ctx_pre := {"zone": "parkland", "biome": "city", "region": "South Atlantic", "time_band": "day", "haunt_stage": 0, "trainer_level": 10, "in_distortion_field": true, "anchors_held": 0, "ub_gate_cleared": false}
 	for _i in range(5000):
 		var r := SpawnDirector.roll_encounter(ctx_pre, rng); var dex := int(r.get("dex", 0))
 		if leg_set.has(dex): return "legendary/mythical dex %d rolled in Distortion Field (pre)" % dex
@@ -227,7 +227,7 @@ func _case_ec5_dc_haunted_interiors() -> String:
 		for e in SpawnDirector.filter_pool(z_site, "haunted", "city", "South Atlantic"): allowed[int(e.get("dex", 0))] = true
 		if allowed.is_empty(): return "empty haunted pool for %s" % z_site
 		for tod in ["day", "night"]:
-			var ctx := {"zone": z_site, "biome": "city", "region": "South Atlantic", "time_band": tod, "haunt_stage": 0, "distance_miles": 2.4, "in_haunted_interior": true, "in_distortion_field": true}
+			var ctx := {"zone": z_site, "biome": "city", "region": "South Atlantic", "time_band": tod, "haunt_stage": 0, "trainer_level": 10, "in_haunted_interior": true, "in_distortion_field": true}
 			for _i in range(1000):
 				var r := SpawnDirector.roll_encounter(ctx, rng)
 				if str(r.get("pool", "")) != "haunted": return "haunted interior %s/%s leaked pool='%s' (expected 'haunted')" % [z_site, tod, str(r.get("pool", ""))]
@@ -235,7 +235,7 @@ func _case_ec5_dc_haunted_interiors() -> String:
 					return "haunted interior %s/%s contract violation: %s" % [z_site, tod, str(r)]
 		var saw_trigger := false
 		for _s in range(200):
-			var sr := EncounterRoller.on_player_step(_step_ctx({"in_haunted_interior": true, "zone": z_site, "distance_miles": 2.4, "in_distortion_field": true}), rng)
+			var sr := EncounterRoller.on_player_step(_step_ctx({"in_haunted_interior": true, "zone": z_site, "trainer_level": 10, "in_distortion_field": true}), rng)
 			if absf(float(sr.get("effective_rate", 0.0)) - 0.12) > 1e-4: return "haunted interior effective_rate != 0.12"
 			if bool(sr.get("triggered", false)):
 				saw_trigger = true
@@ -287,7 +287,7 @@ func _case_ec6_overworld_abilities_and_repel() -> String:
 		if bool(EncounterRoller.on_player_step(_step_ctx({"lead_pokemon": fainted_1}), rng).get("triggered", false)): hits_1 += 1
 		var r22 := EncounterRoller.on_player_step(_step_ctx({"lead_pokemon": lead_22}), rng)
 		if bool(r22.get("triggered", false)) and int(r22.get("level", 99)) <= 10: hits_22_low += 1
-		if int(SpawnDirector.roll_encounter({"zone": "parkland", "biome": "city", "region": "South Atlantic", "distance_miles": 0.5, "lead_pokemon": lead_46}, rng).get("level", 10)) < 10: non_max_46 += 1
+		if int(SpawnDirector.roll_encounter({"zone": "parkland", "biome": "city", "region": "South Atlantic", "trainer_level": 10, "lead_pokemon": lead_46}, rng).get("level", 10)) < 10: non_max_46 += 1
 	if hits_35 < 155 or hits_35 > 245 or hits_1 < 25 or hits_1 > 80: return "rate stat check failed: #35=%d #1=%d" % [hits_35, hits_1]
 	if hits_22_low < 40 or non_max_46 < 700: return "Gen VIII no-op check failed: #22=%d #46=%d" % [hits_22_low, non_max_46]
 
@@ -354,13 +354,13 @@ func _case_ec6_overworld_abilities_and_repel() -> String:
 	for tc in TYPE_LURE_CASES:
 		var aid := int(tc[0]); var tname := str(tc[1]); var matched := 0
 		for _i in range(1000):
-			var r := SpawnDirector.roll_encounter({"zone": "parkland", "biome": "city", "region": "South Atlantic", "time_band": "day", "distance_miles": 1.0, "lead_ability_id": aid, "species_lookup": Callable(self, "_synth_sp")}, rng2)
+			var r := SpawnDirector.roll_encounter({"zone": "parkland", "biome": "city", "region": "South Atlantic", "time_band": "day", "trainer_level": 10, "lead_ability_id": aid, "species_lookup": Callable(self, "_synth_sp")}, rng2)
 			if (_synth_sp(int(r.get("dex", 0))).get("types", []) as Array).has(tname): matched += 1
 		if matched < 510: return "V6 type lure #%d (%s) matched=%d/1000 < 510" % [aid, tname, matched]
-		var r_fb := SpawnDirector.roll_encounter({"zone": "parkland", "biome": "city", "region": "South Atlantic", "time_band": "day", "distance_miles": 1.0, "lead_ability_id": aid, "species_lookup": Callable(self, "_synth_sp_no_target_type")}, rng2)
+		var r_fb := SpawnDirector.roll_encounter({"zone": "parkland", "biome": "city", "region": "South Atlantic", "time_band": "day", "trainer_level": 10, "lead_ability_id": aid, "species_lookup": Callable(self, "_synth_sp_no_target_type")}, rng2)
 		if int(r_fb.get("dex", 0)) < 1 or bool(r_fb.get("type_lure_applied", false)): return "V6 empty fallback failed for #%d" % aid
 	for _i in range(500):
-		if leg_set.has(int(SpawnDirector.roll_encounter({"zone": "parkland", "biome": "city", "region": "South Atlantic", "time_band": "day", "distance_miles": 1.0, "in_distortion_field": true, "lead_ability_id": 9, "species_lookup": Callable(self, "_synth_sp")}, rng2).get("dex", 0))):
+		if leg_set.has(int(SpawnDirector.roll_encounter({"zone": "parkland", "biome": "city", "region": "South Atlantic", "time_band": "day", "trainer_level": 10, "in_distortion_field": true, "lead_ability_id": 9, "species_lookup": Callable(self, "_synth_sp")}, rng2).get("dex", 0))):
 			return "V6 type lure + Distortion Field leaked legendary"
 
 	var mock_table := {"common": 211, "rare": 212}
@@ -375,7 +375,7 @@ func _case_ec6_overworld_abilities_and_repel() -> String:
 	if bc < 440 or bc > 560 or br < 20 or br > 85 or hc < 540 or hc > 660 or hr < 150 or hr > 250:
 		return "#14 held-item rates out of range: base=%d/%d boost=%d/%d" % [bc, br, hc, hr]
 	if AssetDBRef.is_data_ready():
-		if int(SpawnDirector.roll_encounter({"zone": "waterfront", "biome": "city", "region": "South Atlantic", "time_band": "day", "distance_miles": 1.0, "lead_ability_id": 114}, rng2).get("dex", 0)) < 1:
+		if int(SpawnDirector.roll_encounter({"zone": "waterfront", "biome": "city", "region": "South Atlantic", "time_band": "day", "trainer_level": 10, "lead_ability_id": 114}, rng2).get("dex", 0)) < 1:
 			return "real data-pack #114 roll failed"
 	return ""
 
@@ -390,7 +390,6 @@ func _case_ec7_dexnav_pcbox_pokedex_evo_queue() -> String:
 	# 1. V7: DexNav target tile (Seed 60008)
 	var rng := RandomNumberGenerator.new(); rng.seed = 60008
 	var dn_ctx := _step_ctx({"area_id": "hood:washington-dc:national-mall", "starter_place_id": "city:washington-dc", "player_tile": Vector2i(10, 12), "repel_steps": 50, "lead_party_level": 80, "dexnav": {"active": true, "target_dex": 396, "target_tile": Vector2i(10, 12), "search_level": 50, "chain": 5}})
-	dn_ctx.erase("distance_miles")
 	var ha_hits := 0
 	for _i in range(60):
 		var dr := EncounterRoller.on_player_step(dn_ctx, rng)
@@ -615,7 +614,7 @@ func _case_ec9_no_first_form_outside_fields() -> String:
 		for tb in ["day", "night"]:
 			var ctx := {
 				"zone": zname, "biome": "city", "region": "South Atlantic",
-				"time_band": tb, "haunt_stage": 0, "distance_miles": 1.0,
+				"time_band": tb, "haunt_stage": 0, "trainer_level": 10,
 				"in_distortion_field": false,
 			}
 			for i in range(1000):
@@ -627,7 +626,7 @@ func _case_ec9_no_first_form_outside_fields() -> String:
 		for tb in ["day", "night"]:
 			var hctx := {
 				"zone": hz, "biome": "city", "region": "South Atlantic",
-				"time_band": tb, "haunt_stage": 0, "distance_miles": 1.0,
+				"time_band": tb, "haunt_stage": 0, "trainer_level": 10,
 				"in_distortion_field": false, "in_haunted_interior": true,
 			}
 			for i in range(500):
@@ -647,7 +646,7 @@ func _case_ec10_first_forms_only_by_field() -> String:
 	var rng := RandomNumberGenerator.new(); rng.seed = 60010
 	var ctx := {
 		"zone": "parkland", "biome": "city", "region": "South Atlantic",
-		"time_band": "day", "haunt_stage": 0, "distance_miles": 1.0,
+		"time_band": "day", "haunt_stage": 0, "trainer_level": 10,
 		"in_distortion_field": true, "anchors_held": 0,
 	}
 	for i in range(20000):

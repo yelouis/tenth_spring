@@ -374,6 +374,7 @@ def main():
 		"phase6_encounters_sim_test",
 		"phase7_exploration_exit_test",
 		"place_neutral_test",
+		"level_rule_test",
 		"player_walker_test",
 		"post_battle_flow_test",
 		"profile_paths_test",

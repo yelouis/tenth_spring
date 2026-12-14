@@ -6,6 +6,7 @@ extends Node
 const CellClassifier := preload("res://world/cell_classifier.gd")
 const DistortionFields := preload("res://world/distortion_fields.gd")
 const SpawnDirector := preload("res://encounters/spawn_director.gd")
+const LevelRule := preload("res://encounters/level_rule.gd")
 const EncounterRoller := preload("res://encounters/encounter_roller.gd")
 const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
 const MapStore := preload("res://world/region_import/map_store.gd")
@@ -80,7 +81,7 @@ func _test_ghost_share_and_statistical_pools() -> bool:
 		"region": "New England",
 		"time_band": "night",
 		"haunt_stage": 0,
-		"distance_miles": 12.0,
+		"trainer_level": 10,
 		"in_distortion_field": false,
 	}
 	for i in 1000:
@@ -105,7 +106,7 @@ func _test_ghost_share_and_statistical_pools() -> bool:
 		"region": "South Atlantic",
 		"time_band": "day",
 		"haunt_stage": 0,
-		"distance_miles": 1.0,
+		"trainer_level": 10,
 		"in_distortion_field": false,
 	}
 	for i in 1000:
@@ -155,7 +156,7 @@ func _test_region_and_biome_isolation_and_distortion_share() -> bool:
 		"region": "Pacific",
 		"time_band": "day",
 		"haunt_stage": 0,
-		"distance_miles": 5.0,
+		"trainer_level": 10,
 		"in_distortion_field": false,
 	}
 	for i in 1000:
@@ -246,7 +247,7 @@ func _test_species_partition_zero_legendary_and_ub_gate() -> bool:
 		"region": "Middle Atlantic",
 		"time_band": "night",
 		"haunt_stage": 2,
-		"distance_miles": 100.0,
+		"trainer_level": 10,
 		"in_distortion_field": true,
 		"anchors_held": 5,
 		"ub_gate_cleared": true,
@@ -513,22 +514,20 @@ func _test_one_way_ledges_and_atlases() -> bool:
 # ---------------------------------------------------------------------------
 func _test_level_bands_familiarity_porch_and_repel() -> bool:
 	var expected_bands := [
-		{"miles": 0.5, "band": Vector2i(2, 10)},
-		{"miles": 5.0, "band": Vector2i(8, 22)},
-		{"miles": 25.0, "band": Vector2i(18, 38)},
-		{"miles": 150.0, "band": Vector2i(30, 50)},
-		{"miles": 600.0, "band": Vector2i(42, 62)},
-		{"miles": 1500.0, "band": Vector2i(55, 75)},
-		{"miles": 2500.0, "band": Vector2i(65, 85)},
+		{"t": 10, "band": Vector2i(2, 10)},
+		{"t": 16, "band": Vector2i(6, 16)},
+		{"t": 22, "band": Vector2i(12, 22)},
+		{"t": 50, "band": Vector2i(40, 50)},
+		{"t": 100, "band": Vector2i(90, 100)},
 	]
 	for eb in expected_bands:
-		var got: Vector2i = SpawnDirector.compute_level_band(float(eb["miles"]), false, "day", 0)
+		var got: Vector2i = LevelRule.wild_band(int(eb["t"]), false, "day", 0)
 		if got != eb["band"]:
-			push_error("Distance %.1f mi expected level band %s, got %s" % [float(eb["miles"]), str(eb["band"]), str(got)])
+			push_error("Trainer level %d expected wild band %s, got %s" % [int(eb["t"]), str(eb["band"]), str(got)])
 			return false
 
 	# Night haunted +2 and haunt_stage +2*stage
-	var bonus_band: Vector2i = SpawnDirector.compute_level_band(0.5, true, "night", 2)
+	var bonus_band: Vector2i = LevelRule.wild_band(10, true, "night", 2)
 	if bonus_band != Vector2i(8, 16):
 		push_error("Expected night haunted stage-2 band (8, 16), got %s" % str(bonus_band))
 		return false
@@ -566,7 +565,7 @@ func _test_level_bands_familiarity_porch_and_repel() -> bool:
 			"zone": "wilds",
 			"biome": "plains",
 			"region": "South Atlantic",
-			"distance_miles": 0.5,
+			"trainer_level": 10,
 			"repel_steps": 10,
 			"lead_party_level": 30,
 		}, rng)

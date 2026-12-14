@@ -6,7 +6,7 @@ const NeighbourhoodProgressRef := preload("res://world/neighbourhood_progress.gd
 const ExpeditionRecoveryRef := preload("res://explore/expedition_recovery.gd")
 const BattleEngineRef := preload("res://battle/battle_engine.gd")
 const PokemonRef := preload("res://creatures/pokemon.gd")
-const SpawnDirectorRef := preload("res://encounters/spawn_director.gd")
+const LevelRuleRef := preload("res://encounters/level_rule.gd")
 const InteriorViewScript := preload("res://world/interior/interior_view.gd")
 const WorldClockRef := preload("res://world/world_clock.gd")
 
@@ -99,10 +99,10 @@ func _check_trainer_battle_unit() -> String:
 	var lim2: Array = TrainerBattleServiceRef.call("select_party_for_limit", DB.get_party(), 2)
 	if lim2.size() != 2 or str((lim2[0] as Object).get("uid")) != "qtest_p_1": return "party_limit order/able check failed"
 	(party[0] as Object).set("current_hp", orig_hp); DB.save_pokemon_instance(party[0])
-	var band := SpawnDirectorRef.compute_area_level_band("hood:washington-dc:dupont-circle", "city:washington-dc", false, "day", 0)
-	if int(TrainerBattleServiceRef.call("resolve_trainer_level", "hood:washington-dc:dupont-circle", "city:washington-dc")) != band.y: return "trainer level != band.y"
-	var enemies: Array = TrainerBattleServiceRef.call("build_trainer_team", [{"dex": 396, "moves": [33]}, {"dex": 506, "moves": [33]}], "hood:washington-dc:dupont-circle", "city:washington-dc", 16501, "", Callable(self, "_fake_species"), Callable(self, "_fake_move"))
-	if enemies.size() != 2 or int((enemies[0] as Object).get("level")) != band.y: return "trainer team build failed"
+	var exp_lv: int = LevelRuleRef.trainer_level_for_db(DB)
+	if exp_lv != 16: return "trainer level expected 16 for Lv 20 party / 0 cities, got %d" % exp_lv
+	var enemies: Array = TrainerBattleServiceRef.call("build_trainer_team", [{"dex": 396, "moves": [33]}, {"dex": 506, "moves": [33]}], exp_lv, 16501, "", Callable(self, "_fake_species"), Callable(self, "_fake_move"))
+	if enemies.size() != 2 or int((enemies[0] as Object).get("level")) != exp_lv: return "trainer team build failed"
 	DB.add_inventory_item(3, 4, 2)
 	var eng := BattleEngineRef.new(null, "", Callable(self, "_fake_species"), Callable(self, "_fake_move"))
 	if not eng.has_method("start_trainer_battle_from_db"): return "BattleEngine missing start_trainer_battle_from_db"
@@ -116,7 +116,7 @@ func _check_trainer_battle_unit() -> String:
 	var comm: Dictionary = eng.commit_outcome_to_db(DB, {})
 	if not bool(comm.get("ok", false)) or (comm.get("exp_results", []) as Array).size() < 2 or int((DB.get_party()[0] as Object).get("exp")) <= pre_exp: return "trainer battle EXP award failed"
 	var weak := _seed_party([2]); DB.set_trip_progress(2, 1)
-	var strong_foe: Array = TrainerBattleServiceRef.call("build_trainer_team", [{"dex": 447, "level": 30, "moves": [33]}], "hood:washington-dc:lincoln-memorial", "city:washington-dc", 16502, "", Callable(self, "_fake_species"), Callable(self, "_fake_move"))
+	var strong_foe: Array = TrainerBattleServiceRef.call("build_trainer_team", [{"dex": 447, "level": 30, "moves": [33]}], LevelRuleRef.trainer_level_for_db(DB), 16502, "", Callable(self, "_fake_species"), Callable(self, "_fake_move"))
 	var eng2 := BattleEngineRef.new(null, "", Callable(self, "_fake_species"), Callable(self, "_fake_move"))
 	eng2.call("start_trainer_battle", weak, strong_foe, {"difficulty": "standard"}, {"db": DB, "seed": 16502, "trainer_name": "Trial Ward", "party_limit": 1})
 	var g2 := 0

@@ -28,15 +28,15 @@ var gateway_count: int = 4
 var first_picks: int = 2
 var finale_requires_finished: int = 5
 var familiarity_tiers: Dictionary = {1: "known", 3: "familiar", 10: "mastered"}
-var level_bands_by_miles: Array = [
-	{"maxMiles": 2.0, "minLevel": 2, "maxLevel": 10},
-	{"maxMiles": 10.0, "minLevel": 8, "maxLevel": 22},
-	{"maxMiles": 50.0, "minLevel": 18, "maxLevel": 38},
-	{"maxMiles": 300.0, "minLevel": 30, "maxLevel": 50},
-	{"maxMiles": 1000.0, "minLevel": 42, "maxLevel": 62},
-	{"maxMiles": 2000.0, "minLevel": 55, "maxLevel": 75},
-	{"maxMiles": 999999.0, "minLevel": 65, "maxLevel": 85}
+var trainer_level_steps: Array = [
+	{"minCitiesComplete": 0, "offset": -4},
+	{"minCitiesComplete": 2, "offset": -2},
+	{"minCitiesComplete": 4, "offset": 0},
+	{"minCitiesComplete": 8, "offset": 2},
+	{"minCitiesComplete": 14, "offset": 4},
 ]
+var wild_level_spread: int = 10
+var empty_party_level: int = 5
 var stamina_max: int = 100
 var stamina_battle_cost: int = 4
 var stamina_faint_cost: int = 10
@@ -88,8 +88,10 @@ func load_tuning_config(path: String) -> void:
 		finale_requires_finished = int(json.get("finaleRequiresFinished", finale_requires_finished))
 		if json.has("familiarityTiers"):
 			familiarity_tiers = json["familiarityTiers"]
-		if json.has("levelBandsByMiles") and json["levelBandsByMiles"] is Array:
-			level_bands_by_miles = json["levelBandsByMiles"]
+		if json.has("trainerLevelSteps") and json["trainerLevelSteps"] is Array:
+			trainer_level_steps = json["trainerLevelSteps"]
+		wild_level_spread = int(json.get("wildLevelSpread", wild_level_spread))
+		empty_party_level = int(json.get("emptyPartyLevel", empty_party_level))
 		stamina_max = int(json.get("staminaMax", stamina_max))
 		stamina_battle_cost = int(json.get("staminaBattleCost", stamina_battle_cost))
 		stamina_faint_cost = int(json.get("staminaFaintCost", stamina_faint_cost))
