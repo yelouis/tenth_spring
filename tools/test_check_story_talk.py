@@ -169,7 +169,7 @@ class TestCheckStoryTalk(unittest.TestCase):
             data_dir, tests_dir = _build_valid_fixture(tmp)
             fails, counts = _run_fixture_check(data_dir, tests_dir)
             self.assertEqual(fails, [])
-            self.assertEqual(counts, {"people": 6, "quests": 1, "stage_lines": 1})
+            self.assertEqual(counts, {"washington-dc": {"people": 6, "quests": 1, "stage_lines": 1}})
 
     def test_t_names_unique_duplicate_and_one_edit(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -295,7 +295,240 @@ class TestCheckStoryTalk(unittest.TestCase):
         r2 = subprocess.run([sys.executable, "-I", script], capture_output=True, text=True, check=False)
         self.assertEqual(r1.returncode, 0, msg=r1.stdout + r1.stderr)
         self.assertEqual(r1.stdout, r2.stdout)
-        self.assertTrue(r1.stdout.startswith("[STORY TALK OK] "))
+        lines = [ln for ln in r1.stdout.splitlines() if ln.strip()]
+        self.assertGreaterEqual(len(lines), 1)
+        self.assertTrue(lines[0].startswith("[STORY TALK OK] city:washington-dc "))
+        for ln in lines:
+            self.assertTrue(ln.startswith("[STORY TALK OK] city:"))
+
+
+def _build_two_city_fixture(root: str, *, include_dc_marcus: bool = True):
+    """Build a minimal valid DC + Philadelphia fixture using real reserved/exempt/reveal defaults."""
+    data_dir = os.path.join(root, "data")
+    tests_dir = os.path.join(root, "tests")
+    cfg_dir = os.path.join(root, "config")
+    os.makedirs(tests_dir, exist_ok=True)
+    os.makedirs(cfg_dir, exist_ok=True)
+
+    dc_people = [
+        {
+            "id": "dc_p1",
+            "name": "Orderly Kestrel",
+            "sprite": "healer",
+            "lines": ["Cots stay dry under the awning."],
+        },
+        {
+            "id": "dc_p2",
+            "name": "Caretaker Orlo",
+            "sprite": "town_man",
+            "lines": ["The fog stops at the bridge."],
+        },
+    ]
+    if include_dc_marcus:
+        dc_people.append(
+            {
+                "id": "dc_survivor",
+                "name": "Marcus Bell",
+                "sprite": "gentleman",
+                "lines": ["The halls stay swept."],
+            }
+        )
+    _write_json(
+        os.path.join(data_dir, "caricature", "washington-dc", "camp.json"),
+        {"people": dc_people},
+    )
+    dc_reveals = getattr(cst, "REVEAL_PHRASES_BY_CITY", {"washington-dc": cst.REVEAL_PHRASES})[
+        "washington-dc"
+    ]
+    for qfn, phrase in sorted(dc_reveals.items()):
+        _write_json(
+            os.path.join(data_dir, "quests", "washington-dc", qfn),
+            {"id": qfn[:-5], "kind": "main", "start_lines": [f"Remember: {phrase}."]},
+        )
+
+    _write_json(
+        os.path.join(data_dir, "caricature", "philadelphia", "camp.json"),
+        {
+            "people": [
+                {
+                    "id": "phl_p1",
+                    "name": "Caretaker Joaquin",
+                    "sprite": "town_man",
+                    "lines": ["Every lamp on the square stays lit."],
+                },
+                {
+                    "id": "phl_survivor",
+                    "name": "Benny Ruiz",
+                    "sprite": "ranger",
+                    "lines": ["Paint holds the walls together."],
+                },
+            ]
+        },
+    )
+    _write_json(
+        os.path.join(cfg_dir, "neighbourhoods.json"),
+        {
+            "version": 1,
+            "cities": [
+                {"place_id": "city:washington-dc"},
+                {"place_id": "city:philadelphia"},
+            ],
+        },
+    )
+    return data_dir, tests_dir
+
+
+class TestCheckStoryTalkMultiCity(unittest.TestCase):
+    """Item 181 §3.3 step 2: cross-city uniqueness, city-scoped survivors, and per-city reveals."""
+
+    def _run_real_defaults(self, data_dir: str, tests_dir: str):
+        return cst.check_story_talk(
+            data_dir,
+            tests_dir,
+            renamed_people=(),
+            old_multi_word_names=(),
+        )
+
+    def test_case_a_second_city_duplicate_first_name_of_dc_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir, tests_dir = _build_two_city_fixture(tmp)
+            phl_camp = os.path.join(data_dir, "caricature", "philadelphia", "camp.json")
+            doc = _read_json(phl_camp)
+            doc["people"].append(
+                {"id": "phl_dup", "name": "Porter Orlo", "sprite": "town_man", "lines": ["Hello."]}
+            )
+            _write_json(phl_camp, doc)
+            fails, _ = self._run_real_defaults(data_dir, tests_dir)
+            self.assertTrue(
+                any("T-names-unique: duplicate" in f and "Orlo" in f for f in fails),
+                msg=f"expected cross-city duplicate failure, got: {fails}",
+            )
+
+    def test_case_b_second_city_one_letter_from_dc_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir, tests_dir = _build_two_city_fixture(tmp)
+            phl_camp = os.path.join(data_dir, "caricature", "philadelphia", "camp.json")
+            doc = _read_json(phl_camp)
+            doc["people"].append(
+                {"id": "phl_near", "name": "Orla", "sprite": "lass", "lines": ["One edit away."]}
+            )
+            _write_json(phl_camp, doc)
+            fails, _ = self._run_real_defaults(data_dir, tests_dir)
+            self.assertTrue(
+                any("T-names-unique: one-letter-apart" in f and "Orla" in f for f in fails),
+                msg=f"expected cross-city 1-edit failure, got: {fails}",
+            )
+
+    def test_case_c_benny_ruiz_passes_in_philadelphia_and_fails_in_dc(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir, tests_dir = _build_two_city_fixture(tmp)
+            fails_ok, _ = self._run_real_defaults(data_dir, tests_dir)
+            self.assertEqual(fails_ok, [], msg=f"Benny Ruiz should pass in Philadelphia: {fails_ok}")
+
+            dc_camp = os.path.join(data_dir, "caricature", "washington-dc", "camp.json")
+            doc = _read_json(dc_camp)
+            doc["people"].append(
+                {"id": "dc_benny", "name": "Benny Ruiz", "sprite": "ranger", "lines": ["Wrong city."]}
+            )
+            _write_json(dc_camp, doc)
+            fails_dc, _ = self._run_real_defaults(data_dir, tests_dir)
+            self.assertTrue(
+                any("T-names-reserved" in f and "Benny Ruiz" in f for f in fails_dc),
+                msg=f"Benny Ruiz should fail T-names-reserved in DC, got: {fails_dc}",
+            )
+
+    def test_case_d_marcus_bell_fails_in_philadelphia(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            # Omit Marcus Bell from DC so failure specifically proves T-names-reserved in Philadelphia.
+            data_dir, tests_dir = _build_two_city_fixture(tmp, include_dc_marcus=False)
+            phl_camp = os.path.join(data_dir, "caricature", "philadelphia", "camp.json")
+            doc = _read_json(phl_camp)
+            doc["people"].append(
+                {"id": "phl_marcus", "name": "Marcus Bell", "sprite": "gentleman", "lines": ["Wrong city."]}
+            )
+            _write_json(phl_camp, doc)
+            fails, _ = self._run_real_defaults(data_dir, tests_dir)
+            self.assertTrue(
+                any("T-names-reserved" in f and "Marcus Bell" in f for f in fails),
+                msg=f"Marcus Bell should fail T-names-reserved in Philadelphia, got: {fails}",
+            )
+
+    def test_case_e_philadelphia_quest_missing_reveal_phrase_fails(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir, tests_dir = _build_two_city_fixture(tmp)
+            qpath = os.path.join(data_dir, "quests", "philadelphia", "main_market_east.json")
+            _write_json(
+                qpath,
+                {
+                    "id": "phl_main_market_east",
+                    "kind": "main",
+                    "start_lines": ["The stalls stayed quiet through the winter."],
+                },
+            )
+            fails, _ = self._run_real_defaults(data_dir, tests_dir)
+            self.assertTrue(
+                any("T-reveal" in f and "main_market_east.json" in f for f in fails),
+                msg=f"expected Philadelphia T-reveal failure, got: {fails}",
+            )
+
+            # With its reveal phrase present, this quest passes even while the other 7 do not exist yet.
+            _write_json(
+                qpath,
+                {
+                    "id": "phl_main_market_east",
+                    "kind": "main",
+                    "start_lines": ["Reading Terminal stayed open on trades all month."],
+                },
+            )
+            fails_after, _ = self._run_real_defaults(data_dir, tests_dir)
+            self.assertEqual(fails_after, [], msg=f"expected pass with reveal phrase, got: {fails_after}")
+
+    def test_cli_prints_one_line_per_city_in_roster_order(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir, tests_dir = _build_two_city_fixture(tmp)
+            fails, counts = self._run_real_defaults(data_dir, tests_dir)
+            self.assertEqual(fails, [])
+            self.assertEqual(list(counts.keys()), ["washington-dc", "philadelphia"])
+            self.assertEqual(counts["washington-dc"], {"people": 3, "quests": 8, "stage_lines": 0})
+            self.assertEqual(counts["philadelphia"], {"people": 2, "quests": 0, "stage_lines": 0})
+
+            # Subprocess CLI test with non-alphabetical roster order (pittsburgh before philadelphia).
+            cli_root = os.path.join(tmp, "cli")
+            cli_data = os.path.join(cli_root, "data")
+            _write_json(
+                os.path.join(cli_data, "caricature", "philadelphia", "camp.json"),
+                {"people": [{"id": "p_phl", "name": "Benny Ruiz", "sprite": "ranger", "lines": ["Fresh paint."]}]},
+            )
+            _write_json(
+                os.path.join(cli_data, "caricature", "pittsburgh", "camp.json"),
+                {"people": [{"id": "p_pit", "name": "Caretaker Orlo", "sprite": "town_man", "lines": ["Bridges hold."]}]},
+            )
+            roster_path = os.path.join(cli_root, "config", "neighbourhoods.json")
+            _write_json(
+                roster_path,
+                {
+                    "version": 1,
+                    "cities": [
+                        {"place_id": "city:pittsburgh"},
+                        {"place_id": "city:philadelphia"},
+                    ],
+                },
+            )
+            script = os.path.join(TOOLS_DIR, "check_story_talk.py")
+            res = subprocess.run(
+                [sys.executable, "-I", script, "--data-dir", cli_data, "--roster", roster_path, "--no-tests-scan"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+            self.assertEqual(
+                res.stdout.splitlines(),
+                [
+                    "[STORY TALK OK] city:pittsburgh people=1 quests=0 stage_lines=0",
+                    "[STORY TALK OK] city:philadelphia people=1 quests=0 stage_lines=0",
+                ],
+            )
 
 
 if __name__ == "__main__":

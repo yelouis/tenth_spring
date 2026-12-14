@@ -23,8 +23,7 @@ import sys
 FORBIDDEN_RE = re.compile(r'washington-dc|washington_dc|Washington DC|"dc:|\'dc:')
 
 # Explicit file-by-file, inclusive line-range allow-list (end=None means through EOF).
-# Keep narrow; remove entries as later items retire them (e.g. check_interior.gd in Item 181,
-# tile_synth2.gd in round T).
+# Keep narrow; remove entries as later items retire them (e.g. tile_synth2.gd in round T).
 ALLOWLIST = {
     # Developer-only demo/benchmark paths (--walk-bench, --walk-shot, demo videos).
     "game/scenes/main.gd": [(1365, None)],
@@ -48,8 +47,6 @@ ALLOWLIST = {
     "game/world/caricature/caricature_walker_grid.gd": [(6, 6)],
     # Thin compatibility wrappers kept for existing DC tests (Item 179).
     "game/world/interior/interior_map.gd": [(127, 131)],
-    # Default DC check path until Item 181 widens check_interior.gd to every city.
-    "game/scenes/check_interior.gd": [(47, 49)],
 }
 
 

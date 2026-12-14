@@ -82,7 +82,10 @@ func _ready() -> void:
 			return
 		var _comp_single := {}
 		var _m_single := {}
-		if not _check_one_area(single_area, show_preview, _comp_single, _m_single, town_rect_override):
+		var _skip_single := {}
+		var single_pid := str(single_area.get("place_id", ""))
+		var single_allow_missing := not single_pid.is_empty() and not Neighbourhoods.is_ready(single_pid)
+		if not _check_one_area(single_area, show_preview, _comp_single, _m_single, town_rect_override, single_allow_missing, _skip_single):
 			any_failed = true
 	else:
 		var raw_txt := FileAccess.get_file_as_string(roster_path)
@@ -102,18 +105,23 @@ func _ready() -> void:
 				var pid := str(c_dict.get("place_id", ""))
 				if pid.is_empty():
 					continue
+				var is_ready := bool(c_dict.get("ready", false))
 				var has_routes := c_dict.has("routes")
 				var compiled_by_id: Dictionary = {}
 				var measures_by_id: Dictionary = {}
+				var skipped_by_id: Dictionary = {}
 				var show_each_preview: bool = show_preview and not has_routes
 				for a_entry in Neighbourhoods.areas_of(pid):
-					if not _check_one_area(a_entry as Dictionary, show_each_preview, compiled_by_id, measures_by_id, town_rect_override):
+					if not _check_one_area(a_entry as Dictionary, show_each_preview, compiled_by_id, measures_by_id, town_rect_override, not is_ready, skipped_by_id):
 						any_failed = true
 
 				if has_routes:
 					for r_var in Neighbourhoods.routes_of(pid):
 						var r_dict: Dictionary = r_var
 						var r_id := str(r_dict.get("id", ""))
+						if not is_ready and _route_has_skipped_map(r_dict, skipped_by_id):
+							print("CARICATURE_SKIP %s not built yet" % r_id)
+							continue
 						var rp: Dictionary = CaricatureCheck.check_route(r_dict, compiled_by_id, measures_by_id)
 						var rp_ok := bool(rp.get("ok", false))
 						var rp_failed: Array = rp.get("failed_rules", [])
@@ -131,28 +139,31 @@ func _ready() -> void:
 						if not rp_ok:
 							any_failed = true
 
-					var cp: Dictionary = CaricatureCheck.check_city(pid, compiled_by_id)
-					var cp_ok := bool(cp.get("ok", false))
-					var cp_failed: Array = cp.get("failed_rules", [])
-					var cp_status := "PASS" if cp_ok else ("FAIL " + ",".join(PackedStringArray(cp_failed)))
-					var n_hoods := int(cp["neighbourhoods"])
-					print(
-						"CARICATURE_CITY %s neighbourhoods=%d routes=%d legs=%d openings_aligned=%d/%d connected=%d/%d %s" % [
-							pid,
-							n_hoods,
-							int(cp["routes"]),
-							int(cp["legs"]),
-							int(cp["openings_aligned"]),
-							int(cp["openings_total"]),
-							int(cp["connected"]),
-							n_hoods,
-							cp_status,
-						]
-					)
-					if not cp_ok:
-						any_failed = true
-					if show_preview:
-						_print_city_preview(pid, compiled_by_id)
+					if not is_ready and not skipped_by_id.is_empty():
+						print("CARICATURE_SKIP %s not built yet" % pid)
+					else:
+						var cp: Dictionary = CaricatureCheck.check_city(pid, compiled_by_id)
+						var cp_ok := bool(cp.get("ok", false))
+						var cp_failed: Array = cp.get("failed_rules", [])
+						var cp_status := "PASS" if cp_ok else ("FAIL " + ",".join(PackedStringArray(cp_failed)))
+						var n_hoods := int(cp["neighbourhoods"])
+						print(
+							"CARICATURE_CITY %s neighbourhoods=%d routes=%d legs=%d openings_aligned=%d/%d connected=%d/%d %s" % [
+								pid,
+								n_hoods,
+								int(cp["routes"]),
+								int(cp["legs"]),
+								int(cp["openings_aligned"]),
+								int(cp["openings_total"]),
+								int(cp["connected"]),
+								n_hoods,
+								cp_status,
+							]
+						)
+						if not cp_ok:
+							any_failed = true
+						if show_preview:
+							_print_city_preview(pid, compiled_by_id)
 
 	Neighbourhoods.set_config_path_for_tests("")
 	get_tree().quit(1 if any_failed else 0)
@@ -167,12 +178,31 @@ func _parse_town_rect_arg(spec: String) -> Array:
 	return [[parts[0].strip_edges().to_int(), parts[1].strip_edges().to_int(), parts[2].strip_edges().to_int(), parts[3].strip_edges().to_int()]]
 
 
-func _check_one_area(area: Dictionary, show_preview: bool, compiled_by_id: Dictionary, measures_by_id: Dictionary, town_rect_override: Array = []) -> bool:
+func _route_has_skipped_map(route_dict: Dictionary, skipped_by_id: Dictionary) -> bool:
+	var r_id := str(route_dict.get("id", ""))
+	var ends_var: Variant = route_dict.get("ends", [])
+	if ends_var is Array:
+		for e_var in (ends_var as Array):
+			if skipped_by_id.has(str(e_var)):
+				return true
+	var legs_var: Variant = route_dict.get("legs", [])
+	if legs_var is Array:
+		for leg_num in range(1, (legs_var as Array).size() + 1):
+			if skipped_by_id.has("%s#%d" % [r_id, leg_num]):
+				return true
+	return false
+
+
+func _check_one_area(area: Dictionary, show_preview: bool, compiled_by_id: Dictionary, measures_by_id: Dictionary, town_rect_override: Array = [], allow_missing_map: bool = false, skipped_by_id: Dictionary = {}) -> bool:
 	var area_id := str(area.get("id", ""))
 	var is_camp := (str(area.get("kind", "")) == "camp" or area_id.begins_with("camp:"))
 	var is_route := (str(area.get("kind", "")) == "route" or area_id.begins_with("route:"))
 	var map_path := CaricatureMap.resolve_map_path(str(area.get("map", "")))
 	if not FileAccess.file_exists(map_path):
+		if allow_missing_map:
+			print("CARICATURE_SKIP %s not built yet" % area_id)
+			skipped_by_id[area_id] = true
+			return true
 		print("CARICATURE %s FAIL missing map" % area_id)
 		return false
 

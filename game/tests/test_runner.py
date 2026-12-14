@@ -693,22 +693,22 @@ def main():
 		sys.exit(1)
 	print("[NEIGHBOURHOODS TESTS OK] Neighbourhoods configuration and unit tests passed.\n")
 
-	# Washington DC Story-Talk Contract Check & Unit Test Suite (Item 168 / M229 / F157)
+	# Story-Talk Contract Check & Unit Test Suite (Items 168, 181 / M229, M243 / F157)
 	story_talk_check_path = os.path.join(repo_root, "tools", "check_story_talk.py")
 	story_talk_test_path = os.path.join(repo_root, "tools", "test_check_story_talk.py")
 	if not os.path.exists(story_talk_check_path) or not os.path.exists(story_talk_test_path):
 		print("\n[STORY TALK ERROR] Story-talk validator or test suite missing")
 		sys.exit(1)
-	print("=== Washington DC Story-Talk Contract Check & Unit Tests (Item 168) ===")
+	print("=== Story-Talk Contract Check & Unit Tests (Items 168, 181) ===")
 	st_check_res = subprocess.run([sys.executable, "-I", story_talk_check_path], cwd=repo_root)
 	if st_check_res.returncode != 0:
-		print("\n[STORY TALK FAIL] DC story-talk contract check failed.")
+		print("\n[STORY TALK FAIL] story-talk contract check failed.")
 		sys.exit(1)
 	st_test_res = subprocess.run([sys.executable, "-I", story_talk_test_path], cwd=repo_root)
 	if st_test_res.returncode != 0:
 		print("\n[STORY TALK TEST FAIL] Story-talk unit tests failed.")
 		sys.exit(1)
-	print("[STORY TALK TESTS OK] DC story-talk contract and unit tests passed.\n")
+	print("[STORY TALK TESTS OK] story-talk contract and unit tests passed.\n")
 
 	# Place-Neutral Code Scan & Unit Tests (Item 179 / M241)
 	place_neutral_check_path = os.path.join(repo_root, "tools", "check_place_neutral.py")

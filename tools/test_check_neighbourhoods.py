@@ -391,5 +391,241 @@ class TestCheckNeighbourhoods(unittest.TestCase):
         self._assert_fails_rule(mutated, "L8")
 
 
+def _build_philadelphia_fixture_city() -> dict:
+    """Build a valid ready=false second city (city:philadelphia) using famous_places.json waypost & interiors."""
+    wp_lat, wp_lon = 39.952583, -75.163795
+
+    def _lm(name: str, feature: str) -> dict:
+        return {"name": name, "feature": feature, "sign": name}
+
+    def _stamp_lm(name: str, stamp: str, interior: str | None = None) -> dict:
+        obj = {"name": name, "stamp": stamp}
+        if interior is not None:
+            obj["interior"] = interior
+        return obj
+
+    def _hood(
+        slug: str,
+        name: str,
+        role: str,
+        at: list[int],
+        lat: float,
+        lon: float,
+        borders: list[str],
+        landmarks: list[dict],
+        zone: str = "downtown",
+        ruin_level: str = "near",
+    ) -> dict:
+        return {
+            "id": f"hood:philadelphia:{slug}",
+            "name": name,
+            "role": role,
+            "at": at,
+            "cells": [4, 3],
+            "anchor": {"lat": round(lat, 6), "lon": round(lon, 6)},
+            "borders": [f"hood:philadelphia:{b}" for b in borders],
+            "zone": zone,
+            "haunt_site": "",
+            "ruin_level": ruin_level,
+            "landmarks": landmarks,
+            "main_quest": {
+                "title": f"Fix {name}",
+                "pattern": "escort",
+                "source": "new",
+                "pays": "supplies",
+                "summary": f"Walk through {name}.",
+            },
+            "map": f"philadelphia/{slug}.json",
+        }
+
+    def _route(slug: str, name: str, end0: str, end1: str, leg_at: list[int], leg_cells: list[int]) -> dict:
+        return {
+            "id": f"route:philadelphia:{slug}",
+            "name": name,
+            "ends": [f"hood:philadelphia:{end0}", f"hood:philadelphia:{end1}"],
+            "legs": [{"at": leg_at, "cells": leg_cells, "map": f"philadelphia/routes/{slug}.json"}],
+            "zone": "downtown",
+            "ruin_level": "near",
+            "calm": False,
+            "landmarks": [_lm(f"{name} Crossing", "bridge")],
+        }
+
+    return {
+        "place_id": "city:philadelphia",
+        "ready": False,
+        "camp": {
+            "id": "camp:philadelphia",
+            "name": "City Hall Waypost",
+            "cells": [2, 2],
+            "anchor": {"lat": wp_lat, "lon": wp_lon},
+            "ruin_level": "camp",
+            "map": "philadelphia/camp.json",
+        },
+        "neighbourhoods": [
+            _hood(
+                "gw-north",
+                "North Square",
+                "gateway",
+                [-1, 4],
+                wp_lat + 0.009,
+                wp_lon,
+                ["inner-north"],
+                [_stamp_lm("North Hall", "phl_north_hall", "philadelphia:franklin-institute"), _lm("North Plaza", "plaza")],
+            ),
+            _hood(
+                "gw-south",
+                "South Square",
+                "gateway",
+                [-1, -5],
+                wp_lat - 0.009,
+                wp_lon,
+                ["inner-south"],
+                [_stamp_lm("South Market", "phl_south_market", "philadelphia:reading-terminal"), _lm("South Bench", "plaza")],
+            ),
+            _hood(
+                "gw-west",
+                "West Square",
+                "gateway",
+                [-8, -1],
+                wp_lat,
+                wp_lon - 0.012,
+                ["inner-west", "finale-nw"],
+                [_stamp_lm("West Gallery", "phl_west_gallery", "philadelphia:museum-of-art"), _lm("West Steps", "plaza")],
+            ),
+            _hood(
+                "gw-east",
+                "East Square",
+                "gateway",
+                [4, -1],
+                wp_lat,
+                wp_lon + 0.012,
+                [],
+                [_stamp_lm("East Arch", "phl_east_arch"), _lm("East Yard", "plaza")],
+            ),
+            _hood(
+                "inner-north",
+                "Upper Ridge",
+                "inner",
+                [-1, 11],
+                wp_lat + 0.027,
+                wp_lon,
+                ["gw-north"],
+                [_stamp_lm("Ridge Tower", "phl_ridge_tower"), _lm("Ridge Park", "park")],
+                ruin_level="mid",
+            ),
+            _hood(
+                "inner-south",
+                "Lower Dock",
+                "inner",
+                [-1, -12],
+                wp_lat - 0.027,
+                wp_lon,
+                ["gw-south"],
+                [_stamp_lm("Dock Pier", "phl_dock_pier"), _lm("Dock Shed", "building")],
+                ruin_level="mid",
+            ),
+            _hood(
+                "inner-west",
+                "River Bend",
+                "inner",
+                [-16, -1],
+                wp_lat,
+                wp_lon - 0.036,
+                ["gw-west"],
+                [_stamp_lm("River Boathouse", "phl_river_boathouse"), _lm("River Path", "park")],
+                ruin_level="mid",
+            ),
+            _hood(
+                "finale-nw",
+                "Assembly Yard",
+                "finale",
+                [-8, 6],
+                wp_lat + 0.018,
+                wp_lon - 0.012,
+                ["gw-west"],
+                [_stamp_lm("Assembly Hall", "phl_assembly_hall", "philadelphia:independence-hall"), _lm("Bell Lawn", "park")],
+                ruin_level="far",
+            ),
+        ],
+        "routes": [
+            _route("north-line", "North Line", "gw-north", "inner-north", [0, 7], [1, 4]),
+            _route("south-line", "South Line", "gw-south", "inner-south", [0, -9], [1, 4]),
+            _route("west-line", "West Line", "gw-west", "inner-west", [-12, 0], [4, 1]),
+            _route("hall-walk", "Hall Walk", "gw-west", "finale-nw", [-7, 2], [1, 4]),
+        ],
+    }
+
+
+class TestCheckNeighbourhoodsMultiCity(unittest.TestCase):
+    """Item 181 §3.3 step 5 & F169: two-city checks and L6 upper clamp on > 6.4 km routes."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(CANONICAL_CONFIG, "r", encoding="utf-8") as f:
+            cls.canonical_data = json.load(f)
+        cls.two_city_data = _build_routes_fixture(cls.canonical_data)
+        cls.two_city_data["cities"].append(_build_philadelphia_fixture_city())
+
+    def _run_mutated(self, data: dict):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = os.path.join(tmp, "neighbourhoods.json")
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2)
+            return _run_checker(p)
+
+    def test_two_city_fixture_passes(self):
+        code, out = self._run_mutated(copy.deepcopy(self.two_city_data))
+        self.assertEqual(code, 0, f"expected valid two-city fixture to pass, got: {out}")
+        self.assertIn("2 cities, 16 neighbourhoods, 2 camps", out)
+
+    def test_two_city_second_city_three_gateways_fails_N4(self):
+        mutated = copy.deepcopy(self.two_city_data)
+        # Flip one of Philadelphia's four gateways to inner -> 3 gateways fails N4.
+        mutated["cities"][1]["neighbourhoods"][3]["role"] = "inner"
+        code, out = self._run_mutated(mutated)
+        self.assertNotEqual(code, 0, f"expected N4 failure for 3 gateways, got: {out}")
+        self.assertIn("N4:", out)
+        self.assertIn("city:philadelphia", out)
+
+    def test_two_city_second_city_one_way_border_fails_N9(self):
+        mutated = copy.deepcopy(self.two_city_data)
+        # Remove the return border on inner-north so gw-north -> inner-north is listed one way only.
+        for h in mutated["cities"][1]["neighbourhoods"]:
+            if h["id"] == "hood:philadelphia:inner-north":
+                h["borders"] = []
+        code, out = self._run_mutated(mutated)
+        self.assertNotEqual(code, 0, f"expected N9 failure for one-way border, got: {out}")
+        self.assertIn("N9:", out)
+        self.assertIn("not symmetric", out)
+
+    def test_F169_L6_long_route_over_6_4km_clamps_lo_to_8(self):
+        # Set inner-north ~10.45 km north of gw-north (like Philadelphia's Kelly Drive) with 8 leg cells:
+        # ceil(1.25 * 10.45) = 14 must clamp to 8 so 8 cells passes L6 (and 7 cells still fails L6).
+        mutated = copy.deepcopy(self.two_city_data)
+        phl = mutated["cities"][1]
+        for h in phl["neighbourhoods"]:
+            if h["id"] == "hood:philadelphia:inner-north":
+                h["at"] = [-1, 15]
+                h["anchor"] = {"lat": round(39.952583 + 0.103, 6), "lon": -75.163795}
+        for r in phl["routes"]:
+            if r["id"] == "route:philadelphia:north-line":
+                r["legs"][0]["cells"] = [1, 8]
+        code, out = self._run_mutated(mutated)
+        self.assertEqual(code, 0, f"expected 8-cell >6.4 km route to pass L6 (F169), got: {out}")
+
+        # 7 cells on the same >6.4 km route must still fail L6 expecting 8..8.
+        short = copy.deepcopy(mutated)
+        for h in short["cities"][1]["neighbourhoods"]:
+            if h["id"] == "hood:philadelphia:inner-north":
+                h["at"] = [-1, 14]
+        for r in short["cities"][1]["routes"]:
+            if r["id"] == "route:philadelphia:north-line":
+                r["legs"][0]["cells"] = [1, 7]
+        code_s, out_s = self._run_mutated(short)
+        self.assertNotEqual(code_s, 0, f"expected 7-cell >6.4 km route to fail L6, got: {out_s}")
+        self.assertIn("L6:", out_s)
+        self.assertIn("expected 8..8", out_s)
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)

@@ -545,7 +545,7 @@ def validate_neighbourhoods(
 
             # L6: Length (1.25 to 3.75 cells per real km, clamped to 2..8)
             km = grid.ground_distance_m(lat0, lon0, lat1, lon1) / 1000.0
-            lo = max(2, math.ceil(1.25 * km))
+            lo = min(8, max(2, math.ceil(1.25 * km)))
             hi = min(8, max(lo, math.floor(3.75 * km)))
             total_cells = sum(max(int(leg["cells"][0]), int(leg["cells"][1])) for leg in legs)
             if not (lo <= total_cells <= hi):

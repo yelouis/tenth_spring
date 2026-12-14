@@ -1,8 +1,9 @@
 extends Node
 
-# game/scenes/check_interior.gd — Headless Interior Compiler & I1..I10 Checker Scene (Items 57, 164)
-# Contract: docs/implementation_plan_dc_trial.md §11.3 C & docs/agent_execution_guide.md §5
+# game/scenes/check_interior.gd — Headless Interior Compiler & I1..I10 Checker Scene (Items 57, 164, 181)
+# Contract: docs/implementation_plan_dc_trial.md §11.3 C & docs/agent_execution_guide.md §3.3, §5
 
+const Neighbourhoods := preload("res://world/neighbourhoods.gd")
 const InteriorMap := preload("res://world/interior/interior_map.gd")
 const InteriorCheck := preload("res://world/interior/interior_check.gd")
 
@@ -44,9 +45,18 @@ func _ready() -> void:
 			return
 		paths.append(resolved)
 	else:
-		paths = InteriorMap.list_all_dc_interior_paths()
+		var seen: Dictionary = {}
+		for pid in Neighbourhoods.city_ids():
+			for fp in InteriorMap.list_all_place_interior_paths(pid):
+				if not seen.has(fp):
+					seen[fp] = true
+					paths.append(fp)
+		for fp in InteriorMap.list_all_interior_paths():
+			if not seen.has(fp):
+				seen[fp] = true
+				paths.append(fp)
 		if paths.is_empty():
-			printerr("[FAIL] no DC interior JSON files found in %s" % InteriorMap.interior_dir_for_place("city:washington-dc"))
+			printerr("[FAIL] no interior JSON files found in %s" % InteriorMap.interiors_root_dir())
 			get_tree().quit(2)
 			return
 
