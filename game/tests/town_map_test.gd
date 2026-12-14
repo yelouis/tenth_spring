@@ -6,6 +6,7 @@ extends Node
 const Grid := preload("res://world/grid.gd")
 const MapStore := preload("res://world/region_import/map_store.gd")
 const RegionConverter := preload("res://world/region_import/region_converter.gd")
+const Neighbourhoods := preload("res://world/neighbourhoods.gd")
 
 const FIXTURE_PBF: String = "res://tests/fixtures/synthetic_neighborhood.osm.pbf"
 const FIXTURE_CONFIG: String = "res://tests/fixtures/famous_places_fixture.json"
@@ -14,6 +15,7 @@ const TEST_DB_PATH: String = "user://test/tenth_spring_town_map_test.db"
 const TEST_TMP_PATH: String = "user://test/tenth_spring_town_map_test.db.tmp"
 const TEST_CITY_DB: String = "user://test/map_data/fixture_city_town_map.db"
 const TEST_SITE_DB: String = "user://test/map_data/fixture_park_town_map.db"
+const TEST_NH_PATH: String = "user://test/tenth_spring_town_map_nh.json"
 
 func _cleanup_path(path: String) -> void:
 	for suffix in ["", "-wal", "-shm", ".tmp"]:
@@ -22,10 +24,12 @@ func _cleanup_path(path: String) -> void:
 			DirAccess.remove_absolute(p)
 
 func _cleanup() -> void:
+	Neighbourhoods.set_config_path_for_tests("")
 	_cleanup_path(TEST_DB_PATH)
 	_cleanup_path(TEST_TMP_PATH)
 	_cleanup_path(TEST_CITY_DB)
 	_cleanup_path(TEST_SITE_DB)
+	_cleanup_path(TEST_NH_PATH)
 
 func run_test() -> bool:
 	DB.configure_paths(TEST_DB_PATH, TEST_TMP_PATH)
@@ -104,7 +108,18 @@ func run_test() -> bool:
 
 	# -------------------------------------------------------------
 	# 2. Lit marker: Unlocked place can be opened & emits waypost coords
+	# (Mark synthetic city:fixture-city ready ONLY during Section 2; Item 180)
 	# -------------------------------------------------------------
+	var nh_abs := ProjectSettings.globalize_path(TEST_NH_PATH)
+	DirAccess.make_dir_recursive_absolute(nh_abs.get_base_dir())
+	var nh_f := FileAccess.open(nh_abs, FileAccess.WRITE)
+	if nh_f != null:
+		nh_f.store_string(JSON.stringify({
+			"schema": 1,
+			"cities": [{"place_id": "city:fixture-city", "ready": true, "camp": {}, "neighbourhoods": [], "routes": []}]
+		}))
+		nh_f.close()
+	Neighbourhoods.set_config_path_for_tests(TEST_NH_PATH)
 	var now := int(Time.get_unix_time_from_system())
 	DB.insert_distort_entry("city:fixture-city", now, "visited")
 	tm.refresh_markers()
@@ -153,6 +168,7 @@ func run_test() -> bool:
 	# -------------------------------------------------------------
 	# 3. Ringed marker: Fully unlocked city has ring; site does not
 	# -------------------------------------------------------------
+	Neighbourhoods.set_config_path_for_tests("")
 	if tm.is_place_ringed("city:fixture-city"):
 		push_error("FAIL: city:fixture-city should not be ringed before area_reveal city entry")
 		tm.queue_free()

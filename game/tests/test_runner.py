@@ -393,6 +393,7 @@ def main():
 		"screenshot_args_test",
 		"seamless_routes_test",
 		"slice3_encounters_test",
+		"spread_test",
 		"starter_pick_test",
 		"street_pokemon_test",
 		"tall_grass_rustle_test",
@@ -657,6 +658,23 @@ def main():
 		print("\n[FAMOUS PLACES TEST FAIL] Famous places unit tests failed.")
 		sys.exit(1)
 	print("[FAMOUS PLACES TESTS OK] Famous places configuration and unit tests passed.\n")
+
+	# Famous Places Neighbours Graph Check & Unit Tests (Item 180 / Decision 138)
+	neighbours_check_path = os.path.join(repo_root, "tools", "check_neighbours.py")
+	neighbours_test_path = os.path.join(repo_root, "tools", "test_check_neighbours.py")
+	if not os.path.exists(neighbours_check_path) or not os.path.exists(neighbours_test_path):
+		print("\n[NEIGHBOURS ERROR] Neighbours validator or test suite missing")
+		sys.exit(1)
+	print("=== Famous Places Neighbours Check & Unit Tests (Item 180) ===")
+	nb_check_res = subprocess.run([sys.executable, "-I", neighbours_check_path], cwd=repo_root)
+	if nb_check_res.returncode != 0:
+		print("\n[NEIGHBOURS FAIL] famous_places.json neighbours validation failed.")
+		sys.exit(1)
+	nb_test_res = subprocess.run([sys.executable, "-I", neighbours_test_path], cwd=repo_root)
+	if nb_test_res.returncode != 0:
+		print("\n[NEIGHBOURS TEST FAIL] Neighbours unit tests failed.")
+		sys.exit(1)
+	print("[NEIGHBOURS TESTS OK] Neighbours graph check and unit tests passed.\n")
 
 	# Neighbourhoods Roster Check & Unit Test Suite (Item 47)
 	neighbourhoods_check_path = os.path.join(repo_root, "tools", "check_neighbourhoods.py")

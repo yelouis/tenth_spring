@@ -129,5 +129,25 @@ class TestFamousPlacesValidation(unittest.TestCase):
             if os.path.exists(tmp_name):
                 os.remove(tmp_name)
 
+    def test_falsifying_invalid_neighbour_id(self):
+        """Falsification test: A neighbour id that is not a valid city/site place must fail."""
+        mutated = copy.deepcopy(self.valid_data)
+        for p in mutated:
+            if p.get("kind") == "city":
+                p["neighbours"] = ["city:not-a-real-place"]
+                break
+
+        with tempfile.NamedTemporaryFile("w", suffix=".json", delete=False) as tf:
+            json.dump(mutated, tf)
+            tmp_name = tf.name
+
+        try:
+            with self.assertRaises(ValueError) as ctx:
+                validate_famous_places(tmp_name)
+            self.assertIn("not a valid city/site place id", str(ctx.exception))
+        finally:
+            if os.path.exists(tmp_name):
+                os.remove(tmp_name)
+
 if __name__ == "__main__":
     unittest.main()

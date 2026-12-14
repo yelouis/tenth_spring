@@ -103,7 +103,11 @@ func refresh_markers() -> void:
 		btn.custom_minimum_size = Vector2(28, 28)
 		btn.position = pos - Vector2(14, 14)
 
-		if is_lit:
+		if is_lit and not Neighbourhoods.is_ready(pid):
+			btn.disabled = true
+			btn.text = "●"
+			btn.tooltip_text = "%s (%s)\nStatus: Not built yet\nWaypost: %s" % [pname, pkind.capitalize(), w_name]
+		elif is_lit:
 			btn.disabled = false
 			if is_ringed:
 				btn.text = "◎"
@@ -144,6 +148,13 @@ func select_place(place_id: String) -> bool:
 			info_label.text = "Cannot travel to locked place: %s" % lp_name
 		return false
 
+	if not Neighbourhoods.is_ready(place_id):
+		if info_label != null:
+			var nb_info: Dictionary = _places_by_id.get(place_id, {})
+			var nb_name := str(nb_info.get("name", place_id))
+			info_label.text = "Not built yet: %s" % nb_name
+		return false
+
 	var p_info: Dictionary = _places_by_id.get(place_id, {})
 	var wp: Dictionary = p_info.get("waypost", {})
 	var w_lat := float(wp.get("lat", 0.0))
@@ -177,7 +188,9 @@ func _on_marker_hovered(place_id: String) -> void:
 	var is_ringed := is_place_ringed(place_id)
 
 	var status_str := "Locked"
-	if is_ringed:
+	if is_lit and not Neighbourhoods.is_ready(place_id):
+		status_str = "Not built yet"
+	elif is_ringed:
 		status_str = "City Complete (Ringed)" if Neighbourhoods.is_ready(place_id) else "City Unlocked (Ringed)"
 	elif is_lit:
 		status_str = "Distort Available (Lit)"

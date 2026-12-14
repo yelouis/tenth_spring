@@ -8,6 +8,7 @@ const Grid := preload("res://world/grid.gd")
 const MapStore := preload("res://world/region_import/map_store.gd")
 const Neighbourhoods := preload("res://world/neighbourhoods.gd")
 const NeighbourhoodProgress := preload("res://world/neighbourhood_progress.gd")
+const SpreadService := preload("res://world/spread_service.gd")
 const InteriorView := preload("res://world/interior/interior_view.gd")
 const WorldClock := preload("res://world/world_clock.gd")
 const PlayerWalker := preload("res://world/player_walker.gd")
@@ -499,7 +500,8 @@ func _resolve_place_name(place_id: String) -> String:
 
 func distort_to_place(place_id: String, force_no_rom: bool = false, host_override: Node = null) -> Node:
 	if not Neighbourhoods.is_ready(place_id):
-		return open_map_view_for_place(place_id)
+		printerr("[NOT BUILT YET] %s" % place_id)
+		return null
 	var host: Node = host_override if host_override != null else self
 	if DB.is_open():
 		NeighbourhoodProgress.ensure_camp(DB, place_id)
@@ -791,6 +793,8 @@ func open_map_view_for_place(place_id: String) -> Node:
 
 func open_home_hub(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, force_no_rom: bool = false) -> Node:
 	clear_current_view()
+	if DB.is_open():
+		SpreadService.catch_up(DB, int(Time.get_unix_time_from_system()))
 	var starter := str(DB.get_db_meta("starter_place", "")) if DB.is_open() else ""
 	MapMusic.on_home(starter)
 	var hub_scene = load("res://scenes/home_hub.tscn")

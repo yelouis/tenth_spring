@@ -224,6 +224,28 @@ def validate_famous_places(config_path):
             if c not in city_ids:
                 raise ValueError(f"Spot {p.get('id')} references non-existent city '{c}'")
 
+    # Validate optional `neighbours` field on cities and sites (Item 180 / Decision 138)
+    valid_place_ids = city_ids | site_ids
+    for p in places:
+        if "neighbours" not in p:
+            continue
+        pid = p.get("id", "")
+        kind = p.get("kind", "")
+        if kind not in ("city", "site"):
+            raise ValueError(f"Place {pid} of kind '{kind}' must not define 'neighbours'")
+        nbrs = p["neighbours"]
+        if not isinstance(nbrs, list):
+            raise ValueError(f"Place {pid} 'neighbours' must be a list")
+        seen_nbrs = set()
+        for nid in nbrs:
+            if not isinstance(nid, str) or nid not in valid_place_ids:
+                raise ValueError(f"Place {pid} neighbour '{nid}' is not a valid city/site place id")
+            if nid == pid:
+                raise ValueError(f"Place {pid} lists itself in 'neighbours'")
+            if nid in seen_nbrs:
+                raise ValueError(f"Place {pid} has duplicate neighbour '{nid}'")
+            seen_nbrs.add(nid)
+
     # Validate exactly one warden per region
     for r, wlist in wardens_by_region.items():
         if len(wlist) != 1:

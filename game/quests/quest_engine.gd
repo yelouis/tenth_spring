@@ -6,6 +6,7 @@ extends RefCounted
 
 const NeighbourhoodProgressRef := preload("res://world/neighbourhood_progress.gd")
 const NeighbourhoodsRef := preload("res://world/neighbourhoods.gd")
+const SpreadServiceRef := preload("res://world/spread_service.gd")
 const FieldBagServiceRef := preload("res://inventory/field_bag_service.gd")
 const WorldClockRef := preload("res://world/world_clock.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
@@ -374,6 +375,7 @@ static func finish_neighbourhood_shared(db: Object, area_id: String, ctx: Dictio
 	if city_complete:
 		var rflag := city_ribbon_flag(pid)
 		if not rflag.is_empty(): db.call("set_key_item_flag", rflag, 1, game_day)
+		SpreadServiceRef.spread_from(db, pid, int(Time.get_unix_time_from_system()))
 	if is_demo:
 		for qd in list_quest_defs(pid):
 			if str(qd.get("kind", "")) == "main" and str(qd.get("area_id", "")) == area_id:
