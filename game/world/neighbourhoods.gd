@@ -18,11 +18,16 @@ static var _config_path: String = DEFAULT_CONFIG_PATH
 static var _loaded: bool = false
 static var _loaded_path: String = ""
 static var _cities_by_id: Dictionary = {} # place_id -> Dictionary
+static var _city_order: Array[String] = []
 static var _areas_by_place: Dictionary = {} # place_id -> Array[Dictionary]
 static var _areas_by_id: Dictionary = {} # area_id -> Dictionary
 static var _routes_by_place: Dictionary = {} # place_id -> Array[Dictionary]
 static var _routes_by_id: Dictionary = {} # route_id -> Dictionary
+static var _roster_prefix_to_place: Dictionary = {} # interior prefix -> place_id
 static var _wayposts_by_place: Dictionary = {} # place_id -> Dictionary {lat, lon, name}
+static var _names_by_place: Dictionary = {} # place_id -> display name from famous_places.json
+static var _regions_by_place: Dictionary = {} # place_id -> region from famous_places.json
+static var _famous_prefix_to_place: Dictionary = {} # interior prefix -> place_id
 
 static func set_config_path_for_tests(path: String) -> void:
 	var target := DEFAULT_CONFIG_PATH if path.is_empty() else path
@@ -30,10 +35,12 @@ static func set_config_path_for_tests(path: String) -> void:
 	_loaded = false
 	_loaded_path = ""
 	_cities_by_id.clear()
+	_city_order.clear()
 	_areas_by_place.clear()
 	_areas_by_id.clear()
 	_routes_by_place.clear()
 	_routes_by_id.clear()
+	_roster_prefix_to_place.clear()
 
 static func _ensure_wayposts_loaded() -> void:
 	if not _wayposts_by_place.is_empty():
@@ -65,15 +72,36 @@ static func _ensure_wayposts_loaded() -> void:
 					"lat": float(wp.get("lat", 0.0)),
 					"lon": float(wp.get("lon", 0.0)),
 				}
+			var pname := str(item.get("name", "")).strip_edges()
+			if not pname.is_empty():
+				_names_by_place[pid] = pname
+			var preg := str(item.get("region", "")).strip_edges()
+			if not preg.is_empty():
+				_regions_by_place[pid] = preg
+			var pslug := place_slug(pid)
+			if not pslug.is_empty() and not _famous_prefix_to_place.has(pslug):
+				_famous_prefix_to_place[pslug] = pid
+			var ints_v: Variant = item.get("interiors", [])
+			if ints_v is Array:
+				for iv in (ints_v as Array):
+					if iv is Dictionary:
+						var iid := str((iv as Dictionary).get("id", "")).strip_edges()
+						var ci := iid.find(":")
+						if ci > 0:
+							var pfx := iid.substr(0, ci).strip_edges()
+							if not pfx.is_empty() and not _famous_prefix_to_place.has(pfx):
+								_famous_prefix_to_place[pfx] = pid
 
 static func _ensure_loaded() -> void:
 	if _loaded and _loaded_path == _config_path:
 		return
 	_cities_by_id.clear()
+	_city_order.clear()
 	_areas_by_place.clear()
 	_areas_by_id.clear()
 	_routes_by_place.clear()
 	_routes_by_id.clear()
+	_roster_prefix_to_place.clear()
 	_loaded = true
 	_loaded_path = _config_path
 
@@ -98,6 +126,10 @@ static func _ensure_loaded() -> void:
 		if pid.is_empty():
 			continue
 		_cities_by_id[pid] = c
+		_city_order.append(pid)
+		var cslug := place_slug(pid)
+		if not cslug.is_empty():
+			_roster_prefix_to_place[cslug] = pid
 
 		var area_list: Array = []
 		var camp_var: Variant = c.get("camp", {})
@@ -122,6 +154,14 @@ static func _ensure_loaded() -> void:
 				var hid := str(hood_entry.get("id", ""))
 				if not hid.is_empty():
 					_areas_by_id[hid] = hood_entry
+				var hlms: Variant = hood_entry.get("landmarks", [])
+				if hlms is Array:
+					for lm_v in (hlms as Array):
+						if lm_v is Dictionary:
+							var liid := str((lm_v as Dictionary).get("interior", "")).strip_edges()
+							var lci := liid.find(":")
+							if lci > 0:
+								_roster_prefix_to_place[liid.substr(0, lci).strip_edges()] = pid
 
 		var route_list: Array = []
 		var routes_var: Variant = c.get("routes", [])
@@ -171,6 +211,104 @@ static func _ensure_loaded() -> void:
 static func has_city(place_id: String) -> bool:
 	_ensure_loaded()
 	return _cities_by_id.has(place_id)
+
+static func city_ids() -> Array[String]:
+	_ensure_loaded()
+	return _city_order.duplicate()
+
+static func place_slug(place_id: String) -> String:
+	var pid := place_id.strip_edges()
+	if pid.begins_with("city:"):
+		return pid.trim_prefix("city:")
+	if pid.begins_with("site:"):
+		return pid.trim_prefix("site:")
+	return pid
+
+static func place_id_from_area(area_id: String) -> String:
+	var aid := area_id.strip_edges()
+	if aid.is_empty():
+		return ""
+	_ensure_loaded()
+	if _areas_by_id.has(aid):
+		var p := str((_areas_by_id[aid] as Dictionary).get("place_id", "")).strip_edges()
+		if not p.is_empty():
+			return p
+	var parts := aid.split(":")
+	if parts.size() >= 2 and (parts[0] == "camp" or parts[0] == "hood" or parts[0] == "route"):
+		var sl := parts[1].strip_edges()
+		if not sl.is_empty():
+			return "city:" + sl
+	return ""
+
+static func place_id_from_interior(interior_id: String) -> String:
+	var iid := interior_id.strip_edges()
+	var ci := iid.find(":")
+	if ci <= 0:
+		return ""
+	var pfx := iid.substr(0, ci).strip_edges()
+	if pfx.is_empty():
+		return ""
+	_ensure_loaded()
+	if _roster_prefix_to_place.has(pfx):
+		return str(_roster_prefix_to_place[pfx])
+	_ensure_wayposts_loaded()
+	if _famous_prefix_to_place.has(pfx):
+		return str(_famous_prefix_to_place[pfx])
+	var cand := "city:" + pfx
+	if _cities_by_id.has(cand):
+		return cand
+	return ""
+
+static func place_name(place_id: String) -> String:
+	var pid := place_id.strip_edges()
+	if pid.is_empty():
+		return ""
+	_ensure_wayposts_loaded()
+	if _names_by_place.has(pid):
+		return str(_names_by_place[pid])
+	return pid
+
+static func place_region(place_id: String) -> String:
+	var pid := place_id.strip_edges()
+	if pid.is_empty():
+		return ""
+	_ensure_wayposts_loaded()
+	if _regions_by_place.has(pid):
+		return str(_regions_by_place[pid])
+	return ""
+
+static func finale_area_id(place_id: String) -> String:
+	var pid := place_id.strip_edges()
+	if pid.is_empty():
+		return ""
+	var hoods_v: Variant = city(pid).get("neighbourhoods", [])
+	if hoods_v is Array:
+		for h_v in (hoods_v as Array):
+			if h_v is Dictionary and str((h_v as Dictionary).get("role", "")) == "finale":
+				return str((h_v as Dictionary).get("id", "")).strip_edges()
+	return ""
+
+static func is_finale_area(area_id: String) -> bool:
+	var aid := area_id.strip_edges()
+	if aid.is_empty():
+		return false
+	return str(area(aid).get("role", "")) == "finale"
+
+static func camp_area_id(place_id: String) -> String:
+	var pid := place_id.strip_edges()
+	if pid.is_empty():
+		return ""
+	var c := city(pid)
+	var camp_v: Variant = c.get("camp", {})
+	if camp_v is Dictionary:
+		var cid := str((camp_v as Dictionary).get("id", "")).strip_edges()
+		if not cid.is_empty():
+			return cid
+	if pid.begins_with("city:"):
+		var sl := place_slug(pid)
+		if not sl.is_empty():
+			return "camp:" + sl
+	return ""
 
 static func is_ready(place_id: String) -> bool:
 	_ensure_loaded()

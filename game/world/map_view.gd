@@ -917,8 +917,8 @@ func _load_map_stores() -> void:
 						store.close()
 					else:
 						var s_place_id := store.get_state("place_id", "")
-						if s_place_id.is_empty() and "district-of-columbia" in f:
-							s_place_id = "city:washington-dc"
+						if s_place_id.is_empty():
+							s_place_id = _infer_place_id_from_store_filename(f)
 						if not _excluded_store_place_id.is_empty() and s_place_id == _excluded_store_place_id:
 							store.close()
 							continue
@@ -936,6 +936,23 @@ func _load_map_stores() -> void:
 		_synth_worker.set_landmarks(_landmarks_by_cell)
 		_synth_worker.set_caricature(_caricature_cells)
 		_synth_worker.set_waypost_wm(_active_waypost_wm if _has_active_waypost else null)
+
+func _infer_place_id_from_store_filename(filename: String) -> String:
+	var fl := filename.to_lower()
+	var places: Array = RevealEngine.load_places()
+	for p_v in places:
+		if p_v is Dictionary:
+			var pid := str((p_v as Dictionary).get("id", "")).strip_edges()
+			var slug := Neighbourhoods.place_slug(pid).to_lower()
+			if not slug.is_empty() and slug in fl:
+				return pid
+	for p_v in places:
+		if p_v is Dictionary:
+			var pid := str((p_v as Dictionary).get("id", "")).strip_edges()
+			var gf := str((p_v as Dictionary).get("geofabrik", "")).strip_edges().get_file().to_lower()
+			if not gf.is_empty() and gf in fl:
+				return pid
+	return ""
 
 func _resolve_active_waypost() -> void:
 	if _active_place_id.is_empty():
@@ -5341,8 +5358,14 @@ func get_dexnav_bar() -> Control:
 
 func _build_dexnav_area_ctx(area_id: String) -> Dictionary:
 	var meta := _area_meta(area_id)
-	var pid := _active_place_id if not _active_place_id.is_empty() else str(meta.get("place_id", "city:washington-dc"))
-	var reg := str(CellClassifier.resolve_region_and_place(0, 0, pid).get("region", "South Atlantic"))
+	var pid := _active_place_id.strip_edges()
+	if pid.is_empty():
+		pid = str(meta.get("place_id", "")).strip_edges()
+	if pid.is_empty():
+		pid = Neighbourhoods.place_id_from_area(area_id)
+	if pid.is_empty():
+		printerr("[PLACE MISSING] MapView._build_dexnav_area_ctx: cannot resolve place_id for area_id='%s'" % area_id)
+	var reg := str(CellClassifier.resolve_region_and_place(0, 0, pid).get("region", Neighbourhoods.place_region(pid)))
 	var tb := _world_clock.time_band() if _time_of_day_override_min < 0.0 else WorldClock.time_band_for_minute(int(round(_time_of_day_override_min)))
 	return {"area_id": area_id, "area_kind": _area_kind(area_id), "zone": str(meta.get("zone", "")), "biome": CellClassifier.place_baseline_biome(pid), "region": reg, "time_band": tb, "haunt_stage": 0, "in_haunted_interior": false, "starter_place_id": pid}
 
@@ -5553,8 +5576,13 @@ func get_trainer_battle_prompt() -> Control:
 	return _trainer_battle_prompt
 
 func _quest_ctx(extra: Dictionary = {}) -> Dictionary:
+	var pid := _active_place_id.strip_edges()
+	if pid.is_empty():
+		pid = Neighbourhoods.place_id_from_area(_current_walk_area_id)
+	if pid.is_empty():
+		printerr("[PLACE MISSING] MapView._quest_ctx: cannot resolve place_id for area_id='%s'" % _current_walk_area_id)
 	var ctx := {
-		"place_id": _active_place_id if not _active_place_id.is_empty() else "city:washington-dc",
+		"place_id": pid,
 		"area_id": _current_walk_area_id, "game_day": _current_game_day(),
 		"minute_of_day": _world_clock.minute_of_day() if _world_clock != null else WorldClock.DEFAULT_START_MINUTES,
 		"time_band": _world_clock.time_band() if _world_clock != null else "day",

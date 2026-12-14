@@ -8,10 +8,12 @@ const SpawnDirectorRef := preload("res://encounters/spawn_director.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const PcBoxServiceRef := preload("res://home/pc_box_service.gd")
 const EmeraldYesNoPromptRef := preload("res://ui/emerald_yes_no_prompt.gd")
+const NeighbourhoodsRef := preload("res://world/neighbourhoods.gd")
 
-static func resolve_trainer_level(area_id: String, starter_place_id: String = "city:washington-dc", time_band: String = "day") -> int:
+static func resolve_trainer_level(area_id: String, starter_place_id: String = "", time_band: String = "day") -> int:
 	var eff := starter_place_id.strip_edges()
-	var band: Vector2i = SpawnDirectorRef.compute_area_level_band(area_id, eff if not eff.is_empty() else "city:washington-dc", false, time_band, 0)
+	if eff.is_empty(): eff = NeighbourhoodsRef.place_id_from_area(area_id)
+	var band: Vector2i = SpawnDirectorRef.compute_area_level_band(area_id, eff, false, time_band, 0)
 	return clampi(band.y, 1, 100)
 
 static func select_party_for_limit(party: Array, party_limit: int = 0) -> Array:
@@ -41,7 +43,7 @@ static func _pick_moves_for_level(dex: int, lv: int, cache_dir: String, move_loo
 	if learned.is_empty(): learned.append(33)
 	return _build_move_list(learned.slice(maxi(0, learned.size() - 4)), cache_dir, move_lookup)
 
-static func build_trainer_team(team_defs: Array, area_id: String, starter_place_id: String = "city:washington-dc", seed_val: int = 16501, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, sp_lookup: Callable = Callable(), mv_lookup: Callable = Callable()) -> Array:
+static func build_trainer_team(team_defs: Array, area_id: String, starter_place_id: String = "", seed_val: int = 16501, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, sp_lookup: Callable = Callable(), mv_lookup: Callable = Callable()) -> Array:
 	var lv := resolve_trainer_level(area_id, starter_place_id, "day")
 	var rng := RandomNumberGenerator.new(); rng.seed = seed_val; var team: Array = []
 	for i in range(team_defs.size()):
@@ -60,7 +62,9 @@ static func build_trainer_team(team_defs: Array, area_id: String, starter_place_
 	return team
 
 static func build_battle_payload(db: Object, spec: Dictionary, ctx: Dictionary = {}) -> Dictionary:
-	var pid := str(ctx.get("place_id", "city:washington-dc")); var aid := str(spec.get("area_id", ctx.get("area_id", "hood:washington-dc:dupont-circle")))
+	var aid := str(spec.get("area_id", ctx.get("area_id", ""))).strip_edges()
+	var pid := str(ctx.get("place_id", "")).strip_edges()
+	if pid.is_empty() and not aid.is_empty(): pid = NeighbourhoodsRef.place_id_from_area(aid)
 	var db_ok := db != null and db.has_method("is_open") and bool(db.call("is_open"))
 	var starter_pid := str(db.call("get_db_meta", "starter_place", pid)).strip_edges() if (db_ok and db.has_method("get_db_meta")) else pid
 	if starter_pid.is_empty(): starter_pid = pid

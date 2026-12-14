@@ -6,10 +6,26 @@ extends RefCounted
 
 const InteriorTiles := preload("res://world/interior/interior_tiles.gd")
 const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
+const NeighbourhoodsRef := preload("res://world/neighbourhoods.gd")
 
-const DC_INTERIOR_DIR := "res://data/interiors/washington-dc"
+const INTERIORS_ROOT_DIR := "res://data/interiors"
 const MIN_WIDTH: int = 12
 const MIN_HEIGHT: int = 10
+
+static var _interiors_dir_override: String = ""
+
+static func set_interiors_dir_override(dir_path: String) -> void:
+	_interiors_dir_override = dir_path.strip_edges()
+
+static func interiors_root_dir() -> String:
+	return _interiors_dir_override if not _interiors_dir_override.is_empty() else INTERIORS_ROOT_DIR
+
+static func interior_dir_for_place(place_id: String) -> String:
+	var sl := NeighbourhoodsRef.place_slug(place_id)
+	if sl.is_empty():
+		printerr("[PLACE MISSING] InteriorMap.interior_dir_for_place")
+		return ""
+	return interiors_root_dir().path_join(sl)
 
 const CAPSTONE_STAMP_IDS: Dictionary = {
 	119: true, # int_obs_slit_window
@@ -48,26 +64,11 @@ static func resolve_stamp_id(raw_stamp: Variant) -> int:
 		return int(_stamp_num_by_id.get(s, -1))
 	return -1
 
-static func list_dc_interior_paths() -> Array[String]:
-	var files := [
-		"washington-monument.json",
-		"air-and-space.json",
-		"library-of-congress.json",
-		"lincoln-memorial.json",
-		"georgetown-ruins.json",
-		"woodley-vet.json",
-	]
+static func _list_json_files_in_dir(dir_path: String) -> Array[String]:
 	var out: Array[String] = []
-	for fn in files:
-		var p: String = DC_INTERIOR_DIR + "/" + str(fn)
-		if FileAccess.file_exists(p):
-			out.append(p)
-	return out
-
-static func list_dc_house_interior_paths() -> Array[String]:
-	var house_dir := DC_INTERIOR_DIR + "/houses"
-	var out: Array[String] = []
-	var da := DirAccess.open(house_dir)
+	if dir_path.is_empty():
+		return out
+	var da := DirAccess.open(dir_path)
 	if da == null:
 		return out
 	var names: Array[String] = []
@@ -80,14 +81,54 @@ static func list_dc_house_interior_paths() -> Array[String]:
 	da.list_dir_end()
 	names.sort()
 	for n in names:
-		out.append(house_dir + "/" + n)
+		out.append(dir_path.path_join(n))
 	return out
 
-static func list_all_dc_interior_paths() -> Array[String]:
-	var out := list_dc_interior_paths()
-	for hp in list_dc_house_interior_paths():
+static func list_place_interior_paths(place_id: String) -> Array[String]:
+	var pdir := interior_dir_for_place(place_id)
+	return _list_json_files_in_dir(pdir)
+
+static func list_place_house_interior_paths(place_id: String) -> Array[String]:
+	var pdir := interior_dir_for_place(place_id)
+	if pdir.is_empty():
+		return []
+	return _list_json_files_in_dir(pdir.path_join("houses"))
+
+static func list_all_place_interior_paths(place_id: String) -> Array[String]:
+	var out := list_place_interior_paths(place_id)
+	for hp in list_place_house_interior_paths(place_id):
 		out.append(hp)
 	return out
+
+static func list_all_interior_paths() -> Array[String]:
+	var out: Array[String] = []
+	var root := interiors_root_dir()
+	var da := DirAccess.open(root)
+	if da == null:
+		return out
+	var subdirs: Array[String] = []
+	da.list_dir_begin()
+	var fn := da.get_next()
+	while not fn.is_empty():
+		if da.current_is_dir() and not fn.begins_with("."):
+			subdirs.append(fn)
+		fn = da.get_next()
+	da.list_dir_end()
+	subdirs.sort()
+	for sd in subdirs:
+		var pdir := root.path_join(sd)
+		for fp in _list_json_files_in_dir(pdir):
+			out.append(fp)
+		for hp in _list_json_files_in_dir(pdir.path_join("houses")):
+			out.append(hp)
+	return out
+
+# Thin compatibility wrappers kept for existing DC tests and check_interior.gd (Item 179 §3.1 step 3).
+static func list_dc_interior_paths() -> Array[String]:
+	return list_place_interior_paths("city:washington-dc")
+
+static func list_all_dc_interior_paths() -> Array[String]:
+	return list_all_place_interior_paths("city:washington-dc")
 
 static func resolve_interior_path(interior_key: String) -> String:
 	var k := interior_key.strip_edges()
@@ -95,20 +136,31 @@ static func resolve_interior_path(interior_key: String) -> String:
 		return ""
 	if k.begins_with("res://") or k.begins_with("user://"):
 		return k if FileAccess.file_exists(k) else ""
-	var slug := k
-	if slug.begins_with("dc:"):
-		slug = slug.trim_prefix("dc:")
-	elif slug.begins_with("washington-dc:"):
-		slug = slug.trim_prefix("washington-dc:")
-	if slug.ends_with(".json"):
-		slug = slug.trim_suffix(".json")
-	var direct := DC_INTERIOR_DIR + "/" + slug + ".json"
-	if FileAccess.file_exists(direct):
-		return direct
-	var house_direct := DC_INTERIOR_DIR + "/houses/" + slug + ".json"
-	if FileAccess.file_exists(house_direct):
-		return house_direct
-	for p in list_all_dc_interior_paths():
+	var ci := k.find(":")
+	if ci > 0:
+		var pfx := k.substr(0, ci).strip_edges()
+		var fname := k.substr(ci + 1).strip_edges()
+		if fname.ends_with(".json"):
+			fname = fname.trim_suffix(".json")
+		var pid := NeighbourhoodsRef.place_id_from_interior(k)
+		var place_sl := NeighbourhoodsRef.place_slug(pid) if not pid.is_empty() else pfx
+		var pdir := interiors_root_dir().path_join(place_sl)
+		var direct := pdir.path_join(fname + ".json")
+		if FileAccess.file_exists(direct):
+			return direct
+		var house_direct := pdir.path_join("houses").path_join(fname + ".json")
+		if FileAccess.file_exists(house_direct):
+			return house_direct
+		if not pid.is_empty():
+			for p in list_all_place_interior_paths(pid):
+				var doc := load_json(p)
+				if str(doc.get("id", "")) == k:
+					return p
+		return ""
+	var stem := k.trim_suffix(".json")
+	for p in list_all_interior_paths():
+		if p.get_file().get_basename() == stem:
+			return p
 		var doc := load_json(p)
 		if str(doc.get("id", "")) == k:
 			return p

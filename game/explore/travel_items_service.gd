@@ -5,6 +5,8 @@ extends RefCounted
 ## Contract: docs/agent_execution_guide.md §3.8, docs/design_resources_and_base.md §4,
 ##           docs/implementation_plan_exploration_and_quests.md §4.8
 
+const NeighbourhoodsRef := preload("res://world/neighbourhoods.gd")
+
 const BICYCLE_ITEM_ID: int = 427
 const BICYCLE_POCKET_ID: int = 8
 const EXIT_ROPE_ITEM_ID: int = 78
@@ -37,7 +39,9 @@ static func _resolve_return_info(db: Object, ctx: Dictionary, iv: Node) -> Dicti
 		var sess: Dictionary = db.call("get_player_session") as Dictionary
 		var r_aid := str(sess.get("return_area_id", sess.get("area_id", ""))).strip_edges()
 		if not r_aid.is_empty():
-			ret = {"place_id": str(sess.get("place_id", "city:washington-dc")).strip_edges(), "return_area_id": r_aid, "return_x": int(sess.get("return_x", sess.get("tile_x", 0))), "return_y": int(sess.get("return_y", sess.get("tile_y", 0)))}
+			var s_pid := str(sess.get("place_id", "")).strip_edges()
+			if s_pid.is_empty(): s_pid = NeighbourhoodsRef.place_id_from_area(r_aid)
+			ret = {"place_id": s_pid, "return_area_id": r_aid, "return_x": int(sess.get("return_x", sess.get("tile_x", 0))), "return_y": int(sess.get("return_y", sess.get("tile_y", 0)))}
 	if str(ret.get("return_area_id", "")).strip_edges().is_empty() and iv != null and is_instance_valid(iv) and "_compiled" in iv and iv.get("_compiled") is Dictionary:
 		ret["return_area_id"] = str((iv.get("_compiled") as Dictionary).get("area_id", "")).strip_edges()
 	return ret
@@ -60,12 +64,16 @@ static func use_exit_rope(db: Object, ctx: Dictionary = {}) -> Dictionary:
 	var ret_area := str(ret.get("return_area_id", "")).strip_edges()
 	if ret_area.is_empty():
 		return {"ok": false, "reason": "missing_return_door", "consumed": false, "exited": false, "remaining_qty": any_qty, "message": EXIT_ROPE_NO_RETURN_LINE}
+	var place_id := str(ret.get("place_id", "")).strip_edges()
+	if place_id.is_empty(): place_id = NeighbourhoodsRef.place_id_from_area(ret_area)
+	if place_id.is_empty():
+		printerr("[PLACE MISSING] TravelItemsService.use_exit_rope")
+		return {"ok": false, "reason": "place_missing", "consumed": false, "exited": false, "remaining_qty": any_qty, "message": EXIT_ROPE_NO_RETURN_LINE}
 	var used_pocket := EXIT_ROPE_POCKET_ID if p1_qty > 0 else -1
 	if not bool(db.call("consume_inventory_item", EXIT_ROPE_ITEM_ID, 1, used_pocket)):
 		return {"ok": false, "reason": "consume_failed", "consumed": false, "exited": false, "remaining_qty": get_exit_rope_qty(db), "message": EXIT_ROPE_MISSING_LINE}
 	var ret_x := int(ret.get("return_x", 0)); var ret_y := int(ret.get("return_y", 0))
-	var place_id := str(ret.get("place_id", "city:washington-dc")).strip_edges()
-	if place_id.is_empty(): place_id = "city:washington-dc"
+	ret["place_id"] = place_id
 	if iv != null and is_instance_valid(iv) and iv.has_signal("exit_requested"):
 		iv.emit_signal("exit_requested", ret.duplicate(true))
 	elif db.has_method("save_player_session"):

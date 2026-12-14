@@ -48,8 +48,8 @@ const EVOLUTION_HELD_ITEM_IDS: Array[int] = [
 ]
 
 static var _token_rx: RegEx = null
-static var _dc_pickup_index_loaded: bool = false
-static var _dc_pickup_index: Dictionary = {}
+static var _pickup_index_loaded: bool = false
+static var _pickup_index: Dictionary = {}
 static var _en_name_to_id_by_dir: Dictionary = {}
 
 static func _begin_tx(db: Object) -> Dictionary:
@@ -325,10 +325,13 @@ static func collect_pickup_atomic(db: Object, item_key: String, area_id: String,
 	if not _end_tx(db, bool(tx["owned"]), ok): return {"ok": false, "collected": false, "reason": "db_commit_failed"}
 	return {"ok": true, "collected": true, "item_id": item_id, "flag_key": flag_key, "grant": grant_res}
 
-static func _ensure_dc_pickup_index() -> void:
-	if _dc_pickup_index_loaded: return
-	_dc_pickup_index_loaded = true
-	for a_v in NeighbourhoodsRef.areas_of("city:washington-dc"):
+static func _ensure_pickup_index() -> void:
+	if _pickup_index_loaded: return
+	_pickup_index_loaded = true
+	var all_areas: Array = []
+	for pid in NeighbourhoodsRef.city_ids():
+		all_areas.append_array(NeighbourhoodsRef.areas_of(pid))
+	for a_v in all_areas:
 		if not (a_v is Dictionary): continue
 		var a: Dictionary = a_v; var aid: String = str(a.get("id", ""))
 		var mpath: String = "res://data/caricature/" + str(a.get("map", ""))
@@ -341,14 +344,14 @@ static func _ensure_dc_pickup_index() -> void:
 			var rstr: String = str(rows_arr[ry])
 			for rx in range(rstr.length()):
 				if rstr[rx] == "!":
-					_dc_pickup_index["ball:%s:%d:%d" % [aid, rx, ry]] = {"item_id": resolve_outdoor_ball_item_id(aid, rx, ry), "flag_key": ""}
+					_pickup_index["ball:%s:%d:%d" % [aid, rx, ry]] = {"item_id": resolve_outdoor_ball_item_id(aid, rx, ry), "flag_key": ""}
 		for hi_v in (d.get("hidden_items", []) as Array):
 			if hi_v is Dictionary:
 				var hi: Dictionary = hi_v; var at_a: Array = hi.get("at", []) if hi.get("at") is Array else []
 				var hiid: int = parse_item_token_id(str(hi.get("item", "")))
 				if at_a.size() >= 2 and hiid > 0:
-					_dc_pickup_index["hidden:%s:%d:%d" % [aid, int(at_a[0]), int(at_a[1])]] = {"item_id": hiid, "flag_key": ""}
-	for ipath in InteriorMapRef.list_all_dc_interior_paths():
+					_pickup_index["hidden:%s:%d:%d" % [aid, int(at_a[0]), int(at_a[1])]] = {"item_id": hiid, "flag_key": ""}
+	for ipath in InteriorMapRef.list_all_interior_paths():
 		var idoc := InteriorMapRef.load_json(ipath); var int_id: String = str(idoc.get("id", ""))
 		for fl_v in (idoc.get("floors", []) as Array):
 			if not (fl_v is Dictionary): continue
@@ -364,10 +367,10 @@ static func _ensure_dc_pickup_index() -> void:
 				if ikey.is_empty(): continue
 				var raw_nm: String = str(it_d.get("name", ""))
 				if raw_id == "dc_lincoln_b1_sacred" or raw_nm.contains("{move:533}"):
-					_dc_pickup_index[ikey] = {"item_id": 0, "flag_key": FLAG_MOVE_SCROLL_533}
+					_pickup_index[ikey] = {"item_id": 0, "flag_key": FLAG_MOVE_SCROLL_533}
 				else:
 					var iiid: int = parse_item_token_id(raw_nm)
-					if iiid > 0: _dc_pickup_index[ikey] = {"item_id": iiid, "flag_key": ""}
+					if iiid > 0: _pickup_index[ikey] = {"item_id": iiid, "flag_key": ""}
 
 static func _lookup_item_id_by_en_name(en_name: String, cache_dir: String) -> int:
 	var norm: String = en_name.strip_edges().to_lower()
@@ -387,9 +390,9 @@ static func _lookup_item_id_by_en_name(en_name: String, cache_dir: String) -> in
 	return int((_en_name_to_id_by_dir[cdir] as Dictionary).get(norm, 0))
 
 static func resolve_collected_item_row(row: Dictionary, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR) -> Dictionary:
-	_ensure_dc_pickup_index()
+	_ensure_pickup_index()
 	var ikey: String = str(row.get("item_key", "")).strip_edges()
-	if _dc_pickup_index.has(ikey): return (_dc_pickup_index[ikey] as Dictionary).duplicate()
+	if _pickup_index.has(ikey): return (_pickup_index[ikey] as Dictionary).duplicate()
 	var nm: String = str(row.get("item_name", "")).strip_edges()
 	if ikey.ends_with("dc_lincoln_b1_sacred") or nm.contains("{move:533}"): return {"item_id": 0, "flag_key": FLAG_MOVE_SCROLL_533}
 	var tok_id: int = parse_item_token_id(nm)

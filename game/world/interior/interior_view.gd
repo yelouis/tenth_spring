@@ -88,6 +88,7 @@ var _bag_cache_marker_sprite: Sprite2D = null
 var _bag_cache_marker_tile: Vector2i = Vector2i(-1, -1)
 var _last_bag_cache_check_day: int = -1
 var _camp_bed_prompt: Control = null
+var _camp_bed_speaker_name: String = ""
 var _last_camp_bed_result: Dictionary = {}
 var _rubble_sprites_by_pos: Dictionary = {} # Vector2i -> Sprite2D (stamp 115)
 var _field_kit_prompt: Control = null
@@ -137,8 +138,12 @@ func get_place_id() -> String:
 	var pid := str(_return_info.get("place_id", "")).strip_edges()
 	if not pid.is_empty(): return pid
 	var parent_aid := str(_compiled.get("area_id", _return_info.get("return_area_id", ""))).strip_edges()
-	pid = str(Neighbourhoods.area(parent_aid).get("place_id", "")).strip_edges()
-	return pid if not pid.is_empty() else "city:washington-dc"
+	pid = Neighbourhoods.place_id_from_area(parent_aid)
+	if not pid.is_empty(): return pid
+	pid = Neighbourhoods.place_id_from_interior(str(_compiled.get("id", "")))
+	if not pid.is_empty(): return pid
+	printerr("[PLACE MISSING] InteriorView.get_place_id: cannot resolve place_id for interior='%s' area='%s'" % [str(_compiled.get("id", "")), parent_aid])
+	return ""
 
 func get_bag_cache_marker_sprite() -> Sprite2D:
 	return _bag_cache_marker_sprite if (_bag_cache_marker_sprite != null and is_instance_valid(_bag_cache_marker_sprite)) else null
@@ -383,6 +388,7 @@ func _clear_scene() -> void:
 	_follower_sprite = null
 	_trainer_battle_prompt = null
 	_pending_trainer_prompt.clear()
+	_camp_bed_speaker_name = ""
 	_gate_sprites.clear()
 	_item_sprites_by_pos.clear()
 	_item_defs_by_pos.clear()
@@ -1072,7 +1078,7 @@ func persist_indoor_session() -> void:
 	var ret_area := str(_return_info.get("return_area_id", str(_compiled.get("area_id", ""))))
 	var ret_x := int(_return_info.get("return_x", 0))
 	var ret_y := int(_return_info.get("return_y", 0))
-	var place_id := str(_return_info.get("place_id", "city:washington-dc"))
+	var place_id := get_place_id()
 	db.save_player_session({
 		"place_id": place_id,
 		"area_id": ret_area,
@@ -1222,7 +1228,7 @@ func _on_field_kit_prompt_decided(accepted: bool) -> void:
 	_sync_modal_input_lock()
 
 func get_leave_prompt_data() -> Dictionary:
-	return InteriorClearService.compute_leave_prompt_data(_get_db(), str(_compiled.get("id", "")), _world_clock, str(_compiled.get("area_id", _return_info.get("return_area_id", ""))), str(_return_info.get("place_id", "city:washington-dc")), _cache_dir)
+	return InteriorClearService.compute_leave_prompt_data(_get_db(), str(_compiled.get("id", "")), _world_clock, str(_compiled.get("area_id", _return_info.get("return_area_id", ""))), get_place_id(), _cache_dir)
 
 func get_repel_prompt() -> Control:
 	if _repel_prompt == null or not is_instance_valid(_repel_prompt):
@@ -1279,8 +1285,10 @@ func _evaluate_indoor_step_encounter(tile: Vector2i) -> void:
 	var parent_dict := Neighbourhoods.area(parent_aid)
 	var haunt_site := str(parent_dict.get("haunt_site", "")).strip_edges().to_lower()
 	if haunt_site.is_empty(): haunt_site = "ruins"
-	var place_id := str(_return_info.get("place_id", parent_dict.get("place_id", "city:washington-dc"))).strip_edges()
-	if place_id.is_empty(): place_id = "city:washington-dc"
+	var place_id := get_place_id()
+	if place_id.is_empty():
+		_last_step_encounter_result = {"triggered": false, "repelled": false, "in_haunted_interior": is_haunted}
+		return
 	var starter_pid := str(db.get_db_meta("starter_place", place_id)).strip_edges()
 	if starter_pid.is_empty(): starter_pid = place_id
 	var time_band := _world_clock.time_band() if _world_clock != null else "day"
@@ -1288,7 +1296,7 @@ func _evaluate_indoor_step_encounter(tile: Vector2i) -> void:
 		"tile_class": TileSynth2.TILE_GRASS, "in_haunted_interior": true, "in_home_porch": false, "intrusion_active": false,
 		"area_id": parent_aid, "starter_place_id": starter_pid, "zone": haunt_site,
 		"biome": CellClassifier.place_baseline_biome(place_id),
-		"region": str(CellClassifier.resolve_region_and_place(0, 0, place_id).get("region", "South Atlantic")),
+		"region": str(CellClassifier.resolve_region_and_place(0, 0, place_id).get("region", Neighbourhoods.place_region(place_id))),
 		"time_band": time_band, "haunt_stage": 0, "familiarity_tier": FamiliarityService.get_tier(db, place_id),
 		"in_distortion_field": false, "anchors_held": 0,
 		"lead_pokemon": party[0], "cache_dir": _cache_dir,
@@ -1489,7 +1497,8 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 		if nlines.is_empty():
 			nlines = [_indoor_role_line(str(npc.get("role", "talk")), nname)]
 		var dlg := open_dialogue(nlines, nname)
-		if str(_compiled.get("id", "")) == "dc:camp-infirmary" and str(npc.get("id", "")) == "npc_camp_nurse_hana":
+		if bool(npc.get("camp_bed", false)):
+			_camp_bed_speaker_name = nname
 			if dlg != null and dlg.has_signal("closed"):
 				dlg.closed.connect(_open_camp_bed_prompt, CONNECT_ONE_SHOT)
 			else:
@@ -1769,21 +1778,30 @@ func _open_camp_bed_prompt() -> void:
 	_sync_modal_input_lock()
 
 func _resolve_camp_bed_speaker() -> String:
+	if not _camp_bed_speaker_name.strip_edges().is_empty():
+		return _camp_bed_speaker_name.strip_edges()
 	for ent_v in _npc_entries_by_pos.values():
 		if ent_v is Dictionary:
 			var npc_d: Dictionary = (ent_v as Dictionary).get("npc", {}) as Dictionary
-			if str(npc_d.get("id", "")) == "npc_camp_nurse_hana":
+			if bool(npc_d.get("camp_bed", false)):
 				var nm := str(npc_d.get("name", "")).strip_edges()
 				if not nm.is_empty(): return nm
-	var ipath := InteriorMap.resolve_interior_path("dc:camp-infirmary")
-	if not ipath.is_empty():
-		var doc := InteriorMap.load_json(ipath)
-		for fl_v in (doc.get("floors", []) as Array):
-			if fl_v is Dictionary:
-				for npc_v in ((fl_v as Dictionary).get("npcs", []) as Array):
-					if npc_v is Dictionary and str((npc_v as Dictionary).get("id", "")) == "npc_camp_nurse_hana":
-						var nm2 := str((npc_v as Dictionary).get("name", "")).strip_edges()
-						if not nm2.is_empty(): return nm2
+	for fl_v in (_compiled.get("floors", []) as Array):
+		if fl_v is Dictionary:
+			for npc_v in ((fl_v as Dictionary).get("npcs", []) as Array):
+				if npc_v is Dictionary and bool((npc_v as Dictionary).get("camp_bed", false)):
+					var nm2 := str((npc_v as Dictionary).get("name", "")).strip_edges()
+					if not nm2.is_empty(): return nm2
+	var pid := get_place_id()
+	if not pid.is_empty():
+		for ipath in InteriorMap.list_place_house_interior_paths(pid):
+			var doc := InteriorMap.load_json(ipath)
+			for fl_v in (doc.get("floors", []) as Array):
+				if fl_v is Dictionary:
+					for npc_v in ((fl_v as Dictionary).get("npcs", []) as Array):
+						if npc_v is Dictionary and bool((npc_v as Dictionary).get("camp_bed", false)):
+							var nm3 := str((npc_v as Dictionary).get("name", "")).strip_edges()
+							if not nm3.is_empty(): return nm3
 	return ""
 
 func _on_camp_bed_prompt_decided(accepted: bool) -> void:
@@ -1891,9 +1909,14 @@ func _on_trainer_battle_prompt_decided(accepted: bool) -> void:
 	if not accepted:
 		open_dialogue(pb.get("decline_lines", ["Come back when you're ready."]) as Array, str((pb.get("spec", {}) as Dictionary).get("npc_name", "")))
 		_sync_modal_input_lock(); return
-	var aid := str(_compiled.get("area_id", _return_info.get("return_area_id", "hood:washington-dc:lincoln-memorial")))
+	var pid := get_place_id()
+	var aid := str(_compiled.get("area_id", "")).strip_edges()
+	if aid.is_empty():
+		aid = str(_return_info.get("return_area_id", "")).strip_edges()
+	if aid.is_empty() and not pid.is_empty():
+		aid = Neighbourhoods.finale_area_id(pid)
 	trainer_battle_requested.emit(TrainerBattleServiceRef.build_battle_payload(_get_db(), pb.get("spec", {}) as Dictionary, {
-		"source": "interior", "place_id": get_place_id(), "area_id": aid, "zone": "building",
+		"source": "interior", "place_id": pid, "area_id": aid, "zone": "building",
 		"is_night": _world_clock != null and _world_clock.time_band() == "night", "game_day": _current_game_day(), "cache_dir": _cache_dir,
 		"no_rom": _force_fallback, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup,
 		"return_snapshot": {"area_id": aid, "interior_id": get_interior_id(), "floor_id": get_current_floor_id(), "local_tile": _player_walker.grid_pos if _player_walker != null else Vector2i.ZERO},

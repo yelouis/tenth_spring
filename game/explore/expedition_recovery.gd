@@ -6,6 +6,7 @@ const StatsRef := preload("res://creatures/stats.gd")
 const WearinessRef := preload("res://battle/weariness.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const PcBoxServiceRef := preload("res://home/pc_box_service.gd")
+const NeighbourhoodsRef := preload("res://world/neighbourhoods.gd")
 
 const KEY_ITEM_POCKET: int = 8
 const MAX_ITEM_STACK: int = 999
@@ -154,10 +155,15 @@ static func blackout_lines(dropped_bag: bool, decay_days: int = -1) -> Array[Str
 ## Decision 118 blackout: drops non-pocket-8 items at exact tile/indoor floor, purges expired cache, merges surviving cache (cap 999), heals at Home, resets streak.
 static func blackout_to_home(db: Object, ctx: Dictionary = {}, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, species_lookup: Callable = Callable()) -> Dictionary:
 	if not _db_open(db): return {"ok": false, "reason": "database_not_open", "wake_destination": "home", "lines": [], "cache_written": false}
-	var place_id := str(ctx.get("place_id", "city:washington-dc")).strip_edges()
-	if place_id.is_empty(): place_id = "city:washington-dc"
-	var area_id := str(ctx.get("area_id", "camp:washington-dc")).strip_edges()
-	if area_id.is_empty(): area_id = "camp:washington-dc"
+	var area_id := str(ctx.get("area_id", "")).strip_edges()
+	var place_id := str(ctx.get("place_id", "")).strip_edges()
+	if place_id.is_empty() and not area_id.is_empty():
+		place_id = NeighbourhoodsRef.place_id_from_area(area_id)
+	if place_id.is_empty():
+		printerr("[PLACE MISSING] ExpeditionRecovery.blackout_to_home")
+		return {"ok": false, "reason": "place_missing", "wake_destination": "home", "lines": [], "cache_written": false}
+	if area_id.is_empty():
+		area_id = NeighbourhoodsRef.camp_area_id(place_id)
 	var encoded_interior := encode_interior_floor(str(ctx.get("interior_id", "")), str(ctx.get("floor_id", "")))
 	var tile_x := int(ctx.get("tile_x", 0)); var tile_y := int(ctx.get("tile_y", 0))
 	var game_day := maxi(0, int(ctx.get("game_day", 1))); var decay_days := get_bag_cache_decay_days(int(ctx.get("decay_days", -1)))
@@ -257,13 +263,18 @@ static func recover_bag_cache(db: Object, current_game_day: int = -1, decay_days
 static func has_rested_at_camp_bed_today(db: Object, place_id: String, game_day: int) -> bool:
 	if not _db_open(db): return false
 	var cp := place_id.strip_edges()
-	return bool(db.call("has_waypost_bed_rested", cp if not cp.is_empty() else "city:washington-dc", maxi(0, game_day)))
+	if cp.is_empty():
+		printerr("[PLACE MISSING] ExpeditionRecovery.has_rested_at_camp_bed_today")
+		return false
+	return bool(db.call("has_waypost_bed_rested", cp, maxi(0, game_day)))
 
 ## Waypost camp bed (+50 stamina ONLY via Weariness.rest_at_waypost, once/day/place, clock & streak untouched).
 static func rest_at_camp_bed(db: Object, place_id: String, game_day: int) -> Dictionary:
 	if not _db_open(db): return {"ok": false, "reason": "database_not_open", "updated_count": 0, "restored_total": 0, "clock_advanced": 0, "trip_streak_preserved": true, "message": ""}
 	var cp := place_id.strip_edges()
-	if cp.is_empty(): cp = "city:washington-dc"
+	if cp.is_empty():
+		printerr("[PLACE MISSING] ExpeditionRecovery.rest_at_camp_bed")
+		return {"ok": false, "reason": "place_missing", "updated_count": 0, "restored_total": 0, "clock_advanced": 0, "trip_streak_preserved": true, "message": ""}
 	var day := maxi(0, game_day); var cap := _get_stamina_max(); var amt := _get_waypost_bed_restore()
 	var probe := WearinessRef.rest_at_waypost(0, cp, false, cap, amt)
 	if not bool(probe.get("ok", false)) and str(probe.get("reason", "")) == "no_bed_in_park":

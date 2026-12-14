@@ -105,6 +105,7 @@
           "facing": "S",
           "sprite": "healer",
           "role": "healer",
+          "camp_bed": true,
           "text": [
             "Bandages and boiled water, that's all I've got. The old healing machines died with the grid.",
             "Carry the medicine you find in pharmacies. On the road, what's in your bag is all the help there is."

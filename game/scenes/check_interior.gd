@@ -46,7 +46,7 @@ func _ready() -> void:
 	else:
 		paths = InteriorMap.list_all_dc_interior_paths()
 		if paths.is_empty():
-			printerr("[FAIL] no DC interior JSON files found in %s" % InteriorMap.DC_INTERIOR_DIR)
+			printerr("[FAIL] no DC interior JSON files found in %s" % InteriorMap.interior_dir_for_place("city:washington-dc"))
 			get_tree().quit(2)
 			return
 

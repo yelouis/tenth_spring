@@ -7,34 +7,78 @@ extends RefCounted
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const FieldBagRef := preload("res://inventory/field_bag_service.gd")
 const NeighbourhoodsRef := preload("res://world/neighbourhoods.gd")
+const QuestEngineRef := preload("res://quests/quest_engine.gd")
 const TileSynth2Ref := preload("res://world/tile_synth/tile_synth2.gd")
 const MapConstantsRef := preload("res://world/map_constants.gd")
 
 const ITEM_TABLES_PATH: String = "res://config/item_tables.json"
 const PICKED_CLEAN_LINE: String = "Picked clean. Nothing left here."
 const FALLBACK_LOCKED_LINE: String = "The door is locked."
-const LINCOLN_AREA_ID: String = "hood:washington-dc:lincoln-memorial"
-# Pinned hardware doorway in Dupont Circle for Item 166's "The Bicycle" key-item quest ("new").
-const DUPONT_BICYCLE_HARDWARE_SITE_KEY: String = "hood:washington-dc:dupont-circle:53,46"
+const LANDMARK_DOORS_FILENAME: String = "landmark_doors.json"
+const BICYCLE_ITEM_ID: int = 427
 
 const STATE_UNTOUCHED: int = 0
 const STATE_PARTIAL: int = 1
 const STATE_STRIPPED: int = 2
 const STATE_REGROWN: int = 3 # Reserved for Phase 8 haunting proximity; never set in Phase 7.
 
-# Five DC non-enterable landmark doors (Decision 123; "new" bespoke lines per design_story_and_world.md §9).
-const LANDMARK_DOOR_LINES_BY_STAMP_NAME: Dictionary = {
-	"dc_castle": "The red-sandstone doors of the Smithsonian Castle are bolted from within, ivy knitting through the ironwork.",
-	"dc_jefferson": "The marble columns of the Jefferson Memorial stand quiet above the basin. The bronze doors will not budge.",
-	"dc_capitol": "Heavy bronze doors seal the Capitol rotunda. Dust drifts down the broad stone steps.",
-	"dc_union_station": "The great arched doors of Union Station are chained shut. Beyond the glass, the concourse lies still.",
-	"dc_healy_hall": "The heavy timber doors of Healy Hall are swollen tight in their stone frame, while ivy climbs the clock tower overhead.",
-}
+# Compatibility property for existing DC tests; value is read from key_bicycle.json (Item 179).
+static var DUPONT_BICYCLE_HARDWARE_SITE_KEY: String:
+	get:
+		var keys := get_bicycle_search_site_keys()
+		return keys[0] if not keys.is_empty() else ""
 
 static var _tables_cache: Dictionary = {}
+static var _landmark_doors_by_place: Dictionary = {}
+static var _landmark_doors_lore_dir: String = ""
 
 static func clear_cache() -> void:
 	_tables_cache.clear()
+	_landmark_doors_by_place.clear()
+	_landmark_doors_lore_dir = ""
+
+static func get_bicycle_search_site_keys() -> Array[String]:
+	var by_place: Dictionary = {}
+	for qd in QuestEngineRef.list_quest_defs():
+		var rewards_v: Variant = qd.get("rewards", {})
+		var grants_bike := false
+		if rewards_v is Dictionary:
+			for it_v in ((rewards_v as Dictionary).get("items", []) if (rewards_v as Dictionary).get("items") is Array else []):
+				if it_v is Dictionary and int((it_v as Dictionary).get("item_id", 0)) == BICYCLE_ITEM_ID:
+					grants_bike = true; break
+		if not grants_bike: continue
+		var qpid := str(qd.get("place_id", "")).strip_edges()
+		for st_v in (qd.get("steps", []) if qd.get("steps") is Array else []):
+			if st_v is Dictionary and str((st_v as Dictionary).get("trigger", "")) == "search_site":
+				var sk := str((st_v as Dictionary).get("site_key", "")).strip_edges()
+				if not sk.is_empty():
+					if not by_place.has(qpid): by_place[qpid] = []
+					if not (by_place[qpid] as Array).has(sk): (by_place[qpid] as Array).append(sk)
+	var out: Array[String] = []
+	var seen_places := {}
+	for cid in NeighbourhoodsRef.city_ids():
+		seen_places[cid] = true
+		if by_place.has(cid):
+			for sk_v in (by_place[cid] as Array): out.append(str(sk_v))
+	var rem := by_place.keys(); rem.sort()
+	for rpid in rem:
+		if seen_places.has(rpid): continue
+		for sk_v in (by_place[rpid] as Array): out.append(str(sk_v))
+	return out
+
+static func is_bicycle_search_site(site_key: String) -> bool:
+	var sk := site_key.strip_edges()
+	return not sk.is_empty() and get_bicycle_search_site_keys().has(sk)
+
+static func load_landmark_door_lines(place_id: String = "") -> Dictionary:
+	var ldir := QuestEngineRef.lore_dir()
+	if _landmark_doors_lore_dir != ldir:
+		_landmark_doors_by_place.clear()
+		_landmark_doors_lore_dir = ldir
+	var key := place_id.strip_edges()
+	if not _landmark_doors_by_place.has(key):
+		_landmark_doors_by_place[key] = QuestEngineRef.load_lore_dict(key, LANDMARK_DOORS_FILENAME)
+	return _landmark_doors_by_place[key] as Dictionary
 
 static func load_item_tables(path: String = ITEM_TABLES_PATH) -> Dictionary:
 	if path == ITEM_TABLES_PATH and not _tables_cache.is_empty(): return _tables_cache
@@ -88,7 +132,7 @@ static func canonical_site_key(area_id: String, comp: Dictionary, fx: int, fy: i
 	return "%s:%d,%d" % [area_id, pos.x, pos.y]
 
 static func resolve_site_category(area_id: String, site_key: String, stamp_id: int) -> String:
-	if site_key == DUPONT_BICYCLE_HARDWARE_SITE_KEY: return "hardware"
+	if is_bicycle_search_site(site_key): return "hardware"
 	var sfam: String = _stamp_family(stamp_id)
 	if sfam == "landmark": return "landmark"
 	var area_d: Dictionary = NeighbourhoodsRef.area(area_id)
@@ -124,22 +168,29 @@ static func resolve_site_category(area_id: String, site_key: String, stamp_id: i
 		if roll < acc: return str(p[0])
 	return str(pool[pool.size() - 1][0])
 
-static func count_finished_neighbourhoods(db: Object, place_id: String = "city:washington-dc") -> int:
+static func count_finished_neighbourhoods(db: Object, place_id: String = "") -> int:
 	if db == null or not bool(db.call("is_open")): return 0
-	var hoods_v: Variant = NeighbourhoodsRef.city(place_id).get("neighbourhoods", [])
+	var pid := place_id.strip_edges()
+	if pid.is_empty():
+		printerr("[PLACE MISSING] DoorwaySearchService.count_finished_neighbourhoods")
+		return 0
+	var hoods_v: Variant = NeighbourhoodsRef.city(pid).get("neighbourhoods", [])
 	if not (hoods_v is Array): return 0
 	var hood_ids: Dictionary = {}
 	for h_v in (hoods_v as Array):
 		if h_v is Dictionary: hood_ids[str((h_v as Dictionary).get("id", ""))] = true
 	var finished := 0
-	for row_v in (db.call("get_neighbourhood_states", place_id) as Array):
+	for row_v in (db.call("get_neighbourhood_states", pid) as Array):
 		if row_v is Dictionary and hood_ids.has(str((row_v as Dictionary).get("area_id", ""))) and int((row_v as Dictionary).get("state", 0)) >= 3:
 			finished += 1
 	return finished
 
 static func resolve_loot_tier(db: Object, area_id: String, category: String, place_id: String = "") -> int:
-	if category.strip_edges().to_lower() == "haunted" or area_id == LINCOLN_AREA_ID: return 3
-	var pid: String = place_id if not place_id.is_empty() else str(NeighbourhoodsRef.area(area_id).get("place_id", "city:washington-dc"))
+	if category.strip_edges().to_lower() == "haunted" or NeighbourhoodsRef.is_finale_area(area_id): return 3
+	var pid: String = place_id.strip_edges() if not place_id.strip_edges().is_empty() else NeighbourhoodsRef.place_id_from_area(area_id)
+	if pid.is_empty():
+		printerr("[PLACE MISSING] DoorwaySearchService.resolve_loot_tier")
+		return 1
 	var finished: int = count_finished_neighbourhoods(db, pid)
 	return 3 if finished >= 5 else (2 if finished >= 2 else 1)
 
@@ -173,16 +224,19 @@ static func roll_finds(category: String, tier: int, draw_count: int, world_seed:
 static func format_find_line(item_id: int, qty: int) -> String:
 	return ("You found {item:%d} x %d!" % [item_id, qty]) if qty > 1 else ("You found {item:%d}!" % item_id)
 
-static func landmark_door_line(stamp_id: int) -> String:
-	return str(LANDMARK_DOOR_LINES_BY_STAMP_NAME.get(_stamp_id_name(stamp_id), ""))
+static func landmark_door_line(stamp_id: int, place_id: String = "") -> String:
+	var sname := _stamp_id_name(stamp_id)
+	if sname.is_empty(): return ""
+	return str(load_landmark_door_lines(place_id).get(sname, ""))
 
-static func enumerate_dc_locked_sites(compiled_by_area: Dictionary) -> Dictionary:
+static func enumerate_locked_sites(compiled_by_area: Dictionary) -> Dictionary:
 	var ord_seen: Dictionary = {}; var ord_list: Array[Dictionary] = []
 	var lm_seen: Dictionary = {}; var lm_list: Array[Dictionary] = []
 	var ord_door_tiles: int = 0
 	var area_ids: Array = compiled_by_area.keys(); area_ids.sort()
 	for aid_v in area_ids:
 		var aid: String = str(aid_v); var comp: Dictionary = compiled_by_area[aid_v]
+		var pid: String = NeighbourhoodsRef.place_id_from_area(aid)
 		for dv in comp.get("doors", []):
 			if not (dv is Dictionary): continue
 			var d: Dictionary = dv
@@ -195,10 +249,13 @@ static func enumerate_dc_locked_sites(compiled_by_area: Dictionary) -> Dictionar
 				if not ord_seen.has(sk):
 					ord_seen[sk] = true
 					ord_list.append({"site_key": sk, "area_id": aid, "x": cpos.x, "y": cpos.y, "stamp_id": sid, "category": resolve_site_category(aid, sk, sid)})
-			elif not landmark_door_line(sid).is_empty() and not lm_seen.has(sk):
+			elif not landmark_door_line(sid, pid).is_empty() and not lm_seen.has(sk):
 				lm_seen[sk] = true
 				lm_list.append({"site_key": sk, "area_id": aid, "x": cpos.x, "y": cpos.y, "stamp_id": sid, "stamp_name": _stamp_id_name(sid), "category": "landmark"})
 	return {"ordinary": ord_list, "landmarks": lm_list, "ordinary_door_tiles": ord_door_tiles}
+
+static func enumerate_dc_locked_sites(compiled_by_area: Dictionary) -> Dictionary:
+	return enumerate_locked_sites(compiled_by_area)
 
 static func _commit_search_finds(db: Object, sk: String, area_id: String, cat: String, next_state: int, next_count: int, game_day: int, finds: Array[Dictionary], cache_dir: String) -> bool:
 	if db == null or not bool(db.call("is_open")): return true
@@ -218,7 +275,8 @@ static func interact_locked_door(db: Object, area_id: String, comp: Dictionary, 
 		return {"ok": false, "lines": [FALLBACK_LOCKED_LINE], "finds": [], "picked_clean": false}
 	var sid: int = int(d_entry.get("stamp_id", 0))
 	var is_ord: bool = bool(d_entry.get("is_ordinary", false))
-	var lm_line: String = "" if is_ord else landmark_door_line(sid)
+	var area_pid: String = NeighbourhoodsRef.place_id_from_area(area_id)
+	var lm_line: String = "" if is_ord else landmark_door_line(sid, area_pid)
 	if not is_ord and lm_line.is_empty():
 		return {"ok": true, "kind": "locked_other", "lines": [FALLBACK_LOCKED_LINE], "finds": [], "picked_clean": false}
 

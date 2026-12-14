@@ -373,6 +373,7 @@ def main():
 		"pc_box_ui_test",
 		"phase6_encounters_sim_test",
 		"phase7_exploration_exit_test",
+		"place_neutral_test",
 		"player_walker_test",
 		"post_battle_flow_test",
 		"profile_paths_test",
@@ -687,6 +688,23 @@ def main():
 		print("\n[STORY TALK TEST FAIL] Story-talk unit tests failed.")
 		sys.exit(1)
 	print("[STORY TALK TESTS OK] DC story-talk contract and unit tests passed.\n")
+
+	# Place-Neutral Code Scan & Unit Tests (Item 179 / M241)
+	place_neutral_check_path = os.path.join(repo_root, "tools", "check_place_neutral.py")
+	place_neutral_test_path = os.path.join(repo_root, "tools", "test_check_place_neutral.py")
+	if not os.path.exists(place_neutral_check_path) or not os.path.exists(place_neutral_test_path):
+		print("\n[PLACE NEUTRAL ERROR] Place-neutral check or test suite missing")
+		sys.exit(1)
+	print("=== Place-Neutral Code Check & Unit Tests (Item 179) ===")
+	pn_check_res = subprocess.run([sys.executable, "-I", place_neutral_check_path], cwd=repo_root)
+	if pn_check_res.returncode != 0:
+		print("\n[PLACE NEUTRAL FAIL] Place-neutral code check failed.")
+		sys.exit(1)
+	pn_test_res = subprocess.run([sys.executable, "-I", place_neutral_test_path], cwd=repo_root)
+	if pn_test_res.returncode != 0:
+		print("\n[PLACE NEUTRAL TEST FAIL] Place-neutral unit tests failed.")
+		sys.exit(1)
+	print("[PLACE NEUTRAL TESTS OK] Place-neutral code check and unit tests passed.\n")
 
 	# F167: every file translated from Showdown starts with its MIT notice (standing constraint 26).
 	notice_check_path = os.path.join(repo_root, "tools", "check_showdown_notice.py")

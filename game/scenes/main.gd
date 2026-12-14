@@ -978,9 +978,23 @@ func start_walking_wild_battle(source_view: Node, payload: Dictionary, host_over
 	var roll_res_v: Variant = payload.get("roll_result", {})
 	var is_from_dexnav := bool(payload.get("from_dexnav", false)) or (roll_res_v is Dictionary and bool((roll_res_v as Dictionary).get("from_dexnav", false)))
 	var e_opts: Dictionary = (payload.get("engine_opts", {}) as Dictionary).duplicate(true)
+	var battle_pid := str(payload.get("place_id", "")).strip_edges()
+	if battle_pid.is_empty() and source_view != null and is_instance_valid(source_view):
+		if source_view.has_method("get_place_id"):
+			battle_pid = str(source_view.call("get_place_id")).strip_edges()
+		elif "_active_place_id" in source_view:
+			battle_pid = str(source_view._active_place_id).strip_edges()
+	if battle_pid.is_empty():
+		battle_pid = Neighbourhoods.place_id_from_area(str(payload.get("street_area_id", "")))
+	if battle_pid.is_empty():
+		var snap_p: Variant = payload.get("return_snapshot", {})
+		if snap_p is Dictionary:
+			battle_pid = Neighbourhoods.place_id_from_area(str((snap_p as Dictionary).get("area_id", "")))
+	if battle_pid.is_empty():
+		printerr("[PLACE MISSING] Main.start_walking_wild_battle: missing place_id")
 	_active_battle_ctx = {
 		"source_view": source_view, "host": host, "is_interior": is_interior,
-		"place_id": str(payload.get("place_id", "city:washington-dc")),
+		"place_id": battle_pid,
 		"is_trainer": is_trainer, "quest_id": str(payload.get("quest_id", "")), "battle_id": str(payload.get("battle_id", "")),
 		"wild_dex": wild_dex, "wild_inst": wild_inst, "enemy_instances": enemy_insts, "engine_opts": e_opts,
 		"commit_ctx": (payload.get("commit_ctx", {}) as Dictionary).duplicate(true),
@@ -1071,7 +1085,17 @@ func _build_blackout_context(ctx: Dictionary, source_view: Node, is_interior: bo
 		if (local_tile.x < 0 or local_tile.y < 0) and not area_id.is_empty():
 			var g_tile: Vector2i = ctx.get("saved_tile", Vector2i.ZERO) as Vector2i if ctx.get("saved_tile") is Vector2i else Vector2i.ZERO
 			local_tile = CaricatureWalkerGrid.global_to_local((source_view._caricature_compiled_by_area as Dictionary)[area_id] as Dictionary, g_tile.x, g_tile.y) if ("_caricature_compiled_by_area" in source_view and (source_view._caricature_compiled_by_area as Dictionary).has(area_id)) else g_tile
-	if area_id.is_empty(): area_id = "camp:washington-dc"
+	if area_id.is_empty():
+		var pid_b := place_id.strip_edges()
+		if pid_b.is_empty() and source_view != null and is_instance_valid(source_view):
+			if source_view.has_method("get_place_id"):
+				pid_b = str(source_view.call("get_place_id")).strip_edges()
+			elif "_active_place_id" in source_view:
+				pid_b = str(source_view._active_place_id).strip_edges()
+		if not pid_b.is_empty():
+			area_id = Neighbourhoods.camp_area_id(pid_b)
+		if area_id.is_empty():
+			printerr("[PLACE MISSING] Main._build_blackout_context: cannot resolve area_id for place_id='%s'" % place_id)
 	if local_tile.x < 0 or local_tile.y < 0: local_tile = Vector2i.ZERO
 	var game_day := int(clk.day_number()) if (clk != null and clk.has_method("day_number")) else 1
 	if clk == null or not clk.has_method("day_number"):
@@ -1094,7 +1118,16 @@ func _on_walking_battle_finished(outcome: Dictionary) -> void:
 
 	var source_view: Node = ctx.get("source_view", null) as Node
 	var is_interior := bool(ctx.get("is_interior", false))
-	var place_id := str(ctx.get("place_id", "city:washington-dc"))
+	var place_id := str(ctx.get("place_id", "")).strip_edges()
+	if place_id.is_empty() and source_view != null and is_instance_valid(source_view):
+		if source_view.has_method("get_place_id"):
+			place_id = str(source_view.call("get_place_id")).strip_edges()
+		elif "_active_place_id" in source_view:
+			place_id = str(source_view._active_place_id).strip_edges()
+	if place_id.is_empty():
+		place_id = Neighbourhoods.place_id_from_area(str(ctx.get("street_area_id", "")))
+	if place_id.is_empty():
+		printerr("[PLACE MISSING] Main._on_walking_battle_finished: missing place_id")
 	var c_dir := str(ctx.get("cache_dir", AssetDB.DEFAULT_CACHE_DIR))
 	var no_rom := bool(ctx.get("no_rom", false))
 	var clk = ctx.get("clock", null)

@@ -8,42 +8,63 @@ extends RefCounted
 ## Leave prompt computes data only (no prompt UI — P7-7). Zero franchise names.
 
 const InteriorMap := preload("res://world/interior/interior_map.gd")
+const Neighbourhoods := preload("res://world/neighbourhoods.gd")
 const NeighbourhoodProgress := preload("res://world/neighbourhood_progress.gd")
+const QuestEngineRef := preload("res://quests/quest_engine.gd")
 const WorldClock := preload("res://world/world_clock.gd")
 const PcBoxService := preload("res://home/pc_box_service.gd")
 const StatsRef := preload("res://creatures/stats.gd")
 const AssetDB := preload("res://rom/asset_db.gd")
 
-const INTERIORS_META_PATH := "res://data/quests/washington-dc/interiors_meta.json"
+const INTERIORS_META_FILENAME := "interiors_meta.json"
 const BICYCLE_ITEM_ID: int = 427
 const KEY_ITEMS_POCKET: int = 8
 
 static var _meta_by_id: Dictionary = {}
+static var _meta_ids_by_place: Dictionary = {}
+static var _loaded_quests_dir: String = ""
 static var _resolved_gates_cache: Dictionary = {}
 static var _capstone_listeners: Array[Callable] = []
 
 
 static func load_meta(force_reload: bool = false) -> Dictionary:
-	if not force_reload and not _meta_by_id.is_empty():
+	var qdir := QuestEngineRef.quests_dir()
+	if not force_reload and _loaded_quests_dir == qdir and not _meta_by_id.is_empty():
 		return _meta_by_id
 	_meta_by_id.clear()
+	_meta_ids_by_place.clear()
 	_resolved_gates_cache.clear()
-	if not FileAccess.file_exists(INTERIORS_META_PATH):
-		return _meta_by_id
-	var txt := FileAccess.get_file_as_string(INTERIORS_META_PATH)
-	if txt.is_empty():
-		return _meta_by_id
-	var parsed: Variant = JSON.parse_string(txt)
-	if not (parsed is Dictionary):
-		return _meta_by_id
-	var list_v: Variant = (parsed as Dictionary).get("interiors", [])
-	if list_v is Array:
-		for entry_v in (list_v as Array):
-			if entry_v is Dictionary:
-				var d := (entry_v as Dictionary).duplicate(true)
-				var iid := str(d.get("interior_id", "")).strip_edges()
-				if not iid.is_empty():
+	_loaded_quests_dir = qdir
+	for full_p in QuestEngineRef._scan_dir_and_subdirs_json(qdir):
+		if full_p.get_file() != INTERIORS_META_FILENAME:
+			continue
+		var txt := FileAccess.get_file_as_string(full_p)
+		if txt.is_empty():
+			continue
+		var parsed: Variant = JSON.parse_string(txt)
+		if not (parsed is Dictionary):
+			continue
+		var root_pid := str((parsed as Dictionary).get("place_id", "")).strip_edges()
+		var list_v: Variant = (parsed as Dictionary).get("interiors", [])
+		if list_v is Array:
+			for entry_v in (list_v as Array):
+				if entry_v is Dictionary:
+					var d := (entry_v as Dictionary).duplicate(true)
+					var iid := str(d.get("interior_id", "")).strip_edges()
+					if iid.is_empty():
+						continue
+					var ep := str(d.get("place_id", root_pid)).strip_edges()
+					if ep.is_empty():
+						ep = Neighbourhoods.place_id_from_interior(iid)
+					if not ep.is_empty():
+						d["place_id"] = ep
 					_meta_by_id[iid] = d
+					if not ep.is_empty():
+						if not _meta_ids_by_place.has(ep):
+							_meta_ids_by_place[ep] = []
+						var arr: Array = _meta_ids_by_place[ep] as Array
+						if not arr.has(iid):
+							arr.append(iid)
 	return _meta_by_id
 
 
@@ -53,6 +74,19 @@ static func list_meta_interior_ids() -> Array[String]:
 	for k in _meta_by_id.keys():
 		out.append(str(k))
 	out.sort()
+	return out
+
+
+static func list_meta_interior_ids_for_place(place_id: String) -> Array[String]:
+	var pid := place_id.strip_edges()
+	if pid.is_empty():
+		printerr("[PLACE MISSING] InteriorClearService.list_meta_interior_ids_for_place")
+		return []
+	load_meta()
+	var out: Array[String] = []
+	if _meta_ids_by_place.has(pid):
+		for iid_v in (_meta_ids_by_place[pid] as Array):
+			out.append(str(iid_v))
 	return out
 
 
@@ -179,6 +213,9 @@ static func on_capstone_inspected(
 		}
 	var exp_floor := str(meta.get("capstone_floor", "")).strip_edges()
 	var exp_stamp := int(meta.get("capstone_stamp_id", -1))
+	var resolved_pid := str(meta.get("place_id", "")).strip_edges()
+	if resolved_pid.is_empty():
+		resolved_pid = Neighbourhoods.place_id_from_interior(iid)
 	if fid != exp_floor or stamp_id != exp_stamp:
 		return {
 			"recognized": false,
@@ -186,12 +223,14 @@ static func on_capstone_inspected(
 			"cleared": is_interior_cleared(db, iid),
 			"newly_cleared": false,
 			"interior_id": iid,
-			"place_id": str(meta.get("place_id", "city:washington-dc")),
+			"place_id": resolved_pid,
 			"capstone_stamp_id": stamp_id,
 			"confirm_line": "",
 		}
 
-	var place_id := str(meta.get("place_id", "city:washington-dc")).strip_edges()
+	var place_id := resolved_pid
+	if place_id.is_empty():
+		printerr("[PLACE MISSING] InteriorClearService.on_capstone_inspected")
 	var gates_ok := are_required_gates_open(db, iid, open_gates, compiled)
 	if not gates_ok:
 		return {
@@ -282,7 +321,7 @@ static func compute_leave_prompt_data(
 	var meta := get_interior_meta(iid)
 	var place_id := place_id_override.strip_edges()
 	if place_id.is_empty():
-		place_id = str(meta.get("place_id", "city:washington-dc")).strip_edges()
+		place_id = str(meta.get("place_id", "")).strip_edges()
 	var area_id := area_id_override.strip_edges()
 	if area_id.is_empty():
 		area_id = str(meta.get("area_id", "")).strip_edges()
@@ -291,6 +330,12 @@ static func compute_leave_prompt_data(
 		if not ipath.is_empty():
 			var idoc := InteriorMap.load_json(ipath)
 			area_id = str(idoc.get("area_id", "")).strip_edges()
+	if place_id.is_empty() and not area_id.is_empty():
+		place_id = Neighbourhoods.place_id_from_area(area_id)
+	if place_id.is_empty() and not iid.is_empty():
+		place_id = Neighbourhoods.place_id_from_interior(iid)
+	if place_id.is_empty():
+		printerr("[PLACE MISSING] InteriorClearService.compute_leave_prompt_data")
 
 	var has_bike := has_bicycle(db)
 	var minutes_to_camp := NeighbourhoodProgress.waypost_minutes_from_area(place_id, area_id, has_bike)
