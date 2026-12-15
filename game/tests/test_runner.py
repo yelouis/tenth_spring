@@ -371,6 +371,7 @@ def main():
 		"journal_screen_test",
 		"field_bag_screen_test",
 		"garden_test",
+		"leave_prompt_test",
 		"local_origin_test",
 		"map_music_test",
 		"map_view_test",

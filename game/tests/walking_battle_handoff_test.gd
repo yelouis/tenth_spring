@@ -285,6 +285,9 @@ func _test_haunted_and_normal_interiors() -> bool:
 	_step_walker(iv_gt.get_player_walker(), Vector2i(0, 1))
 	if m.is_battle_handoff_active(): _free_nodes([m]); return _fail("stepping onto exit door mat rolled encounter")
 	_step_walker(iv_gt.get_player_walker(), Vector2i(0, 1))
+	if m.is_battle_handoff_active(): _free_nodes([m]); return _fail("door mat exit rolled encounter before leave prompt")
+	var lp_gt: Control = iv_gt.get_leave_prompt()
+	if lp_gt != null and lp_gt.visible: (lp_gt.call("get_yes_button") as Button).pressed.emit()
 	if m.is_battle_handoff_active() or not mv.visible:
 		_free_nodes([m]); return _fail("door mat exit rolled encounter or failed to exit")
 	var iv_wv: Node = m.enter_interior_from_map(mv, "dc:woodley-vet", {"place_id": "city:washington-dc", "return_area_id": "hood:washington-dc:woodley-park", "return_x": 40, "return_y": 52}, 0, Vector2i(9, 11), "N")

@@ -23,6 +23,7 @@ const RepelService := preload("res://encounters/repel_service.gd")
 const LevelRule := preload("res://encounters/level_rule.gd")
 const PcBoxService := preload("res://home/pc_box_service.gd")
 const EmeraldYesNoPrompt := preload("res://ui/emerald_yes_no_prompt.gd")
+const EmeraldFont := preload("res://ui/emerald_font.gd")
 const FieldBagService := preload("res://inventory/field_bag_service.gd")
 const ExpeditionRecovery := preload("res://explore/expedition_recovery.gd")
 const FamiliarityService := preload("res://explore/familiarity_service.gd")
@@ -37,6 +38,10 @@ const TrainerBattleServiceRef := preload("res://quests/trainer_battle_service.gd
 const TILE_PX: int = 32
 const STAMP_SCALE: float = 2.0
 const WALK_ZOOM_STEPS: Array = [0.5, 1.0, 2.0]
+const BAG_TAG_FILL := Color8(18, 22, 34, 255)
+const BAG_TAG_EDGE := Color8(255, 115, 49, 255)
+const BAG_TAG_INK := Color8(255, 255, 255, 255)
+const BAG_TAG_SHADOW := Color8(40, 40, 56, 255)
 
 signal exit_requested(return_info: Dictionary)
 signal floor_changed(new_floor_index: int, spawn_tile: Vector2i)
@@ -87,9 +92,12 @@ var _encounter_move_lookup: Callable = Callable()
 var _last_step_encounter_result: Dictionary = {}
 var _ui_audio: Node = null
 var _bag_cache_marker_sprite: Sprite2D = null
+var _bag_cache_countdown_tag: Sprite2D = null
+var _bag_cache_countdown_text: String = ""
 var _bag_cache_marker_tile: Vector2i = Vector2i(-1, -1)
 var _last_bag_cache_check_day: int = -1
 var _camp_bed_prompt: Control = null
+var _leave_prompt: Control = null
 var _camp_bed_speaker_name: String = ""
 var _last_camp_bed_result: Dictionary = {}
 var _rubble_sprites_by_pos: Dictionary = {} # Vector2i -> Sprite2D (stamp 115)
@@ -152,6 +160,12 @@ func get_place_id() -> String:
 
 func get_bag_cache_marker_sprite() -> Sprite2D:
 	return _bag_cache_marker_sprite if (_bag_cache_marker_sprite != null and is_instance_valid(_bag_cache_marker_sprite)) else null
+
+func get_bag_cache_countdown_tag() -> Sprite2D:
+	return _bag_cache_countdown_tag if (_bag_cache_countdown_tag != null and is_instance_valid(_bag_cache_countdown_tag)) else null
+
+func get_bag_cache_countdown_text() -> String:
+	return _bag_cache_countdown_text if (get_bag_cache_countdown_tag() != null) else ""
 
 func get_bag_cache_marker_tile() -> Vector2i: return _bag_cache_marker_tile
 func get_last_camp_bed_result() -> Dictionary: return _last_camp_bed_result.duplicate(true)
@@ -384,8 +398,11 @@ func _clear_scene() -> void:
 	_dialogue_box = null
 	_player_walker = null
 	_bag_cache_marker_sprite = null
+	_bag_cache_countdown_tag = null
+	_bag_cache_countdown_text = ""
 	_bag_cache_marker_tile = Vector2i(-1, -1)
 	_camp_bed_prompt = null
+	_leave_prompt = null
 	_repel_prompt = null
 	_field_kit_prompt = null
 	_pending_field_kit_rubble.clear()
@@ -1249,10 +1266,15 @@ func reset_pushed_boulders() -> void:
 
 func _on_interior_door_stepped(door_info: Dictionary) -> void:
 	if bool(door_info.get("exit_interior", false)):
+		if _leave_prompt != null and is_instance_valid(_leave_prompt) and _leave_prompt.visible:
+			return
 		if bool(_follower.get("active")):
 			var fend: Dictionary = _follower.call("on_door_or_transition") as Dictionary
 			_end_indoor_follower(fend)
 			if not str(fend.get("line", "")).is_empty(): open_dialogue([str(fend["line"])], str(fend.get("npc_name", "")))
+			return
+		if InteriorClearService.is_clearable_interior(get_interior_id()):
+			_open_leave_prompt()
 			return
 		reset_pushed_boulders()
 		exit_requested.emit(_return_info.duplicate(true))
@@ -1312,6 +1334,8 @@ func set_ui_audio(audio_node: Node) -> void:
 		_repel_prompt.call("set_battle_audio", audio_node)
 	if _camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.has_method("set_battle_audio"):
 		_camp_bed_prompt.call("set_battle_audio", audio_node)
+	if _leave_prompt != null and is_instance_valid(_leave_prompt) and _leave_prompt.has_method("set_battle_audio"):
+		_leave_prompt.call("set_battle_audio", audio_node)
 	if _field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.has_method("set_battle_audio"):
 		_field_kit_prompt.call("set_battle_audio", audio_node)
 
@@ -1329,6 +1353,7 @@ func _sync_modal_input_lock() -> void:
 	var modal_open := (_dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible) \
 		or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible) \
 		or (_camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.visible) \
+		or (_leave_prompt != null and is_instance_valid(_leave_prompt) and _leave_prompt.visible) \
 		or (_field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.visible) \
 		or (_trainer_battle_prompt != null and is_instance_valid(_trainer_battle_prompt) and _trainer_battle_prompt.visible) \
 		or not _active_boulder_push.is_empty()
@@ -1357,8 +1382,41 @@ func _on_field_kit_prompt_decided(accepted: bool) -> void:
 			_rebuild_block_mask()
 	_sync_modal_input_lock()
 
+static func format_leave_prompt_line(data: Dictionary) -> String:
+	var mins := maxi(0, int(data.get("minutes_to_camp", 0)))
+	var camp_part := ("%d min away by bicycle" % mins) if bool(data.get("has_bicycle", false)) else ("%d min away" % mins)
+	var dl := maxi(0, int(data.get("daylight_minutes_left", 0)))
+	var hp_pct := clampi(int(round(float(data.get("party_avg_hp_pct", 0)))), 0, 100)
+	if dl >= 60:
+		return "Leave? Camp is %s, with %d h %d min of daylight left. Party HP: %d%%." % [camp_part, int(dl / 60), dl % 60, hp_pct]
+	if dl > 0:
+		return "Leave? Camp is %s, with %d min of daylight left. Party HP: %d%%." % [camp_part, dl, hp_pct]
+	return "Leave? Camp is %s, and it's dark out. Party HP: %d%%." % [camp_part, hp_pct]
+
 func get_leave_prompt_data() -> Dictionary:
-	return InteriorClearService.compute_leave_prompt_data(_get_db(), str(_compiled.get("id", "")), _world_clock, str(_compiled.get("area_id", _return_info.get("return_area_id", ""))), get_place_id(), _cache_dir)
+	return InteriorClearService.compute_leave_prompt_data(_get_db(), str(_compiled.get("id", "")), _world_clock, str(_compiled.get("area_id", _return_info.get("return_area_id", ""))), get_place_id(), _cache_dir, _encounter_species_lookup)
+
+func get_leave_prompt() -> Control:
+	if _leave_prompt == null or not is_instance_valid(_leave_prompt):
+		_leave_prompt = EmeraldYesNoPrompt.new(); _leave_prompt.name = "LeaveYesNoPrompt"
+		(_hud_canvas if _hud_canvas != null else self).add_child(_leave_prompt)
+		_leave_prompt.set_battle_ui_cache(_cache_dir, _force_fallback)
+		if _ui_audio != null and is_instance_valid(_ui_audio): _leave_prompt.set_battle_audio(_ui_audio)
+		_leave_prompt.decided.connect(_on_leave_prompt_decided); _leave_prompt.closed.connect(_sync_modal_input_lock)
+	return _leave_prompt
+
+func _open_leave_prompt() -> void:
+	var pr := get_leave_prompt()
+	pr.call("set_battle_ui_cache", _cache_dir, _force_fallback)
+	pr.call("open_prompt", format_leave_prompt_line(get_leave_prompt_data()), true)
+	_sync_modal_input_lock()
+
+func _on_leave_prompt_decided(accepted: bool) -> void:
+	if accepted:
+		reset_pushed_boulders()
+		exit_requested.emit(_return_info.duplicate(true))
+		return
+	_sync_modal_input_lock()
 
 func get_repel_prompt() -> Control:
 	if _repel_prompt == null or not is_instance_valid(_repel_prompt):
@@ -1545,6 +1603,8 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 	if _dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible:
 		return false
 	if _camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.visible:
+		return false
+	if _leave_prompt != null and is_instance_valid(_leave_prompt) and _leave_prompt.visible:
 		return false
 	if _field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.visible:
 		return false
@@ -1734,6 +1794,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var modal_open := (_dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible) \
 				or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible) \
 				or (_camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.visible) \
+				or (_leave_prompt != null and is_instance_valid(_leave_prompt) and _leave_prompt.visible) \
 				or (_field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.visible)
 			var walker_ok := (_player_walker == null or _player_walker.input_enabled)
 			if not modal_open and walker_ok:
@@ -1877,11 +1938,48 @@ func _process(delta: float) -> void:
 	get_tree().quit(0)
 
 
+static func bag_cache_days_left(cache: Dictionary, current_game_day: int) -> int:
+	var decay_days := ExpeditionRecovery.get_bag_cache_decay_days()
+	var dropped_day := int(cache.get("dropped_game_day", current_game_day))
+	return maxi(1, decay_days - maxi(0, current_game_day - dropped_day))
+
+static func format_bag_cache_countdown(days_left: int) -> String:
+	var d := maxi(1, days_left)
+	return "1 DAY" if d == 1 else ("%d DAYS" % d)
+
+static func _build_bag_cache_countdown_tag_texture(label: String, cache_dir: String, no_rom: bool) -> ImageTexture:
+	var t_img := EmeraldFont.render_text_image(label, BAG_TAG_INK, BAG_TAG_SHADOW, "small", 0, 0, HORIZONTAL_ALIGNMENT_LEFT, cache_dir, no_rom)
+	var u := t_img.get_used_rect()
+	if u.size.x <= 0 or u.size.y <= 0:
+		u = Rect2i(0, 0, maxi(1, t_img.get_width()), maxi(1, t_img.get_height()))
+	var bw := u.size.x + 10
+	var bh := u.size.y + 8
+	var box := Image.create(bw, bh, false, Image.FORMAT_RGBA8)
+	box.fill(BAG_TAG_EDGE)
+	box.fill_rect(Rect2i(1, 1, bw - 2, bh - 2), BAG_TAG_FILL)
+	box.blend_rect(t_img, u, Vector2i(5, 4))
+	return ImageTexture.create_from_image(box)
+
+func _attach_bag_cache_countdown_tag(marker: Sprite2D, cache: Dictionary, cur_day: int) -> void:
+	if marker == null or not is_instance_valid(marker):
+		_bag_cache_countdown_tag = null; _bag_cache_countdown_text = ""; return
+	var label := format_bag_cache_countdown(bag_cache_days_left(cache, cur_day))
+	_bag_cache_countdown_text = label
+	var tag := Sprite2D.new(); tag.name = "BagCacheCountdownTag"; tag.centered = false
+	tag.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tag.z_as_relative = false; tag.z_index = 20
+	var tex := _build_bag_cache_countdown_tag_texture(label, _cache_dir, _force_fallback)
+	tag.texture = tex
+	var bw := float(tex.get_width()); var bh := float(tex.get_height())
+	var inv_s := 1.0 / maxf(0.001, marker.scale.x)
+	tag.scale = Vector2(0.5 * inv_s, 0.5 * inv_s)
+	tag.position = Vector2(round(32.0 - bw * 0.5) * 0.5 * inv_s, (-64.0 - bh) * 0.5 * inv_s)
+	marker.add_child(tag); _bag_cache_countdown_tag = tag
+
 func _clear_bag_cache_marker() -> void:
 	if _bag_cache_marker_sprite != null and is_instance_valid(_bag_cache_marker_sprite):
 		if _bag_cache_marker_sprite.get_parent() != null: _bag_cache_marker_sprite.get_parent().remove_child(_bag_cache_marker_sprite)
 		_bag_cache_marker_sprite.queue_free()
-	_bag_cache_marker_sprite = null; _bag_cache_marker_tile = Vector2i(-1, -1)
+	_bag_cache_marker_sprite = null; _bag_cache_countdown_tag = null; _bag_cache_countdown_text = ""; _bag_cache_marker_tile = Vector2i(-1, -1)
 
 func sync_bag_cache_state() -> Dictionary:
 	var db = _get_db()
@@ -1918,6 +2016,7 @@ func sync_bag_cache_state() -> Dictionary:
 	sp.offset = Vector2(0.0, float(-TILE_PX if use_rom_obj else -16))
 	(_ysort_layer if _ysort_layer != null else self).add_child(sp)
 	_bag_cache_marker_sprite = sp; _bag_cache_marker_tile = Vector2i(tx, ty)
+	_attach_bag_cache_countdown_tag(sp, cache, cur_day)
 	return exp_res
 
 func _try_recover_bag_cache_at(tile: Vector2i) -> bool:

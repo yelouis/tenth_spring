@@ -5766,11 +5766,60 @@ func _advance_dexnav_patch(delta: float) -> void:
 	if _dexnav_patch_node != null and is_instance_valid(_dexnav_patch_node) and _dexnav_patch_node.visible and _dexnav_service.is_active():
 		step_dexnav_patch_anim(delta)
 
+const BAG_TAG_FILL := Color8(18, 22, 34, 255)
+const BAG_TAG_EDGE := Color8(255, 115, 49, 255)
+const BAG_TAG_INK := Color8(255, 255, 255, 255)
+const BAG_TAG_SHADOW := Color8(40, 40, 56, 255)
+var _bag_cache_countdown_tag: Sprite2D = null
+var _bag_cache_countdown_text: String = ""
+
+static func bag_cache_days_left(cache: Dictionary, current_game_day: int) -> int:
+	var decay_days := ExpeditionRecovery.get_bag_cache_decay_days()
+	var dropped_day := int(cache.get("dropped_game_day", current_game_day))
+	return maxi(1, decay_days - maxi(0, current_game_day - dropped_day))
+
+static func format_bag_cache_countdown(days_left: int) -> String:
+	var d := maxi(1, days_left)
+	return "1 DAY" if d == 1 else ("%d DAYS" % d)
+
+static func _build_bag_cache_countdown_tag_texture(label: String, cache_dir: String, no_rom: bool) -> ImageTexture:
+	var t_img := EmeraldFont.render_text_image(label, BAG_TAG_INK, BAG_TAG_SHADOW, "small", 0, 0, HORIZONTAL_ALIGNMENT_LEFT, cache_dir, no_rom)
+	var u := t_img.get_used_rect()
+	if u.size.x <= 0 or u.size.y <= 0:
+		u = Rect2i(0, 0, maxi(1, t_img.get_width()), maxi(1, t_img.get_height()))
+	var bw := u.size.x + 10
+	var bh := u.size.y + 8
+	var box := Image.create(bw, bh, false, Image.FORMAT_RGBA8)
+	box.fill(BAG_TAG_EDGE)
+	box.fill_rect(Rect2i(1, 1, bw - 2, bh - 2), BAG_TAG_FILL)
+	box.blend_rect(t_img, u, Vector2i(5, 4))
+	return ImageTexture.create_from_image(box)
+
+func _sync_bag_cache_countdown_tag(marker: Sprite2D, cache: Dictionary, cur_day: int) -> void:
+	if marker == null or not is_instance_valid(marker):
+		_bag_cache_countdown_tag = null; _bag_cache_countdown_text = ""; return
+	var label := format_bag_cache_countdown(bag_cache_days_left(cache, cur_day))
+	_bag_cache_countdown_text = label
+	if _bag_cache_countdown_tag == null or not is_instance_valid(_bag_cache_countdown_tag) or _bag_cache_countdown_tag.get_parent() != marker:
+		if _bag_cache_countdown_tag != null and is_instance_valid(_bag_cache_countdown_tag):
+			if _bag_cache_countdown_tag.get_parent() != null: _bag_cache_countdown_tag.get_parent().remove_child(_bag_cache_countdown_tag)
+			_bag_cache_countdown_tag.queue_free()
+		_bag_cache_countdown_tag = Sprite2D.new(); _bag_cache_countdown_tag.name = "BagCacheCountdownTag"; _bag_cache_countdown_tag.centered = false
+		_bag_cache_countdown_tag.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; _bag_cache_countdown_tag.z_as_relative = false; _bag_cache_countdown_tag.z_index = 20
+		marker.add_child(_bag_cache_countdown_tag)
+	var tex := _build_bag_cache_countdown_tag_texture(label, _data_cache_dir, _force_no_rom)
+	_bag_cache_countdown_tag.texture = tex
+	var bw := float(tex.get_width()); var bh := float(tex.get_height())
+	var inv_s := 1.0 / maxf(0.001, marker.scale.x)
+	_bag_cache_countdown_tag.scale = Vector2(0.5 * inv_s, 0.5 * inv_s)
+	_bag_cache_countdown_tag.position = Vector2(round(32.0 - bw * 0.5) * 0.5 * inv_s, (-64.0 - bh) * 0.5 * inv_s)
+	_bag_cache_countdown_tag.visible = true
+
 func _clear_bag_cache_marker() -> void:
 	if _bag_cache_marker_sprite != null and is_instance_valid(_bag_cache_marker_sprite):
 		if _bag_cache_marker_sprite.get_parent() != null: _bag_cache_marker_sprite.get_parent().remove_child(_bag_cache_marker_sprite)
 		_bag_cache_marker_sprite.queue_free()
-	_bag_cache_marker_sprite = null; _bag_cache_marker_area = ""; _bag_cache_marker_local = Vector2i(-1, -1); _bag_cache_marker_global = Vector2i(-1, -1)
+	_bag_cache_marker_sprite = null; _bag_cache_countdown_tag = null; _bag_cache_countdown_text = ""; _bag_cache_marker_area = ""; _bag_cache_marker_local = Vector2i(-1, -1); _bag_cache_marker_global = Vector2i(-1, -1)
 
 func _reposition_bag_cache_marker() -> void:
 	if _bag_cache_marker_sprite == null or not is_instance_valid(_bag_cache_marker_sprite) or _bag_cache_marker_area.is_empty(): return
@@ -5806,6 +5855,7 @@ func sync_bag_cache_state(show_expiry_dialogue: bool = true) -> Dictionary:
 	_bag_cache_marker_sprite.texture = btex; _bag_cache_marker_sprite.scale = Vector2(bscale, bscale)
 	_bag_cache_marker_sprite.offset = Vector2(0.0, -float(int(ball_info.get("tex_h", TILE_SIZE_PX))))
 	_bag_cache_marker_sprite.visible = true; _reposition_bag_cache_marker()
+	_sync_bag_cache_countdown_tag(_bag_cache_marker_sprite, cache, cur_day)
 	return exp_res
 
 func _try_recover_bag_cache_at(global_tile: Vector2i) -> bool:
@@ -5821,9 +5871,15 @@ func _try_recover_bag_cache_at(global_tile: Vector2i) -> bool:
 func get_bag_cache_marker_sprite() -> Sprite2D:
 	return _bag_cache_marker_sprite if (_bag_cache_marker_sprite != null and is_instance_valid(_bag_cache_marker_sprite)) else null
 
+func get_bag_cache_countdown_tag() -> Sprite2D:
+	return _bag_cache_countdown_tag if (_bag_cache_countdown_tag != null and is_instance_valid(_bag_cache_countdown_tag)) else null
+
+func get_bag_cache_countdown_text() -> String:
+	return _bag_cache_countdown_text if (get_bag_cache_countdown_tag() != null) else ""
+
 func get_bag_cache_marker_info() -> Dictionary:
 	if _bag_cache_marker_area.is_empty(): return {}
-	return {"area_id": _bag_cache_marker_area, "local_tile": _bag_cache_marker_local, "global_tile": _bag_cache_marker_global, "visible": _bag_cache_marker_sprite != null and is_instance_valid(_bag_cache_marker_sprite) and _bag_cache_marker_sprite.visible}
+	return {"area_id": _bag_cache_marker_area, "local_tile": _bag_cache_marker_local, "global_tile": _bag_cache_marker_global, "visible": _bag_cache_marker_sprite != null and is_instance_valid(_bag_cache_marker_sprite) and _bag_cache_marker_sprite.visible, "countdown_text": get_bag_cache_countdown_text()}
 
 func get_follower_controller() -> RefCounted: return _follower
 func get_last_quest_result() -> Dictionary: return _last_quest_result.duplicate(true)

@@ -9,6 +9,7 @@ const CaricatureWalkerGrid := preload("res://world/caricature/caricature_walker_
 const InteriorMap := preload("res://world/interior/interior_map.gd")
 const InteriorTiles := preload("res://world/interior/interior_tiles.gd")
 const InteriorView := preload("res://world/interior/interior_view.gd")
+const InteriorClearService := preload("res://explore/interior_clear_service.gd")
 
 const TEST_DB_PATH: String = "user://test/interior_doors_walk_test.db"
 const TEST_TMP_PATH: String = "user://test/interior_doors_walk_test.db.tmp"
@@ -127,9 +128,16 @@ func run_test() -> bool:
 				_cleanup([iv, mv, main_node])
 				return false
 
-			# Exit by stepping South off floor-0 door_mat
+			# Exit by stepping South off floor-0 door_mat (Item 192: clearable interiors prompt first; houses leave immediately)
 			iwalker.live_input_enabled = false
 			_step_walker(iwalker, Vector2i(0, 1))
+			if InteriorClearService.is_clearable_interior(iid):
+				var lpr := iv.get_leave_prompt()
+				if lpr == null or not lpr.visible or int(lpr.call("get_selected_index")) != 0:
+					push_error("FAIL: Clearable interior '%s' did not open leave prompt with YES first" % iid)
+					_cleanup([iv, mv, main_node])
+					return false
+				(lpr.call("get_yes_button") as Button).pressed.emit()
 			if not mv.visible or mv.process_mode != Node.PROCESS_MODE_INHERIT:
 				push_error("FAIL: Exiting '%s' did not restore warm MapViewer" % iid)
 				_cleanup([iv, mv, main_node])
@@ -275,6 +283,9 @@ func run_test() -> bool:
 	var w_res: PlayerWalker = iv_res.get_player_walker()
 	w_res.live_input_enabled = false
 	_step_walker(w_res, Vector2i(0, 1))
+	var lp_res := iv_res.get_leave_prompt()
+	if lp_res != null and lp_res.visible:
+		(lp_res.call("get_yes_button") as Button).pressed.emit()
 	if warm_mv == null or not warm_mv.visible:
 		push_error("FAIL: Exiting after indoor resume did not restore MapViewer")
 		_cleanup([iv_res, warm_mv, main_res])
@@ -402,6 +413,9 @@ func run_test() -> bool:
 		var w_ex: PlayerWalker = iv_c.get_player_walker()
 		w_ex.live_input_enabled = false
 		_step_walker(w_ex, Vector2i(0, 1))
+		var lp_c := iv_c.get_leave_prompt()
+		if lp_c != null and lp_c.visible:
+			(lp_c.call("get_yes_button") as Button).pressed.emit()
 		if not mv_cam.visible or mv_cam._camera == null or not mv_cam._camera.is_current():
 			push_error("FAIL [F98]: MapViewer camera not restored after exiting %s" % siid)
 			_cleanup([mv_cam, main_cam])
@@ -511,6 +525,9 @@ func run_test() -> bool:
 		if warm_gt2.visible:
 			break
 		_step_walker(w_gt2, Vector2i(0, 1))
+		var lp_gt2 := iv_gt2.get_leave_prompt()
+		if lp_gt2 != null and lp_gt2.visible:
+			(lp_gt2.call("get_yes_button") as Button).pressed.emit()
 	if not warm_gt2.visible:
 		push_error("FAIL [F99]: Player could not walk out of Georgetown Ruins after relaunch (stuck at %s)!" % str(w_gt2.grid_pos))
 		_cleanup([iv_gt2, warm_gt2, main_gt2])

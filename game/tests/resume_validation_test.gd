@@ -114,8 +114,11 @@ func run_test() -> bool:
 				failures.append("(a) Monument 1F (0,0): DB not updated to door_mat %s, got (%s,%s)" % [
 					str(dm_a), str(s_a.get("interior_x")), str(s_a.get("interior_y"))
 				])
-			# Must be able to step South off the door mat and exit cleanly
+			# Must be able to step South off the door mat and exit cleanly (Item 192: confirm leave prompt on clearable interior)
 			_step_walker(wa, Vector2i(0, 1))
+			var lp_a := iv_a.get_leave_prompt()
+			if lp_a != null and lp_a.visible:
+				(lp_a.call("get_yes_button") as Button).pressed.emit()
 			if warm_a == null or not warm_a.visible:
 				failures.append("(a) Monument 1F (0,0): could not walk South out of interior after fix")
 	_free_nodes([iv_a, warm_a, main_a])
@@ -333,6 +336,9 @@ func run_test() -> bool:
 			if int(s_g.get("interior_floor", -1)) != 0 or int(s_g.get("interior_x", -1)) != dm_g.x or int(s_g.get("interior_y", -1)) != dm_g.y:
 				failures.append("(g) Monument 2F (0,0): DB not updated to floor 0 door_mat: %s" % str(s_g))
 			_step_walker(wg, Vector2i(0, 1))
+			var lp_g := iv_g.get_leave_prompt()
+			if lp_g != null and lp_g.visible:
+				(lp_g.call("get_yes_button") as Button).pressed.emit()
 			if warm_g == null or not warm_g.visible:
 				failures.append("(g) Monument 2F (0,0): could not step South out after resetting to floor 0")
 	_free_nodes([iv_g, warm_g, main_g])
