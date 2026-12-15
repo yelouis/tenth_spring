@@ -1,0 +1,101 @@
+{
+  "id": "phl_main_market_east",
+  "kind": "main",
+  "place_id": "city:philadelphia",
+  "area_id": "hood:philadelphia:market-east",
+  "title": "Market Day",
+  "summary": "Trade eggs, coffee and twine through Market East until Concetta has her salt for one last meal.",
+  "giver_npc": "phl_rt_cook",
+  "giver_name": "Concetta",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:philadelphia:market-east"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Three weeks this market fed the city on trades alone. I want to cook one last real meal here.",
+    "I'm short a sack of salt. Graziella sells salt out by the doors, but she'll want something for it."
+  ],
+  "reminder_lines": [
+    "Graziella has the salt. Find out what she wants for it, and work back from there."
+  ],
+  "completed_lines": [
+    "Salt, eggs, coffee and a full market hall. That's a meal. That's what this place was for.",
+    "We stayed open on trades because people kept walking in. The fog never got a foothold while the doors swung."
+  ],
+  "steps": [
+    {
+      "id": "ask_ezekiel",
+      "trigger": "talk_npc",
+      "npc_id": "phl_rt_egg_stall",
+      "speaker": "Ezekiel",
+      "location_id": "philadelphia:reading-terminal",
+      "objective": "Ask Ezekiel at the egg stall for a dozen eggs.",
+      "advance_lines": [
+        "A dozen, wrapped in straw. Mind them. Paloma's coffee stall is across the aisle."
+      ]
+    },
+    {
+      "id": "trade_paloma",
+      "trigger": "talk_npc",
+      "npc_id": "phl_rt_coffee_stall",
+      "speaker": "Paloma",
+      "location_id": "philadelphia:reading-terminal",
+      "objective": "Trade the eggs to Paloma for a tin of coffee.",
+      "advance_lines": [
+        "Eggs! Fair is fair. One tin of real coffee. Meilan at the tea room's been asking after it."
+      ]
+    },
+    {
+      "id": "trade_meilan",
+      "trigger": "talk_npc",
+      "npc_id": "phl_me_tea_keeper",
+      "speaker": "Meilan",
+      "location_id": "philadelphia:me-tea-room",
+      "objective": "Trade the coffee to Meilan at the corner tea room for twine.",
+      "advance_lines": [
+        "Real coffee. You've made an old woman's week. Here's the twine, strong enough for any sack."
+      ]
+    },
+    {
+      "id": "trade_graziella",
+      "trigger": "talk_npc",
+      "npc_id": "phl_me_salt_seller",
+      "speaker": "Graziella",
+      "area_id": "hood:philadelphia:market-east",
+      "objective": "Trade the twine to Graziella for a sack of salt.",
+      "advance_lines": [
+        "Twine! Now my sacks hold. Here's the salt. Tell Concetta she owes me a plate."
+      ]
+    },
+    {
+      "id": "bring_salt",
+      "trigger": "talk_npc",
+      "npc_id": "phl_rt_cook",
+      "speaker": "Concetta",
+      "location_id": "philadelphia:reading-terminal",
+      "objective": "Bring the salt to Concetta in Reading Terminal Market.",
+      "advance_lines": [
+        "Salt! Now it's a meal. Sit, sit. The first plate is yours."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 132,
+        "qty": 3
+      },
+      {
+        "item_id": 17,
+        "qty": 2
+      }
+    ],
+    "reward_lines": [
+      "Take these from the stalls for the road. Market East is yours to call clear."
+    ]
+  }
+}

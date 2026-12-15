@@ -1,0 +1,241 @@
+{
+  "place_id": "city:philadelphia",
+  "stages": [
+    {
+      "stage": 1,
+      "required_finished": 2,
+      "claim_flag": "phl_camp_stage_1_claimed",
+      "cache_items": [
+        {
+          "item_id": 26,
+          "qty": 3
+        },
+        {
+          "item_id": 3,
+          "qty": 3
+        },
+        {
+          "item_id": 27,
+          "qty": 1
+        }
+      ],
+      "npc": {
+        "id": "phl_camp_stage1_walker",
+        "name": "Faye",
+        "interior_id": "philadelphia:camp-trading-post",
+        "floor_id": "1F",
+        "at": [
+          8,
+          4
+        ],
+        "facing": "S",
+        "sprite": "lass",
+        "role": "talk",
+        "first_lines": [
+          "Two neighbourhoods held, and word reached the river towns. I walked down from Fishtown to see it.",
+          "Wendell set a pack aside for whoever's been walking. He says that's you."
+        ],
+        "after_lines": [
+          "More people come in off the roads every week. The city remembers it's a city."
+        ]
+      }
+    },
+    {
+      "stage": 2,
+      "required_finished": 5,
+      "npc": {
+        "id": "phl_camp_stage2_singer",
+        "name": "Leontyne",
+        "interior_id": "philadelphia:camp-east-cottage",
+        "floor_id": "1F",
+        "at": [
+          3,
+          8
+        ],
+        "facing": "N",
+        "sprite": "elder_woman",
+        "role": "talk",
+        "lines": [
+          "Five neighbourhoods. When I heard, I walked from Germantown in one day. I haven't walked that far in ten years.",
+          "Old City's open now, and tonight the camp lights every lamp on the square. Stay for it."
+        ]
+      }
+    },
+    {
+      "stage": 3,
+      "requires_city_complete": true,
+      "ribbon_flag": "phl_complete_ribbon",
+      "npc": {
+        "id": "phl_camp_stage3_elder",
+        "name": "Warrick",
+        "interior_id": "philadelphia:camp-west-cottage",
+        "floor_id": "1F",
+        "at": [
+          4,
+          8
+        ],
+        "facing": "N",
+        "sprite": "gentleman",
+        "role": "elder",
+        "lines": [
+          "Philadelphia stands whole. I walked in from Manayunk the morning the news reached the river.",
+          "The road north to New York starts at the river. Go and tell Dex Ocampo what that notebook said."
+        ]
+      }
+    }
+  ],
+  "npc_overrides": [
+    {
+      "npc_id": "phl_camp_gate_guard",
+      "min_stage": 1,
+      "lines": [
+        "Two neighbourhoods back on the board. Ten winters I've watched the grey come up Broad Street. It's going down it now.",
+        "Keep walking them, and be inside the lamplight by dark. That part doesn't change."
+      ]
+    },
+    {
+      "npc_id": "phl_camp_gate_guard",
+      "min_stage": 2,
+      "lines": [
+        "Five neighbourhoods firm, and the barricade on Chestnut Street came down this morning. Old City is open.",
+        "Steward Penrose keeps the Hall. He says its doors answer to bells, not keys."
+      ]
+    },
+    {
+      "npc_id": "phl_camp_gate_guard",
+      "min_stage": 3,
+      "lines": [
+        "Philadelphia stands whole. First time in ten springs I've opened this gate without checking the fog first.",
+        "New York's next, up the old line. I'll keep this gate till you're back."
+      ]
+    },
+    {
+      "npc_id": "phl_camp_archivist",
+      "min_stage": 1,
+      "lines": [
+        "I've gone through every page Dr. Calder left us. Two places keep coming up: the Institute's lab and the Hall.",
+        "Logan Square has the Institute. The Hall's in Old City, and Old City opens last."
+      ]
+    },
+    {
+      "npc_id": "phl_camp_archivist",
+      "min_stage": 2,
+      "lines": [
+        "Five neighbourhoods. Every one you finish, the grates on its streets go cold. I've been checking.",
+        "Dr. Calder wrote that the fog came up from below. It's going back the same way."
+      ]
+    },
+    {
+      "npc_id": "phl_camp_archivist",
+      "min_stage": 3,
+      "lines": [
+        "I've closed Philadelphia's record and started a new one. Its first page just says: New York.",
+        "Dr. Calder came down from there before she reached us. Her trail runs both ways now."
+      ]
+    },
+    {
+      "npc_id": "phl_camp_kid",
+      "min_stage": 1,
+      "lines": [
+        "It was on the fountain steps again last night, wearing your coat. When I stopped, it stopped.",
+        "Mom says it's a shadow. Shadows don't wait for you."
+      ]
+    },
+    {
+      "npc_id": "phl_camp_kid",
+      "min_stage": 3,
+      "lines": [
+        "The steps have been empty every night this week. I sat up and watched to make sure.",
+        "Do you think it's waiting for you somewhere up the road? I'd want to know."
+      ]
+    },
+    {
+      "npc_id": "phl_camp_scout",
+      "min_stage": 1,
+      "lines": [
+        "There's a line of prints in the frost on Market Street most mornings. Your size, your stride.",
+        "They run right up to the fog and stop, like someone stood there all night looking back at the camp."
+      ]
+    },
+    {
+      "npc_id": "phl_camp_scout",
+      "min_stage": 3,
+      "lines": [
+        "The frost on Market Street has been clean all week. I found the prints again, on the road north.",
+        "Dex Ocampo keeps lights under Grand Central. If it's gone that way, he'll have seen it."
+      ]
+    },
+    {
+      "npc_id": "phl_camp_elder",
+      "min_stage": 1,
+      "lines": [
+        "I put my hand over the grates on two streets this morning. Cold, both of them. Ten years they breathed warm.",
+        "Feet on a street keep it a street. I've said it since the first winter. Nobody listened till you."
+      ]
+    },
+    {
+      "npc_id": "phl_camp_elder",
+      "min_stage": 3,
+      "lines": [
+        "Every grate from the river to the Hall is cold now. I walked them all yesterday, slow, to be sure.",
+        "Up north it started the same way, underground. New York's tunnels are deeper than ours. Mind them."
+      ]
+    },
+    {
+      "npc_id": "phl_camp_quartermaster",
+      "min_stage": 2,
+      "lines": [
+        "The searchers came back from Fishtown with a full cart today. Ten years nobody's gone that far.",
+        "Medicine, rope, even a crate of lamp wicks. Five neighbourhoods firm, and the city's giving back."
+      ]
+    },
+    {
+      "npc_id": "phl_camp_lamplighter",
+      "min_stage": 3,
+      "lines": [
+        "I lit the last lamp on Chestnut Street tonight. Every wick from City Hall to the river is burning.",
+        "When you go north, take a wick or two. New York's tunnels are darker than anything we've got."
+      ]
+    },
+    {
+      "npc_id": "phl_camp_storekeeper",
+      "min_stage": 1,
+      "lines": [
+        "I wrote eleven new names in the book this week. Families from Camden, walking over the bridge.",
+        "We're out of spare cots. I never thought I'd be glad to say that."
+      ]
+    },
+    {
+      "npc_id": "phl_camp_storekeeper",
+      "min_stage": 3,
+      "lines": [
+        "The book's run out of pages. I've started a second one, and it's filling up faster.",
+        "Every one of them asks about the Walker. I tell them to go and walk a street themselves."
+      ]
+    },
+    {
+      "npc_id": "phl_camp_old_fitz",
+      "min_stage": 3,
+      "lines": [
+        "Ten years I said the wires killed this city. Half right. The fog drank them, but we stopped walking.",
+        "New York had the deepest tunnels on the grid. Whatever started down there, ask Dex Ocampo."
+      ]
+    },
+    {
+      "npc_id": "phl_uc_signalman",
+      "min_stage": 3,
+      "lines": [
+        "The yard's signals still read red, but the fog's gone off the tracks. First time in ten years.",
+        "Somebody walked the line north to the river yesterday and came back. That's a first since the trains."
+      ]
+    },
+    {
+      "npc_id": "phl_fm_rower",
+      "min_stage": 3,
+      "lines": [
+        "We rowed past Boathouse Row at dawn and the fog was gone off the water. All of it.",
+        "Ten winters it sat on the river like a lid. Now the crews can see the far bank from the dock."
+      ]
+    }
+  ]
+}

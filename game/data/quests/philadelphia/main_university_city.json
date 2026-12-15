@@ -1,0 +1,143 @@
+{
+  "id": "phl_main_university_city",
+  "kind": "main",
+  "place_id": "city:philadelphia",
+  "area_id": "hood:philadelphia:university-city",
+  "title": "Last Train West",
+  "summary": "Walk Mortimer, the stranded conductor, from College Hall to 30th Street Station's platform, lamp by lamp.",
+  "giver_npc": "phl_uc_conductor",
+  "giver_name": "Mortimer",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:philadelphia:university-city"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "I stopped the last westbound in the tunnel the night the grid failed. I walked out, and I never went back.",
+    "Walk me to the platform, lamp to lamp. I won't cross a dark stretch again."
+  ],
+  "reminder_lines": [
+    "Lamp to lamp, nearest first. Don't leave me in the dark."
+  ],
+  "completed_lines": [
+    "Platform one. I said I'd finish my shift here. Ten years late, but here.",
+    "The trains ran on the grid, and when it failed the fog came up the tracks. It can't come up a lit platform."
+  ],
+  "follower": {
+    "npc_id": "phl_uc_conductor",
+    "name": "Mortimer",
+    "sprite": "gentleman",
+    "role": "talk",
+    "location_id": "hood:philadelphia:university-city",
+    "floor_id": "",
+    "home_at": [
+      48,
+      55
+    ],
+    "max_gap": 3,
+    "allowed_time_bands": [
+      "dawn",
+      "day",
+      "dusk",
+      "night"
+    ],
+    "end_line_gap": "Slow down. I lost you between the lamps. Meet me back on College Hall's steps.",
+    "end_line_door": "I'll wait out here by the lamps. Find me on College Hall's steps when you're free.",
+    "end_line_time": "Let's try again another time. Find me on College Hall's steps."
+  },
+  "steps": [
+    {
+      "id": "light_lamps",
+      "trigger": "ordered_spots",
+      "location_id": "hood:philadelphia:university-city",
+      "floor_id": "",
+      "require_follower": true,
+      "objective": "Walk Mortimer past the three lamps to the station, nearest first.",
+      "restart_lines": [
+        "Start from the first lamp by College Hall. I'll follow your light."
+      ],
+      "spots": [
+        {
+          "id": "lamp_1",
+          "at": [
+            58,
+            54
+          ],
+          "line": "The first lamp catches. Mortimer steps into its light and looks for the next one."
+        },
+        {
+          "id": "lamp_2",
+          "at": [
+            65,
+            54
+          ],
+          "tiles": [
+            [
+              65,
+              53
+            ],
+            [
+              65,
+              54
+            ]
+          ],
+          "line": "The second lamp catches. Mortimer is walking faster now."
+        },
+        {
+          "id": "lamp_3",
+          "at": [
+            72,
+            54
+          ],
+          "tiles": [
+            [
+              72,
+              53
+            ],
+            [
+              72,
+              54
+            ]
+          ],
+          "line": "The last lamp catches. The station's platform is just ahead."
+        }
+      ],
+      "wrong_spot_line": "Not that one. The lamps go in order, nearest first."
+    },
+    {
+      "id": "reach_platform",
+      "trigger": "follower_reach_spot",
+      "location_id": "hood:philadelphia:university-city",
+      "floor_id": "",
+      "at": [
+        78,
+        53
+      ],
+      "radius": 2,
+      "require_follower": true,
+      "objective": "Bring Mortimer to the platform beside 30th Street Station.",
+      "restart_lines": [
+        "The platform's just past the last lamp. Lead on."
+      ],
+      "complete_line": "Platform one. Mortimer straightens his cap and checks a watch that hasn't run in ten years."
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 2,
+        "qty": 2
+      },
+      {
+        "item_id": 26,
+        "qty": 1
+      }
+    ],
+    "reward_lines": [
+      "Take these from my locker. A conductor always kept spares for the passengers."
+    ]
+  }
+}

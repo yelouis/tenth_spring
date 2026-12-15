@@ -1,0 +1,113 @@
+{
+  "id": "phl_main_south_street",
+  "kind": "main",
+  "place_id": "city:philadelphia",
+  "area_id": "hood:philadelphia:south-street",
+  "title": "Fading Walls",
+  "summary": "Repaint South Street's five murals with Benny Ruiz, faintest first.",
+  "giver_npc": "phl_ss_benny",
+  "giver_name": "Benny Ruiz",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:philadelphia:south-street"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Five murals on this street are going grey. Paint's the only thing I've found that keeps the fog off a wall.",
+    "I chalked the order on the board by my door, faintest first. Paint them that way, or the rest fade while we work."
+  ],
+  "reminder_lines": [
+    "The chalkboard by my door has the order. Faintest wall first, every time."
+  ],
+  "completed_lines": [
+    "Look at that. Five walls, bright as the day they went up. The fog won't come near them for a good long while.",
+    "Paint's a kind of presence, see. Somebody stood here and cared. The fog can't stand being looked at like that."
+  ],
+  "steps": [
+    {
+      "id": "read_chalkboard",
+      "trigger": "interact_sign",
+      "area_id": "hood:philadelphia:south-street",
+      "at": [
+        72,
+        56
+      ],
+      "objective": "Read the chalkboard by Benny's door.",
+      "advance_lines": [
+        "Faintest first: the Rowers, the Market, the Bell, the Gardens, then the River."
+      ]
+    },
+    {
+      "id": "paint_murals",
+      "trigger": "ordered_signs",
+      "area_id": "hood:philadelphia:south-street",
+      "sequence": [
+        {
+          "id": "mural_rowers",
+          "at": [
+            53,
+            62
+          ]
+        },
+        {
+          "id": "mural_market",
+          "at": [
+            66,
+            63
+          ]
+        },
+        {
+          "id": "mural_bell",
+          "at": [
+            84,
+            62
+          ]
+        },
+        {
+          "id": "mural_gardens",
+          "at": [
+            54,
+            49
+          ]
+        },
+        {
+          "id": "mural_river",
+          "at": [
+            105,
+            62
+          ]
+        }
+      ],
+      "ok_line": "The colour takes, and the grey backs off the wall (%d of %d murals painted).",
+      "wrong_line": "That wall's still holding. Start again with the faintest, the way the chalkboard says.",
+      "complete_line": "All five walls glow with fresh colour. Benny's waiting by the last one, brush in hand.",
+      "objective": "Repaint the five murals in the chalkboard's order, faintest first.",
+      "reminder_lines": [
+        "The chalkboard's order: the Rowers, the Market, the Bell, the Gardens, then the River."
+      ]
+    },
+    {
+      "id": "tell_benny",
+      "trigger": "talk_npc",
+      "npc_id": "phl_ss_benny",
+      "speaker": "Benny Ruiz",
+      "location_id": "hood:philadelphia:south-street",
+      "objective": "Tell Benny Ruiz the five walls are done.",
+      "advance_lines": []
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 343,
+        "qty": 1
+      }
+    ],
+    "reward_lines": [
+      "I found this disc when I moved into the shop: {item:343}. It suits a Pokémon that never quits."
+    ]
+  }
+}

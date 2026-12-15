@@ -1,0 +1,98 @@
+{
+  "id": "phl_main_logan_square",
+  "kind": "main",
+  "place_id": "city:philadelphia",
+  "area_id": "hood:philadelphia:logan-square",
+  "title": "The Clockwork Halls",
+  "summary": "Set the three counterweights in the Franklin Institute's halls so the great clock turns and its case opens.",
+  "giver_npc": "phl_fi_curator",
+  "giver_name": "Curator Whitfield",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:philadelphia:logan-square"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "The great clock stopped the night the grid fell. Its case holds a gear, and the case won't open while it's still.",
+    "It ran on counterweights long before current. Three weights, three halls. Set each one and it'll turn."
+  ],
+  "reminder_lines": [
+    "Three counterweights, one in each hall. The clock turns when all three hang true."
+  ],
+  "completed_lines": [
+    "That's what this building was built to teach: what weight and patience can do without a wire.",
+    "The fog followed the wires up from our basement first. It never touched the clock: the clock never needed them."
+  ],
+  "steps": [
+    {
+      "id": "weight_one",
+      "trigger": "flip_switch",
+      "interior_id": "philadelphia:franklin-institute",
+      "switch_id": "sw_weight_1",
+      "gate_id": "gate_hall_2",
+      "objective": "Set the first counterweight in the Franklin Institute's west hall.",
+      "advance_lines": [
+        "The first weight drops into place. Somewhere above, a gear shifts."
+      ]
+    },
+    {
+      "id": "weight_two",
+      "trigger": "flip_switch",
+      "interior_id": "philadelphia:franklin-institute",
+      "switch_id": "sw_weight_2",
+      "gate_id": "gate_hall_3",
+      "objective": "Set the second counterweight in the middle hall.",
+      "advance_lines": [
+        "The second weight drops. High overhead, the great clock's pendulum stirs."
+      ]
+    },
+    {
+      "id": "weight_three",
+      "trigger": "flip_switch",
+      "interior_id": "philadelphia:franklin-institute",
+      "switch_id": "sw_weight_3",
+      "gate_id": "gate_clock_case",
+      "objective": "Set the third counterweight in the east hall.",
+      "advance_lines": [
+        "The third weight drops, and the great clock's hands begin to move."
+      ]
+    },
+    {
+      "id": "open_case",
+      "trigger": "interact_capstone",
+      "interior_id": "philadelphia:franklin-institute",
+      "stamp_id": 123,
+      "require_gate_open": "gate_clock_case",
+      "objective": "Open the great clock's case.",
+      "advance_lines": [
+        "The great clock is turning for the first time in ten years. Its case swings open on a single gear."
+      ]
+    },
+    {
+      "id": "report_whitfield",
+      "trigger": "talk_npc",
+      "npc_id": "phl_fi_curator",
+      "speaker": "Curator Whitfield",
+      "location_id": "philadelphia:franklin-institute",
+      "objective": "Tell Curator Whitfield the great clock is turning.",
+      "advance_lines": [
+        "It turned. No wire, no current, just weight and patience."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [],
+    "key_item_flags": [
+      {
+        "flag": "phl_gear_1",
+        "value": 1
+      }
+    ],
+    "reward_lines": [
+      "Keep the gear in this case. It's one of four, Dr. Calder said. The other three are out in this corner of the country."
+    ]
+  }
+}

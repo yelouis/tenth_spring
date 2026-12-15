@@ -1,0 +1,111 @@
+{
+  "id": "phl_main_old_city",
+  "kind": "main",
+  "place_id": "city:philadelphia",
+  "area_id": "hood:philadelphia:old-city",
+  "title": "The Assembly Room",
+  "summary": "Ring Independence Hall's three bells to open its doors, then read what waits on the Assembly Room's desk.",
+  "giver_npc": "phl_ih_steward",
+  "giver_name": "Steward Penrose",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:philadelphia:old-city"
+    },
+    {
+      "type": "hoods_finished_gte",
+      "place_id": "city:philadelphia",
+      "count": 5
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Five neighbourhoods stand with the camp, so the Hall will open its first door for you.",
+    "Ring a bell, watch which door it opens, and go through. The Assembly Room is at the end of the bells."
+  ],
+  "reminder_lines": [
+    "Ring a bell, watch which door opens, and go through it. The next bell's on the far side."
+  ],
+  "completed_lines": [
+    "Word travels north from here. Dex Ocampo, under Grand Central, will want to hear what that notebook said."
+  ],
+  "steps": [
+    {
+      "id": "bell_one",
+      "trigger": "flip_switch",
+      "interior_id": "philadelphia:independence-hall",
+      "switch_id": "sw_bell_1",
+      "gate_id": "gate_door_1",
+      "objective": "Ring the first bell in the entrance hall.",
+      "advance_lines": [
+        "The bell rings out, and a door on the far side of the hall swings open."
+      ]
+    },
+    {
+      "id": "bell_two",
+      "trigger": "flip_switch",
+      "interior_id": "philadelphia:independence-hall",
+      "switch_id": "sw_bell_2",
+      "gate_id": "gate_door_2",
+      "objective": "Ring the second bell, beyond the first door.",
+      "advance_lines": [
+        "The second bell answers the first, and another door opens deeper in."
+      ]
+    },
+    {
+      "id": "bell_three",
+      "trigger": "flip_switch",
+      "interior_id": "philadelphia:independence-hall",
+      "switch_id": "sw_bell_3",
+      "gate_id": "gate_door_3",
+      "objective": "Ring the third bell, by the Assembly Room.",
+      "advance_lines": [
+        "The third bell rings, and the Assembly Room's doors swing wide."
+      ]
+    },
+    {
+      "id": "read_notebook",
+      "trigger": "interact_capstone",
+      "interior_id": "philadelphia:independence-hall",
+      "stamp_id": 126,
+      "require_gate_open": "gate_door_3",
+      "objective": "Read the notebook on the Assembly Room's desk.",
+      "advance_lines": [
+        "A notebook lies open on the desk, in Dr. Calder's hand. One page has its corner folded down.",
+        "\"It came up from below first, then it climbed. It drinks whatever runs through things.\"",
+        "\"It cannot drink a road that is being walked. I am going south, to Washington.\""
+      ]
+    },
+    {
+      "id": "report_penrose",
+      "trigger": "talk_npc",
+      "npc_id": "phl_ih_steward",
+      "speaker": "Steward Penrose",
+      "location_id": "philadelphia:independence-hall",
+      "objective": "Tell Steward Penrose what the notebook said.",
+      "advance_lines": [
+        "You read it. Good. She left it for someone who'd walked the whole city first. That's you."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 29,
+        "qty": 1
+      },
+      {
+        "item_id": 2,
+        "qty": 2
+      },
+      {
+        "item_id": 50,
+        "qty": 1
+      }
+    ],
+    "reward_lines": [
+      "Take the city's ribbon, and these from the Hall's stores. You'll need them past the river."
+    ]
+  }
+}

@@ -1,0 +1,89 @@
+{
+  "id": "phl_main_south_philadelphia",
+  "kind": "main",
+  "place_id": "city:philadelphia",
+  "area_id": "hood:philadelphia:south-philadelphia",
+  "title": "The Singing Fountain",
+  "summary": "Open the Singing Fountain's three valves in the order its old song plays: low, high, then middle.",
+  "giver_npc": "phl_sp_fountain_keeper",
+  "giver_name": "Giuseppina",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:philadelphia:south-philadelphia"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "The fountain on Passyunk used to sing. Low, high, then middle. The mains drained, and the song stopped.",
+    "There's still water deep in the old main. Open the three valves in the song's order and she'll sing again."
+  ],
+  "reminder_lines": [
+    "Low, high, then middle. The big pipe's the low note."
+  ],
+  "completed_lines": [
+    "Nico's been sitting by her since the first note. He hasn't said a word. That's a first.",
+    "The fog drank the mains first, the whole city's water. It missed the little that was left down there."
+  ],
+  "steps": [
+    {
+      "id": "open_valves",
+      "trigger": "ordered_signs",
+      "area_id": "hood:philadelphia:south-philadelphia",
+      "sequence": [
+        {
+          "id": "valve_low",
+          "at": [
+            73,
+            60
+          ]
+        },
+        {
+          "id": "valve_high",
+          "at": [
+            83,
+            57
+          ]
+        },
+        {
+          "id": "valve_middle",
+          "at": [
+            83,
+            65
+          ]
+        }
+      ],
+      "ok_line": "The pipe shudders, and a note rises from the fountain (%d of %d valves open).",
+      "wrong_line": "The pipes groan and fall silent. Start the song again from the low note.",
+      "complete_line": "Low, high, middle. Water climbs the three pipes, and the fountain starts to sing.",
+      "objective": "Open the fountain's three valves in the order of its song: low, high, then middle."
+    },
+    {
+      "id": "tell_giuseppina",
+      "trigger": "talk_npc",
+      "npc_id": "phl_sp_fountain_keeper",
+      "speaker": "Giuseppina",
+      "area_id": "hood:philadelphia:south-philadelphia",
+      "objective": "Tell Giuseppina the fountain is singing.",
+      "advance_lines": [
+        "Listen. Low, high, middle. She's singing. Ten years, and she remembered every note."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 30,
+        "qty": 2
+      },
+      {
+        "item_id": 26,
+        "qty": 1
+      }
+    ],
+    "reward_lines": [
+      "Take these for the road, and come back when you can. Nico will want to tell you about the song."
+    ]
+  }
+}

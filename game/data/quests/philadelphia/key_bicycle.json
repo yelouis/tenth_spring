@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "id": "phl_key_bicycle",
+  "kind": "key_item",
+  "place_id": "city:philadelphia",
+  "area_id": "camp:philadelphia",
+  "giver_npc": "phl_camp_caretaker",
+  "giver_name": "Caretaker Joaquin",
+  "title": "The Bicycle",
+  "summary": "Find a spare drive chain at a boarded bike shop by Fairmount's river trail so Joaquin can finish a bicycle.",
+  "requires": [
+    {
+      "type": "has_key_item_flag",
+      "flag": "field_kit"
+    },
+    {
+      "type": "lacks_item",
+      "item_id": 427
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "That kit suits you. There's a bicycle frame on my bench, short one drive chain and not much else.",
+    "The bike shop by the river trail in Fairmount boarded up with its stock inside. Try its door.",
+    "Bring me a chain and the bicycle's yours. Every trip between Wayposts takes half the time."
+  ],
+  "steps": [
+    {
+      "id": "find_fairmount_chain",
+      "trigger": "search_site",
+      "speaker": "Bike Shop Doorway",
+      "site_key": "hood:philadelphia:fairmount:54,22",
+      "area_id": "hood:philadelphia:fairmount",
+      "quest_step_only": true,
+      "objective": "Search the boarded bike shop by Fairmount's river trail for a drive chain.",
+      "reminder_lines": [
+        "Try the boarded bike shop's door by the river trail in Fairmount. The chain should be inside."
+      ],
+      "advance_lines": [
+        "Behind the boarded door, a new drive chain hangs on a hook, still in its paper.",
+        "Caretaker Joaquin at the camp's lamp workshop can fit it to the frame."
+      ]
+    },
+    {
+      "id": "return_chain_to_joaquin",
+      "trigger": "talk_npc",
+      "npc_id": "phl_camp_caretaker",
+      "speaker": "Caretaker Joaquin",
+      "location_id": "philadelphia:camp-lamp-workshop",
+      "objective": "Bring the drive chain back to Caretaker Joaquin at the Lamp Oil Workshop.",
+      "advance_lines": [
+        "That's the one. Clean links, no rust. Hand me the oil can and give me a minute."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 427,
+        "qty": 1
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "There. Ride it on any road you've walked, and the city gets half as wide."
+    ]
+  }
+}

@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "place_id": "city:philadelphia",
+  "completion_title": "3/3 Philadelphia Postcards",
+  "completion_text": "Three ordinary mornings before the Stillness: the market in March, the steps in June, and the river in October.",
+  "postcards": [
+    {
+      "id": "phl_postcard_01",
+      "entry_id": "phl_postcard_01",
+      "kind": "postcard",
+      "place_id": "city:philadelphia",
+      "area_id": "hood:philadelphia:market-east",
+      "location_id": "hood:philadelphia:market-east",
+      "at": [
+        66,
+        58
+      ],
+      "spot_label": "Reading Terminal Market Doors",
+      "title": "Postcard — Reading Terminal Market",
+      "postmark": "Philadelphia, PA — March",
+      "text": "Ate breakfast standing up at the counter, between a man in a suit and a woman with three kids and a bag of oranges. The pretzels were still warm. Everyone in this city talks to strangers when there's food. Wish you were here."
+    },
+    {
+      "id": "phl_postcard_02",
+      "entry_id": "phl_postcard_02",
+      "kind": "postcard",
+      "place_id": "city:philadelphia",
+      "area_id": "hood:philadelphia:fairmount",
+      "location_id": "hood:philadelphia:fairmount",
+      "at": [
+        81,
+        53
+      ],
+      "spot_label": "Top of the Museum Steps",
+      "title": "Postcard — The Art Museum Steps",
+      "postmark": "Philadelphia, PA — June",
+      "text": "Ran the steps at six, with twenty other people who all pretended they weren't racing. At the top you can see straight down the Parkway to City Hall. A tourist asked me to take her picture with her arms up. I did the same after."
+    },
+    {
+      "id": "phl_postcard_03",
+      "entry_id": "phl_postcard_03",
+      "kind": "postcard",
+      "place_id": "city:philadelphia",
+      "area_id": "hood:philadelphia:fairmount",
+      "location_id": "hood:philadelphia:fairmount",
+      "at": [
+        48,
+        62
+      ],
+      "spot_label": "Boathouse Row Bank",
+      "title": "Postcard — Boathouse Row",
+      "postmark": "Philadelphia, PA — October",
+      "text": "The crews were out on the river before the fog lifted, eight oars at a time, the coxes calling out across the water. Tonight the boathouses light up along the edges like a string of pearls. Bring a coat when you come."
+    }
+  ]
+}

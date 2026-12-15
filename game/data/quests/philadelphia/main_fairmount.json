@@ -1,0 +1,82 @@
+{
+  "id": "phl_main_fairmount",
+  "kind": "main",
+  "place_id": "city:philadelphia",
+  "area_id": "hood:philadelphia:fairmount",
+  "title": "The Morning Steps",
+  "summary": "Climb the museum's steps while there's still daylight, then beat Keeper Rinaldo at the top.",
+  "giver_npc": "phl_fm_steps_keeper",
+  "giver_name": "Keeper Rinaldo",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:philadelphia:fairmount"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_time_bands": [
+    "dawn",
+    "day"
+  ],
+  "start_wrong_time_lines": [
+    "The evening fog's on the steps now. Come back in the morning, when the sun's on them."
+  ],
+  "start_lines": [
+    "The morning runners kept these steps clear for years. Every day, up and down, no matter what.",
+    "You want them? Beat me while the sun's still on the steps."
+  ],
+  "reminder_lines": [
+    "The steps are mine till you beat me. The sun won't wait for you."
+  ],
+  "completed_lines": [
+    "You climbed them and you held them. That's all the steps ever asked of anybody.",
+    "As long as somebody runs these steps, the fog stays at the bottom. Remember that on the slow mornings."
+  ],
+  "steps": [
+    {
+      "id": "beat_rinaldo",
+      "trigger": "trainer_battle",
+      "battle_id": "phl_fairmount_rinaldo",
+      "npc_id": "phl_fm_steps_keeper",
+      "npc_name": "Keeper Rinaldo",
+      "sprite": "hiker",
+      "trainer_pic": 11,
+      "role": "talk",
+      "party_limit": 0,
+      "team": [
+        {
+          "dex": 296
+        },
+        {
+          "dex": 619
+        },
+        {
+          "dex": 532
+        }
+      ],
+      "prompt_text": "Battle Keeper Rinaldo at the top of the steps?",
+      "intro_lines": [
+        "Seventy-two steps and one more fight. Here it comes."
+      ],
+      "decline_lines": [
+        "Catch your breath on the landing. The sun's still up, for now."
+      ],
+      "win_lines": [
+        "The steps are yours. Run them for me some morning."
+      ],
+      "objective": "Beat Keeper Rinaldo at the top of the museum's steps."
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 347,
+        "qty": 1
+      }
+    ],
+    "reward_lines": [
+      "Here: {item:347}. It's for a Pokémon that won't stay down. I think you know a few."
+    ]
+  }
+}

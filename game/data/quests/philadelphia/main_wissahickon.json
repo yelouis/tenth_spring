@@ -1,0 +1,73 @@
+{
+  "id": "phl_main_wissahickon",
+  "kind": "main",
+  "place_id": "city:philadelphia",
+  "area_id": "hood:philadelphia:wissahickon",
+  "title": "Over the Creek",
+  "summary": "Light the lantern by the covered bridge, then show Adelaide at the Valley Green Inn a Pokémon caught in the gorge.",
+  "giver_npc": "phl_wh_innkeeper",
+  "giver_name": "Adelaide",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:philadelphia:wissahickon"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "The creek kept running when the city's water didn't. Nobody ever piped it, so the fog never drank it.",
+    "Light the bridge lantern, cross, and catch me something from the gorge. I want to know the creek's still wild."
+  ],
+  "reminder_lines": [
+    "The bridge lantern first, then the gorge. Bring me something you caught out there."
+  ],
+  "completed_lines": [
+    "Wild things in the creek and a light on the bridge. That's how this valley's always been.",
+    "The city went dry when the fog drank its pipes. The creek just kept running, because nobody ever piped it."
+  ],
+  "steps": [
+    {
+      "id": "light_lantern",
+      "trigger": "interact_sign",
+      "area_id": "hood:philadelphia:wissahickon",
+      "at": [
+        71,
+        60
+      ],
+      "objective": "Light the lantern at the footbridge by the covered bridge.",
+      "advance_lines": [
+        "The lantern takes. Its light runs out along the footbridge to the far bank."
+      ]
+    },
+    {
+      "id": "show_catch",
+      "trigger": "party_check",
+      "npc_id": "phl_wh_innkeeper",
+      "caught_area_id": "hood:philadelphia:wissahickon",
+      "min_count": 1,
+      "pass_lines": [
+        "Caught in the gorge? Then the creek's as wild as it ever was. Good."
+      ],
+      "fail_lines": [
+        "Nothing in your team was caught in the gorge. Bring me something from out there."
+      ],
+      "objective": "Show Adelaide a Pokémon you caught in the Wissahickon gorge."
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 26,
+        "qty": 2
+      },
+      {
+        "item_id": 3,
+        "qty": 3
+      }
+    ],
+    "reward_lines": [
+      "Take these. The inn keeps spares for anyone who walks this far."
+    ]
+  }
+}

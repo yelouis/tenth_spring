@@ -376,6 +376,8 @@ def main():
 		"pc_box_ui_test",
 		"phase6_encounters_sim_test",
 		"phase7_exploration_exit_test",
+		"philadelphia_quests_flow_test",
+		"philadelphia_talk_layout_test",
 		"place_neutral_test",
 		"level_rule_test",
 		"player_walker_test",
