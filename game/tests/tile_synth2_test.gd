@@ -1666,6 +1666,7 @@ func run_test() -> bool:
 		98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109,
 		110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122,
 		123, 124, 125, 126, 127, 128, 129, 130, 131, 132, 133, 134, 135, 136, 137,
+		138, 139, 140, 141, 142, 143, 144, 145, 146, 147, 148, 149, 150, 151, 152,
 	]
 	for sid in landmark_sids:
 		var s_def: Dictionary = TileSynth2.get_stamp_def(sid)
@@ -1701,6 +1702,11 @@ func run_test() -> bool:
 			return false
 	if str(TileSynth2.get_stamp_def(107).get("tiles", ["", "", "", "", ""])[4])[3] == "#":
 		push_error("(y.5) dc_zoo_gate (107) bottom archway center col must be walkable, not '#'")
+		store.close()
+		_cleanup()
+		return false
+	if str(TileSynth2.get_stamp_def(140).get("tiles", ["", "", "", "", "", ""])[5])[3] == "#":
+		push_error("(y.5) phl_chinatown_gate (140) bottom archway center col must be walkable, not '#'")
 		store.close()
 		_cleanup()
 		return false
