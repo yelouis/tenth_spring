@@ -142,9 +142,9 @@ func _check_t6_falsifiers(me_area: Dictionary, me_map: Dictionary, me_comp: Dict
 
 
 func _check_phl_house_and_landmark_contracts(compiled_by_id: Dictionary) -> bool:
-	# City remains switched off until Item 186
-	if Neighbourhoods.is_ready("city:philadelphia"):
-		push_error("caricature_philadelphia_test: city:philadelphia must remain ready=false in Item 184")
+	# City is live from Item 186 onward
+	if not Neighbourhoods.is_ready("city:philadelphia"):
+		push_error("caricature_philadelphia_test: city:philadelphia must be ready=true from Item 186 onward")
 		return false
 
 	# Dr. Okafor camp_bed & Caretaker Joaquin field_kit_lines/tool_line

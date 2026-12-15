@@ -176,20 +176,20 @@ func _check_haunted_rendering() -> String:
 			return "Haunted room tint failed on %s at %s" % [iid, str(room_pt)]
 	return ""
 
-func _check_roster_and_ready_off() -> String:
+func _check_roster_and_ready_on() -> String:
 	if not Neighbourhoods.has_city("city:philadelphia"):
 		return "city:philadelphia missing from canonical neighbourhoods.json"
-	if Neighbourhoods.is_ready("city:philadelphia"):
-		return "city:philadelphia must stay ready=false in Item 183"
+	if not Neighbourhoods.is_ready("city:philadelphia"):
+		return "city:philadelphia must be ready=true from Item 186 onward"
 	var areas := Neighbourhoods.areas_of("city:philadelphia")
 	if areas.size() != 20:
 		return "Expected 20 Philadelphia areas (camp + 8 hoods + 11 route legs), got %d" % areas.size()
 	var routes := Neighbourhoods.routes_of("city:philadelphia")
 	if routes.size() != 10:
 		return "Expected 10 Philadelphia routes, got %d" % routes.size()
-	var df := DistortionFields.get_active_city_field(12345, 480, "city:philadelphia", ["hood:philadelphia:market-east"], 0)
+	var df := DistortionFields.get_active_city_field(12345, 480, "city:pittsburgh", ["hood:pittsburgh:downtown"], 0)
 	if bool(df.get("active", false)):
-		return "DistortionFields.get_active_city_field returned active=true for ready=false city:philadelphia"
+		return "DistortionFields.get_active_city_field returned active=true for unready city:pittsburgh"
 	return ""
 
 func _check_six_interiors_and_pins() -> String:
@@ -375,7 +375,7 @@ func run_test() -> bool:
 	_cleanup()
 	var errors: Array[String] = []
 	for err in [
-		_check_roster_and_ready_off(),
+		_check_roster_and_ready_on(),
 		_check_six_interiors_and_pins(),
 		_check_interiors_meta_and_live_clears(),
 	]:
@@ -385,5 +385,5 @@ func run_test() -> bool:
 	_cleanup()
 	if not errors.is_empty():
 		return false
-	print("[INTERIOR PHILADELPHIA TEST OK] 6_interiors=PASS 8_floors=PASS 5_live_clears=PASS ready_off=PASS")
+	print("[INTERIOR PHILADELPHIA TEST OK] 6_interiors=PASS 8_floors=PASS 5_live_clears=PASS ready_on=PASS")
 	return true

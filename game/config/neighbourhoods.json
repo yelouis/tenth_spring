@@ -466,7 +466,7 @@
     },
     {
       "place_id": "city:philadelphia",
-      "ready": false,
+      "ready": true,
       "finale_open_line": "Five neighbourhoods stand firm — Old City is open.",
       "complete_line": "Philadelphia stands whole. Word will spread back at camp.",
       "camp": {

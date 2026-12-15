@@ -189,8 +189,8 @@ func _win_trainer_prompt(pb: Dictionary, seed_val: int) -> Dictionary:
 
 func _check_all_8_main_quests_camp_growth_and_spread() -> String:
 	_reset_db()
-	if NeighbourhoodsRef.is_ready(PHL_PLACE):
-		return "city:philadelphia must remain ready=false in Item 185"
+	if not NeighbourhoodsRef.is_ready(PHL_PLACE):
+		return "city:philadelphia must be ready=true from Item 186 onward"
 	var phl_defs := QuestEngineRef.list_quest_defs(PHL_PLACE)
 	if phl_defs.size() != 9:
 		return "expected 9 Philadelphia quests (8 main + The Bicycle), got %d" % phl_defs.size()
