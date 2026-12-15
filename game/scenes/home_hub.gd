@@ -21,6 +21,7 @@ signal starter_chosen(place_id: String)
 signal party_rested(result: Dictionary)
 signal anim_cue(cue_name: String, payload: Dictionary)
 signal pc_box_requested()
+signal journal_requested()
 
 @onready var room_art: Control = $RoomArt
 @onready var hub_panel: PanelContainer = $UI/Panel
@@ -28,6 +29,7 @@ signal pc_box_requested()
 @onready var character_button: Button = $UI/Panel/VBox/CharacterButton
 @onready var rest_button: Button = $UI/Panel/VBox/RestButton
 @onready var pc_box_button: Button = $UI/Panel/VBox/PCBoxButton
+@onready var journal_button: Button = $UI/Panel/VBox/JournalButton
 @onready var garden_button: Button = $UI/Panel/VBox/GardenButton
 @onready var status_label: Label = $UI/Panel/VBox/StatusLabel
 @onready var starter_pick_panel: PanelContainer = $UI/StarterPickPanel
@@ -42,7 +44,7 @@ func _ready() -> void:
 	var vp := get_viewport()
 	if vp != null and not vp.size_changed.is_connected(_sync_to_viewport):
 		vp.size_changed.connect(_sync_to_viewport)
-	for btn in [distort_button, character_button, rest_button, pc_box_button, garden_button]:
+	for btn in [distort_button, character_button, rest_button, pc_box_button, journal_button, garden_button]:
 		if btn != null:
 			btn.focus_mode = Control.FOCUS_NONE
 			btn.mouse_entered.connect(_on_hub_button_hovered.bind(btn))
@@ -59,6 +61,10 @@ func _ready() -> void:
 		pc_box_button.disabled = false
 		pc_box_button.tooltip_text = ""
 		pc_box_button.pressed.connect(_on_pc_box_pressed)
+	if journal_button != null:
+		journal_button.disabled = false
+		journal_button.tooltip_text = ""
+		journal_button.pressed.connect(_on_journal_pressed)
 
 	# Disabled buttons not yet open
 	if garden_button != null:
@@ -118,6 +124,9 @@ func _refresh_starter_pick_state() -> void:
 	if pc_box_button != null:
 		pc_box_button.disabled = need_pick
 		pc_box_button.tooltip_text = ""
+	if journal_button != null:
+		journal_button.disabled = need_pick
+		journal_button.tooltip_text = ""
 	if need_pick and starter_cities_vbox != null:
 		for ch in starter_cities_vbox.get_children():
 			starter_cities_vbox.remove_child(ch)
@@ -235,7 +244,7 @@ func _release_stale_focus() -> void:
 func _rebuild_focus_buttons() -> void:
 	_focus_buttons.clear()
 	if hub_panel != null and hub_panel.visible:
-		for btn in [distort_button, character_button, rest_button, pc_box_button, garden_button]:
+		for btn in [distort_button, character_button, rest_button, pc_box_button, journal_button, garden_button]:
 			if btn != null and btn.visible and not btn.disabled: _focus_buttons.append(btn)
 	elif starter_pick_panel != null and starter_pick_panel.visible and starter_cities_vbox != null:
 		for ch in starter_cities_vbox.get_children():
@@ -244,7 +253,7 @@ func _rebuild_focus_buttons() -> void:
 
 func _refresh_focus_visuals() -> void:
 	var cur := get_focused_button()
-	for btn in [distort_button, character_button, rest_button, pc_box_button, garden_button]:
+	for btn in [distort_button, character_button, rest_button, pc_box_button, journal_button, garden_button]:
 		if btn == null: continue
 		if btn.disabled:
 			btn.add_theme_stylebox_override("disabled", _make_btn_style(FILL_DISABLED, BORDER_IDLE, 1))
@@ -349,6 +358,31 @@ func _on_pc_box_pressed() -> void:
 	var main_node = get_parent()
 	if main_node != null and main_node.has_method("open_pc_box_overlay"):
 		main_node.open_pc_box_overlay(self, true, {"cache_dir": _cache_dir, "no_rom": _no_rom})
+
+func _resolve_starter_place_id() -> String:
+	var db_inst = _get_db()
+	if db_inst == null or not db_inst.is_open():
+		return ""
+	var starter_pid := str(db_inst.get_db_meta("starter_place", "")).strip_edges()
+	if starter_pid.is_empty():
+		for d in db_inst.get_all_distort_entries():
+			if d is Dictionary and str((d as Dictionary).get("reason", "")) == "starter":
+				starter_pid = str((d as Dictionary).get("place_id", "")).strip_edges()
+				break
+	return starter_pid
+
+func _on_journal_pressed() -> void:
+	if _needs_starter_pick():
+		return
+	journal_requested.emit()
+	var pid := _resolve_starter_place_id()
+	var main_node = get_parent()
+	if main_node != null and main_node.has_method("open_journal_overlay"):
+		main_node.open_journal_overlay(self, pid, {"cache_dir": _cache_dir, "no_rom": _no_rom})
+	elif ResourceLoader.exists("res://ui/journal_screen.gd"):
+		var j_scr := load("res://ui/journal_screen.gd") as GDScript
+		if j_scr != null:
+			j_scr.call("open_overlay", self, _get_db(), pid, self, {"cache_dir": _cache_dir, "no_rom": _no_rom})
 
 func _get_db():
 	var root = get_tree().root if get_tree() != null else null

@@ -50,7 +50,7 @@ const TrainerBattleServiceRef := preload("res://quests/trainer_battle_service.gd
 signal door_entered(interior_id: String, return_info: Dictionary)
 signal wild_encounter_triggered(encounter_payload: Dictionary)
 signal trainer_battle_requested(battle_payload: Dictionary)
-signal remote_pc_requested()
+signal remote_pc_requested(); signal journal_requested()
 signal walk_area_changed(place_id: String, area_id: String, how: String)
 
 const CELL_SIZE_PX := 1024.0
@@ -3284,12 +3284,29 @@ func _unhandled_input(event: InputEvent) -> void:
 				request_remote_pc_box()
 				if get_viewport() != null:
 					get_viewport().set_input_as_handled()
+		elif ke.pressed and not ke.echo and ke.keycode == KEY_J and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
+			var dexnav_open_j := (_dexnav_bar != null and is_instance_valid(_dexnav_bar) and bool(_dexnav_bar.call("is_picker_open")))
+			if _walk_mode_active and _player_walker != null and _player_walker.input_enabled and not _has_non_dexnav_modal_open() and not dexnav_open_j:
+				request_journal()
+				if get_viewport() != null:
+					get_viewport().set_input_as_handled()
 
 func request_remote_pc_box() -> void:
 	remote_pc_requested.emit()
 	var main_node := get_parent()
 	if main_node != null and main_node.has_method("open_pc_box_overlay"):
 		main_node.call("open_pc_box_overlay", self, false, {"cache_dir": _data_cache_dir, "no_rom": _force_no_rom})
+
+func request_journal() -> Node:
+	journal_requested.emit()
+	var main_node := get_parent()
+	if main_node != null and main_node.has_method("open_journal_overlay"):
+		return main_node.call("open_journal_overlay", self, _active_place_id, {"cache_dir": _data_cache_dir, "no_rom": _force_no_rom}) as Node
+	if ResourceLoader.exists("res://ui/journal_screen.gd"):
+		var j_scr := load("res://ui/journal_screen.gd") as GDScript
+		if j_scr != null:
+			return j_scr.call("open_overlay", self, _get_db(), _active_place_id, self, {"cache_dir": _data_cache_dir, "no_rom": _force_no_rom}) as Node
+	return null
 
 func _step_zoom(direction: int) -> void:
 	var steps: Array = WALK_ZOOM_STEPS if _walk_mode_active else ZOOM_STEPS

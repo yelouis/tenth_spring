@@ -44,7 +44,7 @@ signal session_changed(interior_id: String, floor_index: int, tile: Vector2i, fa
 signal switch_toggled(switch_id: String, opened_gates: Array)
 signal wild_encounter_triggered(encounter_payload: Dictionary)
 signal trainer_battle_requested(battle_payload: Dictionary)
-signal remote_pc_requested()
+signal remote_pc_requested(); signal journal_requested()
 signal interior_capstone_activated(interior_id: String, stamp_id: int, newly_cleared: bool)
 
 static var _shared_stamp_tex_cache: Dictionary = {}
@@ -1730,14 +1730,17 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif event is InputEventKey:
 		var ke := event as InputEventKey
-		if ke.pressed and not ke.echo and ke.keycode == KEY_P and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
+		if ke.pressed and not ke.echo and (ke.keycode == KEY_P or ke.keycode == KEY_J) and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
 			var modal_open := (_dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible) \
 				or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible) \
 				or (_camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.visible) \
 				or (_field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.visible)
 			var walker_ok := (_player_walker == null or _player_walker.input_enabled)
 			if not modal_open and walker_ok:
-				request_remote_pc_box()
+				if ke.keycode == KEY_P:
+					request_remote_pc_box()
+				else:
+					request_journal()
 				if get_viewport() != null:
 					get_viewport().set_input_as_handled()
 
@@ -1746,6 +1749,18 @@ func request_remote_pc_box() -> void:
 	var main_node := get_parent()
 	if main_node != null and main_node.has_method("open_pc_box_overlay"):
 		main_node.call("open_pc_box_overlay", self, false, {"cache_dir": _cache_dir, "no_rom": _force_fallback})
+
+func request_journal() -> Node:
+	journal_requested.emit()
+	var main_node := get_parent()
+	var pid := get_place_id()
+	if main_node != null and main_node.has_method("open_journal_overlay"):
+		return main_node.call("open_journal_overlay", self, pid, {"cache_dir": _cache_dir, "no_rom": _force_fallback}) as Node
+	if ResourceLoader.exists("res://ui/journal_screen.gd"):
+		var j_scr := load("res://ui/journal_screen.gd") as GDScript
+		if j_scr != null:
+			return j_scr.call("open_overlay", self, _get_db(), pid, self, {"cache_dir": _cache_dir, "no_rom": _force_fallback}) as Node
+	return null
 
 func setup_screenshot(path: String, zoom_val: float = 1.0, frames: int = 10, interior_view_mode: String = "whole") -> void:
 	_screenshot_path = path

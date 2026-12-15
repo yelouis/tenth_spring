@@ -1335,6 +1335,24 @@ func open_pc_box_overlay(underlying_view: Node = null, at_home: bool = true, opt
 		call_opts["battle_audio"] = _ensure_main_battle_audio(cdir, no_rom)
 	return pc_script.call("open_overlay", self, DB, at_home, underlying_view, call_opts) as Node
 
+func open_journal_overlay(underlying_view: Node = null, place_id: String = "", opts: Dictionary = {}) -> Node:
+	if (_active_battle_overlay != null and is_instance_valid(_active_battle_overlay)) or (_active_post_battle_flow != null and is_instance_valid(_active_post_battle_flow)):
+		return null
+	if not ResourceLoader.exists("res://ui/journal_screen.gd"):
+		return null
+	var j_script := load("res://ui/journal_screen.gd") as GDScript
+	if j_script == null:
+		return null
+	var pid := place_id.strip_edges()
+	if pid.is_empty() and DB != null and DB.is_open():
+		pid = str(DB.get_db_meta("starter_place", "")).strip_edges()
+	var call_opts := opts.duplicate()
+	var cdir := str(call_opts.get("cache_dir", AssetDB.DEFAULT_CACHE_DIR))
+	var no_rom := bool(call_opts.get("no_rom", false))
+	if not call_opts.has("battle_audio") and has_method("_ensure_main_battle_audio"):
+		call_opts["battle_audio"] = _ensure_main_battle_audio(cdir, no_rom)
+	return j_script.call("open_overlay", self, DB, pid, underlying_view, call_opts) as Node
+
 func open_post_battle_flow_overlay(outcome: Dictionary, on_done: Callable = Callable(), underlying_view: Node = null, opts: Dictionary = {}) -> Node:
 	if not ResourceLoader.exists("res://scenes/post_battle_flow.gd"):
 		if on_done.is_valid(): on_done.call({})
