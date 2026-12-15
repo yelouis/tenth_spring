@@ -318,8 +318,8 @@ func run_test() -> bool:
 		_cleanup()
 		return false
 
-	if hub.garden_button == null or not hub.garden_button.disabled or hub.garden_button.tooltip_text != "Not open yet.":
-		push_error("FAIL [F101]: Garden button should be disabled with 'Not open yet.' tooltip, got '%s'" % (hub.garden_button.tooltip_text if hub.garden_button != null else "<null>"))
+	if hub.garden_button == null or hub.garden_button.disabled or hub.garden_button.tooltip_text != "":
+		push_error("FAIL [Item 191]: Garden button should be enabled with empty tooltip, got disabled=%s tooltip='%s'" % [str(hub.garden_button.disabled) if hub.garden_button != null else "<null>", hub.garden_button.tooltip_text if hub.garden_button != null else "<null>"])
 		hub.queue_free()
 		city_store.close()
 		site_store.close()

@@ -1370,6 +1370,21 @@ func open_field_bag_overlay(underlying_view: Node = null, opts: Dictionary = {})
 		call_opts["repel_service"] = underlying_view.call("get_repel_service")
 	return b_script.call("open_overlay", self, DB, underlying_view, call_opts) as Node
 
+func open_garden_overlay(underlying_view: Node = null, opts: Dictionary = {}) -> Node:
+	if (_active_battle_overlay != null and is_instance_valid(_active_battle_overlay)) or (_active_post_battle_flow != null and is_instance_valid(_active_post_battle_flow)):
+		return null
+	if not ResourceLoader.exists("res://ui/garden_screen.gd"):
+		return null
+	var g_script := load("res://ui/garden_screen.gd") as GDScript
+	if g_script == null:
+		return null
+	var call_opts := opts.duplicate()
+	var cdir := str(call_opts.get("cache_dir", AssetDB.DEFAULT_CACHE_DIR))
+	var no_rom := bool(call_opts.get("no_rom", false))
+	if not call_opts.has("battle_audio") and has_method("_ensure_main_battle_audio"):
+		call_opts["battle_audio"] = _ensure_main_battle_audio(cdir, no_rom)
+	return g_script.call("open_overlay", self, DB, underlying_view, call_opts) as Node
+
 func open_post_battle_flow_overlay(outcome: Dictionary, on_done: Callable = Callable(), underlying_view: Node = null, opts: Dictionary = {}) -> Node:
 	if not ResourceLoader.exists("res://scenes/post_battle_flow.gd"):
 		if on_done.is_valid(): on_done.call({})

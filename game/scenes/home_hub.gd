@@ -23,6 +23,7 @@ signal anim_cue(cue_name: String, payload: Dictionary)
 signal pc_box_requested()
 signal journal_requested()
 signal field_bag_requested()
+signal garden_requested()
 
 @onready var room_art: Control = $RoomArt
 @onready var hub_panel: PanelContainer = $UI/Panel
@@ -71,11 +72,10 @@ func _ready() -> void:
 		bag_button.disabled = false
 		bag_button.tooltip_text = ""
 		bag_button.pressed.connect(_on_bag_pressed)
-
-	# Disabled buttons not yet open
 	if garden_button != null:
-		garden_button.disabled = true
-		garden_button.tooltip_text = "Not open yet."
+		garden_button.disabled = false
+		garden_button.tooltip_text = ""
+		garden_button.pressed.connect(_on_garden_pressed)
 
 	_apply_emerald_chrome()
 	_refresh_character_button()
@@ -136,6 +136,9 @@ func _refresh_starter_pick_state() -> void:
 	if bag_button != null:
 		bag_button.disabled = need_pick
 		bag_button.tooltip_text = ""
+	if garden_button != null:
+		garden_button.disabled = need_pick
+		garden_button.tooltip_text = ""
 	if need_pick and starter_cities_vbox != null:
 		for ch in starter_cities_vbox.get_children():
 			starter_cities_vbox.remove_child(ch)
@@ -404,6 +407,18 @@ func _on_bag_pressed() -> void:
 		var b_scr := load("res://ui/field_bag_screen.gd") as GDScript
 		if b_scr != null:
 			b_scr.call("open_overlay", self, _get_db(), self, {"cache_dir": _cache_dir, "no_rom": _no_rom})
+
+func _on_garden_pressed() -> void:
+	if _needs_starter_pick():
+		return
+	garden_requested.emit()
+	var main_node = get_parent()
+	if main_node != null and main_node.has_method("open_garden_overlay"):
+		main_node.open_garden_overlay(self, {"cache_dir": _cache_dir, "no_rom": _no_rom})
+	elif ResourceLoader.exists("res://ui/garden_screen.gd"):
+		var g_scr := load("res://ui/garden_screen.gd") as GDScript
+		if g_scr != null:
+			g_scr.call("open_overlay", self, _get_db(), self, {"cache_dir": _cache_dir, "no_rom": _no_rom})
 
 func _get_db():
 	var root = get_tree().root if get_tree() != null else null

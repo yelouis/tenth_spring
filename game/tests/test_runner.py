@@ -370,6 +370,7 @@ def main():
 		"interior_puzzles_and_clear_test",
 		"journal_screen_test",
 		"field_bag_screen_test",
+		"garden_test",
 		"local_origin_test",
 		"map_music_test",
 		"map_view_test",
