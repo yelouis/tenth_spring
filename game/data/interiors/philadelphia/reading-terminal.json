@@ -1,0 +1,108 @@
+{
+  "schema": 1,
+  "id": "philadelphia:reading-terminal",
+  "area_id": "hood:philadelphia:market-east",
+  "title": "Reading Terminal Market",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Reading Terminal Market Hall",
+      "theme": "wood",
+      "kit": "gallery_wood",
+      "width": 22,
+      "height": 14,
+      "grid": [
+        "######################",
+        "======================",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWRRRRWWWRRRRWWWRRRWW",
+        "WWWRRRRWWWRRRRWWWRRRWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWRRRRWWWRRRRWWWRRRWW",
+        "WWWRRRRWWWRRRRWWWRRRWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWDDWWWWWWWWWW"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {"stamp": "int_supply_crate", "at": [1, 2]},
+        {"stamp": "int_supply_crate", "at": [19, 2]},
+        {"stamp": "int_supply_crate", "at": [1, 10]},
+        {"stamp": "int_item_ball", "at": [20, 11]},
+        {"stamp": "int_item_ball", "at": [2, 6]}
+      ],
+      "fixtures": [
+        {"fixture": "em_wall_window_2x1", "at": [2, 0]},
+        {"fixture": "em_wall_window_2x1", "at": [6, 0]},
+        {"fixture": "em_wall_clock_1x1", "at": [10, 0]},
+        {"fixture": "em_wall_notice_1x1", "at": [12, 0]},
+        {"fixture": "em_wall_window_2x1", "at": [15, 0]},
+        {"fixture": "em_wall_window_2x1", "at": [19, 0]},
+        {"fixture": "em_cot_kitchen_2x2", "at": [4, 1]},
+        {"fixture": "em_cot_cabinet_2x2", "at": [6, 1]},
+        {"fixture": "em_cot_cabinet_2x2", "at": [11, 1]},
+        {"fixture": "em_cot_kitchen_2x2", "at": [14, 1]},
+        {"fixture": "em_wood_table_2x2", "at": [4, 4]},
+        {"fixture": "em_stool_1x1", "at": [4, 6]},
+        {"fixture": "em_stool_1x1", "at": [5, 6]},
+        {"fixture": "em_wood_table_2x2", "at": [11, 4]},
+        {"fixture": "em_stool_1x1", "at": [11, 6]},
+        {"fixture": "em_stool_1x1", "at": [12, 6]},
+        {"fixture": "em_wood_table_2x2", "at": [17, 4]},
+        {"fixture": "em_wood_table_2x2", "at": [4, 8]},
+        {"fixture": "em_wood_table_2x2", "at": [11, 8]},
+        {"fixture": "em_wood_table_2x2", "at": [17, 8]},
+        {"fixture": "em_trash_can_1x1", "at": [9, 10]},
+        {"fixture": "em_potted_plant_1x2", "at": [0, 11]},
+        {"fixture": "em_potted_plant_1x2", "at": [21, 11]}
+      ],
+      "npcs": [
+        {
+          "id": "phl_rt_cook",
+          "name": "Concetta",
+          "sprite": "town_woman",
+          "at": [6, 4],
+          "role": "talk",
+          "text": [
+            "Three weeks this market fed the city on trades alone, after the power died. Then the cold rooms spoiled.",
+            "I want to cook one last real meal here. I'm short a sack of salt. Graziella's stand, out by the doors."
+          ]
+        },
+        {
+          "id": "phl_rt_egg_stall",
+          "name": "Ezekiel",
+          "sprite": "elder_man",
+          "at": [13, 4],
+          "role": "trader",
+          "text": [
+            "My hens don't care about grids. Eggs every morning, fog or no fog. Take a dozen, you look hungry.",
+            "Paloma will trade her coffee for eggs. Everybody trades for my eggs. That's how this place stayed open."
+          ]
+        },
+        {
+          "id": "phl_rt_coffee_stall",
+          "name": "Paloma",
+          "sprite": "young_woman",
+          "at": [16, 8],
+          "role": "trader",
+          "text": [
+            "Real beans, roasted on a woodstove. I'll swap a tin for eggs. Fair is fair, even now.",
+            "My mother kept this stall through the Stillness. She said a market's a promise: come back tomorrow, we'll be here."
+          ]
+        }
+      ],
+      "items": [
+        {"id": "phl_rt_1f_honey", "at": [20, 11], "name": "{item:26}"},
+        {"id": "phl_rt_1f_berry", "at": [2, 6], "name": "{item:132}"}
+      ],
+      "signs": []
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "place_id": "city:philadelphia",
+  "title": "Philadelphia Signature Interiors",
+  "interiors": [
+    {
+      "interior_id": "philadelphia:franklin-institute",
+      "place_id": "city:philadelphia",
+      "area_id": "hood:philadelphia:logan-square",
+      "kind": "famous",
+      "required_switches": ["sw_weight_1", "sw_weight_2", "sw_weight_3"],
+      "required_gates": ["gate_hall_2", "gate_hall_3", "gate_clock_case"],
+      "capstone_floor": "2F",
+      "capstone_stamp_id": 123,
+      "capstone_at": [9, 3],
+      "clear_line": "You've set the three counterweights and opened the case of the Franklin Institute's great clock."
+    },
+    {
+      "interior_id": "philadelphia:museum-of-art",
+      "place_id": "city:philadelphia",
+      "area_id": "hood:philadelphia:fairmount",
+      "kind": "famous",
+      "required_switches": ["sw_mirror_1", "sw_mirror_2"],
+      "required_gates": ["gate_gallery_2", "gate_gallery_3"],
+      "capstone_floor": "1F",
+      "capstone_stamp_id": 123,
+      "capstone_at": [10, 2],
+      "clear_line": "You've turned the last mirror and lit the far gallery of the Philadelphia Museum of Art."
+    },
+    {
+      "interior_id": "philadelphia:independence-hall",
+      "place_id": "city:philadelphia",
+      "area_id": "hood:philadelphia:old-city",
+      "kind": "famous",
+      "required_switches": ["sw_bell_1", "sw_bell_2", "sw_bell_3"],
+      "required_gates": ["gate_door_1", "gate_door_2", "gate_door_3"],
+      "capstone_floor": "1F",
+      "capstone_stamp_id": 126,
+      "capstone_at": [9, 2],
+      "clear_line": "You've rung the three bells and reached the desk in Independence Hall's Assembly Room."
+    },
+    {
+      "interior_id": "philadelphia:university-city-hospital",
+      "place_id": "city:philadelphia",
+      "area_id": "hood:philadelphia:university-city",
+      "kind": "haunted",
+      "required_switches": ["sw_ward_doors"],
+      "required_gates": ["gate_ward_keystone"],
+      "capstone_floor": "1F",
+      "capstone_stamp_id": 132,
+      "capstone_at": [9, 2],
+      "clear_line": "You've unlocked the sealed ward and reached the Old Hospital's keystone pedestal."
+    },
+    {
+      "interior_id": "philadelphia:wissahickon-mill",
+      "place_id": "city:philadelphia",
+      "area_id": "hood:philadelphia:wissahickon",
+      "kind": "haunted",
+      "required_switches": ["sw_mill_sluice"],
+      "required_gates": ["gate_mill_keystone"],
+      "capstone_floor": "1F",
+      "capstone_stamp_id": 132,
+      "capstone_at": [9, 2],
+      "clear_line": "You've opened the mill race sluice and reached the Old Mill's keystone pedestal."
+    }
+  ]
+}

@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "id": "philadelphia:independence-hall",
+  "area_id": "hood:philadelphia:old-city",
+  "title": "Independence Hall",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Entrance Hall & Assembly Room",
+      "theme": "wood",
+      "kit": "gallery_wood",
+      "width": 22,
+      "height": 22,
+      "grid": [
+        "######################",
+        "==================d===",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWRRRRRRRRWWWWWWW",
+        "WWWWWWWRRRRRRRRWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "##########WW##########",
+        "==========WW==========",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWRRRRRRRRWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "##########WW##########",
+        "==========WW==========",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWRRRRRRRRWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "##########WW##########",
+        "==========WW==========",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWRRRRRRRRWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWDDWWWWWWWWWW"
+      ],
+      "warps": [],
+      "stairs": [
+        {"at": [18, 1], "to_floor": "B1", "to": [10, 2], "dir": "down"}
+      ],
+      "switches": [
+        {"id": "sw_bell_1", "at": [3, 19], "opens": ["gate_door_1"]},
+        {"id": "sw_bell_2", "at": [18, 14], "opens": ["gate_door_2"]},
+        {"id": "sw_bell_3", "at": [3, 9], "opens": ["gate_door_3"]}
+      ],
+      "stamps": [
+        {"stamp": "int_switch_lever", "at": [3, 19]},
+        {"stamp": "int_metal_gate", "at": [10, 16], "gate_id": "gate_door_1"},
+        {"stamp": "int_switch_lever", "at": [18, 14]},
+        {"stamp": "int_metal_gate", "at": [10, 11], "gate_id": "gate_door_2"},
+        {"stamp": "int_switch_lever", "at": [3, 9]},
+        {"stamp": "int_metal_gate", "at": [10, 6], "gate_id": "gate_door_3"},
+        {"stamp": "int_octagon_desk", "at": [9, 2], "capstone": true},
+        {"stamp": "int_reading_table_lamp", "at": [2, 3]},
+        {"stamp": "int_item_ball", "at": [19, 4]}
+      ],
+      "fixtures": [
+        {"fixture": "em_wall_window_2x1", "at": [3, 0]},
+        {"fixture": "em_painting_gold_2x2", "at": [10, 0]},
+        {"fixture": "em_wall_window_2x1", "at": [14, 0]},
+        {"fixture": "em_wall_pilaster_1x2", "at": [7, 0]},
+        {"fixture": "em_wall_pilaster_1x2", "at": [13, 0]},
+        {"fixture": "em_wall_clock_1x1", "at": [6, 6]},
+        {"fixture": "em_wall_notice_1x1", "at": [15, 6]},
+        {"fixture": "em_wall_notice_1x1", "at": [6, 11]},
+        {"fixture": "em_wall_notice_1x1", "at": [15, 16]},
+        {"fixture": "em_chair_e_1x1", "at": [8, 3]},
+        {"fixture": "em_chair_w_1x1", "at": [13, 3]},
+        {"fixture": "em_potted_plant_1x2", "at": [0, 19]},
+        {"fixture": "em_potted_plant_1x2", "at": [21, 19]}
+      ],
+      "npcs": [
+        {
+          "id": "phl_ih_steward",
+          "name": "Steward Penrose",
+          "sprite": "gentleman",
+          "at": [8, 19],
+          "role": "talk",
+          "text": [
+            "The Hall's doors answer to the bells, not to keys. Ring them in the order of the doors they open.",
+            "Something waits in the Assembly Room. It has waited ten years for someone who walked the whole city first."
+          ]
+        },
+        {
+          "id": "phl_ih_caretaker",
+          "name": "Caretaker Euphemia",
+          "sprite": "elder_woman",
+          "at": [8, 9],
+          "role": "talk",
+          "text": [
+            "I dust the Assembly Room every week, though I never sit. There's a notebook on the desk I've never touched.",
+            "It's in Dr. Calder's hand. I think she meant it for whoever came this far. You've come this far."
+          ]
+        }
+      ],
+      "items": [
+        {"id": "phl_ih_1f_kings", "at": [19, 4], "name": "{item:198}"}
+      ],
+      "signs": [
+        {"at": [14, 19], "text": "The bells open the doors. Ring one and watch which door answers."}
+      ]
+    },
+    {
+      "floor_id": "B1",
+      "label": "B1 — Sealed Undercroft",
+      "theme": "stone",
+      "kit": "stone_shrine",
+      "width": 14,
+      "height": 10,
+      "grid": [
+        "##############",
+        "==========U===",
+        "..............",
+        "....RRRRRR....",
+        "....RRRRRR....",
+        "....RRRRRR....",
+        "....RRRRRR....",
+        "..............",
+        "..............",
+        ".............."
+      ],
+      "warps": [],
+      "stairs": [
+        {"at": [10, 1], "to_floor": "1F", "to": [18, 2], "dir": "up"}
+      ],
+      "switches": [],
+      "stamps": [
+        {"stamp": "int_undercroft_pillar", "at": [1, 2]},
+        {"stamp": "int_undercroft_pillar", "at": [11, 2]},
+        {"stamp": "int_undercroft_pillar", "at": [1, 6]},
+        {"stamp": "int_undercroft_pillar", "at": [11, 6]}
+      ],
+      "fixtures": [
+        {"fixture": "em_display_dais_6x3", "at": [4, 2]}
+      ],
+      "npcs": [],
+      "items": [],
+      "signs": []
+    }
+  ]
+}

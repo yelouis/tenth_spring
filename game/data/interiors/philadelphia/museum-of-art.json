@@ -1,0 +1,97 @@
+{
+  "schema": 1,
+  "id": "philadelphia:museum-of-art",
+  "area_id": "hood:philadelphia:fairmount",
+  "title": "Philadelphia Museum of Art",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Mirror Galleries",
+      "theme": "marble",
+      "kit": "museum_tile",
+      "width": 22,
+      "height": 18,
+      "grid": [
+        "######################",
+        "======================",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMRRRRRRRRRRMMMMMM",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "##########MM##########",
+        "==========MM==========",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMRRRRRRRRRRMMMMMM",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "##########MM##########",
+        "==========MM==========",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMRRRRRRRRRRMMMMMM",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMMMMMDDMMMMMMMMMM"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [
+        {"id": "sw_mirror_1", "at": [3, 14], "opens": ["gate_gallery_2"]},
+        {"id": "sw_mirror_2", "at": [18, 8], "opens": ["gate_gallery_3"]}
+      ],
+      "stamps": [
+        {"stamp": "int_switch_lever", "at": [3, 14]},
+        {"stamp": "int_metal_gate", "at": [10, 11], "gate_id": "gate_gallery_2"},
+        {"stamp": "int_switch_lever", "at": [18, 8]},
+        {"stamp": "int_metal_gate", "at": [10, 5], "gate_id": "gate_gallery_3"},
+        {"stamp": "int_glass_case", "at": [10, 2], "capstone": true},
+        {"stamp": "int_glass_case", "at": [3, 2]},
+        {"stamp": "int_glass_case", "at": [17, 2]},
+        {"stamp": "int_item_ball", "at": [20, 3]}
+      ],
+      "fixtures": [
+        {"fixture": "em_painting_gold_2x2", "at": [4, 0]},
+        {"fixture": "em_painting_gold_2x2", "at": [10, 0]},
+        {"fixture": "em_painting_gold_2x2", "at": [16, 0]},
+        {"fixture": "em_wall_pilaster_1x2", "at": [2, 0]},
+        {"fixture": "em_wall_pilaster_1x2", "at": [19, 0]},
+        {"fixture": "em_painting_meadow_2x2", "at": [4, 5]},
+        {"fixture": "em_painting_vase_1x1", "at": [15, 5]},
+        {"fixture": "em_painting_sphere_1x1", "at": [17, 5]},
+        {"fixture": "em_painting_gold_2x2", "at": [4, 11]},
+        {"fixture": "em_painting_meadow_2x2", "at": [15, 11]},
+        {"fixture": "em_potted_tree_1x2", "at": [0, 15]},
+        {"fixture": "em_potted_tree_1x2", "at": [21, 15]}
+      ],
+      "npcs": [
+        {
+          "id": "phl_ma_guide",
+          "name": "Guide Perpetua",
+          "sprite": "town_woman",
+          "at": [8, 15],
+          "role": "talk",
+          "text": [
+            "The galleries are dark, so we hung mirrors to bounce daylight room to room. Mind the angles as you go.",
+            "Rinaldo trains on the steps outside every morning. He says the steps are the only thing in this city still climbing."
+          ]
+        },
+        {
+          "id": "phl_ma_restorer",
+          "name": "Bernadette",
+          "sprite": "woman_2",
+          "at": [5, 8],
+          "role": "talk",
+          "text": [
+            "I was restoring a painting the week the lights went out. Half a sky, finished. The other half still waits.",
+            "Ten years nobody's seen these rooms. A room nobody visits thins, then fades. Looking at them is how we keep them."
+          ]
+        }
+      ],
+      "items": [
+        {"id": "phl_ma_1f_wise", "at": [20, 3], "name": "{item:244}"}
+      ],
+      "signs": [
+        {"at": [13, 14], "text": "Mirrors carry the daylight from room to room. Turn them, and the dark galleries light."}
+      ]
+    }
+  ]
+}

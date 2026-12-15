@@ -201,7 +201,7 @@ static func get_active_city_field(
 	open_area_states_or_db: Variant,
 	anchors_held: int = 0
 ) -> Dictionary:
-	if place_id.is_empty() or place_id == "home" or not Neighbourhoods.has_city(place_id):
+	if place_id.is_empty() or place_id == "home" or not Neighbourhoods.is_ready(place_id):
 		return {"active": false}
 	if not is_field_day(game_epoch_minutes, anchors_held):
 		return {"active": false}

@@ -68,7 +68,8 @@ func _make_mon(uid: String, dex: int, lv: int, hp_override: int = -1) -> RefCoun
 
 func _write_two_city_fixture() -> String:
 	var dc_root: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://config/neighbourhoods.json")) as Dictionary
-	var cities: Array = (dc_root.get("cities", []) as Array).duplicate(true)
+	var raw_cities: Array = dc_root.get("cities", []) as Array
+	var cities: Array = [(raw_cities[0] as Dictionary).duplicate(true)]
 	cities.append({
 		"place_id": "city:philadelphia", "ready": true,
 		"camp": {"id": "camp:philadelphia", "name": "City Hall Waypost", "anchor": {"lat": 39.9526, "lon": -75.1638}, "cells": [2, 2], "ruin_level": "camp", "map": "philadelphia/camp.json"},

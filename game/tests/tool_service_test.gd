@@ -93,7 +93,8 @@ func _reset_db() -> void:
 
 func _write_five_city_roster() -> String:
 	var dc_root: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://config/neighbourhoods.json")) as Dictionary
-	var cities: Array = (dc_root.get("cities", []) as Array).duplicate(true)
+	var raw_cities: Array = dc_root.get("cities", []) as Array
+	var cities: Array = [(raw_cities[0] as Dictionary).duplicate(true)]
 	var extras := [
 		["city:philadelphia", "phl", "camp:philadelphia", "hood:philadelphia:old-city", 39.95, -75.16],
 		["city:baltimore", "bal", "camp:baltimore", "hood:baltimore:inner-harbor", 39.29, -76.61],
@@ -411,7 +412,7 @@ func run_test() -> bool:
 		if not err.is_empty():
 			errors.append(err)
 	_teardown()
-	if not NeighbourhoodsRef.city("city:philadelphia").is_empty():
+	if not NeighbourhoodsRef.city("city:baltimore").is_empty():
 		errors.append("(teardown): Neighbourhoods override leaked after teardown")
 	if not errors.is_empty():
 		for e in errors:

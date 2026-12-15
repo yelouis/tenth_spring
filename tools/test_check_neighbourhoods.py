@@ -30,8 +30,8 @@ def _run_checker(config_path: str):
 
 
 def _build_routes_fixture(base_data: dict) -> dict:
-    """Build a valid city-with-routes fixture (ready=false) from canonical anchors + contract §7.5–§7.6."""
-    data = copy.deepcopy(base_data)
+    """Build a valid single-city-with-routes fixture (ready=false) from canonical DC + contract §7.5–§7.6."""
+    data = {"version": base_data["version"], "cities": [copy.deepcopy(base_data["cities"][0])]}
     city = data["cities"][0]
     city["ready"] = False
     city["camp"]["cells"] = [2, 2]
@@ -200,7 +200,7 @@ class TestCheckNeighbourhoods(unittest.TestCase):
         self.assertEqual(code, 0, f"Canonical file failed: {out}")
         self.assertEqual(
             out,
-            "[CHECK NEIGHBOURHOODS OK] 1 cities, 8 neighbourhoods, 1 camps, 10 routes, 12 legs.",
+            "[CHECK NEIGHBOURHOODS OK] 2 cities, 16 neighbourhoods, 2 camps, 20 routes, 23 legs.",
         )
 
     def test_routes_fixture_valid(self):

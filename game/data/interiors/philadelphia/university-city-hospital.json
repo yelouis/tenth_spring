@@ -1,0 +1,72 @@
+{
+  "schema": 1,
+  "id": "philadelphia:university-city-hospital",
+  "area_id": "hood:philadelphia:university-city",
+  "title": "Old Hospital",
+  "atmosphere": "haunted",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Sealed Ward",
+      "theme": "stone",
+      "kit": "clinic_clean",
+      "width": 20,
+      "height": 14,
+      "grid": [
+        "####################",
+        "====================",
+        "MMMMMM#MMMMMM#MMMMMM",
+        "MMMMMM#MMMMMM#MMMMMM",
+        "MMMMMM#MMMMMM#MMMMMM",
+        "MMMMMM###MM###MMMMMM",
+        "MMMMMM===MM===MMMMMM",
+        "MMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMMMRRRRMMMMMMMM",
+        "MMMMMMMMRRRRMMMMMMMM",
+        "MMMMMMMMRRRRMMMMMMMM",
+        "MMMMMMMMRRRRMMMMMMMM",
+        "MMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMMMMDDMMMMMMMMM"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [
+        {"id": "sw_ward_doors", "at": [3, 9], "opens": ["gate_ward_keystone"]}
+      ],
+      "stamps": [
+        {"stamp": "int_keystone_pedestal", "at": [9, 2], "capstone": true},
+        {"stamp": "int_metal_gate", "at": [9, 5], "gate_id": "gate_ward_keystone"},
+        {"stamp": "int_surgery_table", "at": [1, 6]},
+        {"stamp": "int_surgery_table", "at": [15, 6]},
+        {"stamp": "int_surgery_table", "at": [15, 10]},
+        {"stamp": "int_switch_lever", "at": [3, 9]},
+        {"stamp": "int_supply_crate", "at": [1, 11]},
+        {"stamp": "int_item_ball", "at": [18, 12]},
+        {"stamp": "int_wall_cobweb_crack", "at": [3, 0]},
+        {"stamp": "int_wall_cobweb_crack", "at": [11, 5]},
+        {"stamp": "int_wall_cobweb_crack", "at": [19, 0]},
+        {"stamp": "int_plaster_rubble", "at": [6, 9]},
+        {"stamp": "int_plaster_rubble", "at": [12, 8]},
+        {"stamp": "int_plaster_rubble", "at": [8, 12]}
+      ],
+      "fixtures": [
+        {"fixture": "em_wall_map_2x1", "at": [1, 0]},
+        {"fixture": "em_wall_notice_1x1", "at": [14, 0]},
+        {"fixture": "em_wall_clock_1x1", "at": [16, 0]},
+        {"fixture": "em_medicine_shelf_2x3", "at": [4, 0]},
+        {"fixture": "em_pc_desk_2x2", "at": [14, 1]},
+        {"fixture": "em_medicine_shelf_2x3", "at": [17, 0]},
+        {"fixture": "em_medicine_cabinet_2x2", "at": [4, 6]},
+        {"fixture": "em_cot_bed_1x2", "at": [1, 2]},
+        {"fixture": "em_trash_can_1x1", "at": [6, 11]},
+        {"fixture": "em_potted_plant_1x2", "at": [7, 11]},
+        {"fixture": "em_potted_plant_1x2", "at": [12, 11]}
+      ],
+      "npcs": [],
+      "items": [
+        {"id": "phl_hosp_1f_spell", "at": [18, 12], "name": "{item:224}"}
+      ],
+      "signs": []
+    }
+  ]
+}

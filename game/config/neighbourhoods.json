@@ -463,6 +463,463 @@
           ]
         }
       ]
+    },
+    {
+      "place_id": "city:philadelphia",
+      "ready": false,
+      "finale_open_line": "Five neighbourhoods stand firm — Old City is open.",
+      "complete_line": "Philadelphia stands whole. Word will spread back at camp.",
+      "camp": {
+        "id": "camp:philadelphia",
+        "name": "City Hall Waypost",
+        "anchor": {"lat": 39.9526, "lon": -75.1638},
+        "cells": [2, 2],
+        "ruin_level": "camp",
+        "map": "philadelphia/camp.json"
+      },
+      "neighbourhoods": [
+        {
+          "id": "hood:philadelphia:market-east",
+          "name": "Market East",
+          "role": "gateway",
+          "anchor": {"lat": 39.9533, "lon": -75.159},
+          "at": [3, 1],
+          "cells": [4, 4],
+          "zone": "downtown",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:philadelphia:old-city",
+            "hood:philadelphia:south-street",
+            "hood:philadelphia:logan-square"
+          ],
+          "landmarks": [
+            {"name": "Reading Terminal Market", "stamp": "phl_reading_terminal", "interior": "philadelphia:reading-terminal"},
+            {"name": "Chinatown Friendship Gate", "stamp": "phl_chinatown_gate"}
+          ],
+          "main_quest": {
+            "title": "Market Day",
+            "pattern": "delivery",
+            "source": "roster",
+            "pays": "items",
+            "summary": "Trade eggs, coffee and twine through Market East until Concetta has her salt for one last meal."
+          },
+          "map": "philadelphia/market-east.json"
+        },
+        {
+          "id": "hood:philadelphia:logan-square",
+          "name": "Logan Square",
+          "role": "gateway",
+          "anchor": {"lat": 39.958, "lon": -75.1708},
+          "at": [-5, 0],
+          "cells": [4, 4],
+          "zone": "parkland",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:philadelphia:fairmount",
+            "hood:philadelphia:market-east",
+            "hood:philadelphia:university-city"
+          ],
+          "landmarks": [
+            {"name": "The Franklin Institute", "stamp": "phl_franklin_institute", "interior": "philadelphia:franklin-institute"},
+            {"name": "Swann Memorial Fountain", "stamp": "phl_swann_fountain"}
+          ],
+          "main_quest": {
+            "title": "The Clockwork Halls",
+            "pattern": "famous_building",
+            "source": "new",
+            "pays": "a gear",
+            "summary": "Set the three counterweights in the Franklin Institute's halls so the great clock turns and its case opens."
+          },
+          "map": "philadelphia/logan-square.json"
+        },
+        {
+          "id": "hood:philadelphia:south-street",
+          "name": "South Street",
+          "role": "gateway",
+          "anchor": {"lat": 39.942, "lon": -75.156},
+          "at": [0, -5],
+          "cells": [5, 4],
+          "zone": "retail",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:philadelphia:market-east",
+            "hood:philadelphia:old-city",
+            "hood:philadelphia:south-philadelphia"
+          ],
+          "landmarks": [
+            {"name": "Magic Gardens", "stamp": "phl_magic_gardens"},
+            {"name": "Headhouse Shambles", "stamp": "phl_headhouse_shambles"}
+          ],
+          "main_quest": {
+            "title": "Fading Walls",
+            "pattern": "switches",
+            "source": "roster",
+            "pays": "a TM",
+            "summary": "Repaint South Street's five murals with Benny Ruiz, faintest first."
+          },
+          "map": "philadelphia/south-street.json"
+        },
+        {
+          "id": "hood:philadelphia:fairmount",
+          "name": "Fairmount",
+          "role": "gateway",
+          "anchor": {"lat": 39.9656, "lon": -75.181},
+          "at": [-9, 6],
+          "cells": [5, 4],
+          "zone": "waterfront",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:philadelphia:logan-square",
+            "hood:philadelphia:university-city",
+            "hood:philadelphia:wissahickon"
+          ],
+          "landmarks": [
+            {"name": "Philadelphia Museum of Art", "stamp": "phl_museum_of_art", "interior": "philadelphia:museum-of-art"},
+            {"name": "Boathouse Row", "stamp": "phl_boathouse_row"},
+            {"name": "Fairmount Water Works", "feature": "building", "sign": "Fairmount Water Works — the pumps that watered the city for two hundred years."}
+          ],
+          "main_quest": {
+            "title": "The Morning Steps",
+            "pattern": "keeper",
+            "source": "roster",
+            "pays": "a TM",
+            "summary": "Climb the museum's steps while there's still daylight, then beat Keeper Rinaldo at the top."
+          },
+          "map": "philadelphia/fairmount.json"
+        },
+        {
+          "id": "hood:philadelphia:university-city",
+          "name": "University City",
+          "role": "inner",
+          "anchor": {"lat": 39.9545, "lon": -75.188},
+          "at": [-11, -3],
+          "cells": [4, 4],
+          "zone": "industrial",
+          "ruin_level": "mid",
+          "haunt_site": "hospital",
+          "borders": [
+            "hood:philadelphia:logan-square",
+            "hood:philadelphia:fairmount",
+            "hood:philadelphia:south-philadelphia"
+          ],
+          "landmarks": [
+            {"name": "30th Street Station", "stamp": "phl_30th_street_station"},
+            {"name": "College Hall", "stamp": "phl_college_hall"},
+            {"name": "the rail yard", "feature": "rail yard", "sign": "30th Street Rail Yard"}
+          ],
+          "main_quest": {
+            "title": "Last Train West",
+            "pattern": "escort",
+            "source": "new",
+            "pays": "items",
+            "summary": "Walk Mortimer, the stranded conductor, from College Hall to 30th Street Station's platform, lamp by lamp."
+          },
+          "map": "philadelphia/university-city.json"
+        },
+        {
+          "id": "hood:philadelphia:south-philadelphia",
+          "name": "South Philadelphia",
+          "role": "inner",
+          "anchor": {"lat": 39.934, "lon": -75.159},
+          "at": [-4, -11],
+          "cells": [5, 4],
+          "zone": "residential",
+          "ruin_level": "mid",
+          "haunt_site": "",
+          "borders": [
+            "hood:philadelphia:south-street",
+            "hood:philadelphia:university-city"
+          ],
+          "landmarks": [
+            {"name": "The Singing Fountain", "stamp": "phl_singing_fountain"},
+            {"name": "Ninth Street Market", "feature": "stalls", "sign": "Ninth Street Market — awnings, salt and smoke. Open every day of the Stillness."}
+          ],
+          "main_quest": {
+            "title": "The Singing Fountain",
+            "pattern": "switches",
+            "source": "new",
+            "pays": "items",
+            "summary": "Open the Singing Fountain's three valves in the order its old song plays: low, high, then middle."
+          },
+          "map": "philadelphia/south-philadelphia.json"
+        },
+        {
+          "id": "hood:philadelphia:wissahickon",
+          "name": "Wissahickon",
+          "role": "inner",
+          "anchor": {"lat": 40.0549, "lon": -75.2187},
+          "at": [-10, 18],
+          "cells": [4, 4],
+          "zone": "wilds",
+          "ruin_level": "far",
+          "haunt_site": "ruins",
+          "borders": [
+            "hood:philadelphia:fairmount"
+          ],
+          "landmarks": [
+            {"name": "Thomas Mill Covered Bridge", "stamp": "phl_thomas_mill_bridge"},
+            {"name": "Valley Green Inn", "stamp": "phl_valley_green_inn"},
+            {"name": "the creek", "feature": "creek", "sign": "Wissahickon Creek"}
+          ],
+          "main_quest": {
+            "title": "Over the Creek",
+            "pattern": "show",
+            "source": "new",
+            "pays": "items",
+            "summary": "Light the lantern by the covered bridge, then show Adelaide at the Valley Green Inn a Pokémon caught in the gorge."
+          },
+          "map": "philadelphia/wissahickon.json"
+        },
+        {
+          "id": "hood:philadelphia:old-city",
+          "name": "Old City",
+          "role": "finale",
+          "anchor": {"lat": 39.95, "lon": -75.147},
+          "at": [9, -2],
+          "cells": [4, 4],
+          "zone": "institutional",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:philadelphia:market-east",
+            "hood:philadelphia:south-street"
+          ],
+          "landmarks": [
+            {"name": "Independence Hall", "stamp": "independence", "interior": "philadelphia:independence-hall"},
+            {"name": "Liberty Bell Center", "stamp": "phl_liberty_bell_center"},
+            {"name": "Elfreth's Alley", "feature": "alley", "sign": "Elfreth's Alley — three hundred years lived in, never a night empty."}
+          ],
+          "main_quest": {
+            "title": "The Assembly Room",
+            "pattern": "famous_building",
+            "source": "new",
+            "pays": "items",
+            "summary": "Ring Independence Hall's three bells to open its doors, then read what waits on the Assembly Room's desk."
+          },
+          "map": "philadelphia/old-city.json"
+        }
+      ],
+      "routes": [
+        {
+          "id": "route:philadelphia:market-street",
+          "name": "Market Street",
+          "ends": [
+            "hood:philadelphia:market-east",
+            "hood:philadelphia:old-city"
+          ],
+          "legs": [
+            {
+              "at": [7, 1],
+              "cells": [2, 1],
+              "map": "philadelphia/routes/market-street.json"
+            }
+          ],
+          "zone": "downtown",
+          "ruin_level": "near",
+          "calm": false,
+          "landmarks": [
+            {"name": "the Lit Brothers building", "feature": "building", "sign": "Lit Brothers Building"}
+          ]
+        },
+        {
+          "id": "route:philadelphia:seventh-street",
+          "name": "Seventh Street",
+          "ends": [
+            "hood:philadelphia:market-east",
+            "hood:philadelphia:south-street"
+          ],
+          "legs": [
+            {
+              "at": [3, -1],
+              "cells": [1, 2],
+              "map": "philadelphia/routes/seventh-street.json"
+            }
+          ],
+          "zone": "residential",
+          "ruin_level": "near",
+          "calm": true,
+          "landmarks": [
+            {"name": "the Philadelphia History Museum", "feature": "building", "sign": "Philadelphia History Museum"}
+          ]
+        },
+        {
+          "id": "route:philadelphia:society-hill",
+          "name": "Society Hill",
+          "ends": [
+            "hood:philadelphia:south-street",
+            "hood:philadelphia:old-city"
+          ],
+          "legs": [
+            {
+              "at": [5, -2],
+              "cells": [4, 1],
+              "map": "philadelphia/routes/society-hill.json"
+            }
+          ],
+          "zone": "residential",
+          "ruin_level": "near",
+          "calm": true,
+          "landmarks": [
+            {"name": "the Powel House", "feature": "building", "sign": "Powel House"}
+          ]
+        },
+        {
+          "id": "route:philadelphia:the-parkway",
+          "name": "The Parkway",
+          "ends": [
+            "hood:philadelphia:logan-square",
+            "hood:philadelphia:fairmount"
+          ],
+          "legs": [
+            {
+              "at": [-5, 4],
+              "cells": [1, 2],
+              "map": "philadelphia/routes/the-parkway.json"
+            }
+          ],
+          "zone": "parkland",
+          "ruin_level": "near",
+          "calm": false,
+          "landmarks": [
+            {"name": "the Rodin Museum", "feature": "building", "sign": "Rodin Museum"}
+          ]
+        },
+        {
+          "id": "route:philadelphia:arch-street",
+          "name": "Arch Street",
+          "ends": [
+            "hood:philadelphia:logan-square",
+            "hood:philadelphia:market-east"
+          ],
+          "legs": [
+            {
+              "at": [-1, 3],
+              "cells": [4, 1],
+              "map": "philadelphia/routes/arch-street.json"
+            }
+          ],
+          "zone": "downtown",
+          "ruin_level": "near",
+          "calm": false,
+          "landmarks": [
+            {"name": "the Convention Center", "feature": "building", "sign": "Pennsylvania Convention Center"}
+          ]
+        },
+        {
+          "id": "route:philadelphia:schuylkill-banks",
+          "name": "Schuylkill Banks",
+          "ends": [
+            "hood:philadelphia:logan-square",
+            "hood:philadelphia:university-city"
+          ],
+          "legs": [
+            {
+              "at": [-7, 0],
+              "cells": [2, 1],
+              "map": "philadelphia/routes/schuylkill-banks.json"
+            }
+          ],
+          "zone": "waterfront",
+          "ruin_level": "mid",
+          "calm": false,
+          "landmarks": [
+            {"name": "the Market Street Bridge", "feature": "bridge", "sign": "Market Street Bridge"}
+          ]
+        },
+        {
+          "id": "route:philadelphia:schuylkill-river-trail",
+          "name": "Schuylkill River Trail",
+          "ends": [
+            "hood:philadelphia:fairmount",
+            "hood:philadelphia:university-city"
+          ],
+          "legs": [
+            {
+              "at": [-9, 1],
+              "cells": [1, 5],
+              "map": "philadelphia/routes/schuylkill-river-trail.json"
+            }
+          ],
+          "zone": "waterfront",
+          "ruin_level": "mid",
+          "calm": false,
+          "landmarks": [
+            {"name": "the Spring Garden Street Bridge", "feature": "bridge", "sign": "Spring Garden Street Bridge"}
+          ]
+        },
+        {
+          "id": "route:philadelphia:kelly-drive",
+          "name": "Kelly Drive",
+          "ends": [
+            "hood:philadelphia:fairmount",
+            "hood:philadelphia:wissahickon"
+          ],
+          "legs": [
+            {
+              "at": [-8, 10],
+              "cells": [1, 8],
+              "map": "philadelphia/routes/kelly-drive.json"
+            }
+          ],
+          "zone": "wilds",
+          "ruin_level": "far",
+          "calm": false,
+          "landmarks": [
+            {"name": "the Strawberry Mansion Bridge", "feature": "bridge", "sign": "Strawberry Mansion Bridge"}
+          ]
+        },
+        {
+          "id": "route:philadelphia:passyunk-avenue",
+          "name": "Passyunk Avenue",
+          "ends": [
+            "hood:philadelphia:south-street",
+            "hood:philadelphia:south-philadelphia"
+          ],
+          "legs": [
+            {
+              "at": [0, -7],
+              "cells": [1, 2],
+              "map": "philadelphia/routes/passyunk-avenue.json"
+            }
+          ],
+          "zone": "retail",
+          "ruin_level": "mid",
+          "calm": false,
+          "landmarks": [
+            {"name": "Columbus Square", "feature": "park", "sign": "Columbus Square"}
+          ]
+        },
+        {
+          "id": "route:philadelphia:grays-ferry",
+          "name": "Grays Ferry",
+          "ends": [
+            "hood:philadelphia:university-city",
+            "hood:philadelphia:south-philadelphia"
+          ],
+          "legs": [
+            {
+              "at": [-8, -8],
+              "cells": [1, 5],
+              "map": "philadelphia/routes/grays-ferry-1.json"
+            },
+            {
+              "at": [-7, -8],
+              "cells": [3, 1],
+              "map": "philadelphia/routes/grays-ferry-2.json"
+            }
+          ],
+          "zone": "industrial",
+          "ruin_level": "mid",
+          "calm": false,
+          "landmarks": [
+            {"name": "the Grays Ferry Bridge", "feature": "bridge", "sign": "Grays Ferry Bridge"}
+          ]
+        }
+      ]
     }
   ]
 }

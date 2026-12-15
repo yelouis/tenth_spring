@@ -93,7 +93,8 @@ func _build_fixture_city() -> Dictionary:
 func _write_fixtures() -> Dictionary:
 	_rm_tree(ProjectSettings.globalize_path(TEST_ROOT))
 	var dc_root: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://config/neighbourhoods.json")) as Dictionary
-	var cities: Array = (dc_root.get("cities", []) as Array).duplicate(true); cities.append(_build_fixture_city())
+	var raw_cities: Array = dc_root.get("cities", []) as Array
+	var cities: Array = [(raw_cities[0] as Dictionary).duplicate(true)]; cities.append(_build_fixture_city())
 	var nh_path := TEST_ROOT + "/neighbourhoods.json"; _write_json(nh_path, {"version": 1, "cities": cities})
 	var q_root := TEST_ROOT + "/quests"; var l_root := TEST_ROOT + "/lore"; var i_root := TEST_ROOT + "/interiors"
 	_write_json(q_root + "/philadelphia/main_university_city.json", {

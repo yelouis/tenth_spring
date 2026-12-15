@@ -1,0 +1,154 @@
+{
+  "schema": 1,
+  "id": "philadelphia:franklin-institute",
+  "area_id": "hood:philadelphia:logan-square",
+  "title": "The Franklin Institute",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Counterweight Halls",
+      "theme": "marble",
+      "kit": "museum_tile",
+      "width": 22,
+      "height": 18,
+      "grid": [
+        "######################",
+        "==================U===",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMRRRRRRRRRRMMMMMM",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "##########MM##########",
+        "==========MM==========",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMRRRRRRRRRRMMMMMM",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "##########MM##########",
+        "==========MM==========",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMRRRRRRRRRRMMMMMM",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMMMMMDDMMMMMMMMMM"
+      ],
+      "warps": [],
+      "stairs": [
+        {"at": [18, 1], "to_floor": "2F", "to": [18, 2], "dir": "up"}
+      ],
+      "switches": [
+        {"id": "sw_weight_1", "at": [3, 14], "opens": ["gate_hall_2"]},
+        {"id": "sw_weight_2", "at": [18, 8], "opens": ["gate_hall_3"]},
+        {"id": "sw_weight_3", "at": [3, 3], "opens": ["gate_clock_case"]}
+      ],
+      "stamps": [
+        {"stamp": "int_switch_lever", "at": [3, 14]},
+        {"stamp": "int_metal_gate", "at": [10, 11], "gate_id": "gate_hall_2"},
+        {"stamp": "int_switch_lever", "at": [18, 8]},
+        {"stamp": "int_metal_gate", "at": [10, 5], "gate_id": "gate_hall_3"},
+        {"stamp": "int_switch_lever", "at": [3, 3]},
+        {"stamp": "int_glass_case", "at": [17, 14]},
+        {"stamp": "int_glass_case", "at": [2, 8]},
+        {"stamp": "int_item_ball", "at": [20, 15]}
+      ],
+      "fixtures": [
+        {"fixture": "em_wall_pilaster_1x2", "at": [2, 0]},
+        {"fixture": "em_wall_window_2x1", "at": [5, 0]},
+        {"fixture": "em_wall_clock_1x1", "at": [10, 0]},
+        {"fixture": "em_wall_window_2x1", "at": [14, 0]},
+        {"fixture": "em_wall_pilaster_1x2", "at": [20, 0]},
+        {"fixture": "em_wall_notice_1x1", "at": [7, 5]},
+        {"fixture": "em_wall_notice_1x1", "at": [14, 5]},
+        {"fixture": "em_wall_notice_1x1", "at": [7, 11]},
+        {"fixture": "em_wall_notice_1x1", "at": [14, 11]},
+        {"fixture": "em_potted_plant_1x2", "at": [0, 15]},
+        {"fixture": "em_potted_plant_1x2", "at": [21, 15]}
+      ],
+      "npcs": [
+        {
+          "id": "phl_fi_curator",
+          "name": "Curator Whitfield",
+          "sprite": "scientist",
+          "at": [8, 15],
+          "role": "scholar",
+          "text": [
+            "The great clock in the hall stopped the night the grid fell. Its case holds a gear I can't reach.",
+            "It ran on counterweights before it ever ran on current. Set the three weights in the halls and it'll turn."
+          ]
+        }
+      ],
+      "items": [
+        {"id": "phl_fi_1f_magnet", "at": [20, 15], "name": "{item:219}"}
+      ],
+      "signs": [
+        {"at": [5, 13], "text": "West Hall — the first counterweight hangs here."},
+        {"at": [15, 7], "text": "Middle Hall — the second counterweight."},
+        {"at": [6, 2], "text": "East Hall — the third counterweight, nearest the clock."}
+      ]
+    },
+    {
+      "floor_id": "2F",
+      "label": "2F — Great Clock & Upstairs Lab",
+      "theme": "marble",
+      "kit": "hall_marble",
+      "width": 22,
+      "height": 14,
+      "grid": [
+        "######################",
+        "======#===========d===",
+        "MMMMMM#MMMMMM#MMMMMMMM",
+        "MMMMMM#MMMMMM#MMMMMMMM",
+        "MMMMMM#MMMMMM#MMMMMMMM",
+        "MMMMMM#MMMMMM#MMMMMMMM",
+        "#########MM###MMMMMMMM",
+        "=========MM===MMMMMMMM",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMRRRRRRRRRRMMMMMM",
+        "MMMMMMRRRRRRRRRRMMMMMM",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMMMMMMMMMMMMMMMMM",
+        "MMMMMMMMMMMMMMMMMMMMMM"
+      ],
+      "warps": [],
+      "stairs": [
+        {"at": [18, 1], "to_floor": "1F", "to": [18, 2], "dir": "down"}
+      ],
+      "switches": [],
+      "stamps": [
+        {"stamp": "int_metal_gate", "at": [9, 6], "gate_id": "gate_clock_case"},
+        {"stamp": "int_glass_case", "at": [9, 3], "capstone": true},
+        {"stamp": "int_reading_table_lamp", "at": [15, 9]},
+        {"stamp": "int_archive_bookshelf", "at": [1, 7]},
+        {"stamp": "int_item_ball", "at": [20, 11]}
+      ],
+      "fixtures": [
+        {"fixture": "em_wall_clock_1x1", "at": [10, 0]},
+        {"fixture": "em_wall_pilaster_1x2", "at": [8, 0]},
+        {"fixture": "em_wall_pilaster_1x2", "at": [12, 0]},
+        {"fixture": "em_wall_window_2x1", "at": [15, 0]},
+        {"fixture": "em_wall_notice_1x1", "at": [14, 0]},
+        {"fixture": "em_potted_tree_1x2", "at": [0, 11]},
+        {"fixture": "em_potted_tree_1x2", "at": [21, 11]}
+      ],
+      "npcs": [
+        {
+          "id": "phl_fi_volunteer",
+          "name": "Clarissa",
+          "sprite": "lass",
+          "at": [16, 4],
+          "role": "talk",
+          "text": [
+            "Ruth Calder slept in the lab upstairs for a month. She left a page pinned to the door: \"Below first. Then up.\"",
+            "We think she meant the fog. It came from below first, then climbed, like water in a flooded cellar."
+          ]
+        }
+      ],
+      "items": [
+        {"id": "phl_fi_2f_supply", "at": [20, 11], "name": "{item:26}"}
+      ],
+      "signs": [
+        {"at": [7, 3], "text": "The door behind the clock is shut fast. Four gear sockets line its frame, and only the ones you carry will turn."}
+      ]
+    }
+  ]
+}

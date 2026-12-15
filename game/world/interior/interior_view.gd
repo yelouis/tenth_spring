@@ -1685,8 +1685,11 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 				open_dialogue(r_eval.get("lines", []) as Array)
 				return true
 		var st_line := _indoor_stamp_line(sid)
-		if not st_line.is_empty():
-			var cap_lines: Array[String] = [st_line]
+		var is_capstone := bool(st.get("capstone", false))
+		if not st_line.is_empty() or is_capstone:
+			var cap_lines: Array[String] = []
+			if not st_line.is_empty():
+				cap_lines.append(st_line)
 			var cap_res := InteriorClearService.on_capstone_inspected(_get_db(), iid_st, fid_st, sid, game_day_st, _open_gates, _compiled)
 			var newly_clr := false
 			if bool(cap_res.get("recognized", false)) and bool(cap_res.get("gates_open", false)):
@@ -1698,7 +1701,7 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 			var qcap := QuestEngineRef.on_interior_capstone(_get_db(), iid_st, sid, newly_clr, _quest_ctx())
 			if bool(qcap.get("handled", false)):
 				_apply_quest_result(qcap, "", cap_lines)
-			else:
+			elif not cap_lines.is_empty():
 				open_dialogue(cap_lines)
 			return true
 	var qspot := QuestEngineRef.on_interact_spot(_get_db(), get_interior_id(), get_current_floor_id(), facing_tile, _quest_ctx())
