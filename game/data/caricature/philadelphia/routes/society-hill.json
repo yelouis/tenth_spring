@@ -1,0 +1,253 @@
+{
+  "schema": 1,
+  "id": "route:philadelphia:society-hill#1",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTT,,,,,,,,,,.....................................,,,,,,,,,,,,,,,,..................,,,,,,,,,,,,,......,,,,,,,,,,,,,,,.......TTT",
+    "TTT,TT,,,,,,,TT.TT....TTT.TT......TT...,,,.TT.TT.,,,TTT,TT,,,,,,TT.......TT.TT....TTT,TT,,,,,,TT......,TT,TT,,,,TTT,TT.......TTT",
+    "TTT,TTT,,,,,,TT.TT....TTTTTT......TTT..,,,.TT.TT..,,TTTTTT,,,,,,TTT..!...TT.TT....TTTTTT,,....TTT.....,TT,TT,,,,TTTTTT.......TTT",
+    "TTT,,,,,,,,,,TT............,,,.........,,,.TT.....,,,,,,,,,,,,,,,,.......TT...........................,TT,,,,,,,::,,,,,......TTT",
+    "TTT,TTT,,,,,,TT........TTTT,,,,TT.TTT......TT.....,,,TTTT,,,,TT,TTT......TT........TTTT....TT.TTT.....,TT,,,,,,,:TTTT,,......TTT",
+    "TTT,TTT,,,,,,TT....,,,TTTTT,,,,TTTTTT......TT.....,,TTTTT,,,,TTTTTT......TT.......TTTTT....TTTTTT.....,TT,,,,,,,TTTTT,,......TTT",
+    "TTT,,,,,,,,......,,,,,,,,TT,,,,,..................,,,,,TT,,,,,,,,,............,,,,,..TT.........*.....,,,,,,,,,,,,,TT,,......TTT",
+    "TTT,,TT,.....TT.,,,,,,TT,,,,,,,TTT.TT...TT........,,TT,,,,,,,TTT,TT...TT.TT,,,,,,,TT...........TT*..TT,TT,,,,,,:TT,,,,,......TTT",
+    "TTT,TTT......TTT,,,,,,TT,,,,,,,TTTTTT...TT........,,TT,,,,,,,TTTTTT...TT,TTT,,,,,,TT..........TTT*..TT,TTT,,,:::TT,,,,,......TTT",
+    "TTT.............,,,,,,TT,,,,,,,,..................,,TT,,,,,,,,,......,,,,,,,,,:,,,TT............*......,,,,,,:::TT,,,,,......TTT",
+    "TTT..........TTT,,,,,,TT,,,,,,,,TT......TT.........,TT,,,,,,..TT.....,TT,TTT,,:,,,TT............*...TT.TTT,,,,,,TT,,,,.......TTT",
+    "------.......TTT,,,,,,TT,,,,,,,TTT......TTT.........TT,......TTT....,,TTTTTT,,:,,,TT,...............TTTTTT,,,,,,TT,,,.....------",
+    "------------------------------------------------------------------------------#-------------------------------------------------",
+    "-------------------------------------------------------------------------------#------------------------------------------------",
+    "----------------------------------------------------------------------------------------------------------------####------------",
+    "TTT.............,,,,,,,,,,,,,,,,............,,,,,...................,,,,,,,,,,,,,,,,,..............................*.....,,,,TTT",
+    "TTT....TTT.TT...,,,TT,,,,,,,TT,TT....TTT,TT,,,,,,TT...,,,.TT.TT....TTT,TT,,,,,,TT,,,,...TT.TT!...TTT.TT......TT...,:,.TT.,,,,TTT",
+    "TTT....TTTTTT...,,,TTT,,,,,,TT,TT....TTTTTT,,,,,,TTT..,,,.TT.TT....TTTTTT,,,,,,TTT,,,...TT.TT....TTTTTT......TTT..,:,.TT.,,,,TTT",
+    "TTT..............,,,,,,,,,,,TT.....,,,,,,,,,,,,,,,....,,,.TT.........,,,,,,,,,,,,,,,,...TT.....,,,,,,,............,:,.TT.,,,,TTT",
+    "TTT.....TTTT....TT,TTT,,,...TT.....,,,TTTT,,,,TT,TTT......TT........TTTT,,,,TT,TTT,,....TT.,,,,,,,TTTT,...TT.TTT...*..TT.,,,,TTT",
+    "TTT....TTTTT....TTTTTT......TT....,,,TTTTT,,,,TTTTTT......TT.......TTTTT,,,,TTTTTT,.....TT,,,,,,,TTTTT,...TTTTTT!..*..TT.,,,,TTT",
+    "TTT.......TT............,,,.......,,,,,,TT,,,,,,,,,...,,,............,TT,,,,,,,,........,,,,,,,,,,,,TT,...........,,,....,,,,TTT",
+    "TTT.....................,,,.......,,,,,,,,,,,,,,,,,...,,,.............,,,,,,,..........,,,,,,,,,,,,,,,,!..........,,,.....,,,TTT",
+    "TTT.....................,,,.......,,,,,,,,,,,,,,,,,...,,,..............................,,,,,,,,,,,,,,,,...........,,,.....,,,TTT",
+    "TTT......,,,,,,...................,,,,,,,,,,,,,,,,,....................................,,,,,,,,,,,,,,,,...................,,,TTT",
+    "TTT...,,,,,,,,,,...................,,,,,,,,,,,,,,,,....................................,,,,,,,,,,,,,,,,,...................,,TTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "W",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "E",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        89,
+        11
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        7,
+        11
+      ]
+    },
+    {
+      "stamp": "house_s_c_door2",
+      "at": [
+        43,
+        10
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        6,
+        14
+      ],
+      "text": "Society Hill"
+    },
+    {
+      "at": [
+        121,
+        14
+      ],
+      "text": "Society Hill"
+    },
+    {
+      "at": [
+        64,
+        14
+      ],
+      "text": "Powel House"
+    },
+    {
+      "at": [
+        106,
+        17
+      ],
+      "text": "Spruce Street"
+    }
+  ],
+  "people": [
+    {
+      "id": "phl_rt_society_hill",
+      "name": "Lavinia",
+      "at": [
+        64,
+        16
+      ],
+      "facing": "S",
+      "sprite": "lass",
+      "role": "talk",
+      "lines": [
+        "Society Hill's lanes are brick and gas lamp. The gas went with the grid, so we fitted the lamps with candles.",
+        "Candles in every lamp, lit every evening. It's a lot of candles. It's also why these lanes held."
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        98,
+        7
+      ],
+      "dex": 16,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        7,
+        25
+      ],
+      "dex": 19,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        85,
+        16
+      ],
+      "dex": 21,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        122,
+        17
+      ],
+      "dex": 52,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        33,
+        19
+      ],
+      "dex": 83,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        52,
+        23
+      ],
+      "dex": 84,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        72,
+        15
+      ],
+      "dex": 113,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        46,
+        17
+      ],
+      "dex": 198,
+      "zone": "residential"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        114,
+        6
+      ],
+      "item": "{item:26}",
+      "note": "Tucked beneath a loose brick along the kerb."
+    },
+    {
+      "at": [
+        70,
+        18
+      ],
+      "item": "{item:27}",
+      "note": "Resting inside a dry tin box behind the stone wall."
+    },
+    {
+      "at": [
+        15,
+        16
+      ],
+      "item": "{item:28}",
+      "note": "Wedged under a weathered plank near the rail edge."
+    },
+    {
+      "at": [
+        64,
+        23
+      ],
+      "item": "{item:3}",
+      "note": "Left in a canvas pouch beside the gutter grate."
+    },
+    {
+      "at": [
+        81,
+        9
+      ],
+      "item": "{item:4}",
+      "note": "Hidden under a pile of dry oak leaves by the stoop."
+    },
+    {
+      "at": [
+        87,
+        26
+      ],
+      "item": "{item:17}",
+      "note": "Tucked into a sheltered niche under the window ledge."
+    },
+    {
+      "at": [
+        105,
+        6
+      ],
+      "item": "{item:18}",
+      "note": "Set inside an upturned wooden crate by the lane."
+    },
+    {
+      "at": [
+        93,
+        14
+      ],
+      "item": "{item:22}",
+      "note": "Slipped behind a loose fence post along the path."
+    }
+  ]
+}

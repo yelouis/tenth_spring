@@ -1,0 +1,253 @@
+{
+  "schema": 1,
+  "id": "route:philadelphia:arch-street#1",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTT,,,,,,,,,,.....................................,,,,,,,,,,,,,,,,..................,,,,,,,,,,,,,......,,,,,,,,,,,,,,,.......TTT",
+    "TTT,TT,,,,,,,TT.TT....TTT.TT......TT.......TT.TT.,,,TTT,TT,,,,,,TT.......TT.TT....TTT,TT,,,,,,TT......,,,,TT,,,,TTT,TT.......TTT",
+    "TTT,TTT,,,,,,TT.TT....TTTTTT......TTT......TT.TT..,,TTTTTT,,,,,,TTT.....!TT.TT....TTTTTT,,....TTT.....,,,,TT,,,,TTTTTT.......TTT",
+    "TTT,,,,,,,,,,TT............,,,.............TT.....,,,,,,,,,,,,,,,,.......TT...........................,,,,,,,,,,,,,,,,,......TTT",
+    "TTT,TTT,,,,,,TT........TTTT,,,,TT.TTT......TT.....,,,TTTT,,,,TT,TTT......TT........TTTT....TT.TTT.....,,,,,,,,,,,TTTT,,......TTT",
+    "TTT,TTT,,,,,,TT....,,,TTTTT,,,,TTTTTT......TT.....,,TTTTT,,,,TTTTTT......TT.......TTTTT....TTTTTT.....,,,,,,,,,,TTTTT,,......TTT",
+    "TTT,,,,,,,,......,,,,,,,,TT,,,,,..................,,,,,TT,,,,,,,,,............,,,,,..TT...............,,,,,,,,,,,,,TT,,......TTT",
+    "TTT,,TT,..TT.TT.,,,,,,TT,,,,,,,TTT.TT...TT.TT.....,,TT,,,,,,,TTT,TT...TT.TT,,,,,,,TT.......TTT.TT...TT,,,,,,,,,:TT,,,,,......TTT",
+    "TTT,TTT...TT.TTT,,,,,,TT,,,,,,,TTTTTT...TT.TTT....,,TT,,,,,,,TTTTTT...TT,TTT,,,,,,TT.......TTTTTT...TT,,,,,,,,::TT,,,,,......TTT",
+    "TTT.............,,,,,,TT,,,,,,,,........*.........,,TT,,,,-,,,,......,,,,,,,,,:,,,TT..............!....,,,,,::::TT,,,,,......TTT",
+    "TTT.......TT.TTT,,,,,,TT,,,,,,,,TT......TT.TTT.....,TT,,,,,,..TT.....,TT,TTT,,:,,,TT........TT......TT.TTT,,,,,,TT,,,,.......TTT",
+    "======....TTTTTT,,,,,,TT,,,,,,,TTT......TTTTTT......TT,......TTT....,,TTTTTT,,:,,,TT,......TTT......TTTTTT,,,,,,TT,,,.....======",
+    "================================================================================================================================",
+    "================================================================================================================================",
+    "================================================================================================================================",
+    "TTT.............,,,,,,,,,,,,,,,,............,,,,,...................,,,,,,,,,,::,,,,,.........**...**...........*******..,,,,TTT",
+    "TTT....TTT.TT...,,,TT,,,,,,,TT,TT....TTT,TT,,,,,,TT...,,,.TT.TT....TTT,TT,,,,,,TT,,,,...TT.TT....TTT.TT......TT.**::,.TT.,,,,TTT",
+    "TTT....TTTTTT...,,,TTT,,,,,,TT,TT....TTTTTT,,,,,,TTT..,,,.TT.TT....TTTTTT,,,,,,TTT,,,...TT.TT....TTTTTT......TTT.*::,.TT.,,,,TTT",
+    "TTT..............,,,,,,,,,,,TT.....,,,,,,,,,,,,,,,....,,,.TT.........,,,,,,,,,,,,,,,,...TT.....,,,,,,,............,,,.TT.,,,,TTT",
+    "TTT.....TTTT....TT,TTT,,,...TT.....,,,TTTT,,,,TT,TTT......TT........TTTT,,,,TT,TTT,,....TT.,,,,,,,TTTT,...TT.TTT......TT.,,,,TTT",
+    "TTT....TTTTT....TTTTTT......TT....,,,TTTTT,,,,TTTTTT......TT.......TTTTT,,,,TTTTTT,.....TT,,,,,,,TTTTT,...TTTTTT......TT.,,,,TTT",
+    "TTT.......TT............,,,.......,,,,,,TT,,,,,,,,,...,,,............,TT,,,,,,,,........,,,,,,,,,,,,TT,...........,,,....,,,,TTT",
+    "TTT.....................,,,.!.....,,,,,,,,,,,,,,,,,...,,,.............,,,,,,,..........,,,,,,,,,,,,,,,,...........,,,.....,,,TTT",
+    "TTT.....................,,,.......,,,,,,,,,,,,,,,,,...,,,..............!...............,,,,,,,,,,,,,,,,...........,,......,,,TTT",
+    "TTT......,,,,,,...................,,,,,,,,,,,,,,,,,....................................,,,,,,,,,,,,,,,,...................,,,TTT",
+    "TTT...,,,,,,,,,,...................,,,,,,,,,,,,,,,,....................................,,,,,,,,,,,,,,,,,...................,,TTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "W",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "E",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        57,
+        8
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        38,
+        5
+      ]
+    },
+    {
+      "stamp": "house_s_c_door2",
+      "at": [
+        104,
+        6
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        6,
+        14
+      ],
+      "text": "Arch Street"
+    },
+    {
+      "at": [
+        121,
+        14
+      ],
+      "text": "Arch Street"
+    },
+    {
+      "at": [
+        64,
+        14
+      ],
+      "text": "Pennsylvania Convention Center"
+    },
+    {
+      "at": [
+        116,
+        26
+      ],
+      "text": "Arch Street — west to Logan Square"
+    }
+  ],
+  "people": [
+    {
+      "id": "phl_rt_arch_street",
+      "name": "Alistair",
+      "at": [
+        64,
+        16
+      ],
+      "facing": "S",
+      "sprite": "gentleman",
+      "role": "talk",
+      "lines": [
+        "The convention halls on Arch Street were the last place with a generator. The fog came for it in a week.",
+        "A running engine is a lit match in the dark to that thing. Whatever you do, don't start one."
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        14,
+        20
+      ],
+      "dex": 81,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        52,
+        17
+      ],
+      "dex": 100,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        119,
+        14
+      ],
+      "dex": 25,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        38,
+        11
+      ],
+      "dex": 198,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        82,
+        16
+      ],
+      "dex": 431,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        64,
+        22
+      ],
+      "dex": 568,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        56,
+        23
+      ],
+      "dex": 599,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        112,
+        17
+      ],
+      "dex": 1,
+      "zone": "downtown"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        39,
+        16
+      ],
+      "item": "{item:26}",
+      "note": "Tucked beneath a loose brick along the kerb."
+    },
+    {
+      "at": [
+        17,
+        14
+      ],
+      "item": "{item:27}",
+      "note": "Resting inside a dry tin box behind the stone wall."
+    },
+    {
+      "at": [
+        83,
+        20
+      ],
+      "item": "{item:28}",
+      "note": "Wedged under a weathered plank near the rail edge."
+    },
+    {
+      "at": [
+        20,
+        24
+      ],
+      "item": "{item:17}",
+      "note": "Tucked into a sheltered niche under the window ledge."
+    },
+    {
+      "at": [
+        102,
+        12
+      ],
+      "item": "{item:18}",
+      "note": "Set inside an upturned wooden crate by the lane."
+    },
+    {
+      "at": [
+        121,
+        10
+      ],
+      "item": "{item:22}",
+      "note": "Slipped behind a loose fence post along the path."
+    },
+    {
+      "at": [
+        38,
+        26
+      ],
+      "item": "{item:25}",
+      "note": "Resting on a dry stone shelf beneath the hedge."
+    },
+    {
+      "at": [
+        26,
+        20
+      ],
+      "item": "{item:38}",
+      "note": "Tucked inside a chipped clay pot near the corner."
+    }
+  ]
+}

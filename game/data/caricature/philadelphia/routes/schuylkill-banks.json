@@ -1,0 +1,175 @@
+{
+  "schema": 1,
+  "id": "route:philadelphia:schuylkill-banks#1",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTT,,,,,,,,,,...............~~~~~~~~~.............,,,,,,,,,,,TTT",
+    "TTT,TT,,,,,,,TT.TT....TTT.TT~~~~~~~~~..,,,.TT.TT.,,,TTT,TT,,,TTT",
+    "TTT,TTT,,,,,,TT.TT....TTTTTT~~~~~~~~~..,,..TT.TT..,,TTTTTT,,,TTT",
+    "TTT,,,,,,,,,,TT............,~~~~~~~~~..,,,.TT.....,,,,,,,,,,,TTT",
+    "TTT,TTT,,,,,,TT........TTTT,~~~~~~~~~......TT.....,,,TTTT,,,,TTT",
+    "TTT,TTT,,,,,,TT....,,,TTTTT,~~~~~~~~~......TT.....,,TTTTT,,,,TTT",
+    "TTT,,,,,,,,......,,,,,,,,TT,~~~~~~~~~.............,,,,,TT,,,,TTT",
+    "TTT,,TT,..TT.TT.,,,,,,TT,,,,~~~~~~~~~...TT.TT...!.,,TT,,,,,,,TTT",
+    "TTT,TTT...TT.TTT,,,,,,TT,,,,~~~~~~~~~...TT.TTT....,,TT,,,,,,,TTT",
+    "TTT.............,,,,,,TT,,,,~~~~~~~~~...*.........,,TT,,,,,,,TTT",
+    "TTT.......TT.TTT,,,,,,TT,,,,~~~~~~~~~...TT.TTT.....,TT,,,,,,.TTT",
+    "------....TTTTTT,,,,,,TT,,,,~~~~~~~~~...TTTTTT......TT,...------",
+    "----------------------------------------------------------------",
+    "----------------------------------------------------------------",
+    "----------------------------------------------------------------",
+    "TTT.............,,,,,,,,,,,,~~~~~~~~~.......,,,,,............TTT",
+    "TTT....TTT.TT...,,,TT,,,,,,,~~~~~~~~~TTT,TT,,,,,,TT..........TTT",
+    "TTT....TTTTTT...,,,TTT,,,,,,~~~~~~~~~TTTTTT,,,,,,TTT.........TTT",
+    "TTT..............,,,,,,,,,,,~~~~~~~~~,,,,,,,,,,,,,...........TTT",
+    "TTT.....TTTT....TT,TTT,,,...~~~~~~~~~,,,,,,,,,TT,TTT.........TTT",
+    "TTT....TTTTT....TTTTTT......~~~~~~~~~,,,,,,,,,TTTTTT.........TTT",
+    "TTT.......TT............,,,.~~~~~~~~~,,,,,,,,,,,,,,...,,,....TTT",
+    "TTT.............!.......,,,.~~~~~~~~~,,,,-,,,,,,,,,...,,,....TTT",
+    "TTT.....................,,,.~~~~~~~~~,,,,,,,,,,,,,,...,,,....TTT",
+    "TTT......,,,,,,.............~~~~~~~~~,,,,,,,,,,,,,,..........TTT",
+    "TTT...,,,,,,,,,,............~~~~~~~~~,,,,,,,,,,,,,,..........TTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "W",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "E",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        55,
+        20
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        39,
+        21
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        6,
+        14
+      ],
+      "text": "Schuylkill Banks"
+    },
+    {
+      "at": [
+        57,
+        14
+      ],
+      "text": "Schuylkill Banks"
+    },
+    {
+      "at": [
+        37,
+        14
+      ],
+      "text": "Market Street Bridge"
+    }
+  ],
+  "people": [
+    {
+      "id": "phl_rt_schuylkill_banks",
+      "name": "Odessa",
+      "at": [
+        32,
+        16
+      ],
+      "facing": "S",
+      "sprite": "woman_1",
+      "role": "talk",
+      "lines": [
+        "The boardwalk over the river is still sound. I check every board on my way to the far bank.",
+        "The Market Street Bridge crosses to University City. Halfway over, the fog's always thinner. Odd, isn't it?"
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        41,
+        5
+      ],
+      "dex": 54,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        6,
+        24
+      ],
+      "dex": 60,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        23,
+        16
+      ],
+      "dex": 72,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        52,
+        17
+      ],
+      "dex": 86,
+      "zone": "waterfront"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        52,
+        15
+      ],
+      "item": "{item:26}",
+      "note": "Tucked beneath a loose brick along the kerb."
+    },
+    {
+      "at": [
+        19,
+        5
+      ],
+      "item": "{item:27}",
+      "note": "Resting inside a dry tin box behind the stone wall."
+    },
+    {
+      "at": [
+        10,
+        16
+      ],
+      "item": "{item:28}",
+      "note": "Wedged under a weathered plank near the rail edge."
+    },
+    {
+      "at": [
+        23,
+        17
+      ],
+      "item": "{item:17}",
+      "note": "Tucked into a sheltered niche under the window ledge."
+    }
+  ]
+}

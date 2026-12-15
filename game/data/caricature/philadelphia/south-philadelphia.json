@@ -1,0 +1,1167 @@
+{
+  "schema": 1,
+  "id": "hood:philadelphia:south-philadelphia",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTT...............................................*......*..........................*....................*...*...*...............**...........====...........TTT",
+    "TTT.TT,TTTTT,TTTT,,......TTTTT.TTTTT.TTTTT........T,.T*TTTTT*TTTTT.TT,,,,,,,TT,TTTTT:TTTTT:TTTT.......*T.TTT,TTT,T*TTTTT*...*...TTTT:TTTTT.TT.====,,,,,,,,,,.TTT",
+    "TTT.TTTTTTTTTTTTT,,.....TTTTTTTTTTTTTTTTTT........TTTTTTTTTTTTTTTTTTT,,,,,,,TTTTTTTTTTTTT.*TTTT*......TTTTTT,.,.,T*TTTTT**.*...**TTTTTTTTTTTT.====,,,,,,,,,,.TTT",
+    "TTT.,,TTTTTTTTTTTTTTTT.TT.......TTTTTTTTT:*TTT*TTTTTTTTTTTTTTTTTTTTTTT,,,,,,,,,,,,,:TTTTTTTTTTTT.,.T,TTTTTTTTTTTTTTTTTTT-.T,,:TTTTTTTTTTTTTTTT===,TT,TTTTT,,.TTT",
+    "TTT.,,TTTTTTTTTTTTTTTTTTT.......TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,,,,,,,,,,,,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT===,TTTTTTTT,,.TTT",
+    "TTT.TTTTTTTTTTTTTTTTTTTTTT......TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT..,,,,,,TTTT,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.....===,,TTTTTTTT,.TTT",
+    "TTT.TTTTTTTTTTTTTTTTTTTTTT...,,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT...,,,,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.....===,TTTTTTTTT,.TTT",
+    "TTT.TTTTTTTTTTTTTTTTTTTTTTT,,,,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.....,,,,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.TT.===,,,,,,,TTT,.TTT",
+    "TTT.TTTTTTTTTTTTTTTTTTTTTTT,,-,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.....,-,,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.===,,,,,,,TTT,.TTT",
+    "TTT.,TTTTTTTTTTTTTTTTT..,,,,,,TTTTTTTTTTTTTTTTTTT*......TTTTTTTTTTTTTT.TTTT,,,,,,,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT===,TT,TTTT,,,.TTT",
+    "TTT.TTTTTTTTTTTTTTTTTT..,,,,,,TTTTTTTTTTTTTTTTTTT.......TTTTTTTTTTTTTTTTTTT,,,,,,,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT===,TTTTTTT,,,.TTT",
+    "--------------#-----------------#-###-#######-----------##########TTTTTTTTTTTTTT,TT.**..**TTTTTTTTTTTTTTTTTTT,,,,,,,,TTTTTTTTTTTTTTTTT........===,,TTTTTTTT,.TTT",
+    "--------------------------------------------------------###-------TTTTTTTTTTTTTTTTT.......TTTTTTTTTTTTTTTTTTT,,,,,,,TTTTTTTTTTTTTTTTTT........===,TTTTTTTTT,.TTT",
+    "------------------------------------------------------------------.......TT.TT..TTTT..TTT........:,,TTTTT,TT,,TTTT,,,,,..*.....TT.TTTTT.TT....===.,,,,,TTTT..TTT",
+    "------...................,,,,,,,,,,,,,,,,,,,,,,................---......TTT.TT..TTTT..TTT........,,,TTTTT,TT,,TTTT,,,,,,......TTT.TTTTT.TT....===.....TTTTT..TTT",
+    "TTT..TTTTT.TTTTT.TT......,,,,,TTT,,TTTT,,TT,TT,.......TTTT..TTT---TTT..TT.......TT..TTTT..TTT..TTTT,,,,,,,,TT,TT,,TTTT,,TTT...........TTTTT.TT===.TT.TT......TTT",
+    "TTT.TTTTTTTTTTTTTTT......,,,,,TTT,TTTTT,TTT,TT,,......TTTT..TTT---TTT.TTT.......TT..TTTT..TTT.TTTTT,,,,,,,TTT,TT,,TTTT,,TTT...........TTTTT.TT===.TTTTT......TTT",
+    "TTT.......TTTTTTT.TT.TT.TT,,,,,,,,,,,,,TTTT,,TT,TT.TT..........---,,,TTTT..TT.TT........TTTT..TTT.,TTTT,,TT,,,,,,,TT,,TTTT..TTT..TTTT.........===..TTTTT.TT..TTT",
+    "TTT.......TTTTTTT.TTTTT.TT,,,,,,,,,,,,TTTTT,TTT,TTTTT.........,---,,TTTTT.TTT.TT........TTTT..TTT.TTTTT,TTT,,,,,,,TT,,TTTT..TTT.TTTTT.........===.TTTTTTTTT..TTT",
+    "TTT.TT.TTTT........TT.TTTTT,TT,,TTTT,,,,,,,,TTT..TT.TT.TT.TT,,,---,,,,,,,TTTT..TT.TT.TT...........TTT,,TTTT,,TT,TT,,,,,,,.TTTT..TTT..TTTT,,TT,===...TTTTTTT..TTT",
+    "TTT.TTTTTTT.......TTT.TTTTT,TT,,TTTT,,,,,,,,TTT.TTT.TTTTT,TT,,,---,,,,,,TTTTT.TTT.TTTTT...........TTT,TTTTT,TTT,TT,,,,,,..TTTT..TTT.TTTTT,TTT,===...TTTTTTT..TTT",
+    "TTT..TT.....TTTT.TT..*....TTTTT,TT,,TTT-------------------------------------------------------------------------------,TT.........,,TTT,,TTTT,===,TT.........TTT",
+    "TTT.TTT.....TTTTTTT.......TTTTT,TT,,TTT-------------------------------------------------------------------------------TTT......,,,,,TTT,TTTTT,===,TT.........TTT",
+    "TTT.........TTTTTTT..TTTT...,,,,,,,,TT.--.TT..TTT..TT,,,,,,,TT,---TT,,TTTT....--.......TT.TT.TT.TT..TTTT,,,,,,,,TTT,--..TT.TT.TT,,,,,,,,,,,,,,===,,TTTTT.TT..TTT",
+    "TTT.........TTTTTTT.TTTTT.....,,,...TT.--.TT..TTT.TTT,,,,,,,TT,---TT,,TTTT....--......TTT.TTTTT.TT..TTTT,,,,,,,,TTT.--..TTTTT.TT,,,,:,,,,,,,,,===,TTTTTTTTT..TTT",
+    "TTT.TT..........TT..TTT..TTTT..TT......--...TTTT..TTT,,TTTT,,,,---,,,,TT,,TTTT--TTT..TT.......TTTTT.TT,,TTTT,.TTT...--...TT.TTTTT,TT,,TTTT,,,,===,TTTTTTTTT..TTT",
+    "TTT.TT..........TT..TTT.TTTTT.TTT......--...TTTT..TTT,TTTTT,,,,---,,,,TT,,TTTT--TTT.TTT*......TTTTT.TT..TTTT..TTT...--..TTT.TTTTT,TT,,TTTT,,,,===,TTTTTTTTT..TTT",
+    "TTT..TTTTT.TT...........TTT..TTTT..TT..--.........TT.,TTT,,TTTT---,,,,,,,,,...--TT..TTT..TTTT...........TT..TTTT....--.TT*....,,TTTTT,TT,,TTTT===,,,.........TTT",
+    "TTT.TTTTTTTTT........!..TTT.TTTTT.TTT..--.........TT.,TTT,TTTTT---,,,,,,,,,,..--TT..TTT.TTTTT...........TT..TTTT....--TTT.....,,TTTTT,TT,,TTTT===,,,.........TTT",
+    "TTT...TTTTTTTT....TT.,TTT,.......TTTT..--.TT.TT.TT...,,,,,TTT,,---,,,TT,TT,TT.--....TT..TTT..TTTT..TT...........TTTT--TTT..TTTT,,,,,,,,,,,TT,,===,,TTTTT.TT..TTT",
+    "TTT...TTTTTTTT...,TT,,TTT,,.....TTTTT..--.TTTTT.TT....,,,,TTT,,---,,TTT,TTTTT.--....TT..TTT.TTTTT.TTT...........TTTT--TTT.TTTTT,,,,,,,,,,,TT,,===,TTTTTTTTT..TTT",
+    "TTT.TT.......,,,,,TTT,TT,,TTTT..!......--..TT.TTTTT.TT,,TTT,,,,---,TTTT,,TT,TT--..TT........TTT,,TTTT..TT.TT.TT.....#-TT..TTT..TTTT,,TT,,,,,,,===,TTTTTTTTT..TTT",
+    "TTT.TT.....,,,,-,,TTT,TT,,TTTT.........--.TTT.TTTTT.TT,,TTT,,,,---TTTTT,TTT,TT--..TT....,,,,TTT,TTTTT.TTT.TTTTT.....#-TT..TTT.TTTTT,TTT,,,,,,,===,TTTTTTTTT..TTT",
+    "TTT..TTTTT,TTTT,,,,,:,,TT:TT,.TTTT..TTT--....**...TTTTT,TT,,TTT---,,,,,,,,,...--TTTTT,TT,,TTT,,,,,,,,TTTT..TT.TT.TT.--........TTT,,TTTT,,TT,TT===,,,,...TT...TTT",
+    "TTT.TTTTTTTTTTT,,,,,,,TTT,TT,.TTTT..TTT--....*....TTTTT.TT..TTT---............--TTTTT.TT..TTT---....TTTTT.TTT.TTTTT.--........TTT,TTTTT,TTT,TT===,,,....TT...TTT",
+    "TTT.TTTTTTTTTTTTTTT,,TT,,,,,,,TT..TTTT.--....TTTT..............---TTTTTTTT...................---...............TT.TT--..TT..TTT.,,,,,,,TTTT,,,===,,TTTTT.....TTT",
+    "TTT.TTTTTTTTTTTTTTT,TTT,,,,,,,TT*.TTTT.--...TTTTT..............---TTTTTTTT...................---..............TTT.TT--..TT..TTT.,,,,,,TTTTT,,,===.TTTTTT...,.TTT",
+    "TTT.....,,,,,TTTT,,TTTT,,TT,TT.........--...TTT..TTTT..........---...........................---....*....**..*......--TTTTT.TT..TTTT,,,,,,,,,,===.TTTTTTTTT,.TTT",
+    "TTT.....,,,,TTTTT,TTTTT,TTT,TT.........--...TTT.TTTTT..........---...........................---....*....**.........--TTTTT.TT..TTTT,,,,,,,...===.TTTTTTTTT,.TTT",
+    "TTT..TTTTT,TT,,,,,,,,,,,,,,,,TT.TT.TT..--.......TTT............---...........................---............TTT..TT.--.......TT.TT..TTTT..TTT.===.....TTTT,,.TTT",
+    "TTT.TTTTTTTTT,,,,,,,,,,,,,,,TTT.TTTTT..--.......TTT........TT..---...........................---............TTT.TTT.--......TTT.TT..TTTT..TTT.===.....TTTT,,.TTT",
+    "TTT.TTTTTTTTTT,,,,,,,,,,,,,,TTT..TT.TT.--.TT...............TT..--............................---..........TTTT..TTT.--TTT..TT.......TT..TTTT..===..TTTT...,,.TTT",
+    "TTT.TTTTTTTTTT,,,,,,,,,,,,,,TTT.TTT.TT.--.TT...............TT..--............................---..........TTTT..TTT.--TTT.TTT.......TT..TTTT..===.TTTTT...,,.TTT",
+    "TTT......,TTTT,,,,,,,,,,,,TTT,,......TT--..TT.TT,,,,.......TT..--............................---..........====......--...TTTT..TT.TT..........===.TTTTTTTTT,.TTT",
+    "TTT.......TTTT,,,,,,,,,,,,TTT,,.....TTT--.TTT,TT,--------------------------------------------------------------.....--..TTTTT,TTT.TT..........===.TTTTTTTTT,.TTT",
+    "TTT..TTTTTTTTT,,,,,,,,,,,,TT,,TTT..TT..--,,,TTTTT--------------------------------------------------------------.....--,,,,,,,,,,,........TT...===....TTTTT.,.TTT",
+    "TTT.TTTTTTTTTT,,,,,,,,,,,,TT,.TTT.TTT.,--,,,TTTTT,,,...........--.........................TTT---.TTT...====.......,,--,,,,,,,,,,,.......TTT...===...TTTTTT.,.TTT",
+    "TTT.TTTTTTTTTT,,,,,,,,,,,,..TTTT..TTT,,--,,,,,,,,,,,...........--.........................TTT---.TTT=======.TT.TT,TT--TTTT,,,,,,,,........TT..===..TT........TTT",
+    "TTT.TTTTTTTTTT,,,,,,,,,.....TTTT..TTT,,--,,,,,,,,,,,...........--.........................TTT---.TTT====....TTTTT,TT--TTTT,,,,,,,,........TT..===.TTT........TTT",
+    "TTT.....TTTTTT,,,,,...............TT,,,--,,TTTT,,TT,...........--.........................TTT---.=======.....,,,TT,,--TT,,TTTT,,,,.........TT.===.TTTT.TTTT..TTT",
+    "TTT.....TTTTTT...................!TT,,,--,TTTTT,TTT,...........--.........................TTT---.====........,,,TT,,--TT,,TTTT,,,,,.......TTT.===.TTTTTTTTT..TTT",
+    "TTT..TTTTTTTTT............TT........,,,--,TTT,:TTTT,!..TTTT....--.....................TTTTTTT---=====......TTTT,,,,,--,,,,,,,,,,,,,......TT...===.TTTTTTTT...TTT",
+    "TTT.TTTTTTTTTT............TT........,,,--,TTT,TTTTT,...TTTT....--.......##############TTTTTTT---==TTT.....TTTTT,,,,,--,,,,,,,,,,,,,.....TTT...===.TTTTTTTT...TTT",
+    "TTT.TTTTTTTTTT......................TT,--,,,,,,,,,,TT..TTTT....--.......##############TTTTT==---==TTT.....TTT,,TTTT,--,,,,,,,,,,,,,,....TTT...===............TTT",
+    "TTT.TTTTTTTTTT.....!................TT,--,,,,,,,,,TTT..TTTT....--.......##############TTTTT==---.TTTT.....TTT.TTTTT,--,,,,,,,,,,,,,,....TTT...===............TTT",
+    "TTT.,,-TTTTTTTTTTT..TTT...........TTTTT--,,,TTTT,,,,...........--.......##############..=====---TTTTTTTTT.....TTT,,,--,,,,,,TT,,,,-,....TT....===.TTTT.TTTT..TTT",
+    "TTT.,,TTTTTTTTTTTT..TTT...........TTTTT--,,,TTTT,,,,......TTTTT--TTTTTTT##############..====.---TTTTTTTTT.....TTT,,,--,,,-,,TT,,,,,,....TT....===.TTTTTTTTT..TTT",
+    "TTT.,TTTTTTTTTTT..TTTT*.TTT..TTTT.....,--,,,,,,,,,,,......TTTTT--TTTTTTT##############======.---.TTTTTTTT.....,,,,,,--,,,,,,,,,,,,,,..........===.TTTTTTTT,..TTT",
+    "TTT.TTTTTTTTTTTT..TTTT..TTT.TTTTT*....,---------------------------------##############--------------------------------===========================.TTTTTTTT,,.TTT",
+    "TTT.TTTTTTTTTT*.......TTTT..TTT..TTTT..---------------------------------##############--------------------------------===========================,,,,,,,,TT,.TTT",
+    "TTT.TTTTTTTTTT........TTTT..TTT.TTTTT..--,,,,,,,,-----------------------##############---------------------=========--===========================,,,,,,,TTT,.TTT",
+    "TTT.TTTTTTTTTT,TTT*TT...........TTT..TT--,,TT,TT,,,,...........--.......##############....TTT---TT....TTT....TT.TT,,--TT,,TTT,,,,,......TT.TT,TT,TTTTT,TT,,,.TTT",
+    "TTT.TTTTTTTTTTTTTTTTT...........TTT.TTT--,TTT,TT,..............--.......##############....TTT---TT....TTT...TTT.TT,,--TT,,TTT,,.........TTTTT,TTTTTTTTTTT,,,.TTT",
+    "TTT.,,,,:,,:TTTTTTTTTT.TT.TT...........--.TTT..TT.TT...........--.......##############....TTT---TT....TTT..TT....,,,--,,TTTT..TTT..TTTT..,,,,,,TTTTTTTTTTT,,.TTT",
+    "TTT.,,,,,:,-TTTTTTTTTTTTT.TT...........--.TTT.TTT.TT...........--.......##############....TTT---TT....TTT.TTT.....,,--,.TTTT..TTT.TTTTT..,,,,,TTTTTTTTTTTT,,.TTT",
+    "TTT.TTTT:TTTTTTTTTTTTTT.TTTTT.TT..TTTT.--.....TTT..TT..........--........=======..........TTT---TT....TTT.TTT..TT.TT--......TTTT*.TTT..TTTT,,TT,,,,,,,TTTTT,.TTT",
+    "TTT.TTTTTTTTTTTTTTTTTTT.TTTTT.TT..TTTT.--.....TTT.TTTTT.....TTT--TTTTT...====TTT.........TTTT---TT....TTT.TTT.TTT.TT--......TTTT*.TTT*TTTTT,TTT,,,,,,,TTTTT,.TTT",
+    "TTT.TTTTTT.TTTTTTTTTT.......TTTTT.TT...--.!.TTT......TT.....TTT--TTTTT=======TTT.........TTTT---TT....TTT....TTTT...--TT*TT.*.*...*...TTT.,TTTT,,TTTTT,,,,,,.TTT",
+    "TTT.TTTTTT,.TTTTTTTTT.......TTTTT,TT,,.--...TTT......TT.....TTT--TTT..====...................---............TTTTT...--TTTTT..*...*....TTT.TTTTT,TTTTTT,,,,,,.TTT",
+    "TTT.,,,,::-,TTTTTTTTT..TTTT.,,,,,,,,,,,--.TTTT..TTT............--..=======...................---...........,,,......--.TT.TT.TT*TT........,,,,,,,,TTTTTTTT,,.TTT",
+    "TTT.,,,,,,TTTTTTTTTTT.TTTTT,,,:,,,,,,,,--.TTTT..TTT............--..====......................---..........,,,,,,....--TTT.TTTTT.TT.........,,,,,,,TTTTTTTT,,.TTT",
+    "TTT.TTTT,TTTTTTTTTTT*.TTT,,TTTT,,TT,,,,--.....TTT..............--======......................---..........,,,,,,TTT.--....*TT*TTTTT.TT..TTTT,,,,,,,,TTTTTTT,.TTT",
+    "TTT.TTTTTTTTTTTTTTTT*,TTT:TTTTT:TTT,,,,--.....TTT--------------------------------------------------------------,TTT.--....TTT*TTTTT.TT..TTTT,,,,,,,,TTTTTTT,.TTT",
+    "TTT.TTTTTTTTTTTTTT*.,,,,,,TTT,,TTTT:,TT--..TT....--------------------------------------------------------------,TT..--...TT*..***.TTTTT*TT..,,,,,,TTT,,,,,,,.TTT",
+    "TTT.TTTTTTTTTTTTTT*.,,,,,,TTT,TTTTT,TTT--,TTT................==--............................---........!.,,,,,,TT..--..TTT*..*...TTTTT.TT..,,-,,,TTT,,,,,,,.TTT",
+    "TTT.....TTTTTTTTTTT.TT,,TTT,,,,,,,,TTTT--,..TT.TT.TT......=====--............................---..........,,,,,,,,..--..TTT..TTTT*..........TT,,TTTTTTTTTT,,.TTT",
+    "TTT.....TTTTTTTTTTT.TT,,TTT,,,,,,,TTTTT--,..TTTTT.TT......====.--............................---..........,,,,,,,,,.--..TTT.TTTTT...........TT,,TTTTTTTTTT...TTT",
+    "TTT.TTTT*.*.......TTTTT,TT,,TTTT:,,,,,,--,...TT.TTTTT..=======.--.....*....*....*....*....**.---....**....,,TT,,,,,.--..TT.*TTT..TTTT..TT.....,,,,,TTTTTTTT..TTT",
+    "TTT.TTTT..........TTTTT:TT,,TTTT:,,,,,,--,,.TTT.TTTTT..====....--.....**...**...**...**...**.---....**....,,TT,,,,,.--..TT.*TTT.TTTTT.TTT.........TTTTTTTTT..TTT",
+    "TTT.TTTT.TTT,TTTT...,,,,:TT,TT:,TTTT,,,--,,..*......=======....--............................---..........,,,TT,,,,,--TT........TTT..TTTT..TT.TT.TT*.........TTT",
+    "TTT.TTTTTTTTTTTTT....,,,TTT,TT,,TTTT,,,--,,.........====.......--............................---..........,,TTT,,,,,--TT........TTT.TTTTT.TTT.TTTTT*.........TTT",
+    "TTT.*.TTTTTTTTTTTTTTT,,TT,,,,,,,TT,,TTT--,TTT..TTTT.====.......--.............--.............---..........,,,,,,,TT,--.TT.TT..TTT........TTTT..TTTTT.TTTTT...TTT",
+    "TTT...TTTTTTTTTTTTTTT,TTT,,,,,,,TT,,TTT--,TTT.TTTTT............--..........**.--.....**...**.---..........,,,,,,TTT,--TTT.TT..TTT.......TTTTT.TTTTTTTTTTTT...TTT",
+    "TTT.TTTTTTTTTTTTTTT..TTTT,,TT,TT,,,,,,,--,TT..TTT..TT..........--..........**.--.....**...**.---..........TTT,,,,,,,--..TTTTT.TT..TTTT,,,,,,....TTTTTTTTTTT..TTT",
+    "TTT.TTTTTTTTTTTTTTT.TTTTT,TTT,TT,,,,,,,--,TT..TTT.TTT,,,,,,,,,,,,,,,,.........--.............---,,,,,,,,,,TTT,,,,,,,--..TTTTT.TT,,TTTT,,,,,,,...TTTTTTTTTTT..TTT",
+    "TTT.TTTTTTTTTTT*.......,,TTTT,,TT,TT,TT--.....!..,TTT,,TTTT,,TT,TT,,,.....TTTT--TTT..TTTT..TT..,,,,,TT,,TTTT,,TTT,,.--.......,,TT,TT:,TTTT,,TTT...***...TTT..TTT",
+    "TTT.TTTTTTTTTTT........,TTTTT,TTT,TTTTT--.......,,TTT,TTTTT,TTT,TT,,,.....TTTT--TTT.TTTTT.TTT..,,,,,TT,,TTTT,,TTT,..--.....,,,TTT:TT:,TTTT,,TTT.........TTT..TTT",
+    "TTT..TTTTTTTTTTT..TTTT..,,,,,,TTT,.TT..--...TT..,,,,:,,,:,,TTTT,,TT,TT.TT**...--....TTT*.TTTT..TT,TT,,,,,,,,TTTT....--.TTTT,,TT,,:,,,:TT,,TTTT..TTTT.TTTT....TTT",
+    "TTT.TTT.....TTTT..TTTT...,,,,.TTT.TTT..--...TT..,,,,,,,,,,TTTTT,TTT,TTTTT**...--....TTT.TTTTT.TTT,TT,,,,,,,,TTTT....--TTTTT,TTT,,,,,,,TT,,TTTT..TTTTTTTTT....TTT",
+    "TTT.........TTTTT.TT..TTTT..TTT........--.TTTTT.TT,,TTTT,,,,,,,,TTT,,TT.TT.TT.--.............TTTT,,TT,TT.TT.........--TTT,,TTTT,,TT,TT,,,,,,,,TTTTTTTTTTTTT..TTT",
+    "TTT.........TTTTT.TT..TTTT..TTT........--.TTTTT.TT,,TTTT,,,,,,,,TTT,TTT.TTTTT.--............TTTTT.TTT.TTTTT.........--TTT,TTTTT:TTT,TT,,,,,,,,TTTTTTTTTTTTT..TTT",
+    "TTT.TT................TT..TTTT..TTT..TT--.....TTTTT,TT,,TTTT,,TTT,,,,,,..TT.TT--..TT..TTTT..!.....TTT..TT.TT.TT.TT..--...,,:,,:TTTT,,TT,TT,TT,,........TTTT..TTT",
+    "TTT.TT................TT..TTTT..TTT.TTT--.....TTTTT,TT,,TTTT,,TTT,,,,,,.TTT.TT--..TT..TTTT........TTT.TTT.TTTTT.TT..--...,,,,,TTTTT,TTT,TTTTT,,,......TTTTT..TTT",
+    "TTT..TTTTT.TTTTT.TT,,.........TTTT..TTT--........,,,,,,,,,,,,,,,,,,,,,,.......--....................................--..TTTT,,,,,,,,,,,,,,,,TT,TTTTT.TT......TTT",
+    "TTT.TTTTTTTTTTTTTTT,,,,.......TTTT*.TTT-------------------------------------------------------------------------------..TTTT,,,,,,,,,,,,,,,,TTTTTTTTTTT......TTT",
+    "TTT......,TTTTTTTTT,,TT.TT.TT.......TT.-------------------------------------------------------------------------------..TT,,TTTT,,TTT,,,,,,,,TT,TTTTTTTT.TT..TTT",
+    "TTT...,,,,TTTTTTTTT,TTT,TTTTT....*..TT............,,,,,,,,,,,,,,,,,,,,,............,,,,,,,,,,,,,........................TT,,TTTT,,TTT,,,,,,,TTT,TTTTTTTTTTT..TTT",
+    "TTT.TT,TTTT,,,,,,,,TTTT,.TT.TT.TT.TT........TTT..TTTT,,TT,TT,TT,,,,,,,TT..TTT..TTTT,,TT,,,,,,,,,,.TTTT..TTT..TTTT..........,TT:,TTTT,,,,,,,TT,,,....TTTTTTT..TTT",
+    "TTT.TTTTTTT,,,,,,,TTTTT,TTT.TTTTT*TT........TTT.TTTTT,TTT,TTTTT,,,,,,.TT..TTT.TTTT,:TTT,,,,,,,,,,.TTTT..TTT.TTTTT..........,TT,,TTTT,,-,,,TTT,,,....TTTTTTT,.TTT",
+    "TTT.,TT,,,,,TTTT,,,,,,,,,....TT*TTTTT*TT*.TTT......,,TTTT,,TT,TT,TT.TT.......-TTTTTTTTT,,TT,,,,,,.......TT..TTT.*TTTT*.TT..,,,,,,,,,TTTT,,TTT,,TTTTT....,,,,.TTT",
+    "TTT.TTT,,,,,TTTT,,,,,,,,,...TTT*TTTTT.TT*.TTT.......TTTTT,TTT,TTTTT.TT......,-TTTTTTTTT#TTT,,,,,,,......TT..TTT*TTTTT.TTT...,,,,,,,,TTTT,,TTT.TTTTTT..,,,,,,.TTT",
+    "TTT.,,,,,,,,TTTTTTTT:,TTT,....*..**.TTTTT*TT..TTTT...,,,,,,....TT.TTTTT*TT..TTTTTTTTTTTTTTT,,,,,,,....TT..!.....TTT..TTTT..TT,TT,TT,,,,,,,TT..TTTTTTTTTT,TT,.TTT",
+    "TTT.,,,,,,,,TTTTTTTT,,TTT,.....*...*TTTTT.TT..TTTT....!.......TTT.TTTTT.TT...TTTTTTTTTTTTTT,,,,,,,....TT........TTT.TTTTT.TTT,TTTTT,,,....TT..TTTTTTTTTTTTT,.TTT",
+    "TTT.TT,,,,,,,,,,TT,,TTTT,,TTT..TTTT*.......TT.TT..TTTT..TTT..**.......TTTTT.,TTTTTTTTTTTTTT,,,,,,,,.TTTTT.TT.*TTT........TTTT..TT.TT.TT.TT........TTTTTTTTT,.TTT",
+    "TTT.TT,,-,,,,,,,TT,,TTTT,,TTT.TTTTT.......TTT.TT..TTTT..TTT...........TTTTT..TTTTTTTTTTTTTT,,,,,,,,.TTTTT.TT..TTT.......TTTTT.TTT.TTTTT.TT........TTTTTTTTT,.TTT",
+    "TTT.,TT.*T*TTTTT,,,,,,,,TTTT..TTT*.TTTT..TT.......TTTTTTTT..TTT..TTTT.......:.TTTTTTTTTTTTT,,,,,,,,.....TTTTT.TT..TTTT.............TT.TTTTT..........,,,,,,,.TTT",
+    "TTT.TTTTTTTTTTTT:,,,,,,,TTTT..TTT.TTTTT.TTT.....**:,TTTTTT*.TTT.TTTTT.....*#TTTTTTTTTTTTTTT,,,,,,,,,....TTTTT.TT..TTTT............TTT.TTTTT...........,,,,,,.TTT",
+    "TTT..-TTTTTTTTTTT,TT,TT,,,,.......TTT..TTTT,,TT-TTTTTTTTTTTTTT..TTTTTTTTT*#TTTTTTTTTTTTTTTT,,,,,,,,,.TT*.......TT.TT..TTTT..TTT*..........TT.......TTTTT,TT,.TTT",
+    "TTT..-TTTTTTTTTT--TTTTT,,,........TTT.TTTTT,TT,-:#-TTTTTTTTTTT..TTTTTTTT.#TTTTTTTTTTTTTTTTT,,,,,,,,,.TT****...TTT.TT.,TTTT:.TTT*..........TT......TTTTTTTTT,.TTT",
+    "TTT.TTTTTTTTTTTTTTTTTTT*:TTTTT*TT..,,,,:TTTTTT,TTTTTTTTTTTT*...*.,.*,,.TTTTTTTTTTTTTTTTTTTT,,,,-,,,,,TT,.TTT,TT.*,,,::TTTT.,.,T*.,TT,TTTT.........TTTTTTTTT,.TTT",
+    "TTT.TTTTTTTTTTTTTTTTTT-*TTTTTTTTT:,,,,,,TTTTTTTTTTTTTTTTT*-#,*...*TTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTT::,:,,,TTTTTTTTT,.,TT:TTTT#:.......TTTTTTTTT,.TTT",
+    "TTT..TTTTTTTTTTTTTTTTT::TTTTTT.:*:-,TTTTTTTTTTTTTTTTTTTTTTTTTTTT*TTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTT*,,#::**-,TTTTTTTTTTTTTTTTTTTTTTTTTTTT*TT......,TT,,.TTT",
+    "TTT.TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.......TT,,.TTT",
+    "TTT.TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT.TTTTT,,,,.TTT",
+    "TTT.TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,,,.TTT",
+    "TTT.......!..TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,.TTT",
+    "TTT.........TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT:TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT....TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,.TTT",
+    "TTT..TTTTT.TT.****,,TTTTTTTTTTTTTTTTTTT:::,,:::TTTTTTTTTTTTTTTTT.*.*.*::TTTTTTTTTTTTTTTTTTT....,--TTTTTTTTTTTTTTTTTTT::::::##TTTTTTTTTTTTTTTTT*.......TTTT...TTT",
+    "TTT.TTTTTTTTT......*TTTTTTTTTTTTTTTTTTT,,,,,,,TTTTTTTTTTTTTTTTTT......*,TTTTTTTTTTTTTTTTTTT....*,:TTTTTTTTTTTTTTTTTTT::::,,,TTTTTTTTTTTTTTTTTT........TTTT...TTT",
+    "TTT.,,..............*.***.***....,,,,,,,,,,,,,,:,,,,,:,........................*.******...........**..*..,,:,::,,,,:,,,,,,,,,,::*******.*....................TTT",
+    "TTT.,,,..........................,,,,,,,,,,,,,,,,,,,,,,.................,,,,,,............................,,,,,,,,,,,,,,,,,,,,,,.............................TTT",
+    "TTT..........................................................................................................................................................TTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "lamp": [
+    78,
+    64
+  ],
+  "openings": [
+    {
+      "side": "N",
+      "at": 142,
+      "width": 4
+    },
+    {
+      "side": "W",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "phl_singing_fountain",
+      "at": [
+        77,
+        58
+      ],
+      "name": "The Singing Fountain"
+    },
+    {
+      "stamp": "standing_house_m__purple",
+      "at": [
+        55,
+        70
+      ],
+      "interior": "philadelphia:sp-rowhouse",
+      "name": "Moore Street Rowhouse"
+    },
+    {
+      "stamp": "standing_block_8x7_a",
+      "at": [
+        65,
+        40
+      ],
+      "interior": "philadelphia:sp-string-band-hall",
+      "name": "String Band Hall"
+    },
+    {
+      "stamp": "standing_house_m",
+      "at": [
+        96,
+        72
+      ],
+      "interior": "philadelphia:sp-bakery",
+      "name": "Passyunk Corner Bakery"
+    },
+    {
+      "stamp": "standing_house_m__teal",
+      "at": [
+        54,
+        44
+      ],
+      "interior": "philadelphia:sp-cheese-shop",
+      "name": "Ninth Street Cheese Shop"
+    },
+    {
+      "stamp": "standing_house_m__green",
+      "at": [
+        90,
+        44
+      ],
+      "interior": "philadelphia:sp-cobbler",
+      "name": "Tasker Street Cobbler"
+    },
+    {
+      "stamp": "standing_house_m__purple",
+      "at": [
+        84,
+        44
+      ],
+      "interior": "philadelphia:sp-tailor",
+      "name": "Morris Street Tailor"
+    },
+    {
+      "stamp": "standing_house_m__blue",
+      "at": [
+        84,
+        58
+      ],
+      "interior": "philadelphia:sp-hardware",
+      "name": "Dickinson Street Hardware"
+    },
+    {
+      "stamp": "standing_house_s_door1",
+      "at": [
+        90,
+        58
+      ],
+      "interior": "philadelphia:sp-parlour",
+      "name": "Snyder Avenue Parlour"
+    },
+    {
+      "stamp": "standing_house_s_door2__teal",
+      "at": [
+        72,
+        72
+      ],
+      "interior": "philadelphia:sp-clinic",
+      "name": "Reed Street Aid Room"
+    },
+    {
+      "stamp": "standing_house_s_door1__green",
+      "at": [
+        54,
+        58
+      ],
+      "interior": "philadelphia:sp-music-loft",
+      "name": "Mifflin Street Music Loft"
+    },
+    {
+      "stamp": "standing_block_9x9_a",
+      "at": [
+        74,
+        38
+      ]
+    },
+    {
+      "stamp": "standing_block_9x9_b",
+      "at": [
+        65,
+        49
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door2__blue",
+      "at": [
+        53,
+        38
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door2__blue",
+      "at": [
+        58,
+        38
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door1",
+      "at": [
+        84,
+        38
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door1",
+      "at": [
+        89,
+        38
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door2",
+      "at": [
+        96,
+        38
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door2",
+      "at": [
+        101,
+        38
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door1",
+      "at": [
+        101,
+        43
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door2__purple",
+      "at": [
+        53,
+        49
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door2__purple",
+      "at": [
+        58,
+        49
+      ]
+    },
+    {
+      "stamp": "standing_house_m__teal",
+      "at": [
+        75,
+        49
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door2",
+      "at": [
+        81,
+        49
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door2",
+      "at": [
+        86,
+        49
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door1__teal",
+      "at": [
+        101,
+        53
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door1",
+      "at": [
+        59,
+        54
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door2__blue",
+      "at": [
+        53,
+        64
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door2__blue",
+      "at": [
+        58,
+        64
+      ]
+    },
+    {
+      "stamp": "standing_house_m",
+      "at": [
+        65,
+        64
+      ]
+    },
+    {
+      "stamp": "house_m_a",
+      "at": [
+        71,
+        64
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door1__teal",
+      "at": [
+        86,
+        64
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door2",
+      "at": [
+        80,
+        67
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door1",
+      "at": [
+        85,
+        69
+      ]
+    },
+    {
+      "stamp": "standing_house_m__purple",
+      "at": [
+        65,
+        77
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door1",
+      "at": [
+        71,
+        77
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door1",
+      "at": [
+        76,
+        77
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door1",
+      "at": [
+        81,
+        77
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door1",
+      "at": [
+        86,
+        77
+      ]
+    },
+    {
+      "stamp": "ruined_block_9x9_a",
+      "at": [
+        91,
+        103
+      ]
+    },
+    {
+      "stamp": "ruined_block_9x9_b",
+      "at": [
+        126,
+        49
+      ]
+    },
+    {
+      "stamp": "ruined_block_11x13_a",
+      "at": [
+        14,
+        43
+      ]
+    },
+    {
+      "stamp": "house_m_c",
+      "at": [
+        7,
+        91
+      ]
+    },
+    {
+      "stamp": "house_s_a__teal",
+      "at": [
+        7,
+        103
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door1",
+      "at": [
+        7,
+        25
+      ]
+    },
+    {
+      "stamp": "house_m_a__green",
+      "at": [
+        140,
+        109
+      ]
+    },
+    {
+      "stamp": "house_s_b__purple",
+      "at": [
+        14,
+        31
+      ]
+    },
+    {
+      "stamp": "house_s_a__green",
+      "at": [
+        28,
+        7
+      ]
+    },
+    {
+      "stamp": "house_m_a",
+      "at": [
+        28,
+        55
+      ]
+    },
+    {
+      "stamp": "house_s_b_door2",
+      "at": [
+        119,
+        55
+      ]
+    },
+    {
+      "stamp": "standing_house_m__teal",
+      "at": [
+        140,
+        73
+      ]
+    },
+    {
+      "stamp": "house_s_c",
+      "at": [
+        112,
+        79
+      ]
+    },
+    {
+      "stamp": "house_s_b",
+      "at": [
+        133,
+        97
+      ]
+    },
+    {
+      "stamp": "house_m_b",
+      "at": [
+        70,
+        7
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        61,
+        44
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        89,
+        44
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        96,
+        44
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        96,
+        49
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        54,
+        54
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        75,
+        57
+      ],
+      "text": "The Singing Fountain — on East Passyunk, silent since the mains ran dry."
+    },
+    {
+      "at": [
+        96,
+        56
+      ],
+      "text": "Ninth Street Market — awnings, salt and smoke. Open every day of the Stillness."
+    },
+    {
+      "at": [
+        73,
+        60
+      ],
+      "text": "The widest of the fountain's three pipes. Its valve wheel is stiff with rust."
+    },
+    {
+      "at": [
+        83,
+        57
+      ],
+      "text": "The narrowest pipe. Its valve wheel is small enough to turn with two fingers."
+    },
+    {
+      "at": [
+        83,
+        65
+      ],
+      "text": "The middle pipe. Its valve wheel is worn smooth by years of hands."
+    },
+    {
+      "at": [
+        86,
+        82
+      ],
+      "text": "Passyunk Avenue — north to South Street"
+    },
+    {
+      "at": [
+        60,
+        80
+      ],
+      "text": "Grays Ferry — west to University City"
+    },
+    {
+      "at": [
+        89,
+        72
+      ],
+      "text": "East Passyunk Avenue"
+    },
+    {
+      "at": [
+        66,
+        73
+      ],
+      "text": "Ninth Street"
+    },
+    {
+      "at": [
+        75,
+        83
+      ],
+      "text": "Moore Street"
+    },
+    {
+      "at": [
+        96,
+        83
+      ],
+      "text": "Tasker Street"
+    },
+    {
+      "at": [
+        54,
+        80
+      ],
+      "text": "Dickinson Street"
+    },
+    {
+      "at": [
+        93,
+        70
+      ],
+      "text": "Market Lane"
+    },
+    {
+      "at": [
+        138,
+        106
+      ],
+      "text": "Passyunk Avenue — north to South Street"
+    },
+    {
+      "at": [
+        61,
+        122
+      ],
+      "text": "Grays Ferry — west to University City"
+    },
+    {
+      "at": [
+        12,
+        22
+      ],
+      "text": "Broad Street"
+    },
+    {
+      "at": [
+        107,
+        63
+      ],
+      "text": "Tenth Street"
+    },
+    {
+      "at": [
+        20,
+        93
+      ],
+      "text": "Eleventh Street"
+    },
+    {
+      "at": [
+        78,
+        122
+      ],
+      "text": "Twelfth Street"
+    },
+    {
+      "at": [
+        64,
+        31
+      ],
+      "text": "Thirteenth Street"
+    },
+    {
+      "at": [
+        112,
+        92
+      ],
+      "text": "Morris Street"
+    },
+    {
+      "at": [
+        42,
+        99
+      ],
+      "text": "McKean Street"
+    },
+    {
+      "at": [
+        144,
+        121
+      ],
+      "text": "Mifflin Street"
+    },
+    {
+      "at": [
+        47,
+        23
+      ],
+      "text": "Snyder Avenue"
+    },
+    {
+      "at": [
+        64,
+        16
+      ],
+      "text": "Reed Street"
+    },
+    {
+      "at": [
+        110,
+        75
+      ],
+      "text": "Wharton Street"
+    },
+    {
+      "at": [
+        87,
+        24
+      ],
+      "text": "Federal Street"
+    },
+    {
+      "at": [
+        29,
+        97
+      ],
+      "text": "Ellsworth Street"
+    }
+  ],
+  "town": [
+    [
+      52,
+      37,
+      54,
+      50
+    ]
+  ],
+  "fixtures": [
+    {
+      "kind": "em_market_stall_blue",
+      "at": [
+        98,
+        44
+      ]
+    },
+    {
+      "kind": "em_market_stall_peach",
+      "at": [
+        98,
+        66
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        62,
+        50
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        62,
+        64
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        92,
+        78
+      ]
+    }
+  ],
+  "people": [
+    {
+      "id": "phl_sp_fountain_keeper",
+      "name": "Giuseppina",
+      "at": [
+        75,
+        62
+      ],
+      "facing": "E",
+      "sprite": "elder_woman",
+      "role": "elder",
+      "lines": [
+        "The fountain on Passyunk used to sing. Low, high, then middle. The mains drained, and the song stopped.",
+        "There's still water deep in the old main. Open the three valves in the song's order and she'll sing again."
+      ]
+    },
+    {
+      "id": "phl_sp_letter_writer",
+      "name": "Bogdan",
+      "at": [
+        61,
+        75
+      ],
+      "facing": "S",
+      "sprite": "elder_man",
+      "role": "talk",
+      "lines": [
+        "My son was in Pittsburgh for work the night the grid failed. No phones since. I've written him every week.",
+        "Forty letters, tied in string, waiting for the road west to open. His name's on every one."
+      ]
+    },
+    {
+      "id": "phl_sp_butcher",
+      "name": "Salvatore",
+      "at": [
+        96,
+        60
+      ],
+      "facing": "W",
+      "sprite": "town_man",
+      "role": "trader",
+      "lines": [
+        "Ninth Street's market stayed open under the awnings. No refrigeration, so we smoke, salt and trade fast.",
+        "Rule of the street: never leave a stall unlit after dark. Dark stalls go grey by morning."
+      ]
+    },
+    {
+      "id": "phl_sp_kid",
+      "name": "Little Nico",
+      "at": [
+        82,
+        62
+      ],
+      "facing": "W",
+      "sprite": "child_boy",
+      "role": "kid",
+      "lines": [
+        "Nonna says the fountain sang the day I was born. I've never heard it. Not even once.",
+        "If you fix it, I'll be first in line to listen. I'll bring everybody."
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        98,
+        53
+      ],
+      "dex": 16,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        82,
+        59
+      ],
+      "dex": 19,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        95,
+        58
+      ],
+      "dex": 21,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        99,
+        76
+      ],
+      "dex": 52,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        94,
+        78
+      ],
+      "dex": 83,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        53,
+        60
+      ],
+      "dex": 84,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        53,
+        42
+      ],
+      "dex": 113,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        71,
+        75
+      ],
+      "dex": 198,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        57,
+        62
+      ],
+      "dex": 200,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        60,
+        78
+      ],
+      "dex": 396,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        87,
+        75
+      ],
+      "dex": 399,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        79,
+        87
+      ],
+      "dex": 431,
+      "zone": "residential"
+    },
+    {
+      "at": [
+        63,
+        29
+      ],
+      "dex": 506,
+      "zone": "residential"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        75,
+        63
+      ],
+      "item": "{item:26}",
+      "note": "Tucked beneath a loose brick along the kerb."
+    },
+    {
+      "at": [
+        99,
+        64
+      ],
+      "item": "{item:27}",
+      "note": "Resting inside a dry tin box behind the stone wall."
+    },
+    {
+      "at": [
+        88,
+        42
+      ],
+      "item": "{item:28}",
+      "note": "Wedged under a weathered plank near the rail edge."
+    },
+    {
+      "at": [
+        82,
+        57
+      ],
+      "item": "{item:3}",
+      "note": "Left in a canvas pouch beside the gutter grate."
+    },
+    {
+      "at": [
+        105,
+        42
+      ],
+      "item": "{item:4}",
+      "note": "Hidden under a pile of dry oak leaves by the stoop."
+    },
+    {
+      "at": [
+        103,
+        83
+      ],
+      "item": "{item:17}",
+      "note": "Tucked into a sheltered niche under the window ledge."
+    },
+    {
+      "at": [
+        71,
+        47
+      ],
+      "item": "{item:18}",
+      "note": "Set inside an upturned wooden crate by the lane."
+    },
+    {
+      "at": [
+        85,
+        99
+      ],
+      "item": "{item:22}",
+      "note": "Slipped behind a loose fence post along the path."
+    },
+    {
+      "at": [
+        73,
+        99
+      ],
+      "item": "{item:25}",
+      "note": "Resting on a dry stone shelf beneath the hedge."
+    },
+    {
+      "at": [
+        37,
+        112
+      ],
+      "item": "{item:30}",
+      "note": "Folded into an oilcloth wrap beside the paving stones."
+    },
+    {
+      "at": [
+        17,
+        21
+      ],
+      "item": "{item:38}",
+      "note": "Tucked inside a chipped clay pot near the corner."
+    },
+    {
+      "at": [
+        145,
+        57
+      ],
+      "item": "{item:2}",
+      "note": "Cached under a flat flagstone at the edge of the grass."
+    },
+    {
+      "at": [
+        89,
+        89
+      ],
+      "item": "{item:76}",
+      "note": "Tucked beneath a loose brick along the kerb."
+    },
+    {
+      "at": [
+        144,
+        113
+      ],
+      "item": "{item:78}",
+      "note": "Resting inside a dry tin box behind the stone wall."
+    },
+    {
+      "at": [
+        22,
+        25
+      ],
+      "item": "{item:79}",
+      "note": "Wedged under a weathered plank near the rail edge."
+    },
+    {
+      "at": [
+        114,
+        52
+      ],
+      "item": "{item:26}",
+      "note": "Left in a canvas pouch beside the gutter grate."
+    },
+    {
+      "at": [
+        12,
+        94
+      ],
+      "item": "{item:27}",
+      "note": "Hidden under a pile of dry oak leaves by the stoop."
+    },
+    {
+      "at": [
+        38,
+        82
+      ],
+      "item": "{item:28}",
+      "note": "Tucked into a sheltered niche under the window ledge."
+    },
+    {
+      "at": [
+        92,
+        21
+      ],
+      "item": "{item:3}",
+      "note": "Set inside an upturned wooden crate by the lane."
+    },
+    {
+      "at": [
+        139,
+        37
+      ],
+      "item": "{item:4}",
+      "note": "Slipped behind a loose fence post along the path."
+    },
+    {
+      "at": [
+        84,
+        25
+      ],
+      "item": "{item:17}",
+      "note": "Resting on a dry stone shelf beneath the hedge."
+    }
+  ]
+}

@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "id": "philadelphia:uc-drafting-loft",
+  "area_id": "hood:philadelphia:university-city",
+  "title": "Chestnut Street Loft",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Chestnut Street Loft",
+      "theme": "wood",
+      "kit": "gallery_wood",
+      "width": 12,
+      "height": 10,
+      "grid": [
+        "############",
+        "============",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWRRRRWWWW",
+        "WWWWRRRRWWWW",
+        "WWWWRRRRWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWDDWWWWW"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_reading_table_lamp",
+          "at": [
+            4,
+            4
+          ]
+        },
+        {
+          "stamp": "int_supply_crate",
+          "at": [
+            9,
+            5
+          ]
+        },
+        {
+          "stamp": "int_item_ball",
+          "at": [
+            1,
+            8
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_pc_desk_2x2",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "fixture": "em_wall_map_2x1",
+          "at": [
+            4,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_notice_1x1",
+          "at": [
+            7,
+            0
+          ]
+        },
+        {
+          "fixture": "em_cot_cabinet_2x2",
+          "at": [
+            9,
+            1
+          ]
+        },
+        {
+          "fixture": "em_stool_1x1",
+          "at": [
+            3,
+            5
+          ]
+        },
+        {
+          "fixture": "em_potted_tree_1x2",
+          "at": [
+            10,
+            7
+          ]
+        }
+      ],
+      "npcs": [],
+      "items": [
+        {
+          "id": "phl_uc_drafting_loft_item",
+          "at": [
+            1,
+            8
+          ],
+          "name": "{item:22}"
+        }
+      ],
+      "signs": []
+    }
+  ]
+}

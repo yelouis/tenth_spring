@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "id": "philadelphia:camp-east-cottage",
+  "area_id": "camp:philadelphia",
+  "title": "East Lane Cottage",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — East Lane Cottage",
+      "theme": "wood",
+      "kit": "cottage_rowhouse",
+      "width": 12,
+      "height": 11,
+      "grid": [
+        "############",
+        "============",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWRRRRWWWW",
+        "WWWWRRRRWWWW",
+        "WWWWRRRRWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWDDWWWWW"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_reading_table_lamp",
+          "at": [
+            4,
+            5
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_bookshelf_2x2",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "fixture": "em_wall_clock_1x1",
+          "at": [
+            4,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_window_2x1",
+          "at": [
+            6,
+            0
+          ]
+        },
+        {
+          "fixture": "em_cot_bed_1x2",
+          "at": [
+            10,
+            2
+          ]
+        },
+        {
+          "fixture": "em_sofa_2x2",
+          "at": [
+            8,
+            6
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            1,
+            7
+          ]
+        },
+        {
+          "fixture": "em_stool_1x1",
+          "at": [
+            3,
+            6
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "phl_camp_east_family",
+          "name": "Gwendolyn",
+          "at": [
+            7,
+            3
+          ],
+          "facing": "S",
+          "sprite": "town_woman",
+          "role": "talk",
+          "text": [
+            "We lived on the Broad Street Line, three stops up. When the trains stopped, the tunnels breathed out fog.",
+            "We walked here with what we could carry, and we've kept walking. That's why this block is still here."
+          ]
+        }
+      ],
+      "items": [],
+      "signs": []
+    }
+  ]
+}

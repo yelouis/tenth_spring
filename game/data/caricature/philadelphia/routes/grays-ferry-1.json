@@ -1,0 +1,396 @@
+{
+  "schema": 1,
+  "id": "route:philadelphia:grays-ferry#1",
+  "rows": [
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTT,,,,,,,,,,.====...........TTT",
+    "TTT,TT,,,,,,,,====.,,,.......TTT",
+    "TTT,TTT,,,,,,,====.,,,..R.R..TTT",
+    "TTT,,,,,,,,,,..===.,,,..R.R,,TTT",
+    "TTT,TTT,,,,,,TT===.....,R,R,,TTT",
+    "TTT,TTT,,,,,,TT===.,,,,,R,R,,TTT",
+    "TTT,,,,,,,,....===,,,,,,R,R,,TTT",
+    "TTT,,TT,..TT...===,,,,TTR,R,,TTT",
+    "TTT,TTT...TT...===,,,,TTR,R,,TTT",
+    "TTT............===,,,,TTR,R,,TTT",
+    "TTT.......TT...===,TT,TTR,R,,TTT",
+    "TTT.,,,...TTT..===,TT,TTR,R,,TTT",
+    "TTT.,,,........===,TT,,,R,R,,TTT",
+    "TTT.,,,...TTT..===,TT,,,R,R,,TTT",
+    "TTT.......TTT..===,TT,,,R,R,,TTT",
+    "TTT............===,,,,,,R,R,,TTT",
+    "TTT....TTT.TT..===,TT,,,R,R,,TTT",
+    "TTT....TTTTTT..===,TTT,,R,R,,TTT",
+    "TTT............===,,,,,,R,R,,TTT",
+    "TTT.....TTTT...===,TTT,,R.R..TTT",
+    "TTT....TTTTT...===,TTT..R.R..TTT",
+    "TTT.......TT...===......R.R..TTT",
+    "TTT....TT......===..TT..R.R..TTT",
+    "TTT....TT......===.TTT..R.R..TTT",
+    "TTT....TT,,,,,,===......R.R..TTT",
+    "TTT.TT,TT,,,,,,===......R.R..TTT",
+    "TTT,TT,TT,,,,,,===.,,,..R.R..TTT",
+    "TTT,TT,,,,,,,,,===.,,,..R.R..TTT",
+    "TTT,TT,TT,,,,,,===.,,,..R.R..TTT",
+    "TTT,TT,TTT,,,,,===......R.R..TTT",
+    "TTT,,,,,,,,,,,,===......R.R..TTT",
+    "TTT,TT,,,,,,,TT===.,,,..R.R..TTT",
+    "TTT,TTT,,,,,,TT===.,,,..R.R..TTT",
+    "TTT,,,,,,,,,,TT===.,,,..R.R..TTT",
+    "TTT,TTT,,,,,,TT===......R.R..TTT",
+    "TTT,TTT,,,,,,TT===......R.R..TTT",
+    "TTT,,,,,,,,,,,,===......R.R,,TTT",
+    "TTT,,TT,,,TT,,,===....TTR,R,,TTT",
+    "TTT,TTT,,,TT,,,===...,TTR,R,,TTT",
+    "TTT,,,,,,,,,...===..,,TTR,R,,TTT",
+    "TTT,,,,,..TT...===.TT,TTR:R,,TTT",
+    "TTT.......TTT..===.TT,TTR:R,,TTT",
+    "TTT.......***..===.TT:::R:R,,TTT",
+    "TTT......*TTT**===.TT,::R,R,,TTT",
+    "TTT......*TTT**===.TT,,,R,R,,TTT",
+    "TTT..!...******===.,,,,,R,R,,TTT",
+    "TTT....TTT*TT**===.TT,,,R,R,,TTT",
+    "TTT....TTTTTT**===.TTT,,R,R,,TTT",
+    "TTT..**********===..,,,,R,R,,TTT",
+    "TTT.....TTTT**.===.TTT,,R,R,,TTT",
+    "TTT....TTTTT...===.TTT,,R,R,,TTT",
+    "TTT.....*.TT...===..,,,,R,R,,TTT",
+    "TTT....TT......===..TT,,R.R..TTT",
+    "TTT....TT......===.TTT..R.R..TTT",
+    "TTT....TT......===......R.R..TTT",
+    "TTT.TT.TT......===......R.R..TTT",
+    "TTT.TT.TT.....,===,.....R.R..TTT",
+    "TTT.TT....,,,,,===,.....R.R..TTT",
+    "TTT.TT.TT,,,,,,===,,....R.R..TTT",
+    "TTT.TT,TTT,,:,,===,,....R.R..TTT",
+    "TTT.,,,,,::::,,===,,....R.R..TTT",
+    "TTT.TT:::::::TT===,,....R.R..TTT",
+    "TTT.TTT::::::TT===,,....R.R..TTT",
+    "TTT.,,:::::::TT===,,....R.R..TTT",
+    "TTT.TTT,,,,,:TT===,,,...R.R..TTT",
+    "TTT.TTT,,,,,,TT===,,,...R.R..TTT",
+    "TTT.,,,,,,,,,,,===,,,...R.R..TTT",
+    "TTT.,TT,,,TT,,,===,,,...R.R..TTT",
+    "TTT.TTT,,,TT,,,===,,....R.R..TTT",
+    "TTT..,,,,,,,,,,===,,....R.!,,TTT",
+    "TTT..,,,,,TT,,,===,.....R,R,,TTT",
+    "TTT..,,,,,TTT,,===.....,R,R,,TTT",
+    "TTT..,,,,,,,...===.....,R,R,,TTT",
+    "TTT.......TTT..===.TT..,R,R,,TTT",
+    "TTT.......TTT..===.TT..,R,R,,TTT",
+    "TTT.....******.===.....,R,R,,TTT",
+    "TTT....TTT*TT**===.TT..,R,R,,TTT",
+    "TTT,...TTTTTT**===.TTT.,R,R,,TTT",
+    "TTT,...********===.....,R,R,,TTT",
+    "TTT,,..*TTTT***===.TTT.,!,R,,TTT",
+    "TTT,,..TTTTT***===.TTT.,R,R,,TTT",
+    "TTT,,..***TT***===.....,R,R,,TTT",
+    "TTT,,..TT******===..TT..R,R,,TTT",
+    "TTT,,..TT******===.TTT..R,R,,TTT",
+    "TTT,,..TT**....===......R,R,,TTT",
+    "TTT,TT.TT......===......R.R..TTT",
+    "TTT,TT.TT......===......R.R..TTT",
+    "TTT,TT.........===......R.R..TTT",
+    "TTT,TT.TT......===,,,,..R.R..TTT",
+    "TTT,TT.TTT....,===,,,,,.R.R..TTT",
+    "TTT,.......,,,,===,,,,,.R.R..TTT",
+    "TTT.TT...,,,,TT===,,,,,,R.R..TTT",
+    "TTT.TTT.,,,,,TT===,,,,,,R.R..TTT",
+    "TTT.....,,,::TT===,,,,,,R.R..TTT",
+    "TTT.TTT.,,:::TT===,,,,,,R.R..TTT",
+    "TTT.TTT.,,:::TT===,,,,,,R.R..TTT",
+    "TTT.....,,:::,,===,,,,,,R.R..TTT",
+    "TTT..TT.,,TT,,,===,,,,TTR.R..TTT",
+    "TTT.TTT.,,TT,,,===,,,,TTR.R..TTT",
+    "TTT.....,,,,,,,===,,,,TTR.R..TTT",
+    "TTT..!..,,TT,,,===,TT,TTR.R..TTT",
+    "TTT.....,,TTT,,===,TT,TTR.R..TTT",
+    "TTT.....,,,,,,,===,TT,..R.R.,TTT",
+    "TTT......,TTT,,===,TT...R.R,,TTT",
+    "TTT......,TTT,,===.TT...R.R,,TTT",
+    "TTT.......,,...===......R.R,,TTT",
+    "TTT....TTT.TT..===.TT...R.R,,TTT",
+    "TTT....TTTTTT.*===*TTT..R.R,,TTT",
+    "TTT...........*===**....R.R,,TTT",
+    "TTT,,,,,......*===*TTT..R.R,,TTT",
+    "TTT,,,,,......*===*TTT..R.R,,TTT",
+    "TTT,,,,,.......===**....R.R,,TTT",
+    "TTT,,,,,.......===*.TT*.R.R,,TTT",
+    "TTT,,,,,,......===*TTT**R.R,,TTT",
+    "TTT,,,,,-......===******R.R,,TTT",
+    "TTT,TT,TT......===...*..R.R,,TTT",
+    "TTT,TT,TT......===.,,,..R.R.,TTT",
+    "TTT,TT,,,......===.,,,..R.R..TTT",
+    "TTT,TT,TT......===.,,,..R.R..TTT",
+    "TTT,TT,TTT.....===......R.R..TTT",
+    "TTT,,,,,,......===....,,R,R..TTT",
+    "TTT,TT,,,....TT===,,,,,,R,!..TTT",
+    "TTT,TTT,.....TT===,,,,,,R,R..TTT",
+    "TTT,,,......,TT===,,,,,,R,R..TTT",
+    "TTT.TTT.....,TT===,,,,,,R,R..TTT",
+    "TTT.TTT....,,TT===,,,,,,R,R..TTT",
+    "TTT........,,,,===,,,,,,R,R,.TTT",
+    "TTT..TT...TT,,,===,,,:TTR,R,.TTT",
+    "TTT.TTT...TT,,,===::::TTR,R,.TTT",
+    "TTT........,,,,===::::TTR,R,.TTT",
+    "TTT.......TT,,,===:TT:TTR,R,.TTT",
+    "TTT.,:,...TTT,,===:TT:TTR,R,.TTT",
+    "TTT.,::.....,,,===,TT:,,R,R,.TTT",
+    "TTT.,::...TTT,,===,TT,,,R,R..TTT",
+    "TTT..**...TTT,,===,TT,,,R,R..TTT",
+    "TTT..**.....,,,===,,,,,,R.R..TTT",
+    "TTT....TTT.TT,,===,TT...R.R..TTT",
+    "TTT....TTTTTT,,===.TTT..R.R..TTT",
+    "TTT............===......R.R..TTT",
+    "TTT.....TTTT...===......R.R=====",
+    "TTT....TTTTT...=================",
+    "TTT..,,,,,TT...=================",
+    "TTT,,,,TT,,,...=================",
+    "TTT,,,,TT,,,............R.R..TTT",
+    "TTT,,,,TT,,,............R.R..TTT",
+    "TTT,TT,TT,,,.....TT...**R.R..TTT",
+    "TTT,TT,TT,,,....TTT...**R.R..TTT",
+    "TTT,TT,,,,,,............R.R..TTT",
+    "TTT,TT,TT,,,..TTTT......R.R..TTT",
+    "TTT,TT,TTT,,,TTTTT......R.R..TTT",
+    "TTT,,,,,,,,,,...TT......R.R..TTT",
+    "TTT,,,,,,,,,,...........R.R..TTT",
+    "TTT,,,,,,,,,,.............,,,TTT",
+    "TTT,,,,,,,,,..........,,,,,,,TTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "N",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "E",
+      "at": 142,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        19,
+        71
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        6,
+        113
+      ]
+    },
+    {
+      "stamp": "house_s_c_door2",
+      "at": [
+        18,
+        97
+      ]
+    },
+    {
+      "stamp": "standing_house_s_door1__purple",
+      "at": [
+        22,
+        85
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        18,
+        3
+      ],
+      "text": "Grays Ferry"
+    },
+    {
+      "at": [
+        25,
+        142
+      ],
+      "text": "Grays Ferry"
+    },
+    {
+      "at": [
+        21,
+        107
+      ],
+      "text": "Grays Ferry — north to University City"
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        25,
+        39
+      ],
+      "dex": 25,
+      "zone": "industrial"
+    },
+    {
+      "at": [
+        18,
+        29
+      ],
+      "dex": 27,
+      "zone": "industrial"
+    },
+    {
+      "at": [
+        9,
+        17
+      ],
+      "dex": 41,
+      "zone": "industrial"
+    },
+    {
+      "at": [
+        15,
+        89
+      ],
+      "dex": 43,
+      "zone": "industrial"
+    },
+    {
+      "at": [
+        5,
+        143
+      ],
+      "dex": 81,
+      "zone": "industrial"
+    },
+    {
+      "at": [
+        13,
+        109
+      ],
+      "dex": 88,
+      "zone": "industrial"
+    },
+    {
+      "at": [
+        26,
+        153
+      ],
+      "dex": 92,
+      "zone": "industrial"
+    },
+    {
+      "at": [
+        14,
+        23
+      ],
+      "dex": 100,
+      "zone": "industrial"
+    },
+    {
+      "at": [
+        25,
+        24
+      ],
+      "dex": 109,
+      "zone": "industrial"
+    },
+    {
+      "at": [
+        15,
+        8
+      ],
+      "dex": 436,
+      "zone": "industrial"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        12,
+        9
+      ],
+      "item": "{item:26}",
+      "note": "Tucked beneath a loose brick along the kerb."
+    },
+    {
+      "at": [
+        13,
+        48
+      ],
+      "item": "{item:27}",
+      "note": "Resting inside a dry tin box behind the stone wall."
+    },
+    {
+      "at": [
+        9,
+        44
+      ],
+      "item": "{item:28}",
+      "note": "Wedged under a weathered plank near the rail edge."
+    },
+    {
+      "at": [
+        17,
+        116
+      ],
+      "item": "{item:4}",
+      "note": "Hidden under a pile of dry oak leaves by the stoop."
+    },
+    {
+      "at": [
+        7,
+        68
+      ],
+      "item": "{item:17}",
+      "note": "Tucked into a sheltered niche under the window ledge."
+    },
+    {
+      "at": [
+        20,
+        142
+      ],
+      "item": "{item:18}",
+      "note": "Set inside an upturned wooden crate by the lane."
+    },
+    {
+      "at": [
+        19,
+        153
+      ],
+      "item": "{item:22}",
+      "note": "Slipped behind a loose fence post along the path."
+    },
+    {
+      "at": [
+        13,
+        75
+      ],
+      "item": "{item:25}",
+      "note": "Resting on a dry stone shelf beneath the hedge."
+    },
+    {
+      "at": [
+        24,
+        25
+      ],
+      "item": "{item:76}",
+      "note": "Tucked beneath a loose brick along the kerb."
+    },
+    {
+      "at": [
+        21,
+        106
+      ],
+      "item": "{item:78}",
+      "note": "Resting inside a dry tin box behind the stone wall."
+    }
+  ]
+}

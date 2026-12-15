@@ -2064,6 +2064,8 @@ const MAX_TOWN_SIGNS_HOOD: int = 13
 const MAX_TOWN_ITEMS_HOOD: int = 9
 const MIN_STREET_POKEMON_HOOD: int = 6
 const MAX_STREET_POKEMON_HOOD: int = 13
+const MIN_SURVIVORS_HOOD: int = 3
+const MAX_SURVIVORS_HOOD: int = 9
 
 static var _spawn_pool_cache: Dictionary = {}
 
@@ -2549,7 +2551,7 @@ static func check_town(compiled: Dictionary, area: Dictionary, town_rect_overrid
 	elif is_hood:
 		if town_land_tiles < MIN_TOWN_LAND_HOOD or town_land_tiles > MAX_TOWN_LAND_HOOD:
 			t6_ok = false
-		if total_survivors < 3 or total_survivors > 6:
+		if total_survivors < MIN_SURVIVORS_HOOD or total_survivors > MAX_SURVIVORS_HOOD:
 			t6_ok = false
 		if street_pkm.size() < MIN_STREET_POKEMON_HOOD or street_pkm.size() > MAX_STREET_POKEMON_HOOD:
 			t6_ok = false

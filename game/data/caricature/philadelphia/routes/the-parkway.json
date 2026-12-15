@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "id": "route:philadelphia:the-parkway#1",
+  "rows": [
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTT,,,,,,,,=======...........TTT",
+    "TTT,TT,,,,,=======....TTT....TTT",
+    "TTT,TTT,,,,=======....TTT....TTT",
+    "TTT,,,,,,,,===.............,,TTT",
+    "TTT,TTT,,,,===.........TT,,,,TTT",
+    "TTT,TTT,,,,===.....,,,TTT,,,,TTT",
+    "TTT,,,,,,,,===...,,,,,,,,,,,,TTT",
+    "TTT,,TT,...===..,,,,,,TT,,,,,TTT",
+    "TTT,TTT....===..,,,,,,TT,,,,,TTT",
+    "TTT........===..,,,,,,TT,,,,,TTT",
+    "TTT........===..,,,TT,TT,,,,,TTT",
+    "TTT.,,,....===..,,,TT,TT,,,,,TTT",
+    "TTT.,,,....===..,,,TT,,,,,,,,TTT",
+    "TTT.,,,....===..,,,TT,TT,,,,,TTT",
+    "TTT........===..,,,TT,TTT,,,,TTT",
+    "TTT........===..,,,,,,,,,,,,,TTT",
+    "TTT....TTT.===..,,,TT,,,,,,,,TTT",
+    "TTT....TTT.===..,,,TTT,,,,,,,TTT",
+    "TTT........===...,,,,,,,,,,,,TTT",
+    "TTT.....TT.===..TT,TTT,,,....TTT",
+    "TTT....TTT.===..TTTTTT.......TTT",
+    "TTT........===...............TTT",
+    "TTT....TT..===..TTT.TT.......TTT",
+    "TTT....TT..===..TTTTTT.......TTT",
+    "TTT....TT,,=========.....!...TTT",
+    "TTT.TT,TT,,=========.........TTT",
+    "TTT,TT,TT,,=========....,,,..TTT",
+    "TTT,TT,,,,,,,,,,.===....,,,..TTT",
+    "TTT,TT:TT,,,,,TT,===....,,,..TTT",
+    "TTT,TT,TTT,,,TTT,===.........TTT",
+    "TTT,,,,,,,,,,,,,,===.........TTT",
+    "TTT,TT,,,,,,,TT,,===..TTT....TTT",
+    "TTT,TTT,,,,,,TT,,===..TTT....TTT",
+    "TTT,,,,,,,,,,TT,,===.........TTT",
+    "TTT,TTT,,,,,,TT,,===...TT....TTT",
+    "TTT,TTT,,,,,,TT,,===..TTT....TTT",
+    "TTT,,,,,,,,,,,,,,===.......,,TTT",
+    "TTT,,TT,,,TT,TT,.===..TT,,,,,TTT",
+    "TTT,TTT,,,TT,TTT.===.,TT,,,,,TTT",
+    "TTT,,,,,,,,,.....===,,TT,,,,,TTT",
+    "TTT,,,,,..TT.TTT.===,,TT:,,,,TTT",
+    "TTT.......TTTTTT.===,,TT:,,,,TTT",
+    "TTT..............===,,,,,,,,,TTT",
+    "TTT.......TTT....===,,TT,,,,,TTT",
+    "TTT.......TTT.!..===,,TTT,,,,TTT",
+    "TTT..............===,,,,,,,,,TTT",
+    "TTT....TTT.TT....===,,,,,,,,,TTT",
+    "TTT....TTTTTT....===,,,,,,,,,TTT",
+    "TTT............=====,,,,,,,,,TTT",
+    "TTT.....TTTT...=====,,,,,,,,,TTT",
+    "TTT....TTTTT...=====,,,,,,,,,TTT",
+    "TTT.......TT...===..,,,,,,,,,TTT",
+    "TTT....TT......===..TT,,-....TTT",
+    "TTT....TT......===.TTT.......TTT",
+    "TTT....TT......===...........TTT",
+    "TTT...........====...........TTT",
+    "TTT...........====,..........TTT",
+    "TTT.......,,,,====,..........TTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "N",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "S",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        7,
+        13
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        22,
+        51
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        18,
+        3
+      ],
+      "text": "The Parkway"
+    },
+    {
+      "at": [
+        14,
+        57
+      ],
+      "text": "The Parkway"
+    },
+    {
+      "at": [
+        16,
+        30
+      ],
+      "text": "Rodin Museum"
+    }
+  ],
+  "people": [
+    {
+      "id": "phl_rt_the_parkway",
+      "name": "Monty",
+      "at": [
+        17,
+        32
+      ],
+      "facing": "S",
+      "sprite": "young_man",
+      "role": "talk",
+      "lines": [
+        "The Parkway's flags came down years ago. We left the poles. In the wind they creak like a ship's rigging.",
+        "Walk it at dawn and you'll meet the runners. Walk it after dark and you'll meet what's worse. Dawn."
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        10,
+        59
+      ],
+      "dex": 10,
+      "zone": "parkland"
+    },
+    {
+      "at": [
+        20,
+        39
+      ],
+      "dex": 16,
+      "zone": "parkland"
+    },
+    {
+      "at": [
+        19,
+        5
+      ],
+      "dex": 19,
+      "zone": "parkland"
+    },
+    {
+      "at": [
+        12,
+        12
+      ],
+      "dex": 21,
+      "zone": "parkland"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        13,
+        16
+      ],
+      "item": "{item:26}",
+      "note": "Tucked beneath a loose brick along the kerb."
+    },
+    {
+      "at": [
+        6,
+        29
+      ],
+      "item": "{item:27}",
+      "note": "Resting inside a dry tin box behind the stone wall."
+    },
+    {
+      "at": [
+        11,
+        10
+      ],
+      "item": "{item:28}",
+      "note": "Wedged under a weathered plank near the rail edge."
+    },
+    {
+      "at": [
+        24,
+        28
+      ],
+      "item": "{item:3}",
+      "note": "Left in a canvas pouch beside the gutter grate."
+    }
+  ]
+}

@@ -1,0 +1,768 @@
+{
+  "schema": 1,
+  "id": "camp:philadelphia",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTT###############TTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTT#TTTTTT#TTTTTT#TTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTT...............TTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTT...............TTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTT...............TTTTTTT......TTTTTTTTTTTT",
+    "TTTTTTTTTT.........TTTTT...............TTTTTTT......TTTTTTTTTTTT",
+    "TTTTTTTTTT.........TTTTT...............TTTTTTT......TTTTTTTTTTTT",
+    "TTTTTTTTTT.........TTTTT...............TTTTTTT......TTTTTTTTTTTT",
+    "TTTTTTTTTT.........TTTTT...............TTTTTTT......TTTTTTTTTTTT",
+    "TTTTTTTTTT.........TTTTT...............TTT.TTT......TTTTTTTTTTTT",
+    "TTTTTTTTTT.........TTTT................TT..TTT......TTTTTTTTTTTT",
+    "TTTTTTTTTT............T................TT....T......TTTTTTTTTTTT",
+    "TTTTTTTTTT..........................................TTTTTTTTTTTT",
+    "TTTTTTTTTT..........................................TTTTTTTTTTTT",
+    "TTTTTTTTT----------------..............----------------TTTTTTTTT",
+    "TTTTTTTTT----------------..............----------------TTTTTTTTT",
+    "TTTTTTTTT----------------..............----------------TTTTTTTTT",
+    "TTTTTTTTTTTTTTT....---....................---....TTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTT.......---####################---......TTTTTTTTTTTTT",
+    "TTTTTTTTTTTT**.....---#######------#######---......TTTTTTTTTTTTT",
+    "TTTTTTTTTTTT**.....---#######------#######---......TTTTTTTTTTTTT",
+    "TTTTTTTTTTTT.......---**#####------#####**---......TTTTTTTTTTTTT",
+    "TTTTTTTTTTTT.......---**#####------#####**---......TTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTT....---#######------#######---TT..TTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTT....---#######------#######---TT...TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTT....---#######------#######---.....TTTTTTTTTTTTTT",
+    "TTTTTTTTT#--------------------------------------------#TTTTTTTTT",
+    "TTTTTTTTT#-------------------------------------------##*TTTTTTTT",
+    "TTTTTTTT*#-----------------------------------------#-##*TTTTTTTT",
+    "TTTTTTTT*#-----------------------------------------####**TTTTTTT",
+    "TTTTTTTTTTTTTTT....---#######------#######---....TTTTTTTTTTTTTTT",
+    "TTTTTTTTTT.........---#######------#######---....TTTTTTTTTTTTTTT",
+    "TTTTTTTTTT.........---.......------.......---......TTTTTTTTTTTTT",
+    "TTTTTTTTTT.........---..~~~~.------.~~~~..---......TTTTTTTTTTTTT",
+    "TTTTTTTTTT.........---..~~~~.------.~~~~..---......TTTTTTTTTTTTT",
+    "TTTTTTTTTT.........---..~~~~.------.~~~~..---......TTTTTTTTTTTTT",
+    "TTTTTTTTTT.........---.......------.......---......TTTTTTTTTTTTT",
+    "TTTTTTTTTT.........---.......------.......---....TTTTTTTTTTTTTTT",
+    "TTTTTTTTTT.........---TT.....------...TT..---....TTTT*:TTTTTTTTT",
+    "TTTTTTTTTTTT!TT....---TT.....------...TT..---....TTT!*:TTTTTTTTT",
+    "TTTTTTTTTT##----------------------------------------##*TTTTTTTTT",
+    "TTTTTTTTTT##----------------------------------------##*TTTTTTTTT",
+    "TTTTTT*:::=##-------------------------------------####:TTTTTTTTT",
+    "TTTTTTTTTTTTTTT..............------..............TTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTT..BBBBTTTTTT..------TT..T..T.TTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTT~~~~BBBB~~~~TTTT------TTTTT....TTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTT~~~~BBBB~~~~TT..------.*TTT....TTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTT~~~~BBBB~~~~TT.T------T*TTT..TTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTBBBBTTTTTT..------..TTT..TTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTT===#*TTTTTTT-----#TTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTT----##TTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTT**TTTTTTTTTTTT--#-#=:*:TTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTT::::::::::::*T--###=::#TTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTT:------------****:#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "lamp": [
+    31,
+    26
+  ],
+  "openings": [],
+  "objects": [
+    {
+      "stamp": "phl_city_hall",
+      "at": [
+        25,
+        4
+      ],
+      "name": "Philadelphia City Hall"
+    },
+    {
+      "stamp": "waypost_board",
+      "at": [
+        34,
+        25
+      ]
+    },
+    {
+      "stamp": "standing_block_9x9_b",
+      "at": [
+        10,
+        8
+      ],
+      "interior": "philadelphia:camp-infirmary",
+      "name": "Waypost Infirmary"
+    },
+    {
+      "stamp": "standing_block_8x7_a",
+      "at": [
+        10,
+        34
+      ],
+      "interior": "philadelphia:camp-trading-post",
+      "name": "Waypost Trading Post"
+    },
+    {
+      "stamp": "standing_block_6x11_b",
+      "at": [
+        46,
+        7
+      ],
+      "interior": "philadelphia:camp-lamp-workshop",
+      "name": "Lamp Oil Workshop"
+    },
+    {
+      "stamp": "standing_house_m__green",
+      "at": [
+        46,
+        35
+      ],
+      "interior": "philadelphia:camp-east-cottage",
+      "name": "East Lane Cottage"
+    },
+    {
+      "stamp": "standing_house_s_door2__blue",
+      "at": [
+        12,
+        21
+      ],
+      "interior": "philadelphia:camp-west-cottage",
+      "name": "West Lane Cottage"
+    },
+    {
+      "stamp": "standing_house_s_door1__purple",
+      "at": [
+        47,
+        21
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        22,
+        18
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        40,
+        18
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        27,
+        49
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        36,
+        49
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        33,
+        23
+      ],
+      "text": "City Hall — the tower that once looked over the whole grid, now over the Waypost."
+    },
+    {
+      "at": [
+        29,
+        55
+      ],
+      "text": "Broad Street — south to South Street"
+    },
+    {
+      "at": [
+        53,
+        29
+      ],
+      "text": "Market Street — east to Market East"
+    },
+    {
+      "at": [
+        10,
+        31
+      ],
+      "text": "Market Street — west to Logan Square"
+    },
+    {
+      "at": [
+        23,
+        13
+      ],
+      "text": "Broad Street — north to Fairmount"
+    },
+    {
+      "at": [
+        18,
+        18
+      ],
+      "text": "Waypost Infirmary"
+    },
+    {
+      "at": [
+        45,
+        19
+      ],
+      "text": "Lamp Oil Workshop"
+    },
+    {
+      "at": [
+        19,
+        41
+      ],
+      "text": "Waypost Trading Post"
+    },
+    {
+      "at": [
+        45,
+        39
+      ],
+      "text": "East Lane Cottage"
+    },
+    {
+      "at": [
+        17,
+        25
+      ],
+      "text": "West Lane Cottage"
+    },
+    {
+      "at": [
+        29,
+        36
+      ],
+      "text": "Dilworth Plaza"
+    },
+    {
+      "at": [
+        15,
+        46
+      ],
+      "text": "South Boardwalk"
+    },
+    {
+      "at": [
+        40,
+        44
+      ],
+      "text": "South Planter Court"
+    },
+    {
+      "at": [
+        37,
+        22
+      ],
+      "text": "City Hall Courtyard"
+    },
+    {
+      "at": [
+        12,
+        44
+      ],
+      "text": "West Camp Lane"
+    },
+    {
+      "at": [
+        51,
+        44
+      ],
+      "text": "East Camp Lane"
+    },
+    {
+      "at": [
+        27,
+        46
+      ],
+      "text": "South Square"
+    },
+    {
+      "at": [
+        37,
+        46
+      ],
+      "text": "Garden Lane"
+    }
+  ],
+  "town": [
+    [
+      0,
+      0,
+      64,
+      64
+    ]
+  ],
+  "fixtures": [
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        37,
+        25
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        28,
+        33
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        35,
+        33
+      ]
+    },
+    {
+      "kind": "standin_bench",
+      "at": [
+        26,
+        22
+      ]
+    },
+    {
+      "kind": "em_crate_stack",
+      "at": [
+        18,
+        36
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        18,
+        38
+      ]
+    },
+    {
+      "kind": "em_planter_box",
+      "at": [
+        41,
+        47
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        41,
+        49
+      ]
+    },
+    {
+      "kind": "em_market_stall_blue",
+      "at": [
+        41,
+        35
+      ]
+    },
+    {
+      "kind": "em_iron_fence_h",
+      "at": [
+        19,
+        14
+      ]
+    },
+    {
+      "kind": "em_iron_fence_h",
+      "at": [
+        20,
+        14
+      ]
+    },
+    {
+      "kind": "em_iron_fence_h",
+      "at": [
+        21,
+        14
+      ]
+    },
+    {
+      "kind": "em_iron_fence_h",
+      "at": [
+        42,
+        14
+      ]
+    },
+    {
+      "kind": "em_iron_fence_h",
+      "at": [
+        43,
+        14
+      ]
+    },
+    {
+      "kind": "em_iron_fence_h",
+      "at": [
+        44,
+        14
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        18,
+        29
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        41,
+        23
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        45,
+        43
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        23,
+        30
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        21,
+        25
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        27,
+        42
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        33,
+        43
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        25,
+        27
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        33,
+        30
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        39,
+        32
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        44,
+        31
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        31,
+        40
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        29,
+        30
+      ]
+    }
+  ],
+  "people": [
+    {
+      "id": "phl_camp_gate_guard",
+      "name": "Gate Guard Mercer",
+      "at": [
+        32,
+        54
+      ],
+      "facing": "S",
+      "sprite": "ranger",
+      "role": "guard",
+      "lines": [
+        "Ten winters this gate looked out on grey. This spring the fog drew back from City Hall, and then you walked in.",
+        "Keep walking the city and it keeps holding. Just be inside the lamplight by dark. The dark here is hungry."
+      ]
+    },
+    {
+      "id": "phl_camp_lamplighter",
+      "name": "Ignatius the Lamplighter",
+      "at": [
+        30,
+        26
+      ],
+      "facing": "S",
+      "sprite": "lamplighter",
+      "role": "lamplighter",
+      "lines": [
+        "The streetlights went out all at once, one January night. Every city on the grid, Boston to Richmond, together.",
+        "This lamp burns oil, not current. The fog drinks whatever runs through wires. It can't drink a flame I trim by hand."
+      ]
+    },
+    {
+      "id": "phl_camp_elder",
+      "name": "Elder Philippa",
+      "at": [
+        27,
+        23
+      ],
+      "facing": "S",
+      "sprite": "elder_woman",
+      "role": "elder",
+      "lines": [
+        "It started underground. The subway under Market Street emptied first, and the fog pooled down there in the dark.",
+        "By winter it was rising through the grates like breath. Then the power failed, and it came up the stairs."
+      ]
+    },
+    {
+      "id": "phl_camp_quartermaster",
+      "name": "Quartermaster Dolores",
+      "at": [
+        20,
+        37
+      ],
+      "facing": "E",
+      "sprite": "shopkeeper",
+      "role": "trader",
+      "lines": [
+        "Nothing here's for sale. We share what the searchers carry home, and we don't ask where the shelves were.",
+        "Pharmacies still hold medicine, and hardware stores still hold catching gear. Search them before dark."
+      ]
+    },
+    {
+      "id": "phl_camp_orderly",
+      "name": "Orderly Vance",
+      "at": [
+        15,
+        18
+      ],
+      "facing": "S",
+      "sprite": "healer",
+      "role": "healer",
+      "lines": [
+        "The healing machines ran on the grid, so they died with it. Here it's cots, blankets and a kettle.",
+        "A night on a cot steadies a tired team. Real mending only happens at home, behind your own door."
+      ]
+    },
+    {
+      "id": "phl_camp_kid",
+      "name": "Little Tilly",
+      "at": [
+        25,
+        34
+      ],
+      "facing": "S",
+      "sprite": "child_girl",
+      "role": "kid",
+      "lines": [
+        "I saw you on the steps by the fountain last night. You didn't wave. You just did what I did, after me.",
+        "Mom says you were home before dark. So who was on the steps?"
+      ]
+    },
+    {
+      "id": "phl_camp_archivist",
+      "name": "Archivist Severin",
+      "at": [
+        38,
+        28
+      ],
+      "facing": "W",
+      "sprite": "scientist",
+      "role": "scholar",
+      "lines": [
+        "A doctor named Ruth Calder came through from New York years back. She asked about the drains, not the dead.",
+        "She slept at the Franklin Institute and filled notebooks. Then she went south, toward DC, and didn't come back."
+      ]
+    },
+    {
+      "id": "phl_camp_carpenter",
+      "name": "Carpenter Rocco",
+      "at": [
+        19,
+        51
+      ],
+      "facing": "N",
+      "sprite": "town_man",
+      "role": "talk",
+      "lines": [
+        "Ever notice the fog never sits on a path people walk? I've rebuilt this boardwalk three times. It's still here.",
+        "A road holds as long as somebody uses it. That's all a Waypost is: ground we refused to stop walking."
+      ]
+    },
+    {
+      "id": "phl_camp_old_fitz",
+      "name": "Old Fitz",
+      "at": [
+        49,
+        27
+      ],
+      "facing": "W",
+      "sprite": "elder_man",
+      "role": "elder",
+      "lines": [
+        "Before the Stillness you could swap Pokémon at any centre in the country. Those networks ran through the wires.",
+        "The wires were the first thing the fog drank. Your boxes live on the old terminal at home now. Nowhere else."
+      ]
+    },
+    {
+      "id": "phl_camp_gardener",
+      "name": "Sunny",
+      "at": [
+        42,
+        48
+      ],
+      "facing": "S",
+      "sprite": "lass",
+      "role": "gardener",
+      "lines": [
+        "These planters get water I carry by hand. The mains went dry the second winter. The fog drank them too.",
+        "Keep a garden at home and tend it. Berries are the one thing in this city that grow back for you."
+      ]
+    },
+    {
+      "id": "phl_camp_steward",
+      "name": "Steward Prosper",
+      "at": [
+        36,
+        26
+      ],
+      "facing": "S",
+      "sprite": "gentleman",
+      "role": "talk",
+      "lines": [
+        "The board by the lamp shows where the ground's firm enough to try. Pick two of the four nearest to start.",
+        "Every neighbourhood you settle firms up the ones beside it. The old city by the Bell opens last."
+      ]
+    },
+    {
+      "id": "phl_camp_scout",
+      "name": "Scout Tamsin",
+      "at": [
+        42,
+        12
+      ],
+      "facing": "N",
+      "sprite": "hiker",
+      "role": "talk",
+      "lines": [
+        "North of here, under Grand Central, a man named Dex Ocampo keeps one line of lights running. He's a Warden.",
+        "If the fog's learning someone, Dex will want to hear it. New York opens once this city stands whole."
+      ]
+    },
+    {
+      "id": "phl_camp_nurse",
+      "name": "Nurse Bettina",
+      "at": [
+        11,
+        18
+      ],
+      "facing": "S",
+      "sprite": "healer",
+      "role": "talk",
+      "lines": [
+        "After dark the Ghosts come out of the station mouths and the grates. They follow the warm air up.",
+        "Be back under the lamp by nightfall. If you can't make it back, don't stop near anything that hums."
+      ]
+    },
+    {
+      "id": "phl_camp_watchman",
+      "name": "Watchman Brennan",
+      "at": [
+        52,
+        31
+      ],
+      "facing": "E",
+      "sprite": "ranger",
+      "role": "guard",
+      "lines": [
+        "The towers downtown went silent with the grid. Now Steel and Electric Pokémon nest up there in the dark.",
+        "They're drawn to anything still live. Keep your lantern low when you pass under them."
+      ]
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        18,
+        19
+      ],
+      "item": "{item:18}",
+      "note": "Tucked behind a rain barrel beside the infirmary wall."
+    },
+    {
+      "at": [
+        44,
+        19
+      ],
+      "item": "{item:26}",
+      "note": "Resting inside a dry oil tin behind the lamp workshop."
+    },
+    {
+      "at": [
+        19,
+        43
+      ],
+      "item": "{item:3}",
+      "note": "Slipped under a loose paving brick near the trading post."
+    },
+    {
+      "at": [
+        44,
+        43
+      ],
+      "item": "{item:27}",
+      "note": "Hidden in a timber crate behind East Lane Cottage."
+    },
+    {
+      "at": [
+        30,
+        52
+      ],
+      "item": "{item:17}",
+      "note": "Wedged beside a stone kerb near the south gate."
+    },
+    {
+      "at": [
+        34,
+        52
+      ],
+      "item": "{item:25}",
+      "note": "Resting in a dry planter niche along the south lawn."
+    }
+  ]
+}

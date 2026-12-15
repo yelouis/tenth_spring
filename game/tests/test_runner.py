@@ -342,6 +342,7 @@ def main():
 		"caricature_check_test",
 		"caricature_dc_test",
 		"caricature_map_test",
+		"caricature_philadelphia_test",
 		"db_legacy_import_test",
 		"db_migration_test",
 		"db_test",

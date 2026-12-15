@@ -1,0 +1,175 @@
+{
+  "schema": 1,
+  "id": "route:philadelphia:market-street#1",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTT,,,,,,,,,,.....................................,,,,,,,,,,,TTT",
+    "TTT,TT,,,,,,,TT.TT....TTT.TT......TT...,,,.TT.TT.,,,TTT,TT,,,TTT",
+    "TTT,TTT,,,,,,TT.TT....TTTTTT......TTT..,,,.TT.TT..,,TTTTTT,,,TTT",
+    "TTT,,,,,,,,,,TT......!.....,,,.........,,,.TT.....,,,,,,,,,,,TTT",
+    "TTT,TTT,,,,,,TT........TTTT,,,,TT.TTT......TT.....,,,TTTT,,,,TTT",
+    "TTT,TTT,,,,,,TT....,,,TTTTT,,,,TTTTTT......TT.....,,TTTTT,,,,TTT",
+    "TTT,,,,,,,,......,,,,,,,,TT,,,,,..................,,,,,TT,,,,TTT",
+    "TTT,,TT,..TT....,,,,,,TT,,,,,,,,........TT.TT.....,,TT,,,,,,,TTT",
+    "TTT,TTT...TT....,,,,,,TT,,,,,,,,........TT.TTT....,,TT,,,,,,,TTT",
+    "TTT.............,,,,,,TT,,,,,,,,..................,,TT,,,,,,,TTT",
+    "TTT.......TT....,,,,,,TT,,,,,,,,........TT.TTT.....,TT,,,,,,.TTT",
+    "======....TTT...,,,,,,TT,,,,,,,,........TTTTTT......TT,...======",
+    "================================================================",
+    "================================================================",
+    "================================================================",
+    "TTT.............,,,,,,,,,,,,,,,,............,,,,,............TTT",
+    "TTT....TTT.TT...,,,TT,,,,,,,TT,TT....TTT,TT,,,,,,TT...,,,....TTT",
+    "TTT....TTTTTT...,,,TTT,,,,,,TT,TT....TTTTTT,,,,,,TTT..,,,....TTT",
+    "TTT..............,,,,,,,,,,,TT.....,,,,,,,,,,,,,,,....,,,....TTT",
+    "TTT.....TTTT....TT,TTT,,,...TT.....,,,TTTT,,,,TT,TTT.........TTT",
+    "TTT....TTTTT....TTTTTT......TT....,,,TTTTT,,,,TTTTTT.........TTT",
+    "TTT.......TT......................,,,,,,TT,,,,,,,,,...,,,....TTT",
+    "TTT...............................,,,,,,,,,,,,,,,,,...,,,....TTT",
+    "TTT....................!..........,,,,,,,,,,,,,,,,,...,,,....TTT",
+    "TTT......,,,,,,...................,,,,,,,,,,,,,,,,,..........TTT",
+    "TTT...,,,,,,,,,,...................,,,,,,,,,,,,,,,,..........TTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "W",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "E",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        14,
+        10
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        32,
+        11
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        6,
+        14
+      ],
+      "text": "Market Street"
+    },
+    {
+      "at": [
+        57,
+        14
+      ],
+      "text": "Market Street"
+    },
+    {
+      "at": [
+        33,
+        18
+      ],
+      "text": "Lit Brothers Building"
+    }
+  ],
+  "people": [
+    {
+      "id": "phl_rt_market_street",
+      "name": "Hector",
+      "at": [
+        32,
+        16
+      ],
+      "facing": "S",
+      "sprite": "town_man",
+      "role": "talk",
+      "lines": [
+        "Market Street runs straight to the Hall. Under it, the old subway. Walk the street, never the stairs.",
+        "The grates breathe at night. If the air from one is warm, step around it. Warm means something's down there."
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        14,
+        19
+      ],
+      "dex": 81,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        7,
+        14
+      ],
+      "dex": 100,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        37,
+        10
+      ],
+      "dex": 25,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        59,
+        19
+      ],
+      "dex": 198,
+      "zone": "downtown"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        16,
+        26
+      ],
+      "item": "{item:26}",
+      "note": "Tucked beneath a loose brick along the kerb."
+    },
+    {
+      "at": [
+        56,
+        17
+      ],
+      "item": "{item:27}",
+      "note": "Resting inside a dry tin box behind the stone wall."
+    },
+    {
+      "at": [
+        49,
+        7
+      ],
+      "item": "{item:28}",
+      "note": "Wedged under a weathered plank near the rail edge."
+    },
+    {
+      "at": [
+        35,
+        6
+      ],
+      "item": "{item:3}",
+      "note": "Left in a canvas pouch beside the gutter grate."
+    }
+  ]
+}

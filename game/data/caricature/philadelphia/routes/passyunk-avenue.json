@@ -1,0 +1,207 @@
+{
+  "schema": 1,
+  "id": "route:philadelphia:passyunk-avenue#1",
+  "rows": [
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTT,,,,,,,,=======...........TTT",
+    "TTT,TT,,,,,=======....TTT....TTT",
+    "TTT,TTT,,,,=======....TTT....TTT",
+    "TTT,,,,,,,,===.............,,TTT",
+    "TTT,TTT,,,,===.........TT,,,,TTT",
+    "TTT,TTT,,,,===.....,,,TTT,,,,TTT",
+    "TTT,,,,,,,,===...,,,,,,,,,,,,TTT",
+    "TTT,,TT,...===..,,,,,,TT,,,,,TTT",
+    "TTT,TTT....===..,,,,,,TT,,,,,TTT",
+    "TTT........===..,,,,,,TT,,,,,TTT",
+    "TTT........===..,,,TT,TT,,,,,TTT",
+    "TTT.,,,....===..,,,TT,TT,,,,,TTT",
+    "TTT.,,,....===..,,,TT,,,,,,,,TTT",
+    "TTT.,,,....===..,,,TT,TT,,,,,TTT",
+    "TTT........===..,,,TT,TTT,,,,TTT",
+    "TTT........===..,,,,,,,,,,,,,TTT",
+    "TTT....TTT.===..,,,TT,,,,,,,,TTT",
+    "TTT...!TTT.===..,,,TTT,,,,,,,TTT",
+    "TTT........===...,,,,,,,,,,,,TTT",
+    "TTT.....TT.===..TT,TTT,,,....TTT",
+    "TTT....TTT.===..TTTTTT.......TTT",
+    "TTT........===...............TTT",
+    "TTT....TT..===..TTT.TT.......TTT",
+    "TTT....TT..===..TTTTTT.......TTT",
+    "TTT....TT,,=========.....!...TTT",
+    "TTT.TT,TT,,=========.........TTT",
+    "TTT,TT,TT,,=========....,,,..TTT",
+    "TTT,TT,,,,,,,,,,.===....,,,..TTT",
+    "TTT,TT,,,,,,,,,,,===....,,,..TTT",
+    "TTT,TT,,,,,,,,,,,===.........TTT",
+    "TTT,,,,,,,,,,,,,,===.........TTT",
+    "TTT,TT,,,,,,,,,,,===..TTT....TTT",
+    "TTT,TTT,,,,,,,,,,===..TTT....TTT",
+    "TTT,,,,,,,,-,,,,,===.........TTT",
+    "TTT,TTT,,,,,,,,,,===...TT....TTT",
+    "TTT,TTT,,,,,,,,,,===..TTT....TTT",
+    "TTT,,,,,,,,,,,,,,===.......,,TTT",
+    "TTT,,TT,,,TT,-,,.===..TT,,,,,TTT",
+    "TTT,TTT,,,TT,,,..===.,TT,,,,,TTT",
+    "TTT,,,,,,,,,.....===,,TT,,,,,TTT",
+    "TTT,,,,,..TT.TTT.===,,TT:,,,,TTT",
+    "TTT.......TTTTTT.===,,TT:,,,,TTT",
+    "TTT..............===,,,,,,,,,TTT",
+    "TTT.......TTT....===,,TT,,,,,TTT",
+    "TTT.......TTT....===,,TTT,,,,TTT",
+    "TTT..............===,,,,,,,,,TTT",
+    "TTT....TTT.TT....===,,,,,,,,,TTT",
+    "TTT....TTTTTT....===,,,,,,,,,TTT",
+    "TTT............=====,,,,,,,,,TTT",
+    "TTT.....TTTT...=====,,,,,,,,,TTT",
+    "TTT....TTTTT...=====,,,,,,,,,TTT",
+    "TTT.......TT...===..,,,,,,,,,TTT",
+    "TTT....TT......===..TT,,,....TTT",
+    "TTT....TT......===.TTT.......TTT",
+    "TTT....TT......===...........TTT",
+    "TTT...........====...........TTT",
+    "TTT...........====,..........TTT",
+    "TTT.......,,,,====,..........TTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "N",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "S",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        12,
+        36
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        9,
+        32
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        18,
+        3
+      ],
+      "text": "Passyunk Avenue"
+    },
+    {
+      "at": [
+        14,
+        57
+      ],
+      "text": "Passyunk Avenue"
+    },
+    {
+      "at": [
+        16,
+        30
+      ],
+      "text": "Columbus Square"
+    }
+  ],
+  "people": [
+    {
+      "id": "phl_rt_passyunk_avenue",
+      "name": "Domenic",
+      "at": [
+        17,
+        32
+      ],
+      "facing": "S",
+      "sprite": "town_man",
+      "role": "talk",
+      "lines": [
+        "Passyunk runs on the diagonal, the only street in the grid that does. The old planners must have hated it.",
+        "The fountain at the end used to sing. Giuseppina's been trying to get it going for ten years. Ask her."
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        20,
+        32
+      ],
+      "dex": 16,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        21,
+        5
+      ],
+      "dex": 25,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        21,
+        59
+      ],
+      "dex": 35,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        6,
+        57
+      ],
+      "dex": 52,
+      "zone": "retail"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        5,
+        23
+      ],
+      "item": "{item:26}",
+      "note": "Tucked beneath a loose brick along the kerb."
+    },
+    {
+      "at": [
+        23,
+        53
+      ],
+      "item": "{item:27}",
+      "note": "Resting inside a dry tin box behind the stone wall."
+    },
+    {
+      "at": [
+        13,
+        6
+      ],
+      "item": "{item:28}",
+      "note": "Wedged under a weathered plank near the rail edge."
+    },
+    {
+      "at": [
+        14,
+        34
+      ],
+      "item": "{item:4}",
+      "note": "Hidden under a pile of dry oak leaves by the stoop."
+    }
+  ]
+}

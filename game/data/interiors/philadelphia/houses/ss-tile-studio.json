@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "id": "philadelphia:ss-tile-studio",
+  "area_id": "hood:philadelphia:south-street",
+  "title": "Bainbridge Tile Studio",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Bainbridge Tile Studio",
+      "theme": "wood",
+      "kit": "cottage_wood",
+      "width": 12,
+      "height": 11,
+      "grid": [
+        "############",
+        "============",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWRRRRWWWW",
+        "WWWWRRRRWWWW",
+        "WWWWRRRRWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWDDWWWWW"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_reading_table_lamp",
+          "at": [
+            4,
+            5
+          ]
+        },
+        {
+          "stamp": "int_item_ball",
+          "at": [
+            1,
+            9
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_bookshelf_2x2",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "fixture": "em_wall_clock_1x1",
+          "at": [
+            4,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_window_2x1",
+          "at": [
+            6,
+            0
+          ]
+        },
+        {
+          "fixture": "em_cot_bed_1x2",
+          "at": [
+            10,
+            2
+          ]
+        },
+        {
+          "fixture": "em_sofa_2x2",
+          "at": [
+            8,
+            6
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            1,
+            7
+          ]
+        },
+        {
+          "fixture": "em_stool_1x1",
+          "at": [
+            3,
+            6
+          ]
+        }
+      ],
+      "npcs": [],
+      "items": [
+        {
+          "id": "phl_ss_tile_studio_item",
+          "at": [
+            1,
+            9
+          ],
+          "name": "{item:22}"
+        }
+      ],
+      "signs": []
+    }
+  ]
+}

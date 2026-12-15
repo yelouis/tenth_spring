@@ -1,0 +1,121 @@
+{
+  "schema": 1,
+  "id": "philadelphia:ss-record-shop",
+  "area_id": "hood:philadelphia:south-street",
+  "title": "South Street Records",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — South Street Records",
+      "theme": "wood",
+      "kit": "gallery_wood",
+      "width": 12,
+      "height": 11,
+      "grid": [
+        "############",
+        "============",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWRRRRRRWWW",
+        "WWWRRRRRRWWW",
+        "WWWRRRRRRWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWDDWWWWW"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_archive_bookshelf",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "stamp": "int_reading_table_lamp",
+          "at": [
+            5,
+            5
+          ]
+        },
+        {
+          "stamp": "int_item_ball",
+          "at": [
+            10,
+            5
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_wall_window_2x1",
+          "at": [
+            5,
+            0
+          ]
+        },
+        {
+          "fixture": "em_bookshelf_2x2",
+          "at": [
+            9,
+            1
+          ]
+        },
+        {
+          "fixture": "em_sofa_2x2",
+          "at": [
+            2,
+            5
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            10,
+            8
+          ]
+        },
+        {
+          "fixture": "em_trash_can_1x1",
+          "at": [
+            1,
+            9
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "phl_ss_record_keeper",
+          "name": "Dashiell",
+          "at": [
+            8,
+            4
+          ],
+          "facing": "S",
+          "sprite": "young_man",
+          "role": "talk",
+          "text": [
+            "Records play on a hand-cranked table. No current, no fog in the groove. That's my one rule.",
+            "Benny's been at those murals since the first spring. Help him once and you'll see the street breathe."
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "phl_ss_record_shop_item",
+          "at": [
+            10,
+            5
+          ],
+          "name": "{item:26}"
+        }
+      ],
+      "signs": []
+    }
+  ]
+}

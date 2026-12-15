@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "id": "philadelphia:uc-nursing-flat",
+  "area_id": "hood:philadelphia:university-city",
+  "title": "Woodland Avenue Flat",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Woodland Avenue Flat",
+      "theme": "clinic",
+      "kit": "clinic_clean",
+      "width": 12,
+      "height": 10,
+      "grid": [
+        "############",
+        "============",
+        "............",
+        "............",
+        "....RRRR....",
+        "....RRRR....",
+        "....RRRR....",
+        "............",
+        "............",
+        ".....DD....."
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_supply_crate",
+          "at": [
+            9,
+            6
+          ]
+        },
+        {
+          "stamp": "int_item_ball",
+          "at": [
+            10,
+            8
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_medicine_shelf_2x3",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "fixture": "em_medicine_cabinet_2x2",
+          "at": [
+            3,
+            1
+          ]
+        },
+        {
+          "fixture": "em_wall_window_2x1",
+          "at": [
+            6,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_clock_1x1",
+          "at": [
+            9,
+            0
+          ]
+        },
+        {
+          "fixture": "em_cot_bed_1x2",
+          "at": [
+            1,
+            5
+          ]
+        },
+        {
+          "fixture": "em_cot_bed_1x2",
+          "at": [
+            1,
+            7
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            10,
+            1
+          ]
+        }
+      ],
+      "npcs": [],
+      "items": [
+        {
+          "id": "phl_uc_nursing_flat_item",
+          "at": [
+            10,
+            8
+          ],
+          "name": "{item:18}"
+        }
+      ],
+      "signs": []
+    }
+  ]
+}

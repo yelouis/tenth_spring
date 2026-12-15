@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "id": "philadelphia:sp-cheese-shop",
+  "area_id": "hood:philadelphia:south-philadelphia",
+  "title": "Ninth Street Cheese Shop",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Ninth Street Cheese Shop",
+      "theme": "wood",
+      "kit": "cottage_wood",
+      "width": 12,
+      "height": 10,
+      "grid": [
+        "############",
+        "============",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWRRRRRRWWW",
+        "WWWRRRRRRWWW",
+        "WWWRRRRRRWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWDDWWWWW"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_supply_crate",
+          "at": [
+            1,
+            7
+          ]
+        },
+        {
+          "stamp": "int_item_ball",
+          "at": [
+            9,
+            8
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_cot_kitchen_2x2",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "fixture": "em_cot_cabinet_2x2",
+          "at": [
+            9,
+            1
+          ]
+        },
+        {
+          "fixture": "em_wall_window_2x1",
+          "at": [
+            5,
+            0
+          ]
+        },
+        {
+          "fixture": "em_painting_meadow_2x2",
+          "at": [
+            4,
+            1
+          ]
+        },
+        {
+          "fixture": "em_wood_table_2x2",
+          "at": [
+            5,
+            5
+          ]
+        },
+        {
+          "fixture": "em_chair_w_1x1",
+          "at": [
+            4,
+            5
+          ]
+        },
+        {
+          "fixture": "em_chair_e_1x1",
+          "at": [
+            7,
+            5
+          ]
+        },
+        {
+          "fixture": "em_potted_tree_1x2",
+          "at": [
+            10,
+            6
+          ]
+        }
+      ],
+      "npcs": [],
+      "items": [
+        {
+          "id": "phl_sp_cheese_shop_item",
+          "at": [
+            9,
+            8
+          ],
+          "name": "{item:3}"
+        }
+      ],
+      "signs": []
+    }
+  ]
+}
