@@ -199,21 +199,23 @@ static func use_item_on_party(db: Object, party_slot: int, item_id: int, move_sl
 	elif BagActionsRef.PP_ITEMS.has(item_id):
 		if cur_hp <= 0: return {"ok": false, "reason": "target_fainted"}
 		var moves_arr: Array = mon.get("moves"); var pinfo: Array = BagActionsRef.PP_ITEMS[item_id]
-		var amt_pp: int = int(pinfo[0]); var restored: int = 0
-		if bool(pinfo[1]):
+		var amt_pp: int = int(pinfo[0]); var restored: int = 0; var all_moves: bool = bool(pinfo[1])
+		var restored_slot: int = -1; var restored_move_id: int = 0
+		if all_moves:
 			for mi in range(moves_arr.size()):
 				var md: Dictionary = moves_arr[mi]; var cp: int = int(md.get("pp", 0)); var mp: int = int(md.get("pp_max", 0))
 				if cp < mp:
 					var np: int = mp if amt_pp < 0 else mini(mp, cp + amt_pp)
 					md["pp"] = np; restored += (np - cp)
+					if restored_slot < 0: restored_slot = mi; restored_move_id = int(md.get("move_id", 0))
 		else:
 			var s_idx: int = _resolve_pp_slot(moves_arr, move_slot, false)
 			if s_idx >= 0:
 				var md2: Dictionary = moves_arr[s_idx]; var cp2: int = int(md2.get("pp", 0)); var mp2: int = int(md2.get("pp_max", 0))
 				var np2: int = mp2 if amt_pp < 0 else mini(mp2, cp2 + amt_pp)
-				md2["pp"] = np2; restored = np2 - cp2
+				md2["pp"] = np2; restored = np2 - cp2; restored_slot = s_idx; restored_move_id = int(md2.get("move_id", 0))
 		if restored <= 0: return {"ok": false, "reason": "no_pp_to_restore"}
-		out["kind"] = "pp_restore"; out["pp_restored"] = restored; out["ok"] = true
+		out["kind"] = "pp_restore"; out["pp_restored"] = restored; out["move_slot"] = restored_slot; out["move_id"] = restored_move_id; out["all_moves"] = all_moves; out["ok"] = true
 	elif EV_VITAMIN_STAT_INDEX.has(item_id):
 		var ev_idx: int = int(EV_VITAMIN_STAT_INDEX[item_id]); var evs: Array = mon.get("evs"); var tot_ev: int = 0
 		for v in evs: tot_ev += int(v)
@@ -236,7 +238,7 @@ static func use_item_on_party(db: Object, party_slot: int, item_id: int, move_sl
 		var old_max: int = int(md3.get("pp_max", base_pp)); var new_max: int = (base_pp * (5 + new_ups)) / 5
 		md3["pp_ups"] = new_ups; md3["pp_max"] = new_max
 		md3["pp"] = mini(new_max, int(md3.get("pp", 0)) + maxi(0, new_max - old_max))
-		out["kind"] = "item_51"; out["move_slot"] = u_idx; out["pp_ups"] = new_ups; out["pp_max"] = new_max; out["ok"] = true
+		out["kind"] = "item_51"; out["move_slot"] = u_idx; out["move_id"] = int(md3.get("move_id", 0)); out["pp_ups"] = new_ups; out["pp_max"] = new_max; out["ok"] = true
 	else:
 		return {"ok": false, "reason": "unsupported_field_item"}
 

@@ -44,7 +44,7 @@ signal session_changed(interior_id: String, floor_index: int, tile: Vector2i, fa
 signal switch_toggled(switch_id: String, opened_gates: Array)
 signal wild_encounter_triggered(encounter_payload: Dictionary)
 signal trainer_battle_requested(battle_payload: Dictionary)
-signal remote_pc_requested(); signal journal_requested()
+signal remote_pc_requested(); signal journal_requested(); signal field_bag_requested()
 signal interior_capstone_activated(interior_id: String, stamp_id: int, newly_cleared: bool)
 
 static var _shared_stamp_tex_cache: Dictionary = {}
@@ -1730,7 +1730,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			get_viewport().set_input_as_handled()
 	elif event is InputEventKey:
 		var ke := event as InputEventKey
-		if ke.pressed and not ke.echo and (ke.keycode == KEY_P or ke.keycode == KEY_J) and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
+		if ke.pressed and not ke.echo and (ke.keycode == KEY_P or ke.keycode == KEY_J or ke.keycode == KEY_B) and not ke.ctrl_pressed and not ke.alt_pressed and not ke.meta_pressed:
 			var modal_open := (_dialogue_box != null and is_instance_valid(_dialogue_box) and _dialogue_box.visible) \
 				or (_repel_prompt != null and is_instance_valid(_repel_prompt) and _repel_prompt.visible) \
 				or (_camp_bed_prompt != null and is_instance_valid(_camp_bed_prompt) and _camp_bed_prompt.visible) \
@@ -1739,8 +1739,10 @@ func _unhandled_input(event: InputEvent) -> void:
 			if not modal_open and walker_ok:
 				if ke.keycode == KEY_P:
 					request_remote_pc_box()
-				else:
+				elif ke.keycode == KEY_J:
 					request_journal()
+				else:
+					request_field_bag()
 				if get_viewport() != null:
 					get_viewport().set_input_as_handled()
 
@@ -1760,6 +1762,17 @@ func request_journal() -> Node:
 		var j_scr := load("res://ui/journal_screen.gd") as GDScript
 		if j_scr != null:
 			return j_scr.call("open_overlay", self, _get_db(), pid, self, {"cache_dir": _cache_dir, "no_rom": _force_fallback}) as Node
+	return null
+
+func request_field_bag() -> Node:
+	field_bag_requested.emit()
+	var main_node := get_parent()
+	if main_node != null and main_node.has_method("open_field_bag_overlay"):
+		return main_node.call("open_field_bag_overlay", self, {"cache_dir": _cache_dir, "no_rom": _force_fallback}) as Node
+	if ResourceLoader.exists("res://ui/field_bag_screen.gd"):
+		var b_scr := load("res://ui/field_bag_screen.gd") as GDScript
+		if b_scr != null:
+			return b_scr.call("open_overlay", self, _get_db(), self, {"cache_dir": _cache_dir, "no_rom": _force_fallback}) as Node
 	return null
 
 func setup_screenshot(path: String, zoom_val: float = 1.0, frames: int = 10, interior_view_mode: String = "whole") -> void:

@@ -1,0 +1,486 @@
+extends Node
+
+## game/tests/field_bag_screen_test.gd — Item 190 (M252) Field Bag Screen Tests
+## Contract: docs/agent_execution_guide.md §3.8b; design_art_direction.md §3a; design_resources_and_base.md §2.
+
+const MapViewScene := preload("res://world/map_view.tscn")
+const HomeHubScene := preload("res://scenes/home_hub.tscn")
+const InteriorViewScript := preload("res://world/interior/interior_view.gd")
+const AssetDBRef := preload("res://rom/asset_db.gd")
+const TextTokensRef := preload("res://ui/text_tokens.gd")
+const StatsRef := preload("res://creatures/stats.gd")
+const PokemonRef := preload("res://creatures/pokemon.gd")
+const FieldBagServiceRef := preload("res://inventory/field_bag_service.gd")
+const BagActionsRef := preload("res://battle/bag_actions.gd")
+const ItemIconsRef := preload("res://ui/item_icons.gd")
+
+const TEST_DB_PATH := "user://test/field_bag_screen_test.db"
+const TEST_TMP_PATH := "user://test/field_bag_screen_test.db.tmp"
+const BAG_SCRIPT_PATH := "res://ui/field_bag_screen.gd"
+
+
+func _cleanup_db() -> void:
+	ItemIconsRef.set_map_path_for_tests("")
+	DB.close()
+	for p in [TEST_DB_PATH, TEST_DB_PATH + "-wal", TEST_DB_PATH + "-shm", TEST_TMP_PATH]:
+		if FileAccess.file_exists(p):
+			DirAccess.remove_absolute(p)
+	DB.configure_paths(DB.DEFAULT_DB_PATH, DB.DEFAULT_DB_TMP_PATH)
+
+
+func _reset_db() -> void:
+	_cleanup_db()
+	DB.configure_paths(TEST_DB_PATH, TEST_TMP_PATH)
+	DB.init_db()
+	DB.set_db_meta("starter_place", "city:washington-dc")
+
+
+func _make_mon(uid: String, dex: int, lv: int, hp_override: int = -1, st: int = StatsRef.STATUS_NONE, held: int = 0) -> PokemonRef:
+	var mon := PokemonRef.new()
+	mon.uid = uid; mon.dex = dex; mon.level = lv
+	mon.ivs = [15, 15, 15, 15, 15, 15]; mon.evs = [0, 0, 0, 0, 0, 0]
+	mon.original_nature = 0; mon.gender = 1; mon.stamina = 100; mon.status = st; mon.held_item_id = held
+	mon.moves = [{"move_id": 33, "pp": 5, "pp_max": 35, "pp_ups": 0}]
+	mon.recalc_stats({}, AssetDBRef.DEFAULT_CACHE_DIR)
+	var mhp := maxi(1, int(mon.get_max_hp({}, AssetDBRef.DEFAULT_CACHE_DIR)))
+	mon.current_hp = mhp if hp_override < 0 else clampi(hp_override, 0, mhp)
+	return mon
+
+
+func _send_key_to(target: Node, kc: Key) -> void:
+	var ev := InputEventKey.new()
+	ev.keycode = kc
+	ev.physical_keycode = kc
+	ev.pressed = true
+	ev.echo = false
+	if target.has_method("_input") and target.get_script() != null and str((target.get_script() as Script).resource_path).ends_with("field_bag_screen.gd"):
+		target.call("_input", ev)
+	elif target.has_method("_unhandled_input"):
+		target.call("_unhandled_input", ev)
+
+
+func _find_bag(host: Node) -> Control:
+	var layer := host.get_node_or_null("FieldBagOverlayLayer")
+	if layer != null:
+		return layer.get_node_or_null("FieldBagScreen") as Control
+	return null
+
+
+func _audit_contains_text(bs: Control, needle: String) -> bool:
+	for entry in (bs.call("get_text_audit") as Array):
+		if entry is Dictionary and str((entry as Dictionary).get("text", "")).contains(needle):
+			return true
+	return false
+
+
+func _check_a_open_pockets_close_indoor_and_home() -> String:
+	_reset_db()
+	FieldBagServiceRef.grant_item(DB, 78, 2)
+	FieldBagServiceRef.grant_item(DB, 17, 3)
+	FieldBagServiceRef.grant_item(DB, 4, 5)
+	FieldBagServiceRef.grant_item(DB, 318, 1)
+	FieldBagServiceRef.grant_item(DB, 132, 4)
+	FieldBagServiceRef.grant_item(DB, 427, 1)
+
+	var mv: Node = MapViewScene.instantiate()
+	mv.set_force_no_rom(true)
+	add_child(mv)
+	if not mv.load_place("city:washington-dc", true):
+		remove_child(mv); mv.free()
+		return "(a): MapView failed to load DC"
+	if not mv.enable_walk_mode("camp:washington-dc", Vector2i(31, 26), "S"):
+		remove_child(mv); mv.free()
+		return "(a): MapView failed to enter walk mode"
+	mv.get_player_walker().live_input_enabled = false
+
+	# (a) B opens Field Bag on first pocket (items); Left/Right cycle all 6 pockets wrapping
+	_send_key_to(mv, KEY_B)
+	var bs := _find_bag(mv)
+	if bs == null or not bool(bs.call("is_bag_open")):
+		remove_child(mv); mv.free()
+		return "(a): pressing B in walk mode did not open Field Bag"
+	if int(bs.call("get_active_pocket_index")) != 0 or str(bs.call("get_active_pocket_id")) != "items":
+		remove_child(mv); mv.free()
+		return "(a): Field Bag did not open on first pocket ('items'), got '%s'" % str(bs.call("get_active_pocket_id"))
+	if bool(mv.get_player_walker().input_enabled):
+		remove_child(mv); mv.free()
+		return "(a): walker input was not paused while Field Bag was open"
+
+	var expected_pockets: Array[String] = ["items", "medicine", "balls", "tms", "berries", "key_items"]
+	for step_i in range(1, 7):
+		_send_key_to(bs, KEY_RIGHT)
+		var exp_p := expected_pockets[step_i % 6]
+		if str(bs.call("get_active_pocket_id")) != exp_p:
+			remove_child(mv); mv.free()
+			return "(a): Right step %d expected '%s', got '%s'" % [step_i, exp_p, str(bs.call("get_active_pocket_id"))]
+	_send_key_to(bs, KEY_LEFT)
+	if str(bs.call("get_active_pocket_id")) != "key_items":
+		remove_child(mv); mv.free()
+		return "(a): Left wrap from items to key_items failed, got '%s'" % str(bs.call("get_active_pocket_id"))
+
+	# X closes bag and restores walker movement
+	_send_key_to(bs, KEY_X)
+	if bool(bs.call("is_bag_open")) or not bool(mv.get_player_walker().input_enabled):
+		remove_child(mv); mv.free()
+		return "(a): X did not close Field Bag or restore walker input"
+	var start_tile: Vector2i = mv.get_player_walker().grid_pos
+	var moved := false
+	for dir_vec in [Vector2i(0, 1), Vector2i(1, 0), Vector2i(-1, 0), Vector2i(0, -1)]:
+		mv.get_player_walker().step_simulation(0.6, dir_vec, false)
+		if mv.get_player_walker().grid_pos != start_tile:
+			moved = true
+			break
+	remove_child(mv)
+	mv.free()
+	if not moved:
+		return "(a): walker could not move after closing Field Bag"
+
+	# Indoor B check
+	var iv := InteriorViewScript.new()
+	add_child(iv)
+	iv.load_interior("dc:camp-infirmary", 0, "", true)
+	iv.enable_walking(Vector2i(5, 6), "N", {"place_id": "city:washington-dc", "return_area_id": "camp:washington-dc"}, null, DB)
+	iv.get_player_walker().live_input_enabled = false
+	_send_key_to(iv, KEY_B)
+	var bs_in := _find_bag(iv)
+	if bs_in == null or not bool(bs_in.call("is_bag_open")):
+		remove_child(iv); iv.free()
+		return "(a): pressing B indoors did not open Field Bag"
+	_send_key_to(bs_in, KEY_ESCAPE)
+	if bool(bs_in.call("is_bag_open")) or not bool(iv.get_player_walker().input_enabled):
+		remove_child(iv); iv.free()
+		return "(a): Esc did not close indoor Field Bag"
+	remove_child(iv)
+	iv.free()
+
+	# Home Hub Bag button check
+	var hub: Control = HomeHubScene.instantiate()
+	add_child(hub)
+	if hub.bag_button == null or hub.bag_button.disabled or hub.bag_button.focus_mode != Control.FOCUS_NONE:
+		remove_child(hub); hub.free()
+		return "(a): Home Hub Bag button missing, disabled, or focusable (F137)"
+	hub.bag_button.pressed.emit()
+	var bs_home := _find_bag(hub)
+	if bs_home == null or not bool(bs_home.call("is_bag_open")):
+		remove_child(hub); hub.free()
+		return "(a): Home Hub Bag button did not open Field Bag"
+	_send_key_to(bs_home, KEY_X)
+	remove_child(hub)
+	hub.free()
+	return ""
+
+
+func _check_b_c_d_use_give_toss_and_key_items() -> String:
+	_reset_db()
+	var mon0 := _make_mon("fb_scr_0", 25, 20, 10, StatsRef.STATUS_NONE, 0)
+	var mon1 := _make_mon("fb_scr_1", 1, 20, 20, StatsRef.STATUS_PAR, 132)
+	DB.save_pokemon_instance(mon0)
+	DB.save_pokemon_instance(mon1)
+	DB.set_party_slot(0, mon0.uid)
+	DB.set_party_slot(1, mon1.uid)
+	var mhp0 := maxi(1, int(mon0.get_max_hp({}, AssetDBRef.DEFAULT_CACHE_DIR)))
+	var expected_heal := mini(mhp0 - 10, int(BagActionsRef.HP_HEAL_AMOUNTS[17]))
+
+	FieldBagServiceRef.grant_item(DB, 17, 3) # Medicine heal item
+	FieldBagServiceRef.grant_item(DB, 38, 1) # Single-move PP item
+	FieldBagServiceRef.grant_item(DB, 79, 1) # Repel item
+	FieldBagServiceRef.grant_item(DB, 219, 1) # Holdable item
+	FieldBagServiceRef.grant_item(DB, 427, 1) # Bag key item
+	DB.set_key_item_flag("field_kit", 1, 1)
+	DB.set_key_item_flag("lift_gloves", 1, 2)
+
+	var b_scr := load(BAG_SCRIPT_PATH) as GDScript
+	if b_scr == null:
+		return "failed to load res://ui/field_bag_screen.gd"
+	var bs: Control = b_scr.new() as Control
+	add_child(bs)
+	bs.call("open_for_db", DB, AssetDBRef.DEFAULT_CACHE_DIR, true)
+
+	# (b) USE item 17 on hurt lead -> heals by service amount, says "{name} got back {n} HP.", qty 3 -> 2
+	bs.call("switch_pocket", 1) # medicine
+	var rows_m: Array = bs.call("get_pocket_rows", 1) as Array
+	var idx17 := -1
+	for i in range(rows_m.size()):
+		if int((rows_m[i] as Dictionary).get("item_id", 0)) == 17:
+			idx17 = i
+			break
+	if idx17 < 0:
+		remove_child(bs); bs.free()
+		return "(b): item 17 missing from pocket 1 (medicine)"
+	bs.call("select_row", idx17)
+	_send_key_to(bs, KEY_ENTER) # open menu (USE selected)
+	if str(bs.call("get_mode")) != "menu" or str(bs.call("get_menu_action")) != "USE":
+		remove_child(bs); bs.free()
+		return "(b): Enter did not open action menu on USE"
+	_send_key_to(bs, KEY_ENTER) # open party list
+	if str(bs.call("get_mode")) != "party":
+		remove_child(bs); bs.free()
+		return "(b): USE on item 17 did not open party list"
+	if mhp0 <= 10 or not _audit_contains_text(bs, "10/%d" % mhp0):
+		remove_child(bs); bs.free()
+		return "(b): party list missing real max HP '10/%d' (recalc_stats regression)" % mhp0
+	# Verify X backs out from party -> menu, then re-enter party
+	_send_key_to(bs, KEY_X)
+	if str(bs.call("get_mode")) != "menu":
+		remove_child(bs); bs.free()
+		return "(b): X from party list did not step back to action menu"
+	_send_key_to(bs, KEY_ENTER) # back into party list
+	_send_key_to(bs, KEY_ENTER) # apply to lead slot 0
+	var lead_after := DB.load_pokemon_instance("fb_scr_0")
+	var expected_name := TextTokensRef.resolve("{species:25}", AssetDBRef.DEFAULT_CACHE_DIR)
+	var expected_line := "%s got back %d HP." % [expected_name, expected_heal]
+	var got_msg := str(bs.call("get_last_message"))
+	if lead_after.current_hp != 10 + expected_heal:
+		remove_child(bs); bs.free()
+		return "(b): expected lead HP %d, got %d" % [10 + expected_heal, lead_after.current_hp]
+	if got_msg != expected_line:
+		remove_child(bs); bs.free()
+		return "(b): expected heal message '%s', got '%s'" % [expected_line, got_msg]
+	if DB.get_inventory_qty(17, 2) != 2:
+		remove_child(bs); bs.free()
+		return "(b): expected item 17 qty=2 after USE, got %d" % DB.get_inventory_qty(17, 2)
+	_send_key_to(bs, KEY_ENTER) # dismiss message
+
+	# Also test PP restore (item 38) -> "{move:33} got back 10 PP."
+	rows_m = bs.call("get_pocket_rows", 1) as Array
+	var idx38 := -1
+	for i in range(rows_m.size()):
+		if int((rows_m[i] as Dictionary).get("item_id", 0)) == 38:
+			idx38 = i
+			break
+	if idx38 >= 0:
+		bs.call("select_row", idx38)
+		_send_key_to(bs, KEY_ENTER)
+		_send_key_to(bs, KEY_ENTER)
+		_send_key_to(bs, KEY_ENTER)
+		var exp_pp := "%s got back 10 PP." % TextTokensRef.resolve("{move:33}", AssetDBRef.DEFAULT_CACHE_DIR)
+		if str(bs.call("get_last_message")) != exp_pp:
+			remove_child(bs); bs.free()
+			return "(b): expected PP message '%s', got '%s'" % [exp_pp, str(bs.call("get_last_message"))]
+		_send_key_to(bs, KEY_ENTER)
+
+	# Also test GIVE item 219 to slot 1 (already holds 132 -> swap message)
+	bs.call("switch_pocket", 0) # items
+	var rows_i: Array = bs.call("get_pocket_rows", 0) as Array
+	var idx219 := -1
+	for i in range(rows_i.size()):
+		if int((rows_i[i] as Dictionary).get("item_id", 0)) == 219:
+			idx219 = i
+			break
+	if idx219 < 0:
+		remove_child(bs); bs.free()
+		return "(b): item 219 missing from items pocket"
+	bs.call("select_row", idx219)
+	_send_key_to(bs, KEY_ENTER) # menu
+	_send_key_to(bs, KEY_DOWN) # GIVE
+	_send_key_to(bs, KEY_ENTER) # party list
+	_send_key_to(bs, KEY_DOWN) # slot 1
+	_send_key_to(bs, KEY_ENTER) # give & swap
+	var mon1_after := DB.load_pokemon_instance("fb_scr_1")
+	var exp_swap := "%s gave you %s and is holding %s now." % [
+		TextTokensRef.resolve("{species:1}", AssetDBRef.DEFAULT_CACHE_DIR),
+		TextTokensRef.resolve("{item:132}", AssetDBRef.DEFAULT_CACHE_DIR),
+		TextTokensRef.resolve("{item:219}", AssetDBRef.DEFAULT_CACHE_DIR),
+	]
+	if mon1_after.held_item_id != 219 or str(bs.call("get_last_message")) != exp_swap:
+		remove_child(bs); bs.free()
+		return "(b): GIVE swap mismatch: held=%d msg='%s' exp='%s'" % [mon1_after.held_item_id, str(bs.call("get_last_message")), exp_swap]
+	_send_key_to(bs, KEY_ENTER)
+
+	# Also test use_repel (item 79)
+	rows_i = bs.call("get_pocket_rows", 0) as Array
+	var idx79 := -1
+	for i in range(rows_i.size()):
+		if int((rows_i[i] as Dictionary).get("item_id", 0)) == 79:
+			idx79 = i
+			break
+	if idx79 >= 0:
+		bs.call("select_row", idx79)
+		_send_key_to(bs, KEY_ENTER)
+		_send_key_to(bs, KEY_ENTER)
+		if DB.get_inventory_qty(79, 1) != 0 or not str(bs.call("get_last_message")).contains("Used "):
+			remove_child(bs); bs.free()
+			return "(b): repel USE failed: qty=%d msg='%s'" % [DB.get_inventory_qty(79, 1), str(bs.call("get_last_message"))]
+		_send_key_to(bs, KEY_ENTER)
+
+	# (c) TOSS on item 17 asks "Throw away one ...?"; NO keeps qty=2, YES drops to 1
+	bs.call("switch_pocket", 1)
+	bs.call("select_row", 0) # item 17 is now index 0 in medicine
+	_send_key_to(bs, KEY_ENTER) # menu
+	_send_key_to(bs, KEY_DOWN) # GIVE
+	_send_key_to(bs, KEY_DOWN) # TOSS
+	if str(bs.call("get_menu_action")) != "TOSS":
+		remove_child(bs); bs.free()
+		return "(c): could not reach TOSS on medicine item 17"
+	_send_key_to(bs, KEY_ENTER) # toss confirm (NO default)
+	var exp_ask := "Throw away one %s?" % TextTokensRef.resolve("{item:17}", AssetDBRef.DEFAULT_CACHE_DIR)
+	if str(bs.call("get_mode")) != "toss_confirm" or not _audit_contains_text(bs, exp_ask):
+		remove_child(bs); bs.free()
+		return "(c): TOSS did not display '%s'" % exp_ask
+	_send_key_to(bs, KEY_ENTER) # NO
+	if DB.get_inventory_qty(17, 2) != 2 or str(bs.call("get_mode")) != "menu":
+		remove_child(bs); bs.free()
+		return "(c): TOSS NO changed count or failed to return to menu"
+	_send_key_to(bs, KEY_ENTER) # toss confirm again
+	_send_key_to(bs, KEY_UP) # switch to YES
+	if str(bs.call("get_toss_choice")) != "YES":
+		remove_child(bs); bs.free()
+		return "(c): Up did not select YES in TOSS confirm"
+	_send_key_to(bs, KEY_ENTER) # YES removes 1
+	var exp_tossed := "You threw away one %s." % TextTokensRef.resolve("{item:17}", AssetDBRef.DEFAULT_CACHE_DIR)
+	if DB.get_inventory_qty(17, 2) != 1 or str(bs.call("get_last_message")) != exp_tossed:
+		remove_child(bs); bs.free()
+		return "(c): TOSS YES failed: qty=%d msg='%s'" % [DB.get_inventory_qty(17, 2), str(bs.call("get_last_message"))]
+	_send_key_to(bs, KEY_ENTER)
+
+	# (c) & (d) Key Items pocket: TOSS unreachable; Field Kit & Lift Gloves shown with exact §2 lines and no icon
+	bs.call("switch_pocket", 5) # key_items
+	var rows_k: Array = bs.call("get_pocket_rows", 5) as Array
+	var fk_idx := -1
+	var lg_idx := -1
+	for i in range(rows_k.size()):
+		var rd: Dictionary = rows_k[i] as Dictionary
+		if str(rd.get("flag", "")) == "field_kit":
+			fk_idx = i
+		elif str(rd.get("flag", "")) == "lift_gloves":
+			lg_idx = i
+	if fk_idx < 0 or lg_idx < 0:
+		remove_child(bs); bs.free()
+		return "(d): Field Kit or Lift Gloves missing from Key Items pocket: %s" % str(rows_k)
+	if bool((rows_k[fk_idx] as Dictionary).get("has_icon", true)) or bool((rows_k[lg_idx] as Dictionary).get("has_icon", true)):
+		remove_child(bs); bs.free()
+		return "(d): original key items should have no picture"
+	bs.call("select_row", fk_idx)
+	var fk_line := "Shears for brush and a hammer for cracked rock. It clears small things out of the way."
+	if not _audit_contains_text(bs, "Field Kit") or not _audit_contains_text(bs, fk_line):
+		remove_child(bs); bs.free()
+		return "(d): Field Kit title or verbatim §2 line missing"
+	bs.call("select_row", lg_idx)
+	var lg_line := "Heavy work gloves. Walk into a boulder to push it one step."
+	if not _audit_contains_text(bs, "Lift Gloves") or not _audit_contains_text(bs, lg_line):
+		remove_child(bs); bs.free()
+		return "(d): Lift Gloves title or verbatim §2 line missing"
+	# Verify TOSS cannot be reached in Key Items (both on bag key item 427 and on Field Kit)
+	for test_ki in [0, fk_idx]:
+		bs.call("select_row", test_ki)
+		_send_key_to(bs, KEY_ENTER) # menu
+		if bool(bs.call("is_menu_action_enabled", 2)):
+			remove_child(bs); bs.free()
+			return "(c): TOSS reported enabled in Key Items pocket"
+		for _step in range(5):
+			_send_key_to(bs, KEY_DOWN)
+			if str(bs.call("get_menu_action")) == "TOSS":
+				remove_child(bs); bs.free()
+				return "(c): Down reached TOSS in Key Items pocket"
+		_send_key_to(bs, KEY_X) # back to browse
+
+	# Verify no text overflows across rendered audit
+	var ovs: Array = bs.call("get_overflow_entries") as Array
+	remove_child(bs)
+	bs.free()
+	if not ovs.is_empty():
+		return "text overflow in FieldBagScreen: %s" % str(ovs[0])
+	return ""
+
+
+func _collect_ids_from_variant(v: Variant, rx: RegEx, out_set: Dictionary) -> void:
+	if v is Dictionary:
+		var d := v as Dictionary
+		if d.has("item_id") and (d["item_id"] is int or d["item_id"] is float):
+			out_set[int(d["item_id"])] = true
+		for val in d.values():
+			_collect_ids_from_variant(val, rx, out_set)
+	elif v is Array:
+		for el in (v as Array):
+			_collect_ids_from_variant(el, rx, out_set)
+	elif v is String:
+		for m in rx.search_all(v as String):
+			out_set[m.get_string(1).to_int()] = true
+
+
+func _scan_json_dir_for_item_ids(dir_path: String, rx: RegEx, out_set: Dictionary) -> void:
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	dir.list_dir_begin()
+	var fn := dir.get_next()
+	while not fn.is_empty():
+		if not fn.begins_with("."):
+			var full := dir_path.path_join(fn)
+			if dir.current_is_dir():
+				_scan_json_dir_for_item_ids(full, rx, out_set)
+			elif fn.ends_with(".json"):
+				var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(full))
+				if parsed != null:
+					_collect_ids_from_variant(parsed, rx, out_set)
+		fn = dir.get_next()
+	dir.list_dir_end()
+
+
+func _compute_holdable_item_ids() -> Dictionary:
+	var out: Dictionary = {427: true}
+	var rx := RegEx.new()
+	rx.compile("\\{item:(\\d+)\\}")
+	var tbl: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://config/item_tables.json"))
+	if tbl != null:
+		_collect_ids_from_variant(tbl, rx, out)
+	_scan_json_dir_for_item_ids("res://data", rx, out)
+	return out
+
+
+func _check_e_item_icon_map_and_icons() -> String:
+	var map_path := ItemIconsRef.map_path()
+	if not FileAccess.file_exists(map_path):
+		return "(e): missing %s" % map_path
+	var raw_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(map_path))
+	if not (raw_parsed is Dictionary):
+		return "(e): %s is not a JSON object" % map_path
+	var raw_dict := raw_parsed as Dictionary
+	if raw_dict.is_empty():
+		return "(e): %s is empty" % map_path
+	var holdable := _compute_holdable_item_ids()
+	for k in raw_dict.keys():
+		var ks := str(k).strip_edges()
+		if not ks.is_valid_int():
+			return "(e): non-integer item key '%s' in item_icon_map.json" % ks
+		var iid := ks.to_int()
+		if not holdable.has(iid):
+			return "(e): item %d in item_icon_map.json is not among the %d holdable items" % [iid, holdable.size()]
+		var val_v: Variant = raw_dict[k]
+		if not (val_v is int or val_v is float):
+			return "(e): item %d has non-numeric icon value '%s'" % [iid, str(val_v)]
+		var icon_n := int(val_v)
+		if icon_n < 0 or icon_n > 475:
+			return "(e): item %d icon number %d out of range 0..475" % [iid, icon_n]
+	# Check known battle-bag (holdable subset) and reviewer berries
+	var known := {2: 1, 3: 2, 4: 3, 6: 5, 7: 6, 8: 7, 9: 8, 17: 11, 18: 12, 20: 14, 27: 18, 126: 81, 127: 82, 128: 83, 129: 84, 132: 87, 134: 89, 135: 90}
+	for kid in known.keys():
+		if ItemIconsRef.icon_index_for(int(kid)) != int(known[kid]):
+			return "(e): known item %d expected icon %d, got %d" % [int(kid), int(known[kid]), ItemIconsRef.icon_index_for(int(kid))]
+	# Verify ItemIcons.icon_for returns valid trimmed textures (both fallback and ROM if available)
+	for iid_chk in [2, 17, 132, 427]:
+		var fb_tex := ItemIconsRef.icon_for(iid_chk, AssetDBRef.DEFAULT_CACHE_DIR, true)
+		if fb_tex == null or fb_tex.get_size().x <= 0.0:
+			return "(e): fallback icon_for(%d) returned null/empty texture" % iid_chk
+		var rom_tex := ItemIconsRef.icon_for(iid_chk, AssetDBRef.DEFAULT_CACHE_DIR, false)
+		if rom_tex == null or rom_tex.get_size().x <= 0.0:
+			return "(e): icon_for(%d) returned null/empty texture" % iid_chk
+	return ""
+
+
+func run_test() -> bool:
+	for fn in [
+		Callable(self, "_check_a_open_pockets_close_indoor_and_home"),
+		Callable(self, "_check_b_c_d_use_give_toss_and_key_items"),
+		Callable(self, "_check_e_item_icon_map_and_icons"),
+	]:
+		var err: String = str(fn.call())
+		if not err.is_empty():
+			push_error("FAIL [field_bag_screen_test]: " + err)
+			_cleanup_db()
+			return false
+	_cleanup_db()
+	var hold_n := _compute_holdable_item_ids().size()
+	var map_n := ItemIconsRef.load_icon_map().size()
+	print("[FIELD BAG SCREEN TEST OK] a_open_pockets=PASS b_use_give_repel=PASS c_toss_rules=PASS d_key_items=PASS e_icon_map=%d/%d" % [map_n, hold_n])
+	return true

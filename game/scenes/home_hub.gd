@@ -22,6 +22,7 @@ signal party_rested(result: Dictionary)
 signal anim_cue(cue_name: String, payload: Dictionary)
 signal pc_box_requested()
 signal journal_requested()
+signal field_bag_requested()
 
 @onready var room_art: Control = $RoomArt
 @onready var hub_panel: PanelContainer = $UI/Panel
@@ -30,6 +31,7 @@ signal journal_requested()
 @onready var rest_button: Button = $UI/Panel/VBox/RestButton
 @onready var pc_box_button: Button = $UI/Panel/VBox/PCBoxButton
 @onready var journal_button: Button = $UI/Panel/VBox/JournalButton
+@onready var bag_button: Button = $UI/Panel/VBox/BagButton
 @onready var garden_button: Button = $UI/Panel/VBox/GardenButton
 @onready var status_label: Label = $UI/Panel/VBox/StatusLabel
 @onready var starter_pick_panel: PanelContainer = $UI/StarterPickPanel
@@ -44,7 +46,7 @@ func _ready() -> void:
 	var vp := get_viewport()
 	if vp != null and not vp.size_changed.is_connected(_sync_to_viewport):
 		vp.size_changed.connect(_sync_to_viewport)
-	for btn in [distort_button, character_button, rest_button, pc_box_button, journal_button, garden_button]:
+	for btn in [distort_button, character_button, rest_button, pc_box_button, journal_button, bag_button, garden_button]:
 		if btn != null:
 			btn.focus_mode = Control.FOCUS_NONE
 			btn.mouse_entered.connect(_on_hub_button_hovered.bind(btn))
@@ -65,6 +67,10 @@ func _ready() -> void:
 		journal_button.disabled = false
 		journal_button.tooltip_text = ""
 		journal_button.pressed.connect(_on_journal_pressed)
+	if bag_button != null:
+		bag_button.disabled = false
+		bag_button.tooltip_text = ""
+		bag_button.pressed.connect(_on_bag_pressed)
 
 	# Disabled buttons not yet open
 	if garden_button != null:
@@ -127,6 +133,9 @@ func _refresh_starter_pick_state() -> void:
 	if journal_button != null:
 		journal_button.disabled = need_pick
 		journal_button.tooltip_text = ""
+	if bag_button != null:
+		bag_button.disabled = need_pick
+		bag_button.tooltip_text = ""
 	if need_pick and starter_cities_vbox != null:
 		for ch in starter_cities_vbox.get_children():
 			starter_cities_vbox.remove_child(ch)
@@ -244,7 +253,7 @@ func _release_stale_focus() -> void:
 func _rebuild_focus_buttons() -> void:
 	_focus_buttons.clear()
 	if hub_panel != null and hub_panel.visible:
-		for btn in [distort_button, character_button, rest_button, pc_box_button, journal_button, garden_button]:
+		for btn in [distort_button, character_button, rest_button, pc_box_button, journal_button, bag_button, garden_button]:
 			if btn != null and btn.visible and not btn.disabled: _focus_buttons.append(btn)
 	elif starter_pick_panel != null and starter_pick_panel.visible and starter_cities_vbox != null:
 		for ch in starter_cities_vbox.get_children():
@@ -253,7 +262,7 @@ func _rebuild_focus_buttons() -> void:
 
 func _refresh_focus_visuals() -> void:
 	var cur := get_focused_button()
-	for btn in [distort_button, character_button, rest_button, pc_box_button, journal_button, garden_button]:
+	for btn in [distort_button, character_button, rest_button, pc_box_button, journal_button, bag_button, garden_button]:
 		if btn == null: continue
 		if btn.disabled:
 			btn.add_theme_stylebox_override("disabled", _make_btn_style(FILL_DISABLED, BORDER_IDLE, 1))
@@ -383,6 +392,18 @@ func _on_journal_pressed() -> void:
 		var j_scr := load("res://ui/journal_screen.gd") as GDScript
 		if j_scr != null:
 			j_scr.call("open_overlay", self, _get_db(), pid, self, {"cache_dir": _cache_dir, "no_rom": _no_rom})
+
+func _on_bag_pressed() -> void:
+	if _needs_starter_pick():
+		return
+	field_bag_requested.emit()
+	var main_node = get_parent()
+	if main_node != null and main_node.has_method("open_field_bag_overlay"):
+		main_node.open_field_bag_overlay(self, {"cache_dir": _cache_dir, "no_rom": _no_rom})
+	elif ResourceLoader.exists("res://ui/field_bag_screen.gd"):
+		var b_scr := load("res://ui/field_bag_screen.gd") as GDScript
+		if b_scr != null:
+			b_scr.call("open_overlay", self, _get_db(), self, {"cache_dir": _cache_dir, "no_rom": _no_rom})
 
 func _get_db():
 	var root = get_tree().root if get_tree() != null else null
