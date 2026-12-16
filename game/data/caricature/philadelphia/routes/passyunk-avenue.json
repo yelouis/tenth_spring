@@ -176,32 +176,28 @@
         5,
         23
       ],
-      "item": "{item:26}",
-      "note": "Tucked beneath a loose brick along the kerb."
+      "item": "{item:26}"
     },
     {
       "at": [
         23,
         53
       ],
-      "item": "{item:27}",
-      "note": "Resting inside a dry tin box behind the stone wall."
+      "item": "{item:27}"
     },
     {
       "at": [
         13,
         6
       ],
-      "item": "{item:28}",
-      "note": "Wedged under a weathered plank near the rail edge."
+      "item": "{item:28}"
     },
     {
       "at": [
         14,
         34
       ],
-      "item": "{item:4}",
-      "note": "Hidden under a pile of dry oak leaves by the stoop."
+      "item": "{item:4}"
     }
   ]
 }

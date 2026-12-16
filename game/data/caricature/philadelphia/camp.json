@@ -721,48 +721,42 @@
         18,
         19
       ],
-      "item": "{item:18}",
-      "note": "Tucked behind a rain barrel beside the infirmary wall."
+      "item": "{item:18}"
     },
     {
       "at": [
         44,
         19
       ],
-      "item": "{item:26}",
-      "note": "Resting inside a dry oil tin behind the lamp workshop."
+      "item": "{item:26}"
     },
     {
       "at": [
         19,
         43
       ],
-      "item": "{item:3}",
-      "note": "Slipped under a loose paving brick near the trading post."
+      "item": "{item:3}"
     },
     {
       "at": [
         44,
         43
       ],
-      "item": "{item:27}",
-      "note": "Hidden in a timber crate behind East Lane Cottage."
+      "item": "{item:27}"
     },
     {
       "at": [
         30,
         52
       ],
-      "item": "{item:17}",
-      "note": "Wedged beside a stone kerb near the south gate."
+      "item": "{item:17}"
     },
     {
       "at": [
         34,
         52
       ],
-      "item": "{item:25}",
-      "note": "Resting in a dry planter niche along the south lawn."
+      "item": "{item:25}"
     }
   ]
 }

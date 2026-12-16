@@ -169,24 +169,21 @@
         25,
         23
       ],
-      "item": "{item:3}",
-      "note": "Tucked beside the west potomac park#1 trail."
+      "item": "{item:3}"
     },
     {
       "at": [
         51,
         9
       ],
-      "item": "{item:38}",
-      "note": "Tucked beside the west potomac park#1 trail."
+      "item": "{item:38}"
     },
     {
       "at": [
         78,
         23
       ],
-      "item": "{item:30}",
-      "note": "Tucked beside the west potomac park#1 trail."
+      "item": "{item:30}"
     }
   ],
   "lamp": null,

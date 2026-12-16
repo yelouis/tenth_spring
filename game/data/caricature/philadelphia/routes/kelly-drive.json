@@ -466,96 +466,84 @@
         9,
         129
       ],
-      "item": "{item:26}",
-      "note": "Tucked beneath a loose brick along the kerb."
+      "item": "{item:26}"
     },
     {
       "at": [
         22,
         6
       ],
-      "item": "{item:27}",
-      "note": "Resting inside a dry tin box behind the stone wall."
+      "item": "{item:27}"
     },
     {
       "at": [
         25,
         58
       ],
-      "item": "{item:3}",
-      "note": "Left in a canvas pouch beside the gutter grate."
+      "item": "{item:3}"
     },
     {
       "at": [
         21,
         41
       ],
-      "item": "{item:4}",
-      "note": "Hidden under a pile of dry oak leaves by the stoop."
+      "item": "{item:4}"
     },
     {
       "at": [
         8,
         158
       ],
-      "item": "{item:17}",
-      "note": "Tucked into a sheltered niche under the window ledge."
+      "item": "{item:17}"
     },
     {
       "at": [
         7,
         195
       ],
-      "item": "{item:18}",
-      "note": "Set inside an upturned wooden crate by the lane."
+      "item": "{item:18}"
     },
     {
       "at": [
         25,
         213
       ],
-      "item": "{item:22}",
-      "note": "Slipped behind a loose fence post along the path."
+      "item": "{item:22}"
     },
     {
       "at": [
         23,
         120
       ],
-      "item": "{item:25}",
-      "note": "Resting on a dry stone shelf beneath the hedge."
+      "item": "{item:25}"
     },
     {
       "at": [
         14,
         83
       ],
-      "item": "{item:30}",
-      "note": "Folded into an oilcloth wrap beside the paving stones."
+      "item": "{item:30}"
     },
     {
       "at": [
         6,
         233
       ],
-      "item": "{item:2}",
-      "note": "Cached under a flat flagstone at the edge of the grass."
+      "item": "{item:2}"
     },
     {
       "at": [
         12,
         40
       ],
-      "item": "{item:76}",
-      "note": "Tucked beneath a loose brick along the kerb."
+      "item": "{item:76}"
     },
     {
       "at": [
         14,
         57
       ],
-      "item": "{item:78}",
-      "note": "Resting inside a dry tin box behind the stone wall."
+      "item": "{item:78}"
     }
   ]
 }

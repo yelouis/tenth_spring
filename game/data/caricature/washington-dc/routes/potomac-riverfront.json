@@ -359,40 +359,35 @@
         23,
         22
       ],
-      "item": "{item:17}",
-      "note": "Tucked beside the potomac riverfront#1 trail."
+      "item": "{item:17}"
     },
     {
       "at": [
         9,
         44
       ],
-      "item": "{item:26}",
-      "note": "Tucked beside the potomac riverfront#1 trail."
+      "item": "{item:26}"
     },
     {
       "at": [
         23,
         67
       ],
-      "item": "{item:18}",
-      "note": "Tucked beside the potomac riverfront#1 trail."
+      "item": "{item:18}"
     },
     {
       "at": [
         9,
         89
       ],
-      "item": "{item:79}",
-      "note": "Tucked beside the potomac riverfront#1 trail."
+      "item": "{item:79}"
     },
     {
       "at": [
         23,
         112
       ],
-      "item": "{item:3}",
-      "note": "Tucked beside the potomac riverfront#1 trail."
+      "item": "{item:3}"
     }
   ],
   "lamp": null,

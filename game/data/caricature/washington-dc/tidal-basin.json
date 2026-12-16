@@ -1363,136 +1363,119 @@
         53,
         33
       ],
-      "item": "{item:30}",
-      "note": "Cool flask behind a marble bollard by Jefferson's steps."
+      "item": "{item:30}"
     },
     {
       "at": [
         73,
         33
       ],
-      "item": "{item:3}",
-      "note": "Tucked into a cherry root on the east terrace."
+      "item": "{item:3}"
     },
     {
       "at": [
         42,
         26
       ],
-      "item": "{item:17}",
-      "note": "Beside the formal garden fence west of Jefferson."
+      "item": "{item:17}"
     },
     {
       "at": [
         84,
         26
       ],
-      "item": "{item:79}",
-      "note": "Behind a wooden planter near the weather office."
+      "item": "{item:79}"
     },
     {
       "at": [
         98,
         46
       ],
-      "item": "{item:18}",
-      "note": "Under a coil of dock rope beside the boathouse."
+      "item": "{item:18}"
     },
     {
       "at": [
         101,
         74
       ],
-      "item": "{item:38}",
-      "note": "Left on a cedar post overlooking the east inlet."
+      "item": "{item:38}"
     },
     {
       "at": [
         50,
         101
       ],
-      "item": "{item:26}",
-      "note": "Beneath a bench along the south shore steps."
+      "item": "{item:26}"
     },
     {
       "at": [
         75,
         101
       ],
-      "item": "{item:88}",
-      "note": "Glinting beside the stone stairs facing the basin."
+      "item": "{item:88}"
     },
     {
       "at": [
         72,
         8
       ],
-      "item": "{item:30}",
-      "note": "Tucked along the outer tidal basin grounds."
+      "item": "{item:30}"
     },
     {
       "at": [
         82,
         6
       ],
-      "item": "{item:76}",
-      "note": "Tucked along the outer tidal basin grounds."
+      "item": "{item:76}"
     },
     {
       "at": [
         90,
         6
       ],
-      "item": "{item:22}",
-      "note": "Tucked along the outer tidal basin grounds."
+      "item": "{item:22}"
     },
     {
       "at": [
         86,
         10
       ],
-      "item": "{item:28}",
-      "note": "Tucked along the outer tidal basin grounds."
+      "item": "{item:28}"
     },
     {
       "at": [
         16,
         20
       ],
-      "item": "{item:27}",
-      "note": "Tucked along the outer tidal basin grounds."
+      "item": "{item:27}"
     },
     {
       "at": [
         30,
         18
       ],
-      "item": "{item:2}",
-      "note": "Tucked along the outer tidal basin grounds."
+      "item": "{item:2}"
     },
     {
       "at": [
         108,
         24
       ],
-      "item": "{item:17}",
-      "note": "Tucked along the outer tidal basin grounds."
+      "item": "{item:17}"
     },
     {
       "at": [
         102,
         18
       ],
-      "item": "{item:26}",
-      "note": "Tucked along the outer tidal basin grounds."
+      "item": "{item:26}"
     },
     {
       "at": [
         100,
         26
       ],
-      "item": "{item:18}",
-      "note": "Tucked along the outer tidal basin grounds."
+      "item": "{item:18}"
     }
   ],
   "lamp": [

@@ -317,80 +317,70 @@
         12,
         9
       ],
-      "item": "{item:26}",
-      "note": "Tucked beneath a loose brick along the kerb."
+      "item": "{item:26}"
     },
     {
       "at": [
         13,
         48
       ],
-      "item": "{item:27}",
-      "note": "Resting inside a dry tin box behind the stone wall."
+      "item": "{item:27}"
     },
     {
       "at": [
         9,
         44
       ],
-      "item": "{item:28}",
-      "note": "Wedged under a weathered plank near the rail edge."
+      "item": "{item:28}"
     },
     {
       "at": [
         17,
         116
       ],
-      "item": "{item:4}",
-      "note": "Hidden under a pile of dry oak leaves by the stoop."
+      "item": "{item:4}"
     },
     {
       "at": [
         7,
         68
       ],
-      "item": "{item:17}",
-      "note": "Tucked into a sheltered niche under the window ledge."
+      "item": "{item:17}"
     },
     {
       "at": [
         20,
         142
       ],
-      "item": "{item:18}",
-      "note": "Set inside an upturned wooden crate by the lane."
+      "item": "{item:18}"
     },
     {
       "at": [
         19,
         153
       ],
-      "item": "{item:22}",
-      "note": "Slipped behind a loose fence post along the path."
+      "item": "{item:22}"
     },
     {
       "at": [
         13,
         75
       ],
-      "item": "{item:25}",
-      "note": "Resting on a dry stone shelf beneath the hedge."
+      "item": "{item:25}"
     },
     {
       "at": [
         24,
         25
       ],
-      "item": "{item:76}",
-      "note": "Tucked beneath a loose brick along the kerb."
+      "item": "{item:76}"
     },
     {
       "at": [
         21,
         106
       ],
-      "item": "{item:78}",
-      "note": "Resting inside a dry tin box behind the stone wall."
+      "item": "{item:78}"
     }
   ]
 }

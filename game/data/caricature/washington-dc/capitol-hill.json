@@ -1285,176 +1285,154 @@
         38,
         25
       ],
-      "item": "{item:17}",
-      "note": "Behind a marble balustrade at the west Capitol wing."
+      "item": "{item:17}"
     },
     {
       "at": [
         54,
         25
       ],
-      "item": "{item:3}",
-      "note": "Tucked beside a cherry root near the Capitol steps."
+      "item": "{item:3}"
     },
     {
       "at": [
         90,
         25
       ],
-      "item": "{item:38}",
-      "note": "Beneath a granite bench outside the Library of Congress."
+      "item": "{item:38}"
     },
     {
       "at": [
         108,
         25
       ],
-      "item": "{item:26}",
-      "note": "Inside a dry urn flanking the east Library arch."
+      "item": "{item:26}"
     },
     {
       "at": [
         65,
         36
       ],
-      "item": "{item:79}",
-      "note": "Under a flagstone edge on the central fanning walk."
+      "item": "{item:79}"
     },
     {
       "at": [
         74,
         47
       ],
-      "item": "{item:18}",
-      "note": "Behind a streetlamp overlooking the rowhouse avenue."
+      "item": "{item:18}"
     },
     {
       "at": [
         50,
         53
       ],
-      "item": "{item:30}",
-      "note": "Cool flask left on the carriage-house stoop."
+      "item": "{item:30}"
     },
     {
       "at": [
         88,
         53
       ],
-      "item": "{item:27}",
-      "note": "Tucked beside the clockmaker's iron railing."
+      "item": "{item:27}"
     },
     {
       "at": [
         32,
         8
       ],
-      "item": "{item:79}",
-      "note": "Tucked along the outer capitol hill grounds."
+      "item": "{item:79}"
     },
     {
       "at": [
         46,
         10
       ],
-      "item": "{item:3}",
-      "note": "Tucked along the outer capitol hill grounds."
+      "item": "{item:3}"
     },
     {
       "at": [
         60,
         8
       ],
-      "item": "{item:38}",
-      "note": "Tucked along the outer capitol hill grounds."
+      "item": "{item:38}"
     },
     {
       "at": [
         130,
         10
       ],
-      "item": "{item:30}",
-      "note": "Tucked along the outer capitol hill grounds."
+      "item": "{item:30}"
     },
     {
       "at": [
         26,
         18
       ],
-      "item": "{item:76}",
-      "note": "Tucked along the outer capitol hill grounds."
+      "item": "{item:76}"
     },
     {
       "at": [
         18,
         26
       ],
-      "item": "{item:22}",
-      "note": "Tucked along the outer capitol hill grounds."
+      "item": "{item:22}"
     },
     {
       "at": [
         30,
         14
       ],
-      "item": "{item:28}",
-      "note": "Tucked along the outer capitol hill grounds."
+      "item": "{item:28}"
     },
     {
       "at": [
         28,
         26
       ],
-      "item": "{item:27}",
-      "note": "Tucked along the outer capitol hill grounds."
+      "item": "{item:27}"
     },
     {
       "at": [
         33,
         13
       ],
-      "item": "{item:2}",
-      "note": "Tucked along the outer capitol hill grounds."
+      "item": "{item:2}"
     },
     {
       "at": [
         55,
         13
       ],
-      "item": "{item:17}",
-      "note": "Tucked along the outer capitol hill grounds."
+      "item": "{item:17}"
     },
     {
       "at": [
         112,
         22
       ],
-      "item": "{item:26}",
-      "note": "Tucked along the outer capitol hill grounds."
+      "item": "{item:26}"
     },
     {
       "at": [
         118,
         20
       ],
-      "item": "{item:18}",
-      "note": "Tucked along the outer capitol hill grounds."
+      "item": "{item:18}"
     },
     {
       "at": [
         144,
         24
       ],
-      "item": "{item:79}",
-      "note": "Tucked along the outer capitol hill grounds."
+      "item": "{item:79}"
     },
     {
       "at": [
         142,
         16
       ],
-      "item": "{item:3}",
-      "note": "Tucked along the outer capitol hill grounds."
+      "item": "{item:3}"
     }
   ],
   "lamp": [

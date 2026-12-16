@@ -1013,168 +1013,147 @@
         96,
         49
       ],
-      "item": "{item:26}",
-      "note": "Tucked beneath a loose brick along the kerb."
+      "item": "{item:26}"
     },
     {
       "at": [
         107,
         71
       ],
-      "item": "{item:27}",
-      "note": "Resting inside a dry tin box behind the stone wall."
+      "item": "{item:27}"
     },
     {
       "at": [
         83,
         63
       ],
-      "item": "{item:28}",
-      "note": "Wedged under a weathered plank near the rail edge."
+      "item": "{item:28}"
     },
     {
       "at": [
         107,
         53
       ],
-      "item": "{item:3}",
-      "note": "Left in a canvas pouch beside the gutter grate."
+      "item": "{item:3}"
     },
     {
       "at": [
         96,
         42
       ],
-      "item": "{item:4}",
-      "note": "Hidden under a pile of dry oak leaves by the stoop."
+      "item": "{item:4}"
     },
     {
       "at": [
         59,
         50
       ],
-      "item": "{item:17}",
-      "note": "Tucked into a sheltered niche under the window ledge."
+      "item": "{item:17}"
     },
     {
       "at": [
         62,
         73
       ],
-      "item": "{item:18}",
-      "note": "Set inside an upturned wooden crate by the lane."
+      "item": "{item:18}"
     },
     {
       "at": [
         117,
         16
       ],
-      "item": "{item:22}",
-      "note": "Slipped behind a loose fence post along the path."
+      "item": "{item:22}"
     },
     {
       "at": [
         30,
         27
       ],
-      "item": "{item:25}",
-      "note": "Resting on a dry stone shelf beneath the hedge."
+      "item": "{item:25}"
     },
     {
       "at": [
         81,
         96
       ],
-      "item": "{item:30}",
-      "note": "Folded into an oilcloth wrap beside the paving stones."
+      "item": "{item:30}"
     },
     {
       "at": [
         114,
         41
       ],
-      "item": "{item:38}",
-      "note": "Tucked inside a chipped clay pot near the corner."
+      "item": "{item:38}"
     },
     {
       "at": [
         139,
         8
       ],
-      "item": "{item:2}",
-      "note": "Cached under a flat flagstone at the edge of the grass."
+      "item": "{item:2}"
     },
     {
       "at": [
         71,
         24
       ],
-      "item": "{item:76}",
-      "note": "Tucked beneath a loose brick along the kerb."
+      "item": "{item:76}"
     },
     {
       "at": [
         56,
         25
       ],
-      "item": "{item:78}",
-      "note": "Resting inside a dry tin box behind the stone wall."
+      "item": "{item:78}"
     },
     {
       "at": [
         151,
         31
       ],
-      "item": "{item:79}",
-      "note": "Wedged under a weathered plank near the rail edge."
+      "item": "{item:79}"
     },
     {
       "at": [
         41,
         55
       ],
-      "item": "{item:26}",
-      "note": "Left in a canvas pouch beside the gutter grate."
+      "item": "{item:26}"
     },
     {
       "at": [
         116,
         110
       ],
-      "item": "{item:27}",
-      "note": "Hidden under a pile of dry oak leaves by the stoop."
+      "item": "{item:27}"
     },
     {
       "at": [
         82,
         108
       ],
-      "item": "{item:28}",
-      "note": "Tucked into a sheltered niche under the window ledge."
+      "item": "{item:28}"
     },
     {
       "at": [
         44,
         44
       ],
-      "item": "{item:3}",
-      "note": "Set inside an upturned wooden crate by the lane."
+      "item": "{item:3}"
     },
     {
       "at": [
         138,
         76
       ],
-      "item": "{item:4}",
-      "note": "Slipped behind a loose fence post along the path."
+      "item": "{item:4}"
     },
     {
       "at": [
         17,
         61
       ],
-      "item": "{item:17}",
-      "note": "Resting on a dry stone shelf beneath the hedge."
+      "item": "{item:17}"
     }
   ]
 }

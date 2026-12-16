@@ -1290,144 +1290,126 @@
         60,
         56
       ],
-      "item": "{item:17}",
-      "note": "Beside a neatly trimmed flower border on the NW circle lawn."
+      "item": "{item:17}"
     },
     {
       "at": [
         68,
         56
       ],
-      "item": "{item:3}",
-      "note": "Under a wooden bench facing Dupont Fountain."
+      "item": "{item:3}"
     },
     {
       "at": [
         54,
         65
       ],
-      "item": "{item:79}",
-      "note": "Behind a cast-iron lamp post on the inner circle."
+      "item": "{item:79}"
     },
     {
       "at": [
         74,
         65
       ],
-      "item": "{item:18}",
-      "note": "Tucked under a stone planter along the ring road."
+      "item": "{item:18}"
     },
     {
       "at": [
         43,
         57
       ],
-      "item": "{item:30}",
-      "note": "Cool flask left on the bakery doorstep."
+      "item": "{item:30}"
     },
     {
       "at": [
         86,
         58
       ],
-      "item": "{item:38}",
-      "note": "Behind an iron railing beside the music parlor."
+      "item": "{item:38}"
     },
     {
       "at": [
         43,
         75
       ],
-      "item": "{item:26}",
-      "note": "Inside a dry mail slot near the chess club."
+      "item": "{item:26}"
     },
     {
       "at": [
         84,
         75
       ],
-      "item": "{item:27}",
-      "note": "Tucked beside the apothecary rain barrel."
+      "item": "{item:27}"
     },
     {
       "at": [
         22,
         10
       ],
-      "item": "{item:22}",
-      "note": "Tucked along the outer dupont circle grounds."
+      "item": "{item:22}"
     },
     {
       "at": [
         54,
         8
       ],
-      "item": "{item:28}",
-      "note": "Tucked along the outer dupont circle grounds."
+      "item": "{item:28}"
     },
     {
       "at": [
         42,
         10
       ],
-      "item": "{item:27}",
-      "note": "Tucked along the outer dupont circle grounds."
+      "item": "{item:27}"
     },
     {
       "at": [
         64,
         6
       ],
-      "item": "{item:2}",
-      "note": "Tucked along the outer dupont circle grounds."
+      "item": "{item:2}"
     },
     {
       "at": [
         66,
         12
       ],
-      "item": "{item:17}",
-      "note": "Tucked along the outer dupont circle grounds."
+      "item": "{item:17}"
     },
     {
       "at": [
         100,
         8
       ],
-      "item": "{item:26}",
-      "note": "Tucked along the outer dupont circle grounds."
+      "item": "{item:26}"
     },
     {
       "at": [
         32,
         24
       ],
-      "item": "{item:18}",
-      "note": "Tucked along the outer dupont circle grounds."
+      "item": "{item:18}"
     },
     {
       "at": [
         44,
         16
       ],
-      "item": "{item:79}",
-      "note": "Tucked along the outer dupont circle grounds."
+      "item": "{item:79}"
     },
     {
       "at": [
         46,
         26
       ],
-      "item": "{item:3}",
-      "note": "Tucked along the outer dupont circle grounds."
+      "item": "{item:3}"
     },
     {
       "at": [
         62,
         26
       ],
-      "item": "{item:38}",
-      "note": "Tucked along the outer dupont circle grounds."
+      "item": "{item:38}"
     }
   ],
   "lamp": [

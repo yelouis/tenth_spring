@@ -1280,192 +1280,168 @@
         28,
         56
       ],
-      "item": "{item:26}",
-      "note": "Beneath a granite bench at the foot of the Monument."
+      "item": "{item:26}"
     },
     {
       "at": [
         42,
         42
       ],
-      "item": "{item:17}",
-      "note": "Behind the Independence Press Kiosk steps."
+      "item": "{item:17}"
     },
     {
       "at": [
         57,
         41
       ],
-      "item": "{item:79}",
-      "note": "Tucked into a flower bed west of the Castle."
+      "item": "{item:79}"
     },
     {
       "at": [
         75,
         38
       ],
-      "item": "{item:3}",
-      "note": "Under a red sandstone gargoyle beside the Castle."
+      "item": "{item:3}"
     },
     {
       "at": [
         87,
         53
       ],
-      "item": "{item:30}",
-      "note": "Cool flask left on the central Mall promenade."
+      "item": "{item:30}"
     },
     {
       "at": [
         100,
         38
       ],
-      "item": "{item:18}",
-      "note": "Hidden by the Sculpture Garden bridge railing."
+      "item": "{item:18}"
     },
     {
       "at": [
         119,
         42
       ],
-      "item": "{item:38}",
-      "note": "Behind a wooden crate near the Flight Signal Annex."
+      "item": "{item:38}"
     },
     {
       "at": [
         142,
         41
       ],
-      "item": "{item:27}",
-      "note": "Tucked beside a cherry root east of Air and Space."
+      "item": "{item:27}"
     },
     {
       "at": [
         24,
         16
       ],
-      "item": "{item:18}",
-      "note": "Tucked along the outer national mall grounds."
+      "item": "{item:18}"
     },
     {
       "at": [
         32,
         24
       ],
-      "item": "{item:79}",
-      "note": "Tucked along the outer national mall grounds."
+      "item": "{item:79}"
     },
     {
       "at": [
         28,
         20
       ],
-      "item": "{item:3}",
-      "note": "Tucked along the outer national mall grounds."
+      "item": "{item:3}"
     },
     {
       "at": [
         48,
         20
       ],
-      "item": "{item:38}",
-      "note": "Tucked along the outer national mall grounds."
+      "item": "{item:38}"
     },
     {
       "at": [
         42,
         18
       ],
-      "item": "{item:30}",
-      "note": "Tucked along the outer national mall grounds."
+      "item": "{item:30}"
     },
     {
       "at": [
         46,
         26
       ],
-      "item": "{item:76}",
-      "note": "Tucked along the outer national mall grounds."
+      "item": "{item:76}"
     },
     {
       "at": [
         62,
         20
       ],
-      "item": "{item:22}",
-      "note": "Tucked along the outer national mall grounds."
+      "item": "{item:22}"
     },
     {
       "at": [
         108,
         26
       ],
-      "item": "{item:28}",
-      "note": "Tucked along the outer national mall grounds."
+      "item": "{item:28}"
     },
     {
       "at": [
         116,
         16
       ],
-      "item": "{item:27}",
-      "note": "Tucked along the outer national mall grounds."
+      "item": "{item:27}"
     },
     {
       "at": [
         142,
         18
       ],
-      "item": "{item:2}",
-      "note": "Tucked along the outer national mall grounds."
+      "item": "{item:2}"
     },
     {
       "at": [
         146,
         26
       ],
-      "item": "{item:17}",
-      "note": "Tucked along the outer national mall grounds."
+      "item": "{item:17}"
     },
     {
       "at": [
         150,
         18
       ],
-      "item": "{item:26}",
-      "note": "Tucked along the outer national mall grounds."
+      "item": "{item:26}"
     },
     {
       "at": [
         12,
         30
       ],
-      "item": "{item:18}",
-      "note": "Tucked along the outer national mall grounds."
+      "item": "{item:18}"
     },
     {
       "at": [
         12,
         40
       ],
-      "item": "{item:79}",
-      "note": "Tucked along the outer national mall grounds."
+      "item": "{item:79}"
     },
     {
       "at": [
         8,
         36
       ],
-      "item": "{item:3}",
-      "note": "Tucked along the outer national mall grounds."
+      "item": "{item:3}"
     },
     {
       "at": [
         18,
         36
       ],
-      "item": "{item:38}",
-      "note": "Tucked along the outer national mall grounds."
+      "item": "{item:38}"
     }
   ],
   "lamp": [

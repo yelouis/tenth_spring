@@ -395,56 +395,49 @@
         27,
         23
       ],
-      "item": "{item:28}",
-      "note": "Tucked beside the massachusetts avenue#1 trail."
+      "item": "{item:28}"
     },
     {
       "at": [
         57,
         9
       ],
-      "item": "{item:27}",
-      "note": "Tucked beside the massachusetts avenue#1 trail."
+      "item": "{item:27}"
     },
     {
       "at": [
         86,
         23
       ],
-      "item": "{item:2}",
-      "note": "Tucked beside the massachusetts avenue#1 trail."
+      "item": "{item:2}"
     },
     {
       "at": [
         116,
         9
       ],
-      "item": "{item:17}",
-      "note": "Tucked beside the massachusetts avenue#1 trail."
+      "item": "{item:17}"
     },
     {
       "at": [
         146,
         23
       ],
-      "item": "{item:26}",
-      "note": "Tucked beside the massachusetts avenue#1 trail."
+      "item": "{item:26}"
     },
     {
       "at": [
         175,
         9
       ],
-      "item": "{item:18}",
-      "note": "Tucked beside the massachusetts avenue#1 trail."
+      "item": "{item:18}"
     },
     {
       "at": [
         205,
         23
       ],
-      "item": "{item:79}",
-      "note": "Tucked beside the massachusetts avenue#1 trail."
+      "item": "{item:79}"
     }
   ],
   "lamp": null,

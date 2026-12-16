@@ -958,48 +958,42 @@
         8,
         11
       ],
-      "item": "{item:18}",
-      "note": "Tucked under a mossy root near the northwest pine hollow."
+      "item": "{item:18}"
     },
     {
       "at": [
         39,
         10
       ],
-      "item": "{item:27}",
-      "note": "Inside an upturned crate behind the infirmary gable."
+      "item": "{item:27}"
     },
     {
       "at": [
         55,
         25
       ],
-      "item": "{item:17}",
-      "note": "Tucked in a dry cedar box behind the workshop north wall."
+      "item": "{item:17}"
     },
     {
       "at": [
         53,
         16
       ],
-      "item": "{item:26}",
-      "note": "Wedged inside a dry cedar box in the northeast pine nook."
+      "item": "{item:26}"
     },
     {
       "at": [
         25,
         49
       ],
-      "item": "{item:4}",
-      "note": "Dropped beside the southwest garden lantern post."
+      "item": "{item:4}"
     },
     {
       "at": [
         41,
         52
       ],
-      "item": "{item:30}",
-      "note": "Cooled bottle set beside the spring pond bench."
+      "item": "{item:30}"
     }
   ],
   "lamp": [

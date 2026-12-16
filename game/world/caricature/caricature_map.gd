@@ -695,7 +695,6 @@ static func compile(area: Dictionary, map: Dictionary, world_seed: int = MapCons
 			"x": hx,
 			"y": hy,
 			"item": str(hd.get("item", "")),
-			"note": str(hd.get("note", "")),
 		})
 
 	for y in range(h):

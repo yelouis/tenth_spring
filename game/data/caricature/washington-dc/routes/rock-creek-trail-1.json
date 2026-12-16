@@ -192,40 +192,35 @@
         25,
         22
       ],
-      "item": "{item:27}",
-      "note": "Tucked beside the rock creek trail#1 trail."
+      "item": "{item:27}"
     },
     {
       "at": [
         55,
         9
       ],
-      "item": "{item:2}",
-      "note": "Tucked beside the rock creek trail#1 trail."
+      "item": "{item:2}"
     },
     {
       "at": [
         84,
         23
       ],
-      "item": "{item:17}",
-      "note": "Tucked beside the rock creek trail#1 trail."
+      "item": "{item:17}"
     },
     {
       "at": [
         113,
         9
       ],
-      "item": "{item:26}",
-      "note": "Tucked beside the rock creek trail#1 trail."
+      "item": "{item:26}"
     },
     {
       "at": [
         141,
         23
       ],
-      "item": "{item:18}",
-      "note": "Tucked beside the rock creek trail#1 trail."
+      "item": "{item:18}"
     }
   ],
   "lamp": null,

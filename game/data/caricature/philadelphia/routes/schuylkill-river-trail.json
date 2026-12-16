@@ -341,80 +341,70 @@
         19,
         49
       ],
-      "item": "{item:26}",
-      "note": "Tucked beneath a loose brick along the kerb."
+      "item": "{item:26}"
     },
     {
       "at": [
         21,
         90
       ],
-      "item": "{item:27}",
-      "note": "Resting inside a dry tin box behind the stone wall."
+      "item": "{item:27}"
     },
     {
       "at": [
         10,
         98
       ],
-      "item": "{item:28}",
-      "note": "Wedged under a weathered plank near the rail edge."
+      "item": "{item:28}"
     },
     {
       "at": [
         14,
         40
       ],
-      "item": "{item:3}",
-      "note": "Left in a canvas pouch beside the gutter grate."
+      "item": "{item:3}"
     },
     {
       "at": [
         23,
         58
       ],
-      "item": "{item:4}",
-      "note": "Hidden under a pile of dry oak leaves by the stoop."
+      "item": "{item:4}"
     },
     {
       "at": [
         21,
         81
       ],
-      "item": "{item:18}",
-      "note": "Set inside an upturned wooden crate by the lane."
+      "item": "{item:18}"
     },
     {
       "at": [
         26,
         76
       ],
-      "item": "{item:22}",
-      "note": "Slipped behind a loose fence post along the path."
+      "item": "{item:22}"
     },
     {
       "at": [
         24,
         70
       ],
-      "item": "{item:25}",
-      "note": "Resting on a dry stone shelf beneath the hedge."
+      "item": "{item:25}"
     },
     {
       "at": [
         10,
         151
       ],
-      "item": "{item:30}",
-      "note": "Folded into an oilcloth wrap beside the paving stones."
+      "item": "{item:30}"
     },
     {
       "at": [
         24,
         126
       ],
-      "item": "{item:38}",
-      "note": "Tucked inside a chipped clay pot near the corner."
+      "item": "{item:38}"
     }
   ]
 }

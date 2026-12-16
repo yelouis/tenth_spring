@@ -1227,152 +1227,133 @@
         52,
         53
       ],
-      "item": "{item:17}",
-      "note": "Behind a granite column at the west station door."
+      "item": "{item:17}"
     },
     {
       "at": [
         74,
         53
       ],
-      "item": "{item:3}",
-      "note": "Tucked beside a brass luggage cart near the east arch."
+      "item": "{item:3}"
     },
     {
       "at": [
         49,
         63
       ],
-      "item": "{item:79}",
-      "note": "Under a stone bench along Columbus Circle."
+      "item": "{item:79}"
     },
     {
       "at": [
         75,
         63
       ],
-      "item": "{item:38}",
-      "note": "Behind an iron bollard facing the fountain basin."
+      "item": "{item:38}"
     },
     {
       "at": [
         41,
         77
       ],
-      "item": "{item:18}",
-      "note": "Set on the shaded window sill of the counter room."
+      "item": "{item:18}"
     },
     {
       "at": [
         83,
         77
       ],
-      "item": "{item:30}",
-      "note": "Cool flask behind the telegraph office steps."
+      "item": "{item:30}"
     },
     {
       "at": [
         49,
         90
       ],
-      "item": "{item:26}",
-      "note": "Tucked into a brick coal chute along South F Street."
+      "item": "{item:26}"
     },
     {
       "at": [
         73,
         91
       ],
-      "item": "{item:78}",
-      "note": "Coiled beside the railhead supply door."
+      "item": "{item:78}"
     },
     {
       "at": [
         86,
         10
       ],
-      "item": "{item:3}",
-      "note": "Tucked along the outer union station grounds."
+      "item": "{item:3}"
     },
     {
       "at": [
         114,
         10
       ],
-      "item": "{item:38}",
-      "note": "Tucked along the outer union station grounds."
+      "item": "{item:38}"
     },
     {
       "at": [
         14,
         18
       ],
-      "item": "{item:30}",
-      "note": "Tucked along the outer union station grounds."
+      "item": "{item:30}"
     },
     {
       "at": [
         30,
         14
       ],
-      "item": "{item:76}",
-      "note": "Tucked along the outer union station grounds."
+      "item": "{item:76}"
     },
     {
       "at": [
         30,
         24
       ],
-      "item": "{item:22}",
-      "note": "Tucked along the outer union station grounds."
+      "item": "{item:22}"
     },
     {
       "at": [
         58,
         14
       ],
-      "item": "{item:28}",
-      "note": "Tucked along the outer union station grounds."
+      "item": "{item:28}"
     },
     {
       "at": [
         60,
         26
       ],
-      "item": "{item:27}",
-      "note": "Tucked along the outer union station grounds."
+      "item": "{item:27}"
     },
     {
       "at": [
         68,
         16
       ],
-      "item": "{item:2}",
-      "note": "Tucked along the outer union station grounds."
+      "item": "{item:2}"
     },
     {
       "at": [
         68,
         26
       ],
-      "item": "{item:17}",
-      "note": "Tucked along the outer union station grounds."
+      "item": "{item:17}"
     },
     {
       "at": [
         76,
         26
       ],
-      "item": "{item:26}",
-      "note": "Tucked along the outer union station grounds."
+      "item": "{item:26}"
     },
     {
       "at": [
         82,
         20
       ],
-      "item": "{item:18}",
-      "note": "Tucked along the outer union station grounds."
+      "item": "{item:18}"
     }
   ],
   "lamp": [

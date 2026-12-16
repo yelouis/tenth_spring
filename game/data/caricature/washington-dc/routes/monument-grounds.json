@@ -178,24 +178,21 @@
         23,
         18
       ],
-      "item": "{item:26}",
-      "note": "Tucked beside the monument grounds#1 trail."
+      "item": "{item:26}"
     },
     {
       "at": [
         9,
         34
       ],
-      "item": "{item:18}",
-      "note": "Tucked beside the monument grounds#1 trail."
+      "item": "{item:18}"
     },
     {
       "at": [
         23,
         50
       ],
-      "item": "{item:79}",
-      "note": "Tucked beside the monument grounds#1 trail."
+      "item": "{item:79}"
     }
   ],
   "lamp": null,

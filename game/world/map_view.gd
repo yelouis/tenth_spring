@@ -2661,11 +2661,9 @@ func _try_collect_hidden_item_at(global_tile: Vector2i) -> bool:
 			var raw_item_tok := str(hi.get("item", "Item"))
 			var hi_iid: int = FieldBagService.parse_item_token_id(raw_item_tok)
 			var iname := TextTokens.resolve(raw_item_tok, _data_cache_dir)
-			var inote := TextTokens.resolve(str(hi.get("note", "")), _data_cache_dir)
 			if db != null and db.is_open() and db.has_method("mark_item_collected"):
 				FieldBagService.collect_pickup_atomic(db, hkey, aid, "hidden", iname, hi_iid, "", _data_cache_dir, _current_game_day())
-			var msg := ("Found a hidden %s! — %s" % [iname, inote]) if not inote.is_empty() else ("Found a hidden %s!" % iname)
-			open_dialogue([msg])
+			open_dialogue(["Found a hidden %s!" % iname])
 			return true
 	return false
 

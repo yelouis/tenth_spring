@@ -190,64 +190,56 @@
         39,
         16
       ],
-      "item": "{item:26}",
-      "note": "Tucked beneath a loose brick along the kerb."
+      "item": "{item:26}"
     },
     {
       "at": [
         17,
         14
       ],
-      "item": "{item:27}",
-      "note": "Resting inside a dry tin box behind the stone wall."
+      "item": "{item:27}"
     },
     {
       "at": [
         83,
         20
       ],
-      "item": "{item:28}",
-      "note": "Wedged under a weathered plank near the rail edge."
+      "item": "{item:28}"
     },
     {
       "at": [
         20,
         24
       ],
-      "item": "{item:17}",
-      "note": "Tucked into a sheltered niche under the window ledge."
+      "item": "{item:17}"
     },
     {
       "at": [
         102,
         12
       ],
-      "item": "{item:18}",
-      "note": "Set inside an upturned wooden crate by the lane."
+      "item": "{item:18}"
     },
     {
       "at": [
         121,
         10
       ],
-      "item": "{item:22}",
-      "note": "Slipped behind a loose fence post along the path."
+      "item": "{item:22}"
     },
     {
       "at": [
         38,
         26
       ],
-      "item": "{item:25}",
-      "note": "Resting on a dry stone shelf beneath the hedge."
+      "item": "{item:25}"
     },
     {
       "at": [
         26,
         20
       ],
-      "item": "{item:38}",
-      "note": "Tucked inside a chipped clay pot near the corner."
+      "item": "{item:38}"
     }
   ]
 }

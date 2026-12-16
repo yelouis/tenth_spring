@@ -362,6 +362,7 @@ def main():
 		"familiarity_test",
 		"field_bag_test",
 		"grid_test",
+		"hidden_find_test",
 		"interactions_test",
 		"interior_dc_test",
 		"interior_doors_walk_test",

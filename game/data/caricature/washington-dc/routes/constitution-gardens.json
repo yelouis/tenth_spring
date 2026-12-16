@@ -183,32 +183,28 @@
         20,
         22
       ],
-      "item": "{item:79}",
-      "note": "Tucked beside the constitution gardens#1 trail."
+      "item": "{item:79}"
     },
     {
       "at": [
         41,
         9
       ],
-      "item": "{item:3}",
-      "note": "Tucked beside the constitution gardens#1 trail."
+      "item": "{item:3}"
     },
     {
       "at": [
         61,
         23
       ],
-      "item": "{item:38}",
-      "note": "Tucked beside the constitution gardens#1 trail."
+      "item": "{item:38}"
     },
     {
       "at": [
         81,
         9
       ],
-      "item": "{item:30}",
-      "note": "Tucked beside the constitution gardens#1 trail."
+      "item": "{item:30}"
     }
   ],
   "lamp": null,

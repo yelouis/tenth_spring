@@ -178,24 +178,21 @@
         23,
         18
       ],
-      "item": "{item:30}",
-      "note": "Tucked beside the upper senate park#1 trail."
+      "item": "{item:30}"
     },
     {
       "at": [
         9,
         34
       ],
-      "item": "{item:76}",
-      "note": "Tucked beside the upper senate park#1 trail."
+      "item": "{item:76}"
     },
     {
       "at": [
         23,
         50
       ],
-      "item": "{item:22}",
-      "note": "Tucked beside the upper senate park#1 trail."
+      "item": "{item:22}"
     }
   ],
   "lamp": null,

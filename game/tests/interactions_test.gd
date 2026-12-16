@@ -184,7 +184,7 @@ func run_test() -> bool:
 		_cleanup([mv, main_node])
 		return false
 	var exp_item26 := TextTokens.resolve("{item:26}", AssetDB.DEFAULT_CACHE_DIR)
-	if not dlg.current_text().contains("Found a hidden %s!" % exp_item26) or not dlg.current_text().contains("northeast pine nook"):
+	if dlg.current_text() != ("Found a hidden %s!" % exp_item26):
 		push_error("FAIL: Hidden item dialogue wrong: '%s'" % dlg.current_text())
 		_cleanup([mv, main_node])
 		return false

@@ -1399,152 +1399,133 @@
         54,
         80
       ],
-      "item": "{item:17}",
-      "note": "Behind the west stone pillar of the National Zoo Gate."
+      "item": "{item:17}"
     },
     {
       "at": [
         70,
         78
       ],
-      "item": "{item:3}",
-      "note": "Tucked beside a cherry root east of the Zoo Gate."
+      "item": "{item:3}"
     },
     {
       "at": [
         32,
         86
       ],
-      "item": "{item:79}",
-      "note": "Under a cedar bench along upper Woodley Lane."
+      "item": "{item:79}"
     },
     {
       "at": [
         94,
         86
       ],
-      "item": "{item:18}",
-      "note": "Hidden behind a wooden planter near the east rowhouses."
+      "item": "{item:18}"
     },
     {
       "at": [
         39,
         104
       ],
-      "item": "{item:30}",
-      "note": "Cool flask left on the naturalist's front step."
+      "item": "{item:30}"
     },
     {
       "at": [
         86,
         104
       ],
-      "item": "{item:38}",
-      "note": "Behind a streetlamp along east Connecticut Avenue."
+      "item": "{item:38}"
     },
     {
       "at": [
         54,
         110
       ],
-      "item": "{item:26}",
-      "note": "Tucked beside the Calvert Street brick steps."
+      "item": "{item:26}"
     },
     {
       "at": [
         72,
         110
       ],
-      "item": "{item:27}",
-      "note": "Hidden behind the Waypost stone curb."
+      "item": "{item:27}"
     },
     {
       "at": [
         36,
         6
       ],
-      "item": "{item:28}",
-      "note": "Tucked along the outer woodley park grounds."
+      "item": "{item:28}"
     },
     {
       "at": [
         74,
         10
       ],
-      "item": "{item:27}",
-      "note": "Tucked along the outer woodley park grounds."
+      "item": "{item:27}"
     },
     {
       "at": [
         8,
         14
       ],
-      "item": "{item:2}",
-      "note": "Tucked along the outer woodley park grounds."
+      "item": "{item:2}"
     },
     {
       "at": [
         6,
         20
       ],
-      "item": "{item:17}",
-      "note": "Tucked along the outer woodley park grounds."
+      "item": "{item:17}"
     },
     {
       "at": [
         24,
         18
       ],
-      "item": "{item:26}",
-      "note": "Tucked along the outer woodley park grounds."
+      "item": "{item:26}"
     },
     {
       "at": [
         18,
         16
       ],
-      "item": "{item:18}",
-      "note": "Tucked along the outer woodley park grounds."
+      "item": "{item:18}"
     },
     {
       "at": [
         54,
         24
       ],
-      "item": "{item:79}",
-      "note": "Tucked along the outer woodley park grounds."
+      "item": "{item:79}"
     },
     {
       "at": [
         68,
         16
       ],
-      "item": "{item:3}",
-      "note": "Tucked along the outer woodley park grounds."
+      "item": "{item:3}"
     },
     {
       "at": [
         68,
         26
       ],
-      "item": "{item:38}",
-      "note": "Tucked along the outer woodley park grounds."
+      "item": "{item:38}"
     },
     {
       "at": [
         76,
         26
       ],
-      "item": "{item:30}",
-      "note": "Tucked along the outer woodley park grounds."
+      "item": "{item:30}"
     },
     {
       "at": [
         72,
         22
       ],
-      "item": "{item:76}",
-      "note": "Tucked along the outer woodley park grounds."
+      "item": "{item:76}"
     }
   ],
   "lamp": [

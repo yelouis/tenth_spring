@@ -1200,168 +1200,147 @@
         70,
         19
       ],
-      "item": "{item:26}",
-      "note": "Behind the west marble pillar at Lincoln's steps."
+      "item": "{item:26}"
     },
     {
       "at": [
         82,
         19
       ],
-      "item": "{item:3}",
-      "note": "Tucked into an alcove by the east marble colonnade."
+      "item": "{item:3}"
     },
     {
       "at": [
         56,
         31
       ],
-      "item": "{item:79}",
-      "note": "Under a stone bench near the Bridgehead Lamp Shed."
+      "item": "{item:79}"
     },
     {
       "at": [
         65,
         46
       ],
-      "item": "{item:30}",
-      "note": "Cool flask left along the west Reflecting Pool rim."
+      "item": "{item:30}"
     },
     {
       "at": [
         86,
         46
       ],
-      "item": "{item:38}",
-      "note": "Behind an iron streetlamp along the east pool rim."
+      "item": "{item:38}"
     },
     {
       "at": [
         97,
         25
       ],
-      "item": "{item:17}",
-      "note": "Beside a brick planter outside the pumphouse."
+      "item": "{item:17}"
     },
     {
       "at": [
         114,
         26
       ],
-      "item": "{item:18}",
-      "note": "Tucked under a marble block near the mason's shed."
+      "item": "{item:18}"
     },
     {
       "at": [
         132,
         31
       ],
-      "item": "{item:27}",
-      "note": "Left on a garden step at the east Foggy Bottom edge."
+      "item": "{item:27}"
     },
     {
       "at": [
         46,
         6
       ],
-      "item": "{item:76}",
-      "note": "Tucked along the outer lincoln memorial grounds."
+      "item": "{item:76}"
     },
     {
       "at": [
         54,
         6
       ],
-      "item": "{item:22}",
-      "note": "Tucked along the outer lincoln memorial grounds."
+      "item": "{item:22}"
     },
     {
       "at": [
         66,
         8
       ],
-      "item": "{item:28}",
-      "note": "Tucked along the outer lincoln memorial grounds."
+      "item": "{item:28}"
     },
     {
       "at": [
         22,
         18
       ],
-      "item": "{item:27}",
-      "note": "Tucked along the outer lincoln memorial grounds."
+      "item": "{item:27}"
     },
     {
       "at": [
         14,
         16
       ],
-      "item": "{item:2}",
-      "note": "Tucked along the outer lincoln memorial grounds."
+      "item": "{item:2}"
     },
     {
       "at": [
         28,
         16
       ],
-      "item": "{item:17}",
-      "note": "Tucked along the outer lincoln memorial grounds."
+      "item": "{item:17}"
     },
     {
       "at": [
         40,
         22
       ],
-      "item": "{item:26}",
-      "note": "Tucked along the outer lincoln memorial grounds."
+      "item": "{item:26}"
     },
     {
       "at": [
         140,
         16
       ],
-      "item": "{item:18}",
-      "note": "Tucked along the outer lincoln memorial grounds."
+      "item": "{item:18}"
     },
     {
       "at": [
         40,
         30
       ],
-      "item": "{item:79}",
-      "note": "Tucked along the outer lincoln memorial grounds."
+      "item": "{item:79}"
     },
     {
       "at": [
         38,
         36
       ],
-      "item": "{item:3}",
-      "note": "Tucked along the outer lincoln memorial grounds."
+      "item": "{item:3}"
     },
     {
       "at": [
         32,
         30
       ],
-      "item": "{item:38}",
-      "note": "Tucked along the outer lincoln memorial grounds."
+      "item": "{item:38}"
     },
     {
       "at": [
         50,
         34
       ],
-      "item": "{item:30}",
-      "note": "Tucked along the outer lincoln memorial grounds."
+      "item": "{item:30}"
     },
     {
       "at": [
         46,
         40
       ],
-      "item": "{item:76}",
-      "note": "Tucked along the outer lincoln memorial grounds."
+      "item": "{item:76}"
     }
   ],
   "lamp": [
