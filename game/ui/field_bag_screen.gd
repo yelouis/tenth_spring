@@ -215,6 +215,21 @@ func _add_tex(parent: Control, rect: Rect2, tex: Texture2D) -> TextureRect:
 	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	tr.texture = tex; parent.add_child(tr); return tr
 
+static func _fit_icon_size(tex: Texture2D, box_px: int, max_scale: int) -> Vector2i:
+	var ts := tex.get_size()
+	var tw := maxf(1.0, ts.x)
+	var th := maxf(1.0, ts.y)
+	var sc := minf(float(max_scale), minf(float(box_px) / tw, float(box_px) / th))
+	return Vector2i(maxi(1, roundi(tw * sc)), maxi(1, roundi(th * sc)))
+
+func _row_icon_tex(row: Dictionary) -> Texture2D:
+	var kind := str(row.get("kind", ""))
+	if kind == "original_key_item":
+		return ItemIconsRef.icon_for_key_flag(str(row.get("flag", "")))
+	if kind == "item":
+		return ItemIconsRef.icon_for(int(row.get("item_id", 0)), _cache_dir, _no_rom)
+	return null
+
 func _add_text(parent: Control, source: String, rect: Rect2, raw_text: String, fg: Color = INK_WHITE, style: String = "normal", line_height: int = 0, align: int = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = true) -> int:
 	var text := TextTokensRef.resolve(raw_text, _cache_dir)
 	var box_w := maxi(1, int(rect.size.x)); var box_h := int(rect.size.y)
@@ -321,7 +336,8 @@ func _reload_bag_and_party() -> void:
 		if ui_p == FieldBagServiceRef.POCKET_KEY_ITEMS and _db != null and _db.has_method("has_key_item_flag"):
 			for oki in ORIGINAL_KEY_ITEMS:
 				if bool(_db.call("has_key_item_flag", str(oki["flag"]))):
-					rows.append({"kind": "original_key_item", "flag": str(oki["flag"]), "item_id": 0, "qty": 0, "name": str(oki["name"]), "desc": str(oki["desc"]), "has_icon": false})
+					var kflag := str(oki["flag"])
+					rows.append({"kind": "original_key_item", "flag": kflag, "item_id": 0, "qty": 0, "name": str(oki["name"]), "desc": str(oki["desc"]), "has_icon": ItemIconsRef.icon_for_key_flag(kflag) != null})
 		rows.append({"kind": "close", "item_id": 0, "qty": 0, "name": "Close bag", "desc": "Close the bag.", "has_icon": false})
 		_rows_by_pocket[pi] = rows; _sel_by_pocket[pi] = clampi(_sel_by_pocket[pi], 0, maxi(0, rows.size() - 1))
 	_party_mons = (_db.call("get_party") as Array) if (_db != null and _db.has_method("get_party")) else []
@@ -601,17 +617,17 @@ func _render_left_column() -> void:
 	if row.is_empty(): return
 	var dx := int(RECT_DETAIL.position.x) + DETAIL_PAD_X; var dy := int(RECT_DETAIL.position.y) + 14
 	var kind := str(row.get("kind", ""))
-	if kind == "item":
-		var tex := ItemIconsRef.icon_for(int(row.get("item_id", 0)), _cache_dir, _no_rom)
+	if kind == "item" or kind == "original_key_item":
+		var is_orig_key := (kind == "original_key_item")
+		var tex := _row_icon_tex(row)
 		if tex != null:
-			var ts := tex.get_size(); var sw := mini(48, int(ts.x) * 2); var sh := mini(48, int(ts.y) * 2)
-			_add_tex(_left_layer, Rect2(dx + (48 - sw) / 2, dy + (48 - sh) / 2, sw, sh), tex)
+			var sz := _fit_icon_size(tex, 48, 2)
+			_add_tex(_left_layer, Rect2(dx + (48 - sz.x) / 2, dy + (48 - sz.y) / 2, sz.x, sz.y), tex)
 		_add_text(_left_layer, "detail:name", Rect2(dx + 56, dy + 6, DETAIL_WRAP_W - 56, 34), str(row.get("name", "")), INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
-		_add_text(_left_layer, "detail:qty", Rect2(dx + 56, dy + 32, DETAIL_WRAP_W - 56, 14), "In bag: %d" % int(row.get("qty", 0)), INK_MUTED, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false)
+		var sub_source := "detail:tag" if is_orig_key else "detail:qty"
+		var sub_label := "Key item" if is_orig_key else ("In bag: %d" % int(row.get("qty", 0)))
+		_add_text(_left_layer, sub_source, Rect2(dx + 56, dy + 32, DETAIL_WRAP_W - 56, 14), sub_label, INK_MUTED, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false)
 		dy += 58
-	elif kind == "original_key_item":
-		dy += _add_text(_left_layer, "detail:name", Rect2(dx, dy, DETAIL_WRAP_W, 20), str(row.get("name", "")), INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 4
-		dy += _add_text(_left_layer, "detail:tag", Rect2(dx, dy, DETAIL_WRAP_W, 14), "Key item", INK_MUTED, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false) + 10
 	else:
 		dy += _add_text(_left_layer, "detail:name", Rect2(dx, dy, DETAIL_WRAP_W, 20), str(row.get("name", "")), INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 10
 	_add_rect(_left_layer, Rect2(dx, dy, DETAIL_WRAP_W, 1), RULE_COLOR); dy += 12
@@ -631,13 +647,15 @@ func _render_item_list_panel() -> void:
 		_add_panel(_right_layer, r, FILL_HIGHLIGHT if is_sel else FILL_BUTTON, EDGE_CURSOR if is_sel else EDGE_BUTTON, 2 if is_sel else 1)
 		_row_hits.append({"rect": r, "row_idx": i})
 		var kind := str(rd.get("kind", ""))
-		if kind == "item":
-			var tex := ItemIconsRef.icon_for(int(rd.get("item_id", 0)), _cache_dir, _no_rom)
+		if kind == "item" or kind == "original_key_item":
+			var is_orig_key := (kind == "original_key_item")
+			var tex := _row_icon_tex(rd)
 			if tex != null:
-				var ts := tex.get_size(); var iw := mini(24, int(ts.x)); var ih := mini(24, int(ts.y))
-				_add_tex(_right_layer, Rect2(ROW_X + 8 + (24 - iw) / 2, y + (ROW_H - ih) / 2, iw, ih), tex)
-			_add_text(_right_layer, "row:%d:name" % i, Rect2(ROW_X + 40, y + 8, ROW_W - 120, 16), str(rd.get("name", "")), INK_WHITE, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-			_add_text(_right_layer, "row:%d:qty" % i, Rect2(ROW_X + ROW_W - 76, y + 9, 64, 14), "x %d" % int(rd.get("qty", 0)), INK_WHITE if is_sel else INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_RIGHT, false)
+				var sz := _fit_icon_size(tex, 24, 1)
+				_add_tex(_right_layer, Rect2(ROW_X + 8 + (24 - sz.x) / 2, y + (ROW_H - sz.y) / 2, sz.x, sz.y), tex)
+			_add_text(_right_layer, "row:%d:name" % i, Rect2(ROW_X + 40, y + 8, (ROW_W - 54) if is_orig_key else (ROW_W - 120), 16), str(rd.get("name", "")), INK_WHITE, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
+			if not is_orig_key:
+				_add_text(_right_layer, "row:%d:qty" % i, Rect2(ROW_X + ROW_W - 76, y + 9, 64, 14), "x %d" % int(rd.get("qty", 0)), INK_WHITE if is_sel else INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_RIGHT, false)
 		else:
 			_add_text(_right_layer, "row:%d:name" % i, Rect2(ROW_X + 14, y + 8, ROW_W - 28, 16), str(rd.get("name", "")), INK_WHITE if kind != "close" else INK_MUTED, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
 

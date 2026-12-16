@@ -13,7 +13,7 @@ const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
 const PINNED_SHA256: Dictionary = {
 	"camp:philadelphia": "8c18f6a496c5bb1be7c333d692216d45e7d6a12768a795c6bae7e8462dc56b66",
 	"hood:philadelphia:market-east": "7c54234c8b551263eac140002b1cbcaea6930e8c1dcf5d7c8e1309db35193125",
-	"hood:philadelphia:logan-square": "26df24bed64b1cb27db51b87b86d184b80626f6d2116758012dada7ae624cf85",
+	"hood:philadelphia:logan-square": "a065b54e4a4df48a1f65db835bd773f7bfdb73e27801610c55d0a0528f30310d",
 	"hood:philadelphia:south-street": "a4957489c7eaa7f0db288d5fa8a7f6588c4b92a116f866f8c29cd0f268207ac3",
 	"hood:philadelphia:fairmount": "2e3f68233f7f38401821027740212d429e5877a7ea671cc6401a211c388a6bb5",
 	"hood:philadelphia:university-city": "94b5ea2f16ffa70e467d4e2b2544a7a21d396467f8a45f068b04e1aecf50669e",

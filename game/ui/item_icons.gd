@@ -10,6 +10,10 @@ const CatchRef := preload("res://battle/catch.gd")
 const FieldBagServiceRef := preload("res://inventory/field_bag_service.gd")
 
 const DEFAULT_MAP_PATH := "res://config/item_icon_map.json"
+const KEY_ITEM_ICON_PATHS := {
+	"field_kit": "res://assets/original/icons/key_field_kit.png",
+	"lift_gloves": "res://assets/original/icons/key_lift_gloves.png",
+}
 
 static var _map_path_override: String = ""
 static var _map_cache: Dictionary = {}
@@ -86,6 +90,38 @@ static func _fallback_standin(is_ball: bool) -> Texture2D:
 	return _fallback_item_tex
 
 
+static func _trim_from_image(img: Image, fallback_tex: Texture2D = null) -> Texture2D:
+	if img != null and not img.is_empty():
+		var r := img.get_used_rect()
+		if r.size.x > 0 and r.size.y > 0:
+			return ImageTexture.create_from_image(img.get_region(r))
+		if fallback_tex == null:
+			return ImageTexture.create_from_image(img)
+	return fallback_tex
+
+
+static func icon_for_key_flag(flag: String) -> Texture2D:
+	var key := flag.strip_edges()
+	if not KEY_ITEM_ICON_PATHS.has(key):
+		return null
+	var ckey := "key|" + key
+	if _trimmed_cache.has(ckey):
+		return _trimmed_cache[ckey] as Texture2D
+	var res_path := str(KEY_ITEM_ICON_PATHS[key])
+	var abs_path := ProjectSettings.globalize_path(res_path)
+	var img: Image = Image.load_from_file(abs_path) if FileAccess.file_exists(abs_path) else null
+	var fallback_tex: Texture2D = null
+	if (img == null or img.is_empty()) and ResourceLoader.exists(res_path):
+		var loaded := load(res_path)
+		if loaded is Texture2D:
+			fallback_tex = loaded as Texture2D
+			img = fallback_tex.get_image()
+	var tex := _trim_from_image(img, fallback_tex)
+	if tex != null:
+		_trimmed_cache[ckey] = tex
+	return tex
+
+
 static func icon_for(item_id: int, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, no_rom: bool = false) -> Texture2D:
 	var icon_idx := icon_index_for(item_id)
 	if icon_idx >= 0 and not no_rom:
@@ -94,15 +130,9 @@ static func icon_for(item_id: int, cache_dir: String = AssetDBRef.DEFAULT_CACHE_
 			return _trimmed_cache[ckey] as Texture2D
 		var raw_tex := AssetDBRef.item_icon(icon_idx, cache_dir)
 		if raw_tex != null and not bool(raw_tex.get_meta("is_placeholder", false)):
-			var simg := raw_tex.get_image()
-			if simg != null and not simg.is_empty():
-				var r := simg.get_used_rect()
-				if r.size.x > 0 and r.size.y > 0:
-					var trimmed := ImageTexture.create_from_image(simg.get_region(r))
-					_trimmed_cache[ckey] = trimmed
-					return trimmed
-			_trimmed_cache[ckey] = raw_tex
-			return raw_tex
+			var trimmed := _trim_from_image(raw_tex.get_image(), raw_tex)
+			_trimmed_cache[ckey] = trimmed
+			return trimmed
 	return _fallback_standin(CatchRef.is_ball_item(item_id))
 
 

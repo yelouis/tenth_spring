@@ -82,6 +82,17 @@ func _audit_contains_text(bs: Control, needle: String) -> bool:
 	return false
 
 
+func _has_rendered_icon_tex(layer: Node, tex: Texture2D, max_w: float, max_h: float) -> bool:
+	if layer == null or tex == null:
+		return false
+	for ch in layer.get_children():
+		if ch is TextureRect:
+			var tr := ch as TextureRect
+			if tr.stretch_mode == TextureRect.STRETCH_SCALE and tr.texture == tex and tr.size.x > 0.0 and tr.size.y > 0.0 and tr.size.x <= max_w and tr.size.y <= max_h:
+				return true
+	return false
+
+
 func _check_a_open_pockets_close_indoor_and_home() -> String:
 	_reset_db()
 	FieldBagServiceRef.grant_item(DB, 78, 2)
@@ -347,7 +358,7 @@ func _check_b_c_d_use_give_toss_and_key_items() -> String:
 		return "(c): TOSS YES failed: qty=%d msg='%s'" % [DB.get_inventory_qty(17, 2), str(bs.call("get_last_message"))]
 	_send_key_to(bs, KEY_ENTER)
 
-	# (c) & (d) Key Items pocket: TOSS unreachable; Field Kit & Lift Gloves shown with exact §2 lines and no icon
+	# (c) & (d) Key Items pocket: TOSS unreachable; Field Kit & Lift Gloves shown with exact §2 lines and 32x32 original icons (Item 201)
 	bs.call("switch_pocket", 5) # key_items
 	var rows_k: Array = bs.call("get_pocket_rows", 5) as Array
 	var fk_idx := -1
@@ -361,19 +372,30 @@ func _check_b_c_d_use_give_toss_and_key_items() -> String:
 	if fk_idx < 0 or lg_idx < 0:
 		remove_child(bs); bs.free()
 		return "(d): Field Kit or Lift Gloves missing from Key Items pocket: %s" % str(rows_k)
-	if bool((rows_k[fk_idx] as Dictionary).get("has_icon", true)) or bool((rows_k[lg_idx] as Dictionary).get("has_icon", true)):
+	if not bool((rows_k[fk_idx] as Dictionary).get("has_icon", false)) or not bool((rows_k[lg_idx] as Dictionary).get("has_icon", false)):
 		remove_child(bs); bs.free()
-		return "(d): original key items should have no picture"
+		return "(d): original key items should report has_icon=true (Item 201)"
+	var fk_tex: Texture2D = ItemIconsRef.icon_for_key_flag("field_kit")
+	var lg_tex: Texture2D = ItemIconsRef.icon_for_key_flag("lift_gloves")
+	if fk_tex == null or fk_tex.get_size().x <= 0.0 or lg_tex == null or lg_tex.get_size().x <= 0.0:
+		remove_child(bs); bs.free()
+		return "(d): icon_for_key_flag missing texture for field_kit/lift_gloves"
 	bs.call("select_row", fk_idx)
 	var fk_line := "Shears for brush and a hammer for cracked rock. It clears small things out of the way."
 	if not _audit_contains_text(bs, "Field Kit") or not _audit_contains_text(bs, fk_line):
 		remove_child(bs); bs.free()
 		return "(d): Field Kit title or verbatim §2 line missing"
+	if not _has_rendered_icon_tex(bs.get("_left_layer") as Node, fk_tex, 48.0, 48.0) or not _has_rendered_icon_tex(bs.get("_right_layer") as Node, fk_tex, 24.0, 24.0):
+		remove_child(bs); bs.free()
+		return "(d): Field Kit icon TextureRect missing from detail or list panel"
 	bs.call("select_row", lg_idx)
 	var lg_line := "Heavy work gloves. Walk into a boulder to push it one step."
 	if not _audit_contains_text(bs, "Lift Gloves") or not _audit_contains_text(bs, lg_line):
 		remove_child(bs); bs.free()
 		return "(d): Lift Gloves title or verbatim §2 line missing"
+	if not _has_rendered_icon_tex(bs.get("_left_layer") as Node, lg_tex, 48.0, 48.0) or not _has_rendered_icon_tex(bs.get("_right_layer") as Node, lg_tex, 24.0, 24.0):
+		remove_child(bs); bs.free()
+		return "(d): Lift Gloves icon TextureRect missing from detail or list panel"
 	# Verify TOSS cannot be reached in Key Items (both on bag key item 427 and on Field Kit)
 	for test_ki in [0, fk_idx]:
 		bs.call("select_row", test_ki)
@@ -479,6 +501,19 @@ func _check_e_item_icon_map_and_icons() -> String:
 		var rom_tex := ItemIconsRef.icon_for(iid_chk, AssetDBRef.DEFAULT_CACHE_DIR, false)
 		if rom_tex == null or rom_tex.get_size().x <= 0.0:
 			return "(e): icon_for(%d) returned null/empty texture" % iid_chk
+	# Verify Item 201 original Key Item PNGs and lookup
+	for flag_pair in [["field_kit", "res://assets/original/icons/key_field_kit.png"], ["lift_gloves", "res://assets/original/icons/key_lift_gloves.png"]]:
+		var kf := str(flag_pair[0])
+		var kpath := str(flag_pair[1])
+		var raw_im := Image.load_from_file(ProjectSettings.globalize_path(kpath))
+		if raw_im == null or raw_im.is_empty() or raw_im.get_size() != Vector2i(32, 32):
+			return "(e): original key icon %s missing or not 32x32" % kpath
+		var ktex := ItemIconsRef.icon_for_key_flag(kf)
+		var exp_rect := raw_im.get_used_rect()
+		if ktex == null or Vector2i(ktex.get_size()) != exp_rect.size:
+			return "(e): icon_for_key_flag('%s') size mismatch (got %s, expected %s)" % [kf, str(ktex.get_size() if ktex != null else Vector2.ZERO), str(exp_rect.size)]
+	if ItemIconsRef.icon_for_key_flag("nonexistent_key_flag") != null:
+		return "(e): icon_for_key_flag should return null for unknown flags"
 	return ""
 
 
