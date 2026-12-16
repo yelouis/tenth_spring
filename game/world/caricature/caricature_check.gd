@@ -2065,7 +2065,7 @@ const MAX_TOWN_ITEMS_HOOD: int = 9
 const MIN_STREET_POKEMON_HOOD: int = 6
 const MAX_STREET_POKEMON_HOOD: int = 13
 const MIN_SURVIVORS_HOOD: int = 3
-const MAX_SURVIVORS_HOOD: int = 9
+const MAX_SURVIVORS_HOOD: int = 6
 
 static var _spawn_pool_cache: Dictionary = {}
 
@@ -2271,9 +2271,10 @@ static func check_town(compiled: Dictionary, area: Dictionary, town_rect_overrid
 			bad_doors += 1
 		if not checked_interiors.has(ipath):
 			checked_interiors[ipath] = true
-			for flv in (idoc.get("floors", []) as Array):
-				if flv is Dictionary:
-					door_interior_survivors += ((flv as Dictionary).get("npcs", []) as Array).size()
+			if ipath.find("/houses/") != -1:
+				for flv in (idoc.get("floors", []) as Array):
+					if flv is Dictionary:
+						door_interior_survivors += ((flv as Dictionary).get("npcs", []) as Array).size()
 		var d_south_y := dy + 1
 		if not _in_play_bounds(dx, d_south_y, w, h, opening_mask) or dist[d_south_y * w + dx] < 0:
 			bad_doors += 1

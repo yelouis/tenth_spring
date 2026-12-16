@@ -92,8 +92,16 @@ func _check_t6_falsifiers(me_area: Dictionary, me_map: Dictionary, me_comp: Dict
 		push_error("caricature_philadelphia_test: could not locate open town tile in market-east for falsifiers")
 		return false
 
-	# F171 falsifier: market-east has total_survivors=9 (4 outdoor + 2 house + 3 famous), passing T6;
-	# adding a 10th survivor must fail T6 (strict MAX_SURVIVORS_HOOD == 9 cap).
+	# Decision 140 / Item 194 (a, falsifying): market-east has survivors=6 (4 outdoor + 2 house;
+	# Reading Terminal's 3 famous-interior NPCs are not counted), and T6 passes.
+	var tc_me := CaricatureCheck.check_town(me_comp, me_area)
+	if not bool(tc_me.get("ok", false)) or int(tc_me.get("survivors", -1)) != 6:
+		push_error("caricature_philadelphia_test: [Item 194 (a)] expected market-east ok=true and survivors=6, got ok=%s survivors=%d failed=%s" % [
+			str(tc_me.get("ok")), int(tc_me.get("survivors", -1)), str(tc_me.get("failed_rules", []))
+		])
+		return false
+
+	# Decision 140 / Item 194 (b): adding a 7th outdoor person must fail T6 (strict MAX_SURVIVORS_HOOD == 6 cap).
 	var over_surv: Dictionary = me_map.duplicate(true)
 	var ppl_arr: Array = over_surv.get("people", [])
 	ppl_arr.append({
@@ -108,15 +116,15 @@ func _check_t6_falsifiers(me_area: Dictionary, me_map: Dictionary, me_comp: Dict
 	over_surv["people"] = ppl_arr
 	var comp_s := CaricatureMap.compile(me_area, over_surv, MapConstants.MAP_SEED)
 	if not bool(comp_s.get("ok", false)):
-		push_error("caricature_philadelphia_test: [F171 falsifier] compile failed: %s" % str(comp_s.get("errors", [])))
+		push_error("caricature_philadelphia_test: [Item 194 (b)] compile failed: %s" % str(comp_s.get("errors", [])))
 		return false
 	var tc_s := CaricatureCheck.check_town(comp_s, me_area)
-	if int(tc_s.get("survivors", 0)) != 10:
-		push_error("caricature_philadelphia_test: [F171 falsifier] expected survivors=10, got %d" % int(tc_s.get("survivors", 0)))
+	if int(tc_s.get("survivors", 0)) != 7:
+		push_error("caricature_philadelphia_test: [Item 194 (b)] expected survivors=7, got %d" % int(tc_s.get("survivors", 0)))
 		return false
 	var failed_s: Array = tc_s.get("failed_rules", [])
 	if bool(tc_s.get("ok", true)) or not failed_s.has("T6"):
-		push_error("caricature_philadelphia_test: [F171 falsifier] survivors=10 must fail T6, got ok=%s failed=%s" % [str(tc_s.get("ok")), str(failed_s)])
+		push_error("caricature_philadelphia_test: [Item 194 (b)] survivors=7 must fail T6, got ok=%s failed=%s" % [str(tc_s.get("ok")), str(failed_s)])
 		return false
 
 	# R2 falsifier (§3.6): adding a 10th visible item in market-east's town core (9 -> 10) must fail T6.
@@ -138,6 +146,63 @@ func _check_t6_falsifiers(me_area: Dictionary, me_map: Dictionary, me_comp: Dict
 		push_error("caricature_philadelphia_test: [R2 falsifier] 10th town item must fail T6, got ok=%s failed=%s" % [str(tc_i.get("ok")), str(failed_i)])
 		return false
 
+	return true
+
+
+func _check_dc_and_phl_survivors_from_files(phl_compiled_by_id: Dictionary) -> bool:
+	# Item 194 (c): for every DC and Philadelphia neighbourhood, survivors equals outdoor people
+	# plus people in the house interiors its doors open into (worked out from files), in 3..6.
+	var checked_hoods := 0
+	for pid in ["city:washington-dc", "city:philadelphia"]:
+		for a_v in Neighbourhoods.areas_of(pid):
+			var area: Dictionary = a_v
+			var aid := str(area.get("id", ""))
+			var akind := str(area.get("kind", ""))
+			if akind != "neighbourhood" and not aid.begins_with("hood:"):
+				continue
+			checked_hoods += 1
+			var map_path := CaricatureMap.resolve_map_path(str(area.get("map", "")))
+			var map_dict := CaricatureMap.load_map(map_path)
+			if map_dict.is_empty():
+				push_error("caricature_philadelphia_test: [Item 194 (c)] missing map for %s" % aid)
+				return false
+			var comp: Dictionary = phl_compiled_by_id[aid] if phl_compiled_by_id.has(aid) else CaricatureMap.compile(area, map_dict, MapConstants.MAP_SEED)
+			if not bool(comp.get("ok", false)):
+				push_error("caricature_philadelphia_test: [Item 194 (c)] compile failed for %s" % aid)
+				return false
+			var outdoor_count := (map_dict.get("people", []) as Array).size()
+			var seen_houses: Dictionary = {}
+			var house_npc_count := 0
+			for source_list in [map_dict.get("objects", []), area.get("landmarks", [])]:
+				for item_v in (source_list as Array):
+					if not (item_v is Dictionary):
+						continue
+					var iid := str((item_v as Dictionary).get("interior", "")).strip_edges()
+					if iid.is_empty():
+						continue
+					var ipath := InteriorMap.resolve_interior_path(iid)
+					if ipath.find("/houses/") == -1 or seen_houses.has(ipath):
+						continue
+					seen_houses[ipath] = true
+					var idoc := InteriorMap.load_json(ipath)
+					for flv in (idoc.get("floors", []) as Array):
+						if flv is Dictionary:
+							house_npc_count += ((flv as Dictionary).get("npcs", []) as Array).size()
+			var expected_survivors := outdoor_count + house_npc_count
+			if expected_survivors < 3 or expected_survivors > 6:
+				push_error("caricature_philadelphia_test: [Item 194 (c)] %s expected survivors %d (outdoor=%d + house=%d) outside 3..6" % [
+					aid, expected_survivors, outdoor_count, house_npc_count
+				])
+				return false
+			var tc := CaricatureCheck.check_town(comp, area)
+			if not bool(tc.get("ok", false)) or int(tc.get("survivors", -1)) != expected_survivors:
+				push_error("caricature_philadelphia_test: [Item 194 (c)] %s check_town ok=%s survivors=%d != expected=%d (failed=%s)" % [
+					aid, str(tc.get("ok")), int(tc.get("survivors", -1)), expected_survivors, str(tc.get("failed_rules", []))
+				])
+				return false
+	if checked_hoods != 16:
+		push_error("caricature_philadelphia_test: [Item 194 (c)] expected 16 DC+PHL neighbourhoods, checked %d" % checked_hoods)
+		return false
 	return true
 
 
@@ -372,6 +437,8 @@ func run_test() -> bool:
 		return false
 
 	if not _check_t6_falsifiers(me_area, me_map, compiled_by_id["hood:philadelphia:market-east"] as Dictionary):
+		return false
+	if not _check_dc_and_phl_survivors_from_files(compiled_by_id):
 		return false
 	if not _check_phl_house_and_landmark_contracts(compiled_by_id):
 		return false
