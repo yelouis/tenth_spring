@@ -787,6 +787,129 @@ func _check_g_which_move_picker() -> String:
 	return ""
 
 
+func _rendered_hint(bs: Control) -> String:
+	for entry in (bs.call("get_text_audit") as Array):
+		if entry is Dictionary and str((entry as Dictionary).get("source", "")) == "hint_bar":
+			return str((entry as Dictionary).get("text", ""))
+	return ""
+
+
+func _check_h_give_disabled_on_key_items_and_mode_hints() -> String:
+	_reset_db()
+	var mon0 := _make_mon("fb_slip_0", 25, 20, 10)
+	mon0.moves = [{"move_id": 33, "pp": 20, "pp_max": 35, "pp_ups": 0}]
+	DB.save_pokemon_instance(mon0)
+	DB.set_party_slot(0, mon0.uid)
+
+	FieldBagServiceRef.grant_item(DB, 38, 1)
+	FieldBagServiceRef.grant_item(DB, 219, 1)
+	FieldBagServiceRef.grant_item(DB, 427, 1)
+	DB.set_key_item_flag("field_kit", 1, 1)
+
+	var b_scr := load(BAG_SCRIPT_PATH) as GDScript
+	if b_scr == null:
+		return "(h): failed to load res://ui/field_bag_screen.gd"
+	var bs: Control = b_scr.new() as Control
+	add_child(bs)
+	bs.call("open_for_db", DB, AssetDBRef.DEFAULT_CACHE_DIR, true)
+
+	var h_pocket := "Left / Right  pocket        Up / Down  choose        Enter  use, give or toss        X  close"
+	var h_use := "Up / Down  choose        Enter  use        X  back"
+	var h_give := "Up / Down  choose        Enter  give        X  back"
+
+	# (h:a, falsifying) Key Items disable both GIVE and TOSS, unreachable by Up/Down or click
+	bs.call("switch_pocket", 5)
+	if _rendered_hint(bs) != h_pocket:
+		return _fail_bs(bs, "(h:b): browse hint mismatch: '%s'" % _rendered_hint(bs))
+	var rows_k: Array = bs.call("get_pocket_rows", 5) as Array
+	var ki_427 := -1
+	var ki_fk := -1
+	for i in range(rows_k.size()):
+		var rd: Dictionary = rows_k[i] as Dictionary
+		if int(rd.get("item_id", 0)) == 427:
+			ki_427 = i
+		elif str(rd.get("flag", "")) == "field_kit":
+			ki_fk = i
+	if ki_427 < 0 or ki_fk < 0:
+		return _fail_bs(bs, "(h:a): missing Key Items test rows")
+	for row_idx in [ki_427, ki_fk]:
+		bs.call("select_row", row_idx)
+		_send_key_to(bs, KEY_ENTER)
+		if str(bs.call("get_mode")) != "menu" or _rendered_hint(bs) != h_pocket:
+			return _fail_bs(bs, "(h:b): menu mode or hint mismatch on Key Items")
+		if bool(bs.call("is_menu_action_enabled", 1)) or bool(bs.call("is_menu_action_enabled", 2)):
+			return _fail_bs(bs, "(h:a): GIVE or TOSS enabled on Key Items row %d" % row_idx)
+		if str(bs.call("get_menu_action")) != "USE":
+			return _fail_bs(bs, "(h:a): expected initial menu action USE, got '%s'" % str(bs.call("get_menu_action")))
+		for _step in range(4):
+			_send_key_to(bs, KEY_DOWN)
+			if str(bs.call("get_menu_action")) != "USE":
+				return _fail_bs(bs, "(h:a): Down reached '%s' on Key Items" % str(bs.call("get_menu_action")))
+		for _step in range(4):
+			_send_key_to(bs, KEY_UP)
+			if str(bs.call("get_menu_action")) != "USE":
+				return _fail_bs(bs, "(h:a): Up reached '%s' on Key Items" % str(bs.call("get_menu_action")))
+		if row_idx == 0:
+			_send_click_to(bs, Vector2(874.0, 71.0))
+			if str(bs.call("get_mode")) != "menu" or str(bs.call("get_menu_action")) != "USE":
+				return _fail_bs(bs, "(h:a): click on disabled GIVE acted on Key Items")
+		_send_key_to(bs, KEY_X)
+
+	# (h:b) Each mode renders exact §3a hint bar without overflow
+	bs.call("switch_pocket", 1)
+	if _rendered_hint(bs) != h_pocket:
+		return _fail_bs(bs, "(h:b): medicine browse hint mismatch: '%s'" % _rendered_hint(bs))
+	var idx38 := _find_pocket_item_row(bs, 1, 38)
+	if idx38 < 0:
+		return _fail_bs(bs, "(h:b): missing item 38 in medicine")
+
+	bs.call("select_row", idx38)
+	_send_key_to(bs, KEY_ENTER) # menu
+	if _rendered_hint(bs) != h_pocket:
+		return _fail_bs(bs, "(h:b): menu hint mismatch: '%s'" % _rendered_hint(bs))
+	_send_key_to(bs, KEY_ENTER) # party (USE)
+	if str(bs.call("get_mode")) != "party" or _rendered_hint(bs) != h_use:
+		return _fail_bs(bs, "(h:b): party USE hint mismatch: '%s'" % _rendered_hint(bs))
+	_send_key_to(bs, KEY_ENTER) # move
+	if str(bs.call("get_mode")) != "move" or _rendered_hint(bs) != h_use:
+		return _fail_bs(bs, "(h:b): move picker hint mismatch: '%s'" % _rendered_hint(bs))
+	_send_key_to(bs, KEY_ENTER) # message
+	if str(bs.call("get_mode")) != "message" or _rendered_hint(bs) != h_pocket:
+		return _fail_bs(bs, "(h:b): message hint mismatch: '%s'" % _rendered_hint(bs))
+	_send_key_to(bs, KEY_ENTER) # browse
+	if str(bs.call("get_mode")) != "browse" or _rendered_hint(bs) != h_pocket:
+		return _fail_bs(bs, "(h:b): post-message browse hint mismatch: '%s'" % _rendered_hint(bs))
+
+	bs.call("switch_pocket", 0)
+	var idx219 := _find_pocket_item_row(bs, 0, 219)
+	if idx219 < 0:
+		return _fail_bs(bs, "(h:b): missing holdable item 219 in pocket 0")
+	bs.call("select_row", idx219)
+	_send_key_to(bs, KEY_ENTER) # menu
+	_send_key_to(bs, KEY_DOWN) # GIVE
+	_send_key_to(bs, KEY_ENTER) # party (GIVE)
+	if str(bs.call("get_mode")) != "party" or _rendered_hint(bs) != h_give:
+		return _fail_bs(bs, "(h:b): party GIVE hint mismatch: '%s'" % _rendered_hint(bs))
+	_send_key_to(bs, KEY_X) # menu
+	_send_key_to(bs, KEY_DOWN) # TOSS
+	_send_key_to(bs, KEY_ENTER) # toss_confirm
+	if str(bs.call("get_mode")) != "toss_confirm" or _rendered_hint(bs) != h_pocket:
+		return _fail_bs(bs, "(h:b): toss_confirm hint mismatch: '%s'" % _rendered_hint(bs))
+	_send_key_to(bs, KEY_X) # menu
+	if _rendered_hint(bs) != h_pocket:
+		return _fail_bs(bs, "(h:b): menu after toss hint mismatch: '%s'" % _rendered_hint(bs))
+	_send_key_to(bs, KEY_X) # browse
+	if _rendered_hint(bs) != h_pocket:
+		return _fail_bs(bs, "(h:b): final browse hint mismatch: '%s'" % _rendered_hint(bs))
+
+	var ovs: Array = bs.call("get_overflow_entries") as Array
+	if not ovs.is_empty():
+		return _fail_bs(bs, "(h): text overflow in FieldBagScreen: %s" % str(ovs[0]))
+	remove_child(bs)
+	bs.free()
+	return ""
+
+
 func run_test() -> bool:
 	for fn in [
 		Callable(self, "_check_a_open_pockets_close_indoor_and_home"),
@@ -794,6 +917,7 @@ func run_test() -> bool:
 		Callable(self, "_check_e_item_icon_map_and_icons"),
 		Callable(self, "_check_f_pinned_bag_lines"),
 		Callable(self, "_check_g_which_move_picker"),
+		Callable(self, "_check_h_give_disabled_on_key_items_and_mode_hints"),
 	]:
 		var err: String = str(fn.call())
 		if not err.is_empty():
@@ -803,5 +927,5 @@ func run_test() -> bool:
 	_cleanup_db()
 	var hold_n := _compute_holdable_item_ids().size()
 	var map_n := ItemIconsRef.load_icon_map().size()
-	print("[FIELD BAG SCREEN TEST OK] a_open_pockets=PASS b_use_give_repel=PASS c_toss_rules=PASS d_key_items=PASS e_icon_map=%d/%d f_pinned_lines=PASS g_which_move=PASS" % [map_n, hold_n])
+	print("[FIELD BAG SCREEN TEST OK] a_open_pockets=PASS b_use_give_repel=PASS c_toss_rules=PASS d_key_items=PASS e_icon_map=%d/%d f_pinned_lines=PASS g_which_move=PASS h_bag_slips=PASS" % [map_n, hold_n])
 	return true

@@ -36,6 +36,8 @@ const PARTY_ROW_H := 74; const PARTY_ROW_PITCH := 78; const PARTY_Y0 := 52
 const DETAIL_PAD_X := 12; const DETAIL_WRAP_W := 284
 
 const HINT_TEXT := "Left / Right  pocket        Up / Down  choose        Enter  use, give or toss        X  close"
+const HINT_PARTY_USE := "Up / Down  choose        Enter  use        X  back"
+const HINT_PARTY_GIVE := "Up / Down  choose        Enter  give        X  back"
 const MENU_ACTIONS: Array[String] = ["USE", "GIVE", "TOSS"]
 
 const ORIGINAL_KEY_ITEMS: Array[Dictionary] = [
@@ -280,7 +282,12 @@ func get_overflow_entries() -> Array[Dictionary]:
 
 func is_menu_action_enabled(action_idx: int) -> bool:
 	if action_idx < 0 or action_idx >= MENU_ACTIONS.size(): return false
-	return not (action_idx == 2 and get_active_pocket_id() == FieldBagServiceRef.POCKET_KEY_ITEMS)
+	return not ((action_idx == 1 or action_idx == 2) and get_active_pocket_id() == FieldBagServiceRef.POCKET_KEY_ITEMS)
+
+func get_hint_text() -> String:
+	if _mode == MODE_MOVE: return HINT_PARTY_USE
+	if _mode == MODE_PARTY: return HINT_PARTY_GIVE if _party_action == "GIVE" else HINT_PARTY_USE
+	return HINT_TEXT
 
 func get_move_index() -> int: return _move_idx
 
@@ -720,7 +727,7 @@ func _render_message_box() -> void:
 
 func _render_hint_bar() -> void:
 	_add_panel(_hint_layer, RECT_HINT, FILL_PANEL, EDGE_PANEL, 1)
-	_add_text(_hint_layer, "hint_bar", Rect2(RECT_HINT.position.x + 10, RECT_HINT.position.y + 8, RECT_HINT.size.x - 20, 14), HINT_TEXT, INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_CENTER, false)
+	_add_text(_hint_layer, "hint_bar", Rect2(RECT_HINT.position.x + 10, RECT_HINT.position.y + 8, RECT_HINT.size.x - 20, 14), get_hint_text(), INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_CENTER, false)
 
 func _consume() -> void:
 	if is_inside_tree() and get_viewport() != null: get_viewport().set_input_as_handled()
