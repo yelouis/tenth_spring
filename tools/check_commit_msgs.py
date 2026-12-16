@@ -1,20 +1,31 @@
 #!/usr/bin/env python3
 """
-tools/check_commit_msgs.py — Commit-Message Format Guard (Item 170 / F160, Item 171 / F162, Item 174 / F164, F166).
+tools/check_commit_msgs.py — Commit-Message Format Guard (Item 170 / F160, Item 171 / F162, Item 174 / F164, F166, Item 202 / F175, F176).
 
 Enforces standing constraint 13 and standing constraint 5 on commit messages in --file mode
 (for .githooks/commit-msg) or across git commit ranges in --range mode (for CI and test_runner.py):
   - Rule 1 (Item 174 / F164): no line may hold a home-folder path (/Users/<name>/, /home/<name>/,
     C:\\Users\\<name>\\, C:/Users/<name>/, or the running machine's home directory). Applies to every
     message (ordinary, merge, revert, reapply) in both --file and --range modes; refusal never
-    prints the path.
+    prints the path and advises writing a repo-relative path or 'the private proof folder'.
   - Rule 2 (Item 174 / F164, Decision 131): in --range mode, ancestors of PATH_RULE_EXEMPT_THROUGH
     (5c27fa1db1e63ad854f520250edcc3d33d43bd2e, inclusive) skip Rule 1 only so history is never
     rewritten. Nothing is exempt in --file mode or when that commit is absent.
+  - Item 202 / F175, F176 (three new rules; skipped only for ancestors of NEW_RULES_EXEMPT_THROUGH
+    24e49708dddbad90d0ac4ac90ce5463b4b47eafe inclusive in --range mode, never in --file mode or
+    when absent):
+    - ~/ path check (Item 202 / F176): no line in any message may hold ~/ followed by a letter,
+      digit, '.', '_', or '-' after start-of-line or any delimiter HOME_PATH_RE allows before a
+      path; refusal never prints the path.
+    - Private folder name check (Item 202 / F176): no line in any message may hold
+      tenth_spring_private in any letter case; refusal never prints the path or name.
+    - Reading-pass line check (Item 202 / F175): ordinary messages (not git's merge, revert, or
+      reapply messages) must hold a body line matching
+      ^R13: signed off by \\S.*, who did not write the code: \\S.*$.
   - Ordinary messages:
     - Line 1 matches ^(feat|fix|docs|test|refactor|chore|perf|build|ci|style)\\([a-z0-9-]+\\): .+ \\((Item \\d+[a-c]?|F\\d+)\\)$
     - Line 2 is empty
-    - A non-empty body follows on Line 3+
+    - A non-empty body follows on Line 3+ (with the R13 reading-pass line unless exempt)
   - Git's own merge messages (Item 171 / F162):
     - In --file mode while a merge is in progress (MERGE_HEAD exists in the repo root),
       line 1 matching ^Merge (branch|branches|remote-tracking branch|tag|commit) .+$ (no body required)
@@ -36,6 +47,7 @@ import sys
 
 EXEMPT_ANCESTOR = "6c70a60e640e3f012789a5e510b8f94cd0a13736"
 PATH_RULE_EXEMPT_THROUGH = "5c27fa1db1e63ad854f520250edcc3d33d43bd2e"
+NEW_RULES_EXEMPT_THROUGH = "24e49708dddbad90d0ac4ac90ce5463b4b47eafe"
 
 SUBJECT_RE = re.compile(
     r"^(feat|fix|docs|test|refactor|chore|perf|build|ci|style)\([a-z0-9-]+\): .+ \((Item \d+[a-c]?|F\d+)\)$"
@@ -46,6 +58,9 @@ REAPPLY_SUBJECT_RE = re.compile(r'^Reapply "(.+)"$')
 REVERTS_LINE_RE = re.compile(r"^This reverts commit ([0-9a-f]{40})\.$")
 HOME_PATH_RE = re.compile(r"""(?:^|[\s"'`(<\[{=:,;])(?:/Users|/home)/[A-Za-z0-9._-]+""")
 WIN_HOME_RE = re.compile(r"(?i)\b[A-Z]:\\Users\\[^\\\s]+")
+TILDE_PATH_RE = re.compile(r"""(?:^|[\s"'`(<\[{=:,;])~/[A-Za-z0-9._-]+""")
+PRIVATE_FOLDER_RE = re.compile(r"tenth_spring_private", re.IGNORECASE)
+R13_LINE_RE = re.compile(r"^R13: signed off by \S.*, who did not write the code: \S.*$")
 
 SCISSORS_PREFIX = "# ------------------------ >8 ------------------------"
 
@@ -70,6 +85,7 @@ def validate_message(
     commit_subject=None,
     check_paths=True,
     home=None,
+    check_new_rules=True,
 ):
     """
     Validates a commit message and returns a list of failure reason strings (empty if valid).
@@ -82,18 +98,27 @@ def validate_message(
     lines = text.split("\n")
     errors = []
 
-    if check_paths:
+    if check_paths or check_new_rules:
         effective_home = os.path.expanduser("~") if home is None else home
-        check_home = bool(effective_home) and len(effective_home) > 1
+        check_home = check_paths and bool(effective_home) and len(effective_home) > 1
         for idx, ln in enumerate(lines, 1):
-            if (
+            if check_paths and (
                 HOME_PATH_RE.search(ln)
                 or WIN_HOME_RE.search(ln)
                 or (check_home and effective_home in ln)
             ):
                 errors.append(
-                    f"line {idx} holds a home-folder path; write a repo-relative path, or ~/… for a private folder"
+                    f"line {idx} holds a home-folder path; write a repo-relative path, or 'the private proof folder'"
                 )
+            if check_new_rules:
+                if TILDE_PATH_RE.search(ln):
+                    errors.append(
+                        f"line {idx} holds a ~/ path; write a repo-relative path, or 'the private proof folder'"
+                    )
+                if PRIVATE_FOLDER_RE.search(ln):
+                    errors.append(
+                        f"line {idx} names a private folder; write 'the private proof folder'"
+                    )
 
     if not lines or not lines[0].strip():
         errors.append("line 1 is empty")
@@ -147,6 +172,11 @@ def validate_message(
     body_lines = lines[2:]
     if not any(ln.strip() for ln in body_lines):
         errors.append("commit body on line 3+ must be non-empty")
+
+    if check_new_rules and not any(R13_LINE_RE.match(ln) for ln in body_lines):
+        errors.append(
+            "the body has no line 'R13: signed off by <verifier>, who did not write the code: <what they ran and read>'"
+        )
 
     return errors
 
@@ -232,6 +262,7 @@ def check_file(msg_path, repo_root=None):
         merging=merging,
         commit_subject=lookup,
         check_paths=True,
+        check_new_rules=True,
     )
     if errors:
         return 1, [(msg_path, errors)]
@@ -243,10 +274,12 @@ def check_range(
     commit_range,
     exempt_ancestor=EXEMPT_ANCESTOR,
     path_exempt_through=PATH_RULE_EXEMPT_THROUGH,
+    new_rules_exempt_through=NEW_RULES_EXEMPT_THROUGH,
 ):
     """
     Checks all non-merge commits in `commit_range`, skipping commits that are ancestors of
-    `exempt_ancestor`, and exempting ancestors of `path_exempt_through` from Rule 1 only.
+    `exempt_ancestor`, exempting ancestors of `path_exempt_through` from Rule 1 only, and
+    exempting ancestors of `new_rules_exempt_through` from Item 202's three new rules only.
     Returns (checked_count, failures) where failures is a list of (short_sha, [reasons]).
     """
     if ".." in commit_range:
@@ -272,6 +305,7 @@ def check_range(
     commits = [c.strip() for c in res.stdout.splitlines() if c.strip()]
     exempt_present = _commit_exists(repo_root, exempt_ancestor)
     path_exempt_present = _commit_exists(repo_root, path_exempt_through)
+    new_rules_exempt_present = _commit_exists(repo_root, new_rules_exempt_through)
     lookup = _make_subject_lookup(repo_root)
 
     checked = 0
@@ -291,12 +325,16 @@ def check_range(
             raise RuntimeError(f"git show failed for {sha}: {msg_res.stderr.strip()}")
         checked += 1
         check_paths = not (path_exempt_present and _is_ancestor(repo_root, sha, path_exempt_through))
+        check_new_rules = not (
+            new_rules_exempt_present and _is_ancestor(repo_root, sha, new_rules_exempt_through)
+        )
         errors = validate_message(
             msg_res.stdout,
             is_hook_file=False,
             merging=False,
             commit_subject=lookup,
             check_paths=check_paths,
+            check_new_rules=check_new_rules,
         )
         if errors:
             failures.append((sha[:7], errors))
@@ -307,7 +345,7 @@ def check_range(
 def main():
     script_repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
     parser = argparse.ArgumentParser(
-        description="Check commit message format (Item 170 / F160, Item 171 / F162, Item 174 / F164, F166)."
+        description="Check commit message format (Item 170 / F160, Item 171 / F162, Item 174 / F164, F166, Item 202 / F175, F176)."
     )
     group = parser.add_mutually_exclusive_group(required=True)
     group.add_argument("--file", dest="msg_file", default=None, help="Path to a commit message file.")
@@ -327,6 +365,11 @@ def main():
         default=PATH_RULE_EXEMPT_THROUGH,
         help="Skip Rule 1 (home-folder path check) for ancestors of this SHA (empty string disables exemption).",
     )
+    parser.add_argument(
+        "--new-rules-exempt-through",
+        default=NEW_RULES_EXEMPT_THROUGH,
+        help="Skip Item 202's three new rules for ancestors of this SHA (empty string disables exemption).",
+    )
     args = parser.parse_args()
 
     try:
@@ -340,6 +383,7 @@ def main():
                 args.commit_range,
                 exempt_ancestor=args.exempt_ancestor,
                 path_exempt_through=args.path_exempt_through,
+                new_rules_exempt_through=args.new_rules_exempt_through,
             )
     except Exception as exc:
         print(f"[COMMIT MSG ERROR] {exc}", file=sys.stderr)
