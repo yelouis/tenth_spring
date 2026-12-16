@@ -313,55 +313,74 @@ func _reload_bag_and_party() -> void:
 			(pm as Object).call("recalc_stats", {}, _cache_dir)
 	_party_idx = clampi(_party_idx, 0, maxi(0, _party_mons.size() - 1))
 
-func _describe_item(iid: int) -> String:
-	if CatchRef.is_ball_item(iid):
-		match iid:
-			1: return "Catches any wild creature without fail."
-			2: return "High-grade capture ball (2x rate)."
-			3: return "Reliable capture ball (1.5x rate)."
-			4: return "A standard device for catching wild creatures."
-			6: return "Works best on water and bug types."
-			7: return "Works best near waterfronts (3.5x rate)."
-			8: return "Works better on lower-level creatures."
-			9: return "Works best on species you have caught before."
-			10: return "Grows more effective as a battle goes on."
-			13: return "Works best at night or in haunted places."
-			14: return "Restores a caught creature's HP and status."
-			15: return "Works best on the very first turn of battle."
-			_: return "A device for catching wild creatures."
-	if BagActionsRef.HP_HEAL_AMOUNTS.has(iid):
-		var amt := int(BagActionsRef.HP_HEAL_AMOUNTS[iid])
-		var extra := " Also restores stamina." if FieldBagServiceRef.STAMINA_SNACK_ITEMS.has(iid) else ""
-		if iid == 23: return "Fully restores HP and cures any status problem."
-		return ("Fully restores a party member's HP." if amt < 0 else ("Restores %d HP to one party member." % amt)) + extra
-	if BagActionsRef.STATUS_CURE_MAP.has(iid):
-		return "Cures all status problems." if (iid == 27 or iid == 36 or iid == 42) else "Cures a specific status condition."
-	if BagActionsRef.REVIVE_ITEMS.has(iid):
-		return "Revives a fainted party member to full HP." if BagActionsRef.FULL_REVIVE_ITEMS.has(iid) else "Revives a fainted party member to half HP."
-	if BagActionsRef.PP_ITEMS.has(iid):
-		var pinfo: Array = BagActionsRef.PP_ITEMS[iid]; var amt_pp := int(pinfo[0])
-		if bool(pinfo[1]):
-			return "Fully restores PP for all moves." if amt_pp < 0 else ("Restores %d PP to all moves." % amt_pp)
-		return "Fully restores PP for one move." if amt_pp < 0 else ("Restores %d PP to one move." % amt_pp)
-	if FieldBagServiceRef.EV_VITAMIN_STAT_INDEX.has(iid): return "Raises a party member's base stat training."
-	if iid == 50: return "A nutrient-packed sweet kept for raising a creature's level."
-	if iid == 51 or iid == 53: return "Maximizes the max PP of one move." if iid == 53 else "Slightly raises the max PP of one move."
-	if MintsRef.is_mint_item(iid): return "A fragrant herb that shifts stat growth."
-	if RepelServiceRef.is_repel_item(iid): return "Keeps weaker wild creatures away for %d steps." % int(RepelServiceRef.REPEL_STEPS.get(iid, 100))
-	if iid == 78: return "A sturdy coiled rope for leaving an interior quickly."
-	if iid == 427: return "A folding travel bike that doubles outdoor walking speed."
-	if BagActionsRef.ESCAPE_DOLL_ITEMS.has(iid): return "Lets you escape safely from a wild encounter."
-	if BagActionsRef.STAT_BOOST_MAP.has(iid) or iid == 55 or iid == 56: return "Boosts combat performance during a battle."
-	var pack_p := FieldBagServiceRef.resolve_canonical_pocket(iid, _cache_dir)
+const VITAMIN_STAT_NAMES: Dictionary = {
+	45: "HP", 46: "Attack", 47: "Defense", 48: "Speed", 49: "Sp. Atk", 52: "Sp. Def",
+}
+const X_ITEM_STAT_NAMES: Dictionary = {
+	"atk": "Attack", "def": "Defense", "spe": "Speed", "accuracy": "accuracy", "spa": "Sp. Atk", "spd": "Sp. Def",
+}
+
+func _describe_item_override(iid: int, pack_p: int) -> String:
+	match iid:
+		427: return "Trips between Wayposts and along roads take half the time."
+		78: return "Takes you straight out of any building."
+		7: return "Catches Pokémon more easily by the water."
+		13: return "Catches more easily at night and in haunted places."
 	if pack_p == 4:
 		var mid := int(AssetDBRef.machine_move_for_item(iid, _cache_dir))
-		return ("Technical disc: teaches %s." % TextTokensRef.resolve("{move:%d}" % mid, _cache_dir)) if mid > 0 else "A technical disc storing a combat move."
-	if pack_p == 5:
-		return "Can be held or planted in Home's garden (ready in %d days)." % (2 if (iid >= 126 and iid <= 133) else 3)
+		if mid > 0:
+			return TextTokensRef.resolve("Teaches {move:%d} to a Pokémon that can learn it." % mid, _cache_dir)
+		return "Teaches a move to a Pokémon that can learn it."
+	return ""
+
+func _describe_item_kind(iid: int, pack_p: int) -> String:
+	if CatchRef.is_ball_item(iid):
+		return "A ball for catching wild Pokémon."
+	if BagActionsRef.HP_HEAL_AMOUNTS.has(iid):
+		var amt := int(BagActionsRef.HP_HEAL_AMOUNTS[iid])
+		return "Gives one Pokémon all its HP back." if amt < 0 else ("Gives one Pokémon %d HP back." % amt)
+	if BagActionsRef.STATUS_CURE_MAP.has(iid):
+		return "Cures one Pokémon of any problem."
+	if BagActionsRef.REVIVE_ITEMS.has(iid):
+		return "Brings a fainted Pokémon back with all its HP." if BagActionsRef.FULL_REVIVE_ITEMS.has(iid) else "Brings a fainted Pokémon back with half its HP."
+	if BagActionsRef.PP_ITEMS.has(iid):
+		var pinfo: Array = BagActionsRef.PP_ITEMS[iid]
+		var amt_pp := int(pinfo[0])
+		if bool(pinfo[1]):
+			return "Gives each move all its PP back." if amt_pp < 0 else ("Gives each move %d PP back." % amt_pp)
+		return "Gives one move all its PP back." if amt_pp < 0 else ("Gives one move %d PP back." % amt_pp)
+	if FieldBagServiceRef.EV_VITAMIN_STAT_INDEX.has(iid):
+		return "Trains a Pokémon's %s." % str(VITAMIN_STAT_NAMES[iid])
+	if MintsRef.is_mint_item(iid):
+		return "Changes which of a Pokémon's stats grow best."
+	if RepelServiceRef.is_repel_item(iid):
+		return "Wild Pokémon weaker than your lead stay away for %d steps." % int(RepelServiceRef.REPEL_STEPS.get(iid, 100))
+	if BagActionsRef.STAT_BOOST_MAP.has(iid):
+		return "Raises a Pokémon's %s for the rest of a battle." % str(X_ITEM_STAT_NAMES[str(BagActionsRef.STAT_BOOST_MAP[iid])])
+	if BagActionsRef.ESCAPE_DOLL_ITEMS.has(iid):
+		return "Lets you get away from any wild Pokémon."
 	var cat := str(AssetDBRef.item(iid, _cache_dir).get("category", "")).strip_edges().to_lower()
-	if cat == "evolution": return "A rare catalyst that triggers evolution in certain species."
-	if cat == "loot": return "A rare find worth keeping in your pack."
-	return "Can be given to a party member to hold in battle." if FieldBagServiceRef.is_holdable_item(iid, _cache_dir) else "A field supply stored in your pack."
+	if iid == 55 or iid == 56 or pack_p == 7 or cat in ["stat-boosts", "flutes", "miracle-shooter"]:
+		return "Helps a Pokémon in battle. Use it during one."
+	if cat == "evolution":
+		return "Makes certain Pokémon evolve."
+	if cat == "loot":
+		return "A rare find. Worth keeping."
+	return "A Pokémon can hold it in battle." if FieldBagServiceRef.is_holdable_item(iid, _cache_dir) else "Something useful to carry."
+
+func _describe_item(iid: int) -> String:
+	var pack_p := FieldBagServiceRef.resolve_canonical_pocket(iid, _cache_dir)
+	var override_line := _describe_item_override(iid, pack_p)
+	if not override_line.is_empty():
+		return override_line
+	var base := AssetDBRef.item_description(iid, _cache_dir)
+	if base.is_empty():
+		base = _describe_item_kind(iid, pack_p)
+	if pack_p == 5:
+		base += " Plant it in Home's garden: ready in %d days." % (2 if (iid >= 126 and iid <= 133) else 3)
+	elif FieldBagServiceRef.STAMINA_SNACK_ITEMS.has(iid):
+		base += " It rests the Pokémon, too."
+	return base
 
 func _resolve_mon_name(mon: Object) -> String:
 	if mon == null: return ""

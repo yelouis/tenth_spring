@@ -30,6 +30,7 @@ const REQUIRED_DATA_FILES_V2 := [
 	"data/moves.json",
 	"data/evolutions.json",
 	"data/items.json",
+	"text/en/item_text.json",
 ]
 const TYPE_CHART_PATH := "res://config/type_chart.json"
 const FAN_SPRITE_CREDITS_PATH := "res://config/fan_sprite_credits.json"
@@ -310,7 +311,10 @@ static func data_status(cache_dir: String = DEFAULT_CACHE_DIR) -> Dictionary:
 	out["required_version"] = MIN_DATA_IMPORTER_VERSION
 	if outdated:
 		out["status"] = "outdated"
-		out["message"] = "Data cache is outdated (v%d < v%d) — re-run the data import." % [ver, MIN_DATA_IMPORTER_VERSION]
+		if ver < MIN_DATA_IMPORTER_VERSION:
+			out["message"] = "Data cache is outdated (v%d < v%d) — re-run the data import." % [ver, MIN_DATA_IMPORTER_VERSION]
+		else:
+			out["message"] = "Data cache is outdated (missing required files) — re-run the data import."
 	elif ready:
 		out["status"] = "ready"
 		out["message"] = ""
@@ -571,6 +575,12 @@ static func item(id: int, cache_dir: String = DEFAULT_CACHE_DIR) -> Dictionary:
 	var doc := _load_cached_json(cache_dir, "data/items.json")
 	var entry: Variant = doc.get(str(id), {})
 	return (entry as Dictionary).duplicate(true) if entry is Dictionary else {}
+
+static func item_description(id: int, cache_dir: String = DEFAULT_CACHE_DIR) -> String:
+	if id <= 0:
+		return ""
+	var doc := _load_cached_json(cache_dir, "text/en/item_text.json")
+	return str(doc.get(str(id), "")).strip_edges()
 
 static func _load_item_meta_doc(meta_path: String = BATTLE_ITEM_META_PATH) -> Dictionary:
 	var p := meta_path.strip_edges()

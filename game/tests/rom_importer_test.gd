@@ -400,13 +400,13 @@ func _test_nds_header_and_path_guards() -> bool:
 	return true
 
 func _test_manifests_guardrails_and_asset_db() -> bool:
-	# 1. Consent summary (36 PokéAPI CSVs = 12597495 + 1216 fan sprites = 1387217 -> 13984712 bytes)
+	# 1. Consent summary (37 PokéAPI CSVs = 18878789 + 1216 fan sprites = 1387217 -> 20266006 bytes)
 	var consent := DataPackImporterRef.get_consent_summary()
-	if int(consent.get("total_bytes", 0)) != 13984712:
-		push_error("Expected total_bytes == 13984712, got %d" % int(consent.get("total_bytes", 0)))
+	if int(consent.get("total_bytes", 0)) != 20266006:
+		push_error("Expected total_bytes == 20266006, got %d" % int(consent.get("total_bytes", 0)))
 		return false
-	if not is_equal_approx(float(consent.get("size_mib", 0.0)), 13.3):
-		push_error("Expected size_mib == 13.3")
+	if not is_equal_approx(float(consent.get("size_mib", 0.0)), 19.3):
+		push_error("Expected size_mib == 19.3")
 		return false
 
 	# 2. Fan sprite ID < 650 guardrail

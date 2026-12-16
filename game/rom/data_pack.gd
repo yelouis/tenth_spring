@@ -18,6 +18,9 @@ const GENDER_FORM_DEX_BY_PID := {
 }
 const GENDER_FORM_LEARNSET_PIDS := [10025, 10186]
 const EXTRA_BATTLE_FORM_PIDS := [10136] # #774 core form (Data Pack v5, Item 113)
+const ITEM_FLAVOR_MAX_VG_ID: int = 20
+
+static var _item_text_ws_rx: RegEx = null
 
 const STAT_KEY_BY_ID := {
 	1: "hp",
@@ -130,6 +133,115 @@ static func _read_csv_dicts(path: String) -> Array[Dictionary]:
 		rows.append(d)
 	fh.close()
 	return rows
+
+
+static func _normalize_item_flavor_text(raw: String) -> String:
+	if _item_text_ws_rx == null:
+		_item_text_ws_rx = RegEx.new()
+		_item_text_ws_rx.compile("[ \\t\\n\\f]+")
+	var shy := String.chr(0x00AD)
+	var s := raw.replace("\r\n", "\n").replace("\r", "\n")
+	s = s.replace(shy + "\n", "").replace(shy + "\f", "").replace(shy, "")
+	return _item_text_ws_rx.sub(s, " ", true).strip_edges()
+
+
+static func _read_csv_row_rfc4180(txt: String, start_pos: int) -> Array:
+	var n := txt.length()
+	var pos := start_pos
+	var fields: Array[String] = []
+	while pos < n:
+		if txt.unicode_at(pos) == 34:
+			var buf := ""
+			var p := pos + 1
+			while true:
+				var q := txt.find("\"", p)
+				if q < 0:
+					buf += txt.substr(p)
+					p = n
+					break
+				buf += txt.substr(p, q - p)
+				if q + 1 < n and txt.unicode_at(q + 1) == 34:
+					buf += "\""
+					p = q + 2
+				else:
+					p = q + 1
+					break
+			fields.append(buf)
+			pos = p
+			if pos < n and txt.unicode_at(pos) == 44:
+				pos += 1
+				if pos == n:
+					fields.append("")
+				continue
+		else:
+			var comma := txt.find(",", pos)
+			var nl := txt.find("\n", pos)
+			var end_idx := n
+			if comma >= 0 and (nl < 0 or comma < nl):
+				end_idx = comma
+			elif nl >= 0:
+				end_idx = nl
+			fields.append(txt.substr(pos, end_idx - pos).trim_suffix("\r"))
+			pos = end_idx
+			if pos < n and txt.unicode_at(pos) == 44:
+				pos += 1
+				if pos == n:
+					fields.append("")
+				continue
+		if pos < n and txt.unicode_at(pos) == 13:
+			pos += 1
+		if pos < n and txt.unicode_at(pos) == 10:
+			pos += 1
+		break
+	return [fields, pos]
+
+
+static func _compile_item_flavor_text(csv_path: String) -> Dictionary:
+	if not FileAccess.file_exists(csv_path):
+		return {}
+	var txt := FileAccess.get_file_as_string(csv_path)
+	if txt.is_empty():
+		return {}
+	var hdr_rr := _read_csv_row_rfc4180(txt, 0)
+	var headers: Array[String] = hdr_rr[0]
+	var pos: int = int(hdr_rr[1])
+	var col_item := -1
+	var col_vg := -1
+	var col_lang := -1
+	var col_ft := -1
+	for hi in range(headers.size()):
+		match headers[hi].strip_edges():
+			"item_id": col_item = hi
+			"version_group_id": col_vg = hi
+			"language_id": col_lang = hi
+			"flavor_text": col_ft = hi
+	if col_item < 0 or col_vg < 0 or col_lang < 0 or col_ft < 0:
+		return {}
+	var min_cols := maxi(maxi(col_item, col_vg), maxi(col_lang, col_ft)) + 1
+	var best_vg := {}
+	var best_raw := {}
+	var n := txt.length()
+	while pos < n:
+		var rr := _read_csv_row_rfc4180(txt, pos)
+		var cols: Array[String] = rr[0]
+		pos = int(rr[1])
+		if cols.size() < min_cols or str(cols[col_lang]).strip_edges() != "9":
+			continue
+		var iid := int(cols[col_item])
+		var vg := int(cols[col_vg])
+		if iid <= 0 or vg < 1 or vg > ITEM_FLAVOR_MAX_VG_ID:
+			continue
+		if not best_vg.has(iid) or vg > int(best_vg[iid]):
+			var raw_ft := str(cols[col_ft])
+			if not raw_ft.strip_edges().is_empty():
+				best_vg[iid] = vg
+				best_raw[iid] = raw_ft
+	var out := {}
+	for iid_var in best_raw.keys():
+		var norm := _normalize_item_flavor_text(str(best_raw[iid_var]))
+		if not norm.is_empty():
+			out[str(iid_var)] = norm
+	return out
 
 static func _write_json_file(path: String, payload: Variant) -> bool:
 	var dir_path := path.get_base_dir()
@@ -1040,6 +1152,9 @@ static func _compile_verified_csvs(csv_dir: String, staging_dir: String, source_
 		return {"ok": false, "error": "Failed to write text/en/abilities.json"}
 	if not _write_json_file(text_dir.path_join("items.json"), en_items):
 		return {"ok": false, "error": "Failed to write text/en/items.json"}
+	var en_item_text := _compile_item_flavor_text(csv_dir.path_join("item_flavor_text.csv"))
+	if not _write_json_file(text_dir.path_join("item_text.json"), en_item_text):
+		return {"ok": false, "error": "Failed to write text/en/item_text.json"}
 	if not _write_json_file(text_dir.path_join("types.json"), en_types):
 		return {"ok": false, "error": "Failed to write text/en/types.json"}
 
@@ -1051,6 +1166,7 @@ static func _compile_verified_csvs(csv_dir: String, staging_dir: String, source_
 		"battle_form_count": battle_forms_out.size(),
 		"gender_form_count": gender_forms_out.size(),
 		"move_count": moves_out.size(),
+		"item_text_count": en_item_text.size(),
 		"tm_species_count": tm_species_count,
 		"machine_count": machines_by_item.size(),
 		"gen8_rollback": {

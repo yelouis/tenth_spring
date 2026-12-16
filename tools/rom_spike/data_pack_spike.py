@@ -43,6 +43,7 @@ CSV_FILES: Tuple[str, ...] = (
     "evolution_triggers.csv",
     "growth_rates.csv",
     "item_categories.csv",
+    "item_flavor_text.csv",
     "item_names.csv",
     "items.csv",
     "machines.csv",
