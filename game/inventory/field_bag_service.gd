@@ -215,7 +215,7 @@ static func use_item_on_party(db: Object, party_slot: int, item_id: int, move_sl
 				var np2: int = mp2 if amt_pp < 0 else mini(mp2, cp2 + amt_pp)
 				md2["pp"] = np2; restored = np2 - cp2; restored_slot = s_idx; restored_move_id = int(md2.get("move_id", 0))
 		if restored <= 0: return {"ok": false, "reason": "no_pp_to_restore"}
-		out["kind"] = "pp_restore"; out["pp_restored"] = restored; out["move_slot"] = restored_slot; out["move_id"] = restored_move_id; out["all_moves"] = all_moves; out["ok"] = true
+		out["kind"] = "pp_restore"; out["pp_restored"] = restored; out["pp_amount"] = amt_pp; out["move_slot"] = restored_slot; out["move_id"] = restored_move_id; out["all_moves"] = all_moves; out["ok"] = true
 	elif EV_VITAMIN_STAT_INDEX.has(item_id):
 		var ev_idx: int = int(EV_VITAMIN_STAT_INDEX[item_id]); var evs: Array = mon.get("evs"); var tot_ev: int = 0
 		for v in evs: tot_ev += int(v)

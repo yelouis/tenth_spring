@@ -410,8 +410,8 @@ func _activate_menu_action() -> void:
 		if kind != "item" or iid <= 0: _emit_sfx("menu_cancel"); _show_message("There's no use for that here."); return
 		if RepelServiceRef.is_repel_item(iid):
 			var rres := FieldBagServiceRef.use_repel(_db, iid, _repel_service, _cache_dir)
-			if bool(rres.get("ok", false)): _emit_sfx("menu_confirm"); _show_message("Used {item:%d}!" % iid)
-			elif str(rres.get("reason", "")) == "already_active": _emit_sfx("menu_cancel"); _show_message("A repel is already active.")
+			if bool(rres.get("ok", false)): _emit_sfx("menu_confirm"); _show_message("Wild Pokémon weaker than your lead will stay away for %d steps." % int(rres.get("steps_remaining", RepelServiceRef.steps_for_item(iid))))
+			elif str(rres.get("reason", "")) == "already_active": _emit_sfx("menu_cancel"); _show_message("A repel is still working. Save this one for later.")
 			else: _emit_sfx("menu_cancel"); _show_message("There's no use for that here.")
 			return
 		if not _is_party_usable_item(iid) or _party_mons.is_empty():
@@ -465,7 +465,11 @@ func _activate_party_slot() -> void:
 		"status_cure": _show_message("%s feels well again." % mname)
 		"pp_restore":
 			var mid := int(ures.get("move_id", 0)); var ppr := int(ures.get("pp_restored", 0))
-			_show_message(("{move:%d} got back %d PP." % [mid, ppr]) if (not bool(ures.get("all_moves", false)) and mid > 0) else ("%s's moves got back %d PP." % [mname, ppr]))
+			if not bool(ures.get("all_moves", false)) and mid > 0:
+				_show_message("{move:%d} got back %d PP." % [mid, ppr])
+			else:
+				var pp_amt := int(ures.get("pp_amount", -1))
+				_show_message(("Each of %s's moves got back up to %d PP." % [mname, pp_amt]) if pp_amt > 0 else ("All of %s's moves have full PP again." % mname))
 		"item_51":
 			var mid2 := int(ures.get("move_id", 0))
 			_show_message(("{move:%d} can be used more often now." % mid2) if mid2 > 0 else ("%s looks stronger." % mname))

@@ -298,9 +298,11 @@ func _check_b_c_d_use_give_toss_and_key_items() -> String:
 		bs.call("select_row", idx79)
 		_send_key_to(bs, KEY_ENTER)
 		_send_key_to(bs, KEY_ENTER)
-		if DB.get_inventory_qty(79, 1) != 0 or not str(bs.call("get_last_message")).contains("Used "):
+		var exp_repel := "Wild Pokémon weaker than your lead will stay away for 100 steps."
+		var got_repel := str(bs.call("get_last_message"))
+		if DB.get_inventory_qty(79, 1) != 0 or got_repel != exp_repel:
 			remove_child(bs); bs.free()
-			return "(b): repel USE failed: qty=%d msg='%s'" % [DB.get_inventory_qty(79, 1), str(bs.call("get_last_message"))]
+			return "(b): repel USE failed: qty=%d msg='%s' exp='%s'" % [DB.get_inventory_qty(79, 1), got_repel, exp_repel]
 		_send_key_to(bs, KEY_ENTER)
 
 	# (c) TOSS on item 17 asks "Throw away one ...?"; NO keeps qty=2, YES drops to 1
@@ -468,11 +470,112 @@ func _check_e_item_icon_map_and_icons() -> String:
 	return ""
 
 
+func _find_pocket_item_row(bs: Control, pocket_idx: int, item_id: int) -> int:
+	var rows: Array = bs.call("get_pocket_rows", pocket_idx) as Array
+	for i in range(rows.size()):
+		if int((rows[i] as Dictionary).get("item_id", 0)) == item_id:
+			return i
+	return -1
+
+
+func _bag_use_item(bs: Control, pocket_idx: int, item_id: int, party_slot: int = -1, action_steps: int = 0) -> String:
+	bs.call("switch_pocket", pocket_idx)
+	var row_idx := _find_pocket_item_row(bs, pocket_idx, item_id)
+	if row_idx < 0:
+		return "MISSING_ITEM_%d" % item_id
+	bs.call("select_row", row_idx)
+	_send_key_to(bs, KEY_ENTER)
+	for _a in range(action_steps):
+		_send_key_to(bs, KEY_DOWN)
+	_send_key_to(bs, KEY_ENTER)
+	if party_slot >= 0 and str(bs.call("get_mode")) == "party":
+		var cur := int(bs.call("get_party_index"))
+		while cur < party_slot:
+			_send_key_to(bs, KEY_DOWN)
+			cur = int(bs.call("get_party_index"))
+		while cur > party_slot:
+			_send_key_to(bs, KEY_UP)
+			cur = int(bs.call("get_party_index"))
+		_send_key_to(bs, KEY_ENTER)
+	var msg := str(bs.call("get_last_message"))
+	if str(bs.call("get_mode")) == "message":
+		_send_key_to(bs, KEY_ENTER)
+	return msg
+
+
+func _check_f_pinned_bag_lines() -> String:
+	_reset_db()
+	var mon0 := _make_mon("fb_lines_0", 25, 20, 10, StatsRef.STATUS_NONE, 0)
+	mon0.moves = [
+		{"move_id": 33, "pp": 20, "pp_max": 35, "pp_ups": 0},
+		{"move_id": 45, "pp": 5, "pp_max": 30, "pp_ups": 0},
+	]
+	var mon1 := _make_mon("fb_lines_1", 1, 20, 0, StatsRef.STATUS_NONE, 0)
+	var mon2 := _make_mon("fb_lines_2", 4, 20, -1, StatsRef.STATUS_PAR, 0)
+	var mon3 := _make_mon("fb_lines_3", 7, 20, -1, StatsRef.STATUS_NONE, 132)
+	mon3.stamina = 20
+	mon3.moves = [{"move_id": 33, "pp": 35, "pp_max": 35, "pp_ups": 0}]
+	for i_m in range(4):
+		var m_arr := [mon0, mon1, mon2, mon3]
+		DB.save_pokemon_instance(m_arr[i_m])
+		DB.set_party_slot(i_m, m_arr[i_m].uid)
+
+	var mhp0 := maxi(1, int(mon0.get_max_hp({}, AssetDBRef.DEFAULT_CACHE_DIR)))
+	var exp_heal := mini(mhp0 - 10, int(BagActionsRef.HP_HEAL_AMOUNTS[17]))
+
+	for grant_pair in [[17, 2], [28, 1], [22, 1], [38, 1], [40, 1], [41, 1], [51, 1], [45, 1], [30, 1], [76, 1], [79, 1], [219, 2], [4, 1]]:
+		FieldBagServiceRef.grant_item(DB, int(grant_pair[0]), int(grant_pair[1]))
+
+	var b_scr := load(BAG_SCRIPT_PATH) as GDScript
+	if b_scr == null:
+		return "(f): failed to load res://ui/field_bag_screen.gd"
+	var bs: Control = b_scr.new() as Control
+	add_child(bs)
+	bs.call("open_for_db", DB, AssetDBRef.DEFAULT_CACHE_DIR, true)
+
+	var n0 := TextTokensRef.resolve("{species:25}", AssetDBRef.DEFAULT_CACHE_DIR)
+	var n1 := TextTokensRef.resolve("{species:1}", AssetDBRef.DEFAULT_CACHE_DIR)
+	var n2 := TextTokensRef.resolve("{species:4}", AssetDBRef.DEFAULT_CACHE_DIR)
+	var n3 := TextTokensRef.resolve("{species:7}", AssetDBRef.DEFAULT_CACHE_DIR)
+	var mv33 := TextTokensRef.resolve("{move:33}", AssetDBRef.DEFAULT_CACHE_DIR)
+
+	var cases := [
+		[1, 17, 0, 0, "%s got back %d HP." % [n0, exp_heal], "heal"],
+		[1, 28, 1, 0, "%s is back on its feet." % n1, "revive"],
+		[1, 22, 2, 0, "%s feels well again." % n2, "status_cure"],
+		[1, 38, 0, 0, "%s got back 10 PP." % mv33, "pp_one"],
+		[1, 40, 0, 0, "Each of %s's moves got back up to 10 PP." % n0, "item_40"],
+		[1, 41, 0, 0, "All of %s's moves have full PP again." % n0, "item_41"],
+		[1, 51, 0, 0, "%s can be used more often now." % mv33, "pp_raise"],
+		[0, 76, -1, 0, "Wild Pokémon weaker than your lead will stay away for 200 steps.", "repel_200"],
+		[0, 79, -1, 0, "A repel is still working. Save this one for later.", "repel_active"],
+		[1, 45, 0, 0, "%s looks stronger." % n0, "vitamin"],
+		[1, 30, 3, 0, "%s looks rested." % n3, "stamina"],
+		[1, 17, 3, 0, "It won't do anything for %s." % n3, "no_effect"],
+		[2, 4, -1, 0, "There's no use for that here.", "no_use"],
+		[0, 219, 0, 1, "%s is holding %s now." % [n0, TextTokensRef.resolve("{item:219}", AssetDBRef.DEFAULT_CACHE_DIR)], "give_empty"],
+		[0, 219, 3, 1, "%s gave you %s and is holding %s now." % [n3, TextTokensRef.resolve("{item:132}", AssetDBRef.DEFAULT_CACHE_DIR), TextTokensRef.resolve("{item:219}", AssetDBRef.DEFAULT_CACHE_DIR)], "give_swap"],
+	]
+	for c in cases:
+		var got := _bag_use_item(bs, int(c[0]), int(c[1]), int(c[2]), int(c[3]))
+		if got != str(c[4]):
+			remove_child(bs); bs.free()
+			return "(f:%s): expected '%s', got '%s'" % [str(c[5]), str(c[4]), got]
+
+	var ovs: Array = bs.call("get_overflow_entries") as Array
+	remove_child(bs)
+	bs.free()
+	if not ovs.is_empty():
+		return "(f): text overflow in FieldBagScreen: %s" % str(ovs[0])
+	return ""
+
+
 func run_test() -> bool:
 	for fn in [
 		Callable(self, "_check_a_open_pockets_close_indoor_and_home"),
 		Callable(self, "_check_b_c_d_use_give_toss_and_key_items"),
 		Callable(self, "_check_e_item_icon_map_and_icons"),
+		Callable(self, "_check_f_pinned_bag_lines"),
 	]:
 		var err: String = str(fn.call())
 		if not err.is_empty():
@@ -482,5 +585,5 @@ func run_test() -> bool:
 	_cleanup_db()
 	var hold_n := _compute_holdable_item_ids().size()
 	var map_n := ItemIconsRef.load_icon_map().size()
-	print("[FIELD BAG SCREEN TEST OK] a_open_pockets=PASS b_use_give_repel=PASS c_toss_rules=PASS d_key_items=PASS e_icon_map=%d/%d" % [map_n, hold_n])
+	print("[FIELD BAG SCREEN TEST OK] a_open_pockets=PASS b_use_give_repel=PASS c_toss_rules=PASS d_key_items=PASS e_icon_map=%d/%d f_pinned_lines=PASS" % [map_n, hold_n])
 	return true

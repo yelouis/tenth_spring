@@ -12,10 +12,34 @@ const EmeraldFontRef := preload("res://ui/emerald_font.gd")
 
 const TEST_DB_PATH := "user://test/garden_test.db"
 const TEST_TMP_PATH := "user://test/garden_test.db.tmp"
+const TEST_CACHE_DIR := "user://test/garden_items_cache"
 const GARDEN_SCRIPT_PATH := "res://ui/garden_screen.gd"
 
 
+func _rm_tree(path: String) -> void:
+	var g := ProjectSettings.globalize_path(path)
+	if not DirAccess.dir_exists_absolute(g):
+		return
+	var da := DirAccess.open(g)
+	if da == null:
+		return
+	da.list_dir_begin()
+	var nm := da.get_next()
+	while nm != "":
+		if nm != "." and nm != "..":
+			var sub := g.path_join(nm)
+			if da.current_is_dir():
+				_rm_tree(sub)
+			else:
+				DirAccess.remove_absolute(sub)
+		nm = da.get_next()
+	da.list_dir_end()
+	DirAccess.remove_absolute(g)
+
+
 func _cleanup_db() -> void:
+	AssetDBRef.clear_memory_cache()
+	_rm_tree(TEST_CACHE_DIR)
 	DB.close()
 	for p in [TEST_DB_PATH, TEST_DB_PATH + "-wal", TEST_DB_PATH + "-shm", TEST_TMP_PATH]:
 		if FileAccess.file_exists(p):
@@ -50,6 +74,8 @@ func _check_a_to_d_service_rules() -> String:
 	var p_res := GardenServiceRef.plant(DB, 0, 132, 1)
 	if not bool(p_res.get("ok", false)) or DB.get_inventory_qty(132, 5) != 2:
 		return "(a): planting item 132 failed or did not consume 1 from bag: %s" % str(p_res)
+	if str(p_res.get("message", "")) != "You planted one {item:132}.":
+		return "(a): plant message mismatch: '%s'" % str(p_res.get("message", ""))
 	var row0: Dictionary = DB.get_garden_plot(0)
 	var st_d1 := GardenServiceRef.plot_state(row0, 1)
 	var st_d2 := GardenServiceRef.plot_state(row0, 2)
@@ -79,6 +105,8 @@ func _check_a_to_d_service_rules() -> String:
 	var pk4 := GardenServiceRef.pick(DB, 0, 3)
 	if not bool(pk4.get("ok", false)) or int(pk4.get("picked_qty", 0)) != 4:
 		return "(b): expected yield=4 when watered days 1 & 2, got %s" % str(pk4)
+	if str(pk4.get("message", "")) != "You picked 4 {items:132}.":
+		return "(b): expected 'You picked 4 {items:132}.', got '%s'" % str(pk4.get("message", ""))
 
 	GardenServiceRef.plant(DB, 1, 132, 1)
 	var w1a := GardenServiceRef.water(DB, 1, 1)
@@ -148,7 +176,7 @@ func _check_e_and_f_screen_and_home_button() -> String:
 		remove_child(gs2); gs2.free()
 		return "(e): Enter on empty plot did not open berry picker"
 	_send_key(gs2, KEY_ENTER) # plant item 132 in plot 0
-	var exp_planted := "You planted a %s." % TextTokensRef.resolve("{item:132}", AssetDBRef.DEFAULT_CACHE_DIR)
+	var exp_planted := "You planted one %s." % TextTokensRef.resolve("{item:132}", AssetDBRef.DEFAULT_CACHE_DIR)
 	if DB.get_inventory_qty(132, 5) != 1 or str(gs2.call("get_last_message")) != exp_planted:
 		remove_child(gs2); gs2.free()
 		return "(e): screen plant mismatch: qty=%d msg='%s' exp='%s'" % [DB.get_inventory_qty(132, 5), str(gs2.call("get_last_message")), exp_planted]
@@ -192,6 +220,18 @@ func _check_e_and_f_screen_and_home_button() -> String:
 			return "(e): growing unwatered plot missing '2 DAYS LEFT' or verbatim §3 line"
 		remove_child(gs_aud); gs_aud.free()
 
+	# Pick ready plot 2 (yield=4) via GardenScreen and verify "You picked 4 {items:132}."
+	var gs_pick: Control = g_scr.new() as Control
+	add_child(gs_pick)
+	gs_pick.call("open_for_db", DB, AssetDBRef.DEFAULT_CACHE_DIR, true, 3)
+	gs_pick.call("select_plot", 2)
+	_send_key(gs_pick, KEY_ENTER)
+	var exp_picked_4 := "You picked 4 %s." % TextTokensRef.resolve("{items:132}", AssetDBRef.DEFAULT_CACHE_DIR)
+	if str(gs_pick.call("get_last_message")) != exp_picked_4:
+		remove_child(gs_pick); gs_pick.free()
+		return "(e): screen pick 4 mismatch: got='%s' exp='%s'" % [str(gs_pick.call("get_last_message")), exp_picked_4]
+	remove_child(gs_pick); gs_pick.free()
+
 	# (f) Home Hub's Garden button is enabled, non-focusable (F137), and opens GardenScreen
 	var hub: Control = HomeHubScene.instantiate()
 	add_child(hub)
@@ -212,10 +252,52 @@ func _check_e_and_f_screen_and_home_button() -> String:
 	return ""
 
 
+func _check_g_items_plural_token() -> String:
+	_reset_db()
+	var items_path := TEST_CACHE_DIR.path_join("text/en/items.json")
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(items_path).get_base_dir())
+	var f := FileAccess.open(items_path, FileAccess.WRITE)
+	if f == null:
+		return "(g): failed to open fixture items.json"
+	f.store_string(JSON.stringify({
+		"9001": "Test Berry",
+		"9002": "Test Box",
+		"9003": "Test Glass",
+		"9004": "Test Key",
+		"9005": "Test Torch",
+	}))
+	f.close()
+	AssetDBRef.clear_memory_cache()
+
+	var plural_cases := [
+		["{items:9001}", "Test Berries"],
+		["{items:9002}", "Test Boxes"],
+		["{items:9003}", "Test Glasses"],
+		["{items:9004}", "Test Keys"],
+		["{items:9005}", "Test Torches"],
+	]
+	for pc in plural_cases:
+		var got := TextTokensRef.resolve(str(pc[0]), TEST_CACHE_DIR)
+		if got != str(pc[1]):
+			return "(g): %s expected '%s', got '%s'" % [str(pc[0]), str(pc[1]), got]
+
+	var gs_svc := GardenServiceRef.new()
+	if not gs_svc.has_method("format_pick_message"):
+		return "(g): GardenService missing format_pick_message(qty, berry_id)"
+	var one_msg := TextTokensRef.resolve(str(gs_svc.call("format_pick_message", 1, 9001)), TEST_CACHE_DIR)
+	if one_msg != "You picked one Test Berry.":
+		return "(g): pick 1 expected 'You picked one Test Berry.', got '%s'" % one_msg
+	var four_msg := TextTokensRef.resolve(str(gs_svc.call("format_pick_message", 4, 9001)), TEST_CACHE_DIR)
+	if four_msg != "You picked 4 Test Berries.":
+		return "(g): pick 4 expected 'You picked 4 Test Berries.', got '%s'" % four_msg
+	return ""
+
+
 func run_test() -> bool:
 	for fn in [
 		Callable(self, "_check_a_to_d_service_rules"),
 		Callable(self, "_check_e_and_f_screen_and_home_button"),
+		Callable(self, "_check_g_items_plural_token"),
 	]:
 		var err: String = str(fn.call())
 		if not err.is_empty():
@@ -224,5 +306,5 @@ func run_test() -> bool:
 			return false
 	_cleanup_db()
 	var rom_tag := "rom_and_fallback" if EmeraldFontRef.has_rom_font(AssetDBRef.DEFAULT_CACHE_DIR, false) else "fallback"
-	print("[GARDEN TEST OK] a_common_2d=PASS b_watering=PASS c_rare_3d=PASS d_day50_no_wither=PASS e_plant_ui=%s f_home_btn=PASS" % rom_tag)
+	print("[GARDEN TEST OK] a_common_2d=PASS b_watering=PASS c_rare_3d=PASS d_day50_no_wither=PASS e_plant_ui=%s f_home_btn=PASS g_items_plural=PASS" % rom_tag)
 	return true

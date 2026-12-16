@@ -152,7 +152,7 @@ static func plant(db: Object, plot_index: int, berry_id: int, game_day: int = -1
 		"berry_item_id": berry_id,
 		"planted_game_day": gday,
 		"growth_days_required": req,
-		"message": "You planted a {item:%d}." % berry_id,
+		"message": "You planted one {item:%d}." % berry_id,
 	}
 
 
@@ -183,6 +183,12 @@ static func water(db: Object, plot_index: int, game_day: int = -1) -> Dictionary
 	}
 
 
+static func format_pick_message(qty: int, berry_id: int) -> String:
+	if qty == 1:
+		return "You picked one {item:%d}." % berry_id
+	return "You picked %d {items:%d}." % [qty, berry_id]
+
+
 static func pick(db: Object, plot_index: int, game_day: int = -1, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR) -> Dictionary:
 	if not _db_open(db) or plot_index < 0 or plot_index >= PLOT_COUNT:
 		return {"ok": false, "reason": "invalid_plot"}
@@ -210,5 +216,5 @@ static func pick(db: Object, plot_index: int, game_day: int = -1, cache_dir: Str
 		"picked_qty": qty,
 		"added": int(gr.get("added", qty)),
 		"overflow": int(gr.get("overflow", 0)),
-		"message": "You picked %d {item:%d}." % [qty, bid],
+		"message": format_pick_message(qty, bid),
 	}
