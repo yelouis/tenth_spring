@@ -22,7 +22,7 @@ signal pocket_changed(pocket_index: int, ui_pocket: String)
 signal anim_cue(cue_name: String, payload: Dictionary)
 
 const MODE_BROWSE := "browse"; const MODE_MENU := "menu"
-const MODE_TOSS_CONFIRM := "toss_confirm"; const MODE_PARTY := "party"; const MODE_MESSAGE := "message"
+const MODE_TOSS_CONFIRM := "toss_confirm"; const MODE_PARTY := "party"; const MODE_MOVE := "move"; const MODE_MESSAGE := "message"
 
 const RECT_POCKET_HDR := Rect2(8, 8, 308, 28); const RECT_POUCH := Rect2(98, 52, 128, 128)
 const DOTS_Y := 192; const DOT_SIZE := 10; const DOT_PITCH := 20; const DOTS_X0 := 107
@@ -76,7 +76,7 @@ var _mode: String = MODE_BROWSE; var _pocket_idx: int = 0
 var _sel_by_pocket: Array[int] = [0, 0, 0, 0, 0, 0]; var _scroll_by_pocket: Array[int] = [0, 0, 0, 0, 0, 0]
 var _rows_by_pocket: Array = [[], [], [], [], [], []]
 var _menu_idx: int = 0; var _toss_idx: int = 1
-var _party_action: String = "USE"; var _party_idx: int = 0; var _party_mons: Array = []
+var _party_action: String = "USE"; var _party_idx: int = 0; var _move_idx: int = 0; var _party_mons: Array = []
 var _message_text: String = ""; var _last_message: String = ""; var _is_open: bool = false
 
 var _canvas: Control = null; var _bg_tex: TextureRect = null
@@ -86,7 +86,7 @@ var _overlay_layer: Control = null; var _hint_layer: Control = null
 var _panel_styles: Dictionary = {}; var _party_icon_cache: Dictionary = {}
 var _text_audit: Array[Dictionary] = []
 var _row_hits: Array[Dictionary] = []; var _menu_hits: Array[Dictionary] = []
-var _party_hits: Array[Dictionary] = []; var _yesno_hits: Array[Dictionary] = []; var _dot_hits: Array[Dictionary] = []
+var _party_hits: Array[Dictionary] = []; var _move_hits: Array[Dictionary] = []; var _yesno_hits: Array[Dictionary] = []; var _dot_hits: Array[Dictionary] = []
 var _left_chev_rect: Rect2 = Rect2(12, 10, 24, 24); var _right_chev_rect: Rect2 = Rect2(288, 10, 24, 24)
 
 
@@ -282,6 +282,16 @@ func is_menu_action_enabled(action_idx: int) -> bool:
 	if action_idx < 0 or action_idx >= MENU_ACTIONS.size(): return false
 	return not (action_idx == 2 and get_active_pocket_id() == FieldBagServiceRef.POCKET_KEY_ITEMS)
 
+func get_move_index() -> int: return _move_idx
+
+func is_move_enabled(move_idx: int) -> bool:
+	if _party_idx < 0 or _party_idx >= _party_mons.size(): return false
+	var mon: Object = _party_mons[_party_idx] as Object
+	if mon == null: return false
+	var moves: Array = mon.get("moves") as Array
+	if move_idx < 0 or move_idx >= mini(4, moves.size()) or not (moves[move_idx] is Dictionary): return false
+	return _is_move_row_enabled(moves[move_idx] as Dictionary, int(get_selected_row().get("item_id", 0)))
+
 func switch_pocket(idx: int) -> void:
 	_pocket_idx = posmod(idx, FieldBagServiceRef.UI_POCKET_ORDER.size())
 	_mode = MODE_BROWSE; _render_all(); pocket_changed.emit(_pocket_idx, get_active_pocket_id())
@@ -412,6 +422,39 @@ func _party_icon_texture(dex: int) -> Texture2D:
 func _is_party_usable_item(iid: int) -> bool:
 	return BagActionsRef.REVIVE_ITEMS.has(iid) or BagActionsRef.HP_HEAL_AMOUNTS.has(iid) or BagActionsRef.STATUS_CURE_MAP.has(iid) or BagActionsRef.PP_ITEMS.has(iid) or FieldBagServiceRef.EV_VITAMIN_STAT_INDEX.has(iid) or iid == 51 or iid == 53
 
+func _is_single_move_pp_item(iid: int) -> bool:
+	return (BagActionsRef.PP_ITEMS.has(iid) and not bool((BagActionsRef.PP_ITEMS[iid] as Array)[1])) or iid == 51 or iid == 53
+
+func _is_move_row_enabled(md: Dictionary, iid: int) -> bool:
+	if int(md.get("move_id", 0)) <= 0: return false
+	if iid == 51 or iid == 53:
+		return int(md.get("pp_ups", 0)) < 3 and int(md.get("pp_max", 0)) > 1
+	if BagActionsRef.PP_ITEMS.has(iid) and not bool((BagActionsRef.PP_ITEMS[iid] as Array)[1]):
+		return int(md.get("pp", 0)) < int(md.get("pp_max", 0))
+	return false
+
+func _open_move_picker(mon: Object, iid: int) -> void:
+	var moves: Array = mon.get("moves") as Array
+	_move_idx = -1
+	for i in range(mini(4, moves.size())):
+		if moves[i] is Dictionary and _is_move_row_enabled(moves[i] as Dictionary, iid):
+			_move_idx = i
+			break
+	_mode = MODE_MOVE; _emit_sfx("menu_confirm"); _render_all()
+
+func _step_move(delta: int) -> void:
+	if _party_idx < 0 or _party_idx >= _party_mons.size(): return
+	var mon: Object = _party_mons[_party_idx] as Object
+	if mon == null: return
+	var moves: Array = mon.get("moves") as Array
+	var cnt := mini(4, moves.size())
+	if cnt <= 0 or _move_idx < 0: return
+	var iid := int(get_selected_row().get("item_id", 0))
+	for _i in range(cnt):
+		_move_idx = posmod(_move_idx + delta, cnt)
+		if moves[_move_idx] is Dictionary and _is_move_row_enabled(moves[_move_idx] as Dictionary, iid):
+			_emit_sfx("menu_move"); _render_all(); return
+
 func _show_message(msg: String) -> void:
 	_message_text = TextTokensRef.resolve(msg, _cache_dir); _last_message = _message_text
 	_mode = MODE_MESSAGE; _reload_bag_and_party(); _render_all()
@@ -467,7 +510,29 @@ func _activate_party_slot() -> void:
 			_emit_sfx("menu_cancel")
 			_show_message("There's no use for that here." if str(gres.get("reason", "")) == "not_holdable" else ("It won't do anything for %s." % mname))
 		return
+	var mon: Object = _party_mons[_party_idx] as Object
+	if _is_single_move_pp_item(iid) and mon != null:
+		var moves: Array = mon.get("moves") as Array
+		var pp_blocked_fainted := BagActionsRef.PP_ITEMS.has(iid) and int(mon.get("current_hp")) <= 0
+		if not moves.is_empty() and not pp_blocked_fainted:
+			_open_move_picker(mon, iid)
+			return
 	var ures := FieldBagServiceRef.use_item_on_party(_db, _party_idx, iid, -1, {"cache_dir": _cache_dir})
+	_apply_party_item_result(ures, mname)
+
+func _activate_move_slot(slot_idx: int = -2) -> void:
+	var target_idx := _move_idx if slot_idx == -2 else slot_idx
+	if _party_idx < 0 or _party_idx >= _party_mons.size(): return
+	var mon: Object = _party_mons[_party_idx] as Object
+	var moves: Array = mon.get("moves") as Array if mon != null else []
+	var iid := int(get_selected_row().get("item_id", 0))
+	if target_idx < 0 or target_idx >= mini(4, moves.size()) or not (moves[target_idx] is Dictionary) or not _is_move_row_enabled(moves[target_idx] as Dictionary, iid):
+		return
+	var mname := _resolve_mon_name(mon)
+	var ures := FieldBagServiceRef.use_item_on_party(_db, _party_idx, iid, target_idx, {"cache_dir": _cache_dir})
+	_apply_party_item_result(ures, mname)
+
+func _apply_party_item_result(ures: Dictionary, mname: String) -> void:
 	if not bool(ures.get("ok", false)):
 		_emit_sfx("menu_cancel")
 		_show_message("There's no use for that here." if str(ures.get("reason", "")) == "unsupported_field_item" else ("It won't do anything for %s." % mname))
@@ -502,10 +567,11 @@ func _step_menu(delta: int) -> void:
 	_emit_sfx("menu_move"); _render_all()
 
 func _render_all() -> void:
-	_text_audit.clear(); _row_hits.clear(); _menu_hits.clear(); _party_hits.clear(); _yesno_hits.clear(); _dot_hits.clear()
+	_text_audit.clear(); _row_hits.clear(); _menu_hits.clear(); _party_hits.clear(); _move_hits.clear(); _yesno_hits.clear(); _dot_hits.clear()
 	for lyr in [_left_layer, _right_layer, _overlay_layer, _hint_layer]: _clear_children(lyr)
 	_render_left_column()
 	if _mode == MODE_PARTY: _render_party_panel()
+	elif _mode == MODE_MOVE: _render_move_panel()
 	else: _render_item_list_panel()
 	if _mode == MODE_MENU: _render_action_menu()
 	elif _mode == MODE_TOSS_CONFIRM: _render_toss_confirm()
@@ -627,6 +693,26 @@ func _render_party_panel() -> void:
 		var held_id := int(mon.get("held_item_id"))
 		_add_text(_right_layer, "party:%d:held" % i, Rect2(bar_x, y + 36, 290, 14), ("Holds: {item:%d}" % held_id) if held_id > 0 else "Holds: None", INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
 
+func _render_move_panel() -> void:
+	_add_panel(_right_layer, RECT_LIST, FILL_PANEL, EDGE_PANEL, 2)
+	var iid := int(get_selected_row().get("item_id", 0))
+	_add_text(_right_layer, "move:hdr", Rect2(ROW_X, 18, ROW_W, 18), "Use {item:%d} on which move?" % iid, INK_ORANGE, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
+	_add_rect(_right_layer, Rect2(ROW_X, 42, ROW_W, 1), RULE_COLOR)
+	var mon: Object = _party_mons[_party_idx] as Object if (_party_idx >= 0 and _party_idx < _party_mons.size()) else null
+	var moves: Array = mon.get("moves") as Array if mon != null else []
+	for i in range(mini(4, moves.size())):
+		if not (moves[i] is Dictionary): continue
+		var md: Dictionary = moves[i] as Dictionary
+		var mid := int(md.get("move_id", 0))
+		if mid <= 0: continue
+		var y := PARTY_Y0 + i * ROW_PITCH; var r := Rect2(ROW_X, y, ROW_W, ROW_H)
+		var enabled := _is_move_row_enabled(md, iid); var is_sel := (enabled and i == _move_idx)
+		_add_panel(_right_layer, r, FILL_HIGHLIGHT if is_sel else FILL_BUTTON, EDGE_CURSOR if is_sel else EDGE_BUTTON, 2 if is_sel else 1)
+		_move_hits.append({"rect": r, "move_idx": i, "enabled": enabled})
+		var fg := INK_WHITE if enabled else INK_MUTED
+		_add_text(_right_layer, "move:%d:name" % i, Rect2(ROW_X + 12, y + 8, ROW_W - 148, 16), "{move:%d}" % mid, fg, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
+		_add_text(_right_layer, "move:%d:pp" % i, Rect2(ROW_X + ROW_W - 132, y + 8, 120, 16), "PP %d/%d" % [maxi(0, int(md.get("pp", 0))), maxi(0, int(md.get("pp_max", 0)))], fg, "normal", 0, HORIZONTAL_ALIGNMENT_RIGHT, false)
+
 func _render_message_box() -> void:
 	_add_panel(_overlay_layer, RECT_MSG_BOX, FILL_PANEL, EDGE_CURSOR, 2)
 	_add_text(_overlay_layer, "msg:body", Rect2(RECT_MSG_BOX.position.x + 14, RECT_MSG_BOX.position.y + 14, RECT_MSG_BOX.size.x - 28, 62), _message_text, INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
@@ -662,6 +748,12 @@ func _handle_key(kc: Key, is_echo: bool) -> void:
 		elif confirm: _confirm_toss()
 		elif cancel: _mode = MODE_MENU; _emit_sfx("menu_cancel"); _render_all()
 		return
+	if _mode == MODE_MOVE:
+		if kc in [KEY_UP, KEY_W]: _step_move(-1)
+		elif kc in [KEY_DOWN, KEY_S]: _step_move(1)
+		elif confirm: _activate_move_slot()
+		elif cancel: _mode = MODE_PARTY; _emit_sfx("menu_cancel"); _render_all()
+		return
 	if _mode == MODE_PARTY:
 		var pcnt := mini(6, _party_mons.size())
 		if kc in [KEY_UP, KEY_W] and pcnt > 0: _party_idx = posmod(_party_idx - 1, pcnt); _emit_sfx("menu_move"); _render_all()
@@ -690,6 +782,15 @@ func _handle_click(pos: Vector2) -> void:
 	if _mode == MODE_TOSS_CONFIRM:
 		for h in _yesno_hits:
 			if (h["rect"] as Rect2).has_point(pos): _toss_idx = int(h["choice_idx"]); _confirm_toss(); return
+		return
+	if _mode == MODE_MOVE:
+		for h in _move_hits:
+			if (h["rect"] as Rect2).has_point(pos):
+				if not bool(h.get("enabled", false)): return
+				var mi := int(h["move_idx"])
+				if mi == _move_idx: _activate_move_slot(mi)
+				else: _move_idx = mi; _emit_sfx("menu_move"); _render_all()
+				return
 		return
 	if _mode == MODE_PARTY:
 		for h in _party_hits:

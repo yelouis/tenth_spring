@@ -59,6 +59,15 @@ func _send_key_to(target: Node, kc: Key) -> void:
 		target.call("_unhandled_input", ev)
 
 
+func _send_click_to(target: Node, pos: Vector2) -> void:
+	var ev := InputEventMouseButton.new()
+	ev.button_index = MOUSE_BUTTON_LEFT
+	ev.pressed = true
+	ev.position = pos
+	if target.has_method("_input"):
+		target.call("_input", ev)
+
+
 func _find_bag(host: Node) -> Control:
 	var layer := host.get_node_or_null("FieldBagOverlayLayer")
 	if layer != null:
@@ -253,10 +262,13 @@ func _check_b_c_d_use_give_toss_and_key_items() -> String:
 		_send_key_to(bs, KEY_ENTER)
 		_send_key_to(bs, KEY_ENTER)
 		_send_key_to(bs, KEY_ENTER)
+		if str(bs.call("get_mode")) == "move":
+			_send_key_to(bs, KEY_ENTER)
 		var exp_pp := "%s got back 10 PP." % TextTokensRef.resolve("{move:33}", AssetDBRef.DEFAULT_CACHE_DIR)
 		if str(bs.call("get_last_message")) != exp_pp:
+			var got_pp := str(bs.call("get_last_message"))
 			remove_child(bs); bs.free()
-			return "(b): expected PP message '%s', got '%s'" % [exp_pp, str(bs.call("get_last_message"))]
+			return "(b): expected PP message '%s', got '%s'" % [exp_pp, got_pp]
 		_send_key_to(bs, KEY_ENTER)
 
 	# Also test GIVE item 219 to slot 1 (already holds 132 -> swap message)
@@ -497,6 +509,8 @@ func _bag_use_item(bs: Control, pocket_idx: int, item_id: int, party_slot: int =
 			_send_key_to(bs, KEY_UP)
 			cur = int(bs.call("get_party_index"))
 		_send_key_to(bs, KEY_ENTER)
+	if str(bs.call("get_mode")) == "move":
+		_send_key_to(bs, KEY_ENTER)
 	var msg := str(bs.call("get_last_message"))
 	if str(bs.call("get_mode")) == "message":
 		_send_key_to(bs, KEY_ENTER)
@@ -570,12 +584,216 @@ func _check_f_pinned_bag_lines() -> String:
 	return ""
 
 
+func _open_item_party(bs: Control, pocket_idx: int, item_id: int, party_slot: int = -1) -> bool:
+	bs.call("switch_pocket", pocket_idx)
+	var rows: Array = bs.call("get_pocket_rows", pocket_idx) as Array
+	for i in range(rows.size()):
+		if int((rows[i] as Dictionary).get("item_id", 0)) == item_id:
+			bs.call("select_row", i)
+			_send_key_to(bs, KEY_ENTER)
+			_send_key_to(bs, KEY_ENTER)
+			if str(bs.call("get_mode")) != "party":
+				return false
+			if party_slot >= 0:
+				var cur := int(bs.call("get_party_index"))
+				while cur < party_slot:
+					_send_key_to(bs, KEY_DOWN)
+					cur = int(bs.call("get_party_index"))
+				while cur > party_slot:
+					_send_key_to(bs, KEY_UP)
+					cur = int(bs.call("get_party_index"))
+			return true
+	return false
+
+
+func _fail_bs(bs: Control, msg: String) -> String:
+	if bs != null and is_instance_valid(bs):
+		if bs.get_parent() == self:
+			remove_child(bs)
+		bs.free()
+	return msg
+
+
+func _check_g_which_move_picker() -> String:
+	_reset_db()
+	var mon0 := _make_mon("fb_mv_0", 25, 20, -1)
+	mon0.moves = [
+		{"move_id": 33, "pp": 34, "pp_max": 35, "pp_ups": 0},
+		{"move_id": 45, "pp": 5, "pp_max": 40, "pp_ups": 0},
+		{"move_id": 84, "pp": 30, "pp_max": 30, "pp_ups": 3},
+		{"move_id": 98, "pp": 1, "pp_max": 1, "pp_ups": 0},
+	]
+	DB.save_pokemon_instance(mon0)
+	DB.set_party_slot(0, mon0.uid)
+
+	var mon1 := _make_mon("fb_mv_1", 1, 20, -1)
+	mon1.moves = [
+		{"move_id": 33, "pp": 35, "pp_max": 35, "pp_ups": 3},
+		{"move_id": 98, "pp": 1, "pp_max": 1, "pp_ups": 0},
+	]
+	DB.save_pokemon_instance(mon1)
+	DB.set_party_slot(1, mon1.uid)
+
+	FieldBagServiceRef.grant_item(DB, 38, 2)
+	FieldBagServiceRef.grant_item(DB, 39, 1)
+	FieldBagServiceRef.grant_item(DB, 40, 1)
+	FieldBagServiceRef.grant_item(DB, 51, 2)
+	FieldBagServiceRef.grant_item(DB, 53, 1)
+
+	var b_scr := load(BAG_SCRIPT_PATH) as GDScript
+	if b_scr == null:
+		return "(g): failed to load res://ui/field_bag_screen.gd"
+	var bs: Control = b_scr.new() as Control
+	add_child(bs)
+	bs.call("open_for_db", DB, AssetDBRef.DEFAULT_CACHE_DIR, true)
+
+	# (g:a) Item 38 enters move picker, renders §3a header & PP rows cleanly, restores chosen slot 1
+	if not _open_item_party(bs, 1, 38, 0):
+		return _fail_bs(bs, "(g:a): failed to reach party for item 38")
+	_send_key_to(bs, KEY_ENTER)
+	var mode_a := str(bs.call("get_mode"))
+	if mode_a != "move":
+		return _fail_bs(bs, "(g:a): expected mode 'move' for item 38, got '%s'" % mode_a)
+	var exp_hdr := "Use %s on which move?" % TextTokensRef.resolve("{item:38}", AssetDBRef.DEFAULT_CACHE_DIR)
+	for needle in [exp_hdr, "PP 34/35", "PP 5/40"]:
+		if not _audit_contains_text(bs, needle):
+			return _fail_bs(bs, "(g:a): move picker audit missing '%s'" % needle)
+	var mv_ovs: Array = bs.call("get_overflow_entries") as Array
+	if not mv_ovs.is_empty():
+		return _fail_bs(bs, "(g:a): text overflow in move picker: %s" % str(mv_ovs[0]))
+	if not bool(bs.call("is_move_enabled", 0)) or not bool(bs.call("is_move_enabled", 1)) or bool(bs.call("is_move_enabled", 2)) or bool(bs.call("is_move_enabled", 3)):
+		return _fail_bs(bs, "(g:a): unexpected move enable flags for item 38")
+	var mv_i := int(bs.call("get_move_index"))
+	if mv_i != 0:
+		return _fail_bs(bs, "(g:a): expected initial move index 0, got %d" % mv_i)
+	_send_key_to(bs, KEY_DOWN)
+	if int(bs.call("get_move_index")) != 1:
+		return _fail_bs(bs, "(g:a): KEY_DOWN did not move to slot 1")
+	_send_key_to(bs, KEY_DOWN)
+	if int(bs.call("get_move_index")) != 0:
+		return _fail_bs(bs, "(g:b): KEY_DOWN did not skip full-PP slots 2..3 back to 0")
+	_send_key_to(bs, KEY_UP)
+	if int(bs.call("get_move_index")) != 1:
+		return _fail_bs(bs, "(g:b): KEY_UP did not skip full-PP slots 3..2 back to 1")
+	_send_key_to(bs, KEY_ENTER)
+	var exp_45 := "%s got back 10 PP." % TextTokensRef.resolve("{move:45}", AssetDBRef.DEFAULT_CACHE_DIR)
+	var got_mode_45 := str(bs.call("get_mode"))
+	var got_msg_45 := str(bs.call("get_last_message"))
+	if got_mode_45 != "message" or got_msg_45 != exp_45:
+		return _fail_bs(bs, "(g:a): expected '%s', got mode='%s' msg='%s'" % [exp_45, got_mode_45, got_msg_45])
+	var m0_after := DB.load_pokemon_instance("fb_mv_0")
+	if int((m0_after.moves[0] as Dictionary).get("pp", 0)) != 34 or int((m0_after.moves[1] as Dictionary).get("pp", 0)) != 15:
+		return _fail_bs(bs, "(g:a): expected moves[0]=34 moves[1]=15 after item 38 on slot 1, got %s" % str(m0_after.moves))
+	if DB.get_inventory_qty(38, 2) != 1:
+		return _fail_bs(bs, "(g:a): expected item 38 qty=1, got %d" % DB.get_inventory_qty(38, 2))
+	_send_key_to(bs, KEY_ENTER)
+
+	# (g:b) All moves full on mon1: disabled rows kept, Enter does nothing, X returns to party keeping item
+	if not _open_item_party(bs, 1, 38, 1):
+		return _fail_bs(bs, "(g:b): failed to reopen party for item 38")
+	_send_key_to(bs, KEY_ENTER)
+	var mode_b := str(bs.call("get_mode"))
+	var idx_b := int(bs.call("get_move_index"))
+	if mode_b != "move" or idx_b != -1:
+		return _fail_bs(bs, "(g:b): expected move mode index -1 when all moves full, got mode='%s' idx=%d" % [mode_b, idx_b])
+	_send_key_to(bs, KEY_DOWN)
+	_send_key_to(bs, KEY_ENTER)
+	if str(bs.call("get_mode")) != "move" or DB.get_inventory_qty(38, 2) != 1:
+		return _fail_bs(bs, "(g:b): Enter on disabled move should do nothing and keep item 38")
+	_send_key_to(bs, KEY_X)
+	if str(bs.call("get_mode")) != "party" or DB.get_inventory_qty(38, 2) != 1:
+		return _fail_bs(bs, "(g:d): X from move picker should return to party and keep item 38")
+	_send_key_to(bs, KEY_X)
+	_send_key_to(bs, KEY_X)
+
+	# (g:d) Esc from item 39 move picker returns to party keeping item, then confirming applies item 39
+	if not _open_item_party(bs, 1, 39, 0):
+		return _fail_bs(bs, "(g:d): failed to open party for item 39")
+	_send_key_to(bs, KEY_ENTER)
+	if str(bs.call("get_mode")) != "move":
+		return _fail_bs(bs, "(g:d): item 39 should open move picker")
+	_send_key_to(bs, KEY_ESCAPE)
+	if str(bs.call("get_mode")) != "party" or DB.get_inventory_qty(39, 2) != 1:
+		return _fail_bs(bs, "(g:d): Esc from move picker should return to party keeping item 39")
+	_send_key_to(bs, KEY_ENTER)
+	_send_key_to(bs, KEY_ENTER)
+	var exp_33 := "%s got back 1 PP." % TextTokensRef.resolve("{move:33}", AssetDBRef.DEFAULT_CACHE_DIR)
+	var got_msg_39 := str(bs.call("get_last_message"))
+	if got_msg_39 != exp_33 or DB.get_inventory_qty(39, 2) != 0:
+		return _fail_bs(bs, "(g:d): item 39 confirm failed (msg='%s', qty=%d)" % [got_msg_39, DB.get_inventory_qty(39, 2)])
+	_send_key_to(bs, KEY_ENTER)
+
+	# Initial cursor skips disabled slot 0 (35/35) -> lands on slot 1 (15/40); click on disabled slot 0 does nothing
+	if not _open_item_party(bs, 1, 38, 0):
+		return _fail_bs(bs, "(g:skip_first): failed to open party for item 38")
+	_send_key_to(bs, KEY_ENTER)
+	if str(bs.call("get_mode")) != "move" or int(bs.call("get_move_index")) != 1:
+		return _fail_bs(bs, "(g:skip_first): expected initial move index 1 when slot 0 full, got %d" % int(bs.call("get_move_index")))
+	_send_click_to(bs, Vector2(348.0, 60.0))
+	if str(bs.call("get_mode")) != "move" or int(bs.call("get_move_index")) != 1 or DB.get_inventory_qty(38, 2) != 1:
+		return _fail_bs(bs, "(g:click_disabled): click on disabled move row changed state unexpectedly")
+	_send_key_to(bs, KEY_X)
+	_send_key_to(bs, KEY_X)
+	_send_key_to(bs, KEY_X)
+
+	# (g:c) Items 51/53 disable pp_ups>=3 and pp_max<=1, skip them, and raise selected move
+	if not _open_item_party(bs, 1, 51, 1):
+		return _fail_bs(bs, "(g:c): failed to open party for item 51")
+	_send_key_to(bs, KEY_ENTER)
+	if str(bs.call("get_mode")) != "move" or int(bs.call("get_move_index")) != -1:
+		return _fail_bs(bs, "(g:c): expected all moves disabled for item 51 on mon1")
+	_send_key_to(bs, KEY_ENTER)
+	if str(bs.call("get_mode")) != "move" or DB.get_inventory_qty(51, 2) != 2:
+		return _fail_bs(bs, "(g:c): Enter on disabled move for item 51 should keep item")
+	_send_key_to(bs, KEY_X)
+	_send_key_to(bs, KEY_X)
+	_send_key_to(bs, KEY_X)
+
+	if not _open_item_party(bs, 1, 53, 0):
+		return _fail_bs(bs, "(g:c): failed to open party for item 53")
+	_send_key_to(bs, KEY_ENTER)
+	if str(bs.call("get_mode")) != "move":
+		return _fail_bs(bs, "(g:c): item 53 should open move picker")
+	if not bool(bs.call("is_move_enabled", 0)) or not bool(bs.call("is_move_enabled", 1)) or bool(bs.call("is_move_enabled", 2)) or bool(bs.call("is_move_enabled", 3)):
+		return _fail_bs(bs, "(g:c): unexpected move enable flags for item 53")
+	_send_key_to(bs, KEY_DOWN)
+	_send_key_to(bs, KEY_DOWN)
+	if int(bs.call("get_move_index")) != 0:
+		return _fail_bs(bs, "(g:c): KEY_DOWN did not skip capped/pp_max=1 moves back to 0")
+	_send_key_to(bs, KEY_UP)
+	if int(bs.call("get_move_index")) != 1:
+		return _fail_bs(bs, "(g:c): KEY_UP did not wrap past capped/pp_max=1 moves to 1")
+	_send_key_to(bs, KEY_ENTER)
+	var exp_53 := "%s can be used more often now." % TextTokensRef.resolve("{move:45}", AssetDBRef.DEFAULT_CACHE_DIR)
+	var got_msg_53 := str(bs.call("get_last_message"))
+	if got_msg_53 != exp_53 or DB.get_inventory_qty(53, 2) != 0:
+		return _fail_bs(bs, "(g:c): item 53 confirm failed (msg='%s', qty=%d)" % [got_msg_53, DB.get_inventory_qty(53, 2)])
+	var m0_raised := DB.load_pokemon_instance("fb_mv_0")
+	if int((m0_raised.moves[1] as Dictionary).get("pp_ups", 0)) != 3:
+		return _fail_bs(bs, "(g:c): expected moves[1] pp_ups=3 after item 53, got %s" % str(m0_raised.moves[1]))
+	_send_key_to(bs, KEY_ENTER)
+
+	# Contrast: Item 40 (all_moves == true) goes straight to message without entering move picker
+	if not _open_item_party(bs, 1, 40, 0):
+		return _fail_bs(bs, "(g:all_moves): failed to open party for item 40")
+	_send_key_to(bs, KEY_ENTER)
+	var mode_40 := str(bs.call("get_mode"))
+	if mode_40 != "message":
+		return _fail_bs(bs, "(g:all_moves): item 40 should skip move picker and show message, got '%s'" % mode_40)
+	_send_key_to(bs, KEY_ENTER)
+
+	remove_child(bs)
+	bs.free()
+	return ""
+
+
 func run_test() -> bool:
 	for fn in [
 		Callable(self, "_check_a_open_pockets_close_indoor_and_home"),
 		Callable(self, "_check_b_c_d_use_give_toss_and_key_items"),
 		Callable(self, "_check_e_item_icon_map_and_icons"),
 		Callable(self, "_check_f_pinned_bag_lines"),
+		Callable(self, "_check_g_which_move_picker"),
 	]:
 		var err: String = str(fn.call())
 		if not err.is_empty():
@@ -585,5 +803,5 @@ func run_test() -> bool:
 	_cleanup_db()
 	var hold_n := _compute_holdable_item_ids().size()
 	var map_n := ItemIconsRef.load_icon_map().size()
-	print("[FIELD BAG SCREEN TEST OK] a_open_pockets=PASS b_use_give_repel=PASS c_toss_rules=PASS d_key_items=PASS e_icon_map=%d/%d f_pinned_lines=PASS" % [map_n, hold_n])
+	print("[FIELD BAG SCREEN TEST OK] a_open_pockets=PASS b_use_give_repel=PASS c_toss_rules=PASS d_key_items=PASS e_icon_map=%d/%d f_pinned_lines=PASS g_which_move=PASS" % [map_n, hold_n])
 	return true
