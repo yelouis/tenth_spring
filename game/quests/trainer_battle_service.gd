@@ -38,7 +38,7 @@ static func _pick_moves_for_level(dex: int, lv: int, cache_dir: String, move_loo
 	return _build_move_list(learned.slice(maxi(0, learned.size() - 4)), cache_dir, move_lookup)
 
 static func build_trainer_team(team_defs: Array, trainer_level: int, seed_val: int = 16501, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, sp_lookup: Callable = Callable(), mv_lookup: Callable = Callable()) -> Array:
-	var lv := clampi(trainer_level, 2, 100)
+	var lv := clampi(trainer_level, LevelRuleRef.trainer_level_floor(), 100)
 	var rng := RandomNumberGenerator.new(); rng.seed = seed_val; var team: Array = []
 	for i in range(team_defs.size()):
 		if not (team_defs[i] is Dictionary): continue

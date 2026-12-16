@@ -162,7 +162,7 @@ func run_test() -> bool:
 	var gt_hud: String = mv.get_walk_hud_text()
 	var exp_gt_band: Vector2i = LevelRule.wild_band(LevelRule.trainer_level_for_db(DB), false, "night", 0)
 	var exp_gt_lv := "Wild Lv. %d–%d" % [exp_gt_band.x, exp_gt_band.y]
-	if exp_gt_lv != "Wild Lv. 2–2" or not ("23:00" in gt_hud and "Night" in gt_hud and "Georgetown" in gt_hud and exp_gt_lv in gt_hud):
+	if exp_gt_lv != "Wild Lv. 2–5" or not ("23:00" in gt_hud and "Night" in gt_hud and "Georgetown" in gt_hud and exp_gt_lv in gt_hud):
 		NeighbourhoodProgress.set_demo_override_for_tests(-1)
 		mv.queue_free()
 		DB.close()

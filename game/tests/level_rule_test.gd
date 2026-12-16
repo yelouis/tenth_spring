@@ -100,7 +100,7 @@ func _check_b_floor_cap_empty(lr: Script) -> String:
 	var emp_top := int(lr.call("party_top_level", []))
 	var emp_t := int(lr.call("trainer_level", emp_top, 0))
 	var null_t := int(lr.call("trainer_level_for_db", null))
-	if fl != 2 or cp != 100 or emp_top != 5 or emp_t != 2 or null_t != 2:
+	if fl != 5 or cp != 100 or emp_top != 5 or emp_t != 5 or null_t != 5:
 		return "(b): floor/cap/empty mismatch: fl=%d cp=%d emp_top=%d emp_t=%d null_t=%d" % [fl, cp, emp_top, emp_t, null_t]
 	return ""
 
@@ -157,6 +157,35 @@ func _check_f_falsifying_payload_starters() -> String:
 		return "(f): expected enemy level 16 for both starters (top=20, n=0), got dc=%d seattle=%d" % [int(got_by_starter["city:washington-dc"]), int(got_by_starter["city:seattle"])]
 	return ""
 
+func _check_g_floor_config_and_team(lr: Script) -> String:
+	var cfg := lr.call("_get_config") as Node
+	if cfg == null or not ("trainer_level_floor" in cfg):
+		return "(g): Config autoload missing trainer_level_floor"
+	var prev_floor: Variant = cfg.get("trainer_level_floor")
+	cfg.set("trainer_level_floor", 7)
+	var custom_fl := int(lr.call("trainer_level", 5, 0))
+	cfg.set("trainer_level_floor", prev_floor)
+	if custom_fl != 7:
+		return "(g): expected trainer_level(5, 0) == 7 with floor=7, got %d" % custom_fl
+	var ctx_lv := int(lr.call("resolve_ctx_trainer_level", {"trainer_level": 3}, "level_rule_test"))
+	if ctx_lv != 5:
+		return "(g): expected resolve_ctx_trainer_level(3) == 5, got %d" % ctx_lv
+	var team: Array = TrainerBattleServiceRef.build_trainer_team(
+		[{"dex": 396, "moves": [33]}],
+		3,
+		19301,
+		"",
+		Callable(self, "_fake_species"),
+		Callable(self, "_fake_move")
+	)
+	if team.size() != 1:
+		return "(g): expected 1 team member for trainer_level=3, got %d" % team.size()
+	var got_lv := int((team[0] as Object).get("level"))
+	if got_lv != 5:
+		return "(g): expected build_trainer_team(..., 3) member level 5, got %d" % got_lv
+	return ""
+
+
 func run_test() -> bool:
 	var errors: Array[String] = []
 	var err_f := _check_f_falsifying_payload_starters()
@@ -175,6 +204,7 @@ func run_test() -> bool:
 			Callable(self, "_check_c_wild_band"),
 			Callable(self, "_check_d_cities_complete"),
 			Callable(self, "_check_e_fainted_top_level"),
+			Callable(self, "_check_g_floor_config_and_team"),
 		]:
 			var err: String = str(fn.call(lr))
 			if not err.is_empty():
@@ -183,5 +213,5 @@ func run_test() -> bool:
 	_teardown()
 	if not errors.is_empty():
 		return false
-	print("[LEVEL RULE TEST OK] a_steps=PASS b_bounds=PASS c_wild=PASS d_cities=PASS e_fainted=PASS f_starters=PASS")
+	print("[LEVEL RULE TEST OK] a_steps=PASS b_bounds=PASS c_wild=PASS d_cities=PASS e_fainted=PASS f_starters=PASS g_floor=PASS")
 	return true

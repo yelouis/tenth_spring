@@ -38,6 +38,7 @@
     {"minCitiesComplete": 8, "offset": 2},
     {"minCitiesComplete": 14, "offset": 4}
   ],
+  "trainerLevelFloor": 5,
   "wildLevelSpread": 10,
   "emptyPartyLevel": 5,
   "staminaMax": 100,

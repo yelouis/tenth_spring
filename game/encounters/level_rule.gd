@@ -14,6 +14,7 @@ const DEFAULT_TRAINER_LEVEL_STEPS: Array = [
 	{"minCitiesComplete": 8, "offset": 2},
 	{"minCitiesComplete": 14, "offset": 4},
 ]
+const DEFAULT_TRAINER_LEVEL_FLOOR: int = 5
 const DEFAULT_WILD_LEVEL_SPREAD: int = 10
 const DEFAULT_EMPTY_PARTY_LEVEL: int = 5
 
@@ -32,6 +33,13 @@ static func trainer_level_steps() -> Array:
 		if steps_v is Array and not (steps_v as Array).is_empty():
 			return steps_v as Array
 	return DEFAULT_TRAINER_LEVEL_STEPS
+
+
+static func trainer_level_floor() -> int:
+	var cfg := _get_config()
+	if cfg != null and "trainer_level_floor" in cfg:
+		return clampi(int(cfg.get("trainer_level_floor")), 1, 100)
+	return DEFAULT_TRAINER_LEVEL_FLOOR
 
 
 static func wild_level_spread() -> int:
@@ -86,7 +94,7 @@ static func step_for(n: int) -> int:
 
 
 static func trainer_level(top: int, n: int) -> int:
-	return clampi(top + step_for(n), 2, 100)
+	return clampi(top + step_for(n), trainer_level_floor(), 100)
 
 
 static func wild_band(
@@ -114,6 +122,6 @@ static func trainer_level_for_db(db) -> int:
 
 static func resolve_ctx_trainer_level(ctx: Dictionary, caller_name: String) -> int:
 	if ctx.has("trainer_level"):
-		return clampi(int(ctx["trainer_level"]), 2, 100)
+		return clampi(int(ctx["trainer_level"]), trainer_level_floor(), 100)
 	printerr("[LEVEL MISSING] %s" % caller_name)
 	return trainer_level(empty_party_level(), 0)

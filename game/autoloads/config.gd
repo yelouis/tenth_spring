@@ -35,6 +35,7 @@ var trainer_level_steps: Array = [
 	{"minCitiesComplete": 8, "offset": 2},
 	{"minCitiesComplete": 14, "offset": 4},
 ]
+var trainer_level_floor: int = 5
 var wild_level_spread: int = 10
 var empty_party_level: int = 5
 var stamina_max: int = 100
@@ -90,6 +91,7 @@ func load_tuning_config(path: String) -> void:
 			familiarity_tiers = json["familiarityTiers"]
 		if json.has("trainerLevelSteps") and json["trainerLevelSteps"] is Array:
 			trainer_level_steps = json["trainerLevelSteps"]
+		trainer_level_floor = int(json.get("trainerLevelFloor", trainer_level_floor))
 		wild_level_spread = int(json.get("wildLevelSpread", wild_level_spread))
 		empty_party_level = int(json.get("emptyPartyLevel", empty_party_level))
 		stamina_max = int(json.get("staminaMax", stamina_max))
