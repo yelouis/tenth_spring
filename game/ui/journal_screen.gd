@@ -447,13 +447,23 @@ static func _kind_label(kind: String) -> String:
 		_: return "Side quest"
 
 
-func _area_display_name(area_id: String) -> String:
+func _quest_area_display_name(area_id: String, quest_place_id: String) -> String:
+	var home_pid := quest_place_id.strip_edges()
+	if home_pid.is_empty():
+		home_pid = _place_id
 	var aid := area_id.strip_edges()
-	if aid.is_empty():
-		return NeighbourhoodsRef.place_name(_place_id)
-	var ad := NeighbourhoodsRef.area(aid)
-	var nm := str(ad.get("name", "")).strip_edges()
-	return nm if not nm.is_empty() else NeighbourhoodsRef.place_name(_place_id)
+	var ad: Dictionary = NeighbourhoodsRef.area(aid) if not aid.is_empty() else {}
+	var local_nm := str(ad.get("name", "")).strip_edges()
+	if home_pid == _place_id:
+		return local_nm if not local_nm.is_empty() else NeighbourhoodsRef.place_name(_place_id)
+	var city_nm := NeighbourhoodsRef.place_name(home_pid)
+	if local_nm.is_empty() or local_nm == city_nm:
+		return city_nm
+	return "%s - %s" % [city_nm, local_nm]
+
+
+func _area_display_name(area_id: String) -> String:
+	return _quest_area_display_name(area_id, _place_id)
 
 
 func _interior_display_name(interior_id: String) -> String:
@@ -495,7 +505,10 @@ func _quest_progress_line(qid: String, qd: Dictionary, status: String, sidx: int
 	if status != "active":
 		return ""
 	var steps: Array = qd.get("steps", []) if qd.get("steps") is Array else []
-	var qs := QuestEngineRef.get_quest_status(_db, qid, {"place_id": _place_id, "cache_dir": _cache_dir}) if _db != null else {}
+	var qpid := str(qd.get("place_id", _place_id)).strip_edges()
+	if qpid.is_empty():
+		qpid = _place_id
+	var qs := QuestEngineRef.get_quest_status(_db, qid, {"place_id": qpid, "cache_dir": _cache_dir}) if _db != null else {}
 	var prog: Dictionary = qs.get("progress", {}) if qs.get("progress") is Dictionary else {}
 	if sidx >= 0 and sidx < steps.size() and steps[sidx] is Dictionary:
 		var st := steps[sidx] as Dictionary
@@ -524,7 +537,11 @@ func _build_tab_data() -> void:
 	# Tab 0: QUESTS (ordered by engine order within §3a section buckets; locked quests omitted)
 	var q_sum: Dictionary = _snapshot.get("quests", {}) as Dictionary
 	var by_id: Dictionary = q_sum.get("by_id", {}) as Dictionary
-	var ordered_defs := QuestEngineRef.list_quest_defs(_place_id)
+	var ordered_defs: Array[Dictionary] = QuestEngineRef.list_quest_defs(_place_id).duplicate()
+	for xqd in QuestEngineRef.list_quest_defs():
+		var xqid := str(xqd.get("id", ""))
+		if str(xqd.get("place_id", "")) != _place_id and by_id.has(xqid):
+			ordered_defs.append(xqd)
 	var by_section: Dictionary = {}
 	for sec in QUEST_SECTIONS:
 		by_section[str(sec["kind"])] = []
@@ -548,7 +565,7 @@ func _build_tab_data() -> void:
 			next_obj = TextTokensRef.resolve(str((steps[sidx + 1] as Dictionary).get("objective", "")), _cache_dir)
 		elif st == "available" and scnt > 0 and steps[0] is Dictionary:
 			next_obj = TextTokensRef.resolve(str((steps[0] as Dictionary).get("objective", "")), _cache_dir)
-		ent["area_name"] = _area_display_name(str(ent.get("area_id", "")))
+		ent["area_name"] = _quest_area_display_name(str(ent.get("area_id", "")), str(ent.get("place_id", _place_id)))
 		ent["kind_label"] = _kind_label(kind)
 		ent["pill_text"] = pill_text
 		ent["next_objective"] = next_obj

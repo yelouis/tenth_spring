@@ -63,6 +63,26 @@ static func _scan_dir_and_subdirs_json(root_dir: String) -> Array[String]:
 		for sf in sfiles: out.append(sdir_path.path_join(sf))
 	return out
 
+static func step_place_id(step: Dictionary) -> String:
+	for key in ["area_id", "location_id"]:
+		var aid := str(step.get(key, "")).strip_edges()
+		if not aid.is_empty():
+			var p := NeighbourhoodsRef.place_id_from_area(aid)
+			if not p.is_empty(): return p
+			p = NeighbourhoodsRef.place_id_from_interior(aid)
+			if not p.is_empty(): return p
+	var iid := str(step.get("interior_id", "")).strip_edges()
+	if not iid.is_empty():
+		var p2 := NeighbourhoodsRef.place_id_from_interior(iid)
+		if not p2.is_empty(): return p2
+	var sk := str(step.get("site_key", "")).strip_edges()
+	if not sk.is_empty():
+		var p3 := NeighbourhoodsRef.place_id_from_area(sk)
+		if not p3.is_empty(): return p3
+		p3 = NeighbourhoodsRef.place_id_from_interior(sk)
+		if not p3.is_empty(): return p3
+	return str(step.get("place_id", "")).strip_edges()
+
 static func _resolve_place_from_ctx(ctx: Dictionary, location_or_area: String = "") -> String:
 	var pid := str(ctx.get("place_id", "")).strip_edges()
 	if not pid.is_empty(): return pid
@@ -235,7 +255,9 @@ static func _place_id_for_npc(npc_id: String) -> String:
 		if qpid.is_empty(): continue
 		if str(qd.get("giver_npc", "")) == npc_id: return qpid
 		for sv in (qd.get("steps", []) if qd.get("steps") is Array else []):
-			if sv is Dictionary and str((sv as Dictionary).get("npc_id", "")) == npc_id: return qpid
+			if sv is Dictionary and str((sv as Dictionary).get("npc_id", "")) == npc_id:
+				var sp := step_place_id(sv as Dictionary)
+				return sp if not sp.is_empty() else qpid
 	return ""
 
 static func _place_id_for_battle(battle_id: String) -> String:
@@ -245,7 +267,8 @@ static func _place_id_for_battle(battle_id: String) -> String:
 		if qpid.is_empty(): continue
 		for sv in (qd.get("steps", []) if qd.get("steps") is Array else []):
 			if sv is Dictionary and str((sv as Dictionary).get("trigger", "")) == "trainer_battle" and str((sv as Dictionary).get("battle_id", "")) == battle_id:
-				return qpid
+				var sp := step_place_id(sv as Dictionary)
+				return sp if not sp.is_empty() else qpid
 	return ""
 
 static func finished_non_finale_count(db: Object, place_id: String = "") -> int:
@@ -478,11 +501,19 @@ static func _active_entries(db: Object, ctx: Dictionary) -> Array[Dictionary]:
 	if pid.is_empty():
 		printerr("[PLACE MISSING] _active_entries")
 		return out
-	for qd in list_quest_defs(pid):
-		var qid := str(qd["id"]); var st := get_quest_status(db, qid, ctx)
+	for qd in list_quest_defs():
+		var qid := str(qd["id"])
+		var qpid := str(qd.get("place_id", "")).strip_edges()
+		var qctx := _ctx_with_place(ctx, qpid) if not qpid.is_empty() else ctx
+		var st := get_quest_status(db, qid, qctx)
 		if str(st.get("status", "")) != "active": continue
 		st = _sync_auto_steps(db, qd, st)
-		out.append({"qid": qid, "qd": qd, "st": st, "step": _current_step(qd, int(st.get("step_index", 0)))})
+		if str(st.get("status", "")) != "active": continue
+		var step := _current_step(qd, int(st.get("step_index", 0)))
+		var spid := step_place_id(step)
+		if spid.is_empty(): spid = qpid
+		if spid != pid: continue
+		out.append({"qid": qid, "qd": qd, "st": st, "step": step})
 	return out
 
 static func get_dynamic_npcs_for_interior(db: Object, interior_id: String, floor_id: String, ctx: Dictionary = {}) -> Array[Dictionary]:
@@ -498,9 +529,11 @@ static func get_dynamic_npcs_for_interior(db: Object, interior_id: String, floor
 		if sv is Dictionary and int((sv as Dictionary).get("stage", 99)) <= stage and (sv as Dictionary).get("npc") is Dictionary:
 			var nd: Dictionary = (sv as Dictionary)["npc"] as Dictionary
 			if str(nd.get("interior_id", "")) == interior_id and str(nd.get("floor_id", "1F")) == floor_id: out.append(nd.duplicate(true))
-	for qd in list_quest_defs(pid):
-		var qid := str(qd["id"])
-		if str(get_quest_status(db, qid, eff_ctx).get("status", "locked")) == "locked": continue
+	for qd in list_quest_defs():
+		var qid := str(qd["id"]); var qpid := str(qd.get("place_id", "")).strip_edges()
+		var qctx := _ctx_with_place(ctx, qpid) if not qpid.is_empty() else eff_ctx
+		var qstat := str(get_quest_status(db, qid, qctx).get("status", "locked"))
+		if qstat == "locked" or (qpid != pid and qstat != "active"): continue
 		for st_v in (qd.get("steps", []) if qd.get("steps") is Array else []):
 			if st_v is Dictionary and str((st_v as Dictionary).get("trigger", "")) == "trainer_battle":
 				var sd: Dictionary = st_v as Dictionary

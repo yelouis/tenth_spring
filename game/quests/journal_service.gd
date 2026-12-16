@@ -16,6 +16,18 @@ static func _db_open(db: Object) -> bool: return db != null and db.has_method("i
 static func _load_lore_array(place_id: String, filename: String, key: String) -> Array[Dictionary]:
 	return QuestEngineRef.load_lore_array(place_id, filename, key)
 
+static func _quest_summary_entry(qd: Dictionary, qs: Dictionary, home_pid: String, cache_dir: String) -> Dictionary:
+	var qid := str(qd.get("id", ""))
+	var status := str(qs.get("status", "locked")); var sidx := int(qs.get("step_index", 0))
+	var steps: Array = qd.get("steps", []) if qd.get("steps") is Array else []
+	var obj := TextTokensRef.resolve(str((steps[sidx] as Dictionary).get("objective", "")), cache_dir) if (status == "active" and sidx >= 0 and sidx < steps.size() and steps[sidx] is Dictionary) else ""
+	return {
+		"id": qid, "kind": str(qd.get("kind", "side")), "place_id": str(qd.get("place_id", home_pid)), "area_id": str(qd.get("area_id", "")),
+		"title": TextTokensRef.resolve(str(qd.get("title", qid)), cache_dir), "summary": TextTokensRef.resolve(str(qd.get("summary", "")), cache_dir),
+		"giver_name": str(qd.get("giver_name", "")), "status": status, "step_index": sidx, "step_count": steps.size(), "objective": obj,
+		"accepted_game_day": int(qs.get("accepted_game_day", 0)), "completed_game_day": int(qs.get("completed_game_day", 0)),
+	}
+
 static func get_quests_summary(db: Object, place_id: String = "", cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR) -> Dictionary:
 	var pid := place_id.strip_edges()
 	if pid.is_empty():
@@ -24,21 +36,24 @@ static func get_quests_summary(db: Object, place_id: String = "", cache_dir: Str
 	var active: Array[Dictionary] = []; var available: Array[Dictionary] = []; var completed: Array[Dictionary] = []; var locked: Array[Dictionary] = []; var by_id: Dictionary = {}
 	for qd in QuestEngineRef.list_quest_defs(pid):
 		var qid := str(qd.get("id", "")); var qs := QuestEngineRef.get_quest_status(db, qid, {"place_id": pid, "cache_dir": cache_dir})
-		var status := str(qs.get("status", "locked")); var sidx := int(qs.get("step_index", 0))
-		var steps: Array = qd.get("steps", []) if qd.get("steps") is Array else []
-		var obj := TextTokensRef.resolve(str((steps[sidx] as Dictionary).get("objective", "")), cache_dir) if (status == "active" and sidx >= 0 and sidx < steps.size() and steps[sidx] is Dictionary) else ""
-		var entry := {
-			"id": qid, "kind": str(qd.get("kind", "side")), "place_id": str(qd.get("place_id", pid)), "area_id": str(qd.get("area_id", "")),
-			"title": TextTokensRef.resolve(str(qd.get("title", qid)), cache_dir), "summary": TextTokensRef.resolve(str(qd.get("summary", "")), cache_dir),
-			"giver_name": str(qd.get("giver_name", "")), "status": status, "step_index": sidx, "step_count": steps.size(), "objective": obj,
-			"accepted_game_day": int(qs.get("accepted_game_day", 0)), "completed_game_day": int(qs.get("completed_game_day", 0)),
-		}
+		var entry := _quest_summary_entry(qd, qs, pid, cache_dir)
 		by_id[qid] = entry
-		match status:
+		match str(entry["status"]):
 			"active": active.append(entry)
 			"available": available.append(entry)
 			"completed": completed.append(entry)
 			_: locked.append(entry)
+	for qd in QuestEngineRef.list_quest_defs():
+		var home_pid := str(qd.get("place_id", "")).strip_edges()
+		if home_pid.is_empty() or home_pid == pid: continue
+		var qid := str(qd.get("id", ""))
+		var qs := QuestEngineRef.get_quest_status(db, qid, {"place_id": home_pid, "cache_dir": cache_dir})
+		if str(qs.get("status", "")) != "active": continue
+		var sidx := int(qs.get("step_index", 0)); var steps: Array = qd.get("steps", []) if qd.get("steps") is Array else []
+		if sidx < 0 or sidx >= steps.size() or not (steps[sidx] is Dictionary): continue
+		if QuestEngineRef.step_place_id(steps[sidx] as Dictionary) != pid: continue
+		var centry := _quest_summary_entry(qd, qs, home_pid, cache_dir)
+		by_id[qid] = centry; active.append(centry)
 	return {"active": active, "available": available, "completed": completed, "locked": locked, "by_id": by_id}
 
 static func get_city_progress(db: Object, place_id: String = "") -> Dictionary:
