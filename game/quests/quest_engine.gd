@@ -10,6 +10,8 @@ const SpreadServiceRef := preload("res://world/spread_service.gd")
 const FieldBagServiceRef := preload("res://inventory/field_bag_service.gd")
 const WorldClockRef := preload("res://world/world_clock.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
+const PokemonInstanceRef := preload("res://creatures/pokemon.gd")
+const LevelRuleRef := preload("res://encounters/level_rule.gd")
 
 const DEFAULT_QUESTS_DIR := "res://data/quests"; const DEFAULT_LORE_DIR := "res://data/lore"
 const CAMP_GROWTH_FILE := "camp_growth.json"
@@ -427,11 +429,48 @@ static func _sync_auto_steps(db: Object, qd: Dictionary, st: Dictionary) -> Dict
 		st["step_index"] = idx; st["progress"] = prog
 	return st
 
+static func _quest_gift_rng(qid: String, game_day: int, gift_idx: int) -> RandomNumberGenerator:
+	var h: int = 2166136261
+	var key := "%s|%d|%d" % [qid, game_day, gift_idx]
+	for b in key.to_utf8_buffer():
+		h = ((h ^ int(b)) * 16777619) & 0x7FFFFFFF
+	var rng := RandomNumberGenerator.new()
+	rng.seed = maxi(1, h)
+	return rng
+
+static func _has_storage_room(db: Object, need: int) -> bool:
+	if need <= 0:
+		return true
+	var party_cur: Array = db.call("get_party") as Array if db.has_method("get_party") else []
+	var free_slots := maxi(0, 6 - party_cur.size())
+	if free_slots >= need:
+		return true
+	for bi in range(18):
+		var box_mons: Array = db.call("get_pc_box", bi) as Array if db.has_method("get_pc_box") else []
+		free_slots += maxi(0, 30 - box_mons.size())
+		if free_slots >= need:
+			return true
+	return false
+
 static func _complete_quest(db: Object, qd: Dictionary, st: Dictionary, ctx: Dictionary, extra_lines: Array[String] = []) -> Dictionary:
 	var qid := str(qd.get("id", "")); var game_day := maxi(1, int(ctx.get("game_day", 1)))
 	var cache_dir := str(ctx.get("cache_dir", AssetDBRef.DEFAULT_CACHE_DIR))
-	_save_state(db, qid, "completed", (qd.get("steps", []) as Array).size() if qd.get("steps") is Array else 0, {}, maxi(1, int(st.get("accepted_game_day", game_day))), game_day)
 	var rewards: Dictionary = qd.get("rewards", {}) if qd.get("rewards") is Dictionary else {}
+	var r_pkmns: Array[Dictionary] = []
+	for pv in (rewards.get("pokemon", []) if rewards.get("pokemon") is Array else []):
+		if pv is Dictionary and int((pv as Dictionary).get("dex", 0)) > 0:
+			r_pkmns.append(pv as Dictionary)
+	if not _has_storage_room(db, r_pkmns.size()):
+		return {
+			"handled": true,
+			"quest_id": qid,
+			"completed": false,
+			"storage_full": true,
+			"lines": ["Your party and PC are full. Make room, then come back."] as Array[String],
+			"speaker": str(qd.get("giver_name", "")),
+		}
+	var trainer_lv := LevelRuleRef.trainer_level_for_db(db) if not r_pkmns.is_empty() else 1
+	_save_state(db, qid, "completed", (qd.get("steps", []) as Array).size() if qd.get("steps") is Array else 0, {}, maxi(1, int(st.get("accepted_game_day", game_day))), game_day)
 	var granted: Array[Dictionary] = []; var r_items: Array = rewards.get("items", []) if rewards.get("items") is Array else []
 	var granted_reward_items: Array = []
 	for it_v in r_items:
@@ -443,6 +482,32 @@ static func _complete_quest(db: Object, qd: Dictionary, st: Dictionary, ctx: Dic
 				continue
 			granted.append(FieldBagServiceRef.grant_item(db, r_iid, maxi(1, int((it_v as Dictionary).get("qty", 1))), cache_dir))
 			granted_reward_items.append(it_v)
+	var granted_pokemon: Array[Dictionary] = []; var pokemon_lines: Array[String] = []
+	var sp_lookup: Variant = ctx.get("species_lookup", Callable())
+	for p_idx in range(r_pkmns.size()):
+		var p_entry: Dictionary = r_pkmns[p_idx]
+		var p_dex := int(p_entry["dex"])
+		var raw_lv := int(p_entry.get("level", 0))
+		var p_lv := clampi(raw_lv, 1, 100) if raw_lv > 0 else trainer_lv
+		var gen_opts: Dictionary = {
+			"cache_dir": cache_dir,
+			"ball_item_id": 4,
+			"caught_area_id": str(qd.get("area_id", "")),
+			"caught_category": "quest:" + qid,
+			"caught_game_day": game_day,
+		}
+		if sp_lookup is Callable and (sp_lookup as Callable).is_valid():
+			var sp_d: Variant = (sp_lookup as Callable).call(p_dex)
+			if sp_d is Dictionary and not (sp_d as Dictionary).is_empty():
+				gen_opts["species_data"] = sp_d
+		var gift_rng := _quest_gift_rng(qid, game_day, p_idx)
+		var inst = PokemonInstanceRef.generate_wild(p_dex, p_lv, gift_rng, gen_opts)
+		var cp: Dictionary = db.call("add_to_party_or_box", inst) as Dictionary
+		granted_pokemon.append({"dex": p_dex, "level": p_lv, "pokemon": inst, "placement": cp})
+		if str(cp.get("location", "party")) == "pc_box":
+			pokemon_lines.append("{species:%d} was sent to Box %d!" % [p_dex, int(cp.get("box_index", 0)) + 1])
+		else:
+			pokemon_lines.append("{species:%d} joined your party!" % p_dex)
 	var flags_set: Array[String] = []; var logs_added: Array[String] = []
 	for fl_v in (rewards.get("key_item_flags", []) if rewards.get("key_item_flags") is Array else []):
 		if fl_v is Dictionary and not str((fl_v as Dictionary).get("flag", "")).strip_edges().is_empty():
@@ -457,6 +522,7 @@ static func _complete_quest(db: Object, qd: Dictionary, st: Dictionary, ctx: Dic
 			db.call("add_journal_log", eid, str((lg_v as Dictionary).get("kind", "calder_log")), lg_pid, game_day); logs_added.append(eid)
 	var fin_res: Dictionary = finish_neighbourhood_shared(db, str(qd["area_id"]), {"demo": false, "game_day": game_day, "cache_dir": cache_dir, "place_id": q_pid}) if (bool(rewards.get("finish_neighbourhood", false)) and not str(qd.get("area_id", "")).is_empty()) else {}
 	var lines: Array[String] = extra_lines.duplicate(); lines.append_array(_str_lines(rewards.get("reward_lines", [])))
+	lines.append_array(pokemon_lines)
 	if not granted_reward_items.is_empty(): lines.append("Received %s." % _format_item_pack(granted_reward_items))
 	var streak := int(fin_res.get("trip_streak", 0))
 	if streak == 2: lines.append("Pressing on paid off! Bonus: %s." % _format_item_pack(PRESSING_ON_TIER_2))
@@ -468,7 +534,7 @@ static func _complete_quest(db: Object, qd: Dictionary, st: Dictionary, ctx: Dic
 	if bool(fin_res.get("city_complete", false)):
 		var cc_line := str(city_cfg.get("complete_line", "")).strip_edges()
 		if not cc_line.is_empty(): lines.append(cc_line)
-	return {"handled": true, "quest_id": qid, "completed": true, "lines": lines, "speaker": str(qd.get("giver_name", "")), "granted_items": granted, "flags_set": flags_set, "logs_added": logs_added, "finish_result": fin_res, "stop_follower": true}
+	return {"handled": true, "quest_id": qid, "completed": true, "lines": lines, "speaker": str(qd.get("giver_name", "")), "granted_items": granted, "granted_pokemon": granted_pokemon, "flags_set": flags_set, "logs_added": logs_added, "finish_result": fin_res, "stop_follower": true}
 
 static func _advance_step(db: Object, qd: Dictionary, st: Dictionary, ctx: Dictionary, lines: Array[String], speaker: String = "") -> Dictionary:
 	var qid := str(qd.get("id", "")); var steps: Array = qd.get("steps", []) if qd.get("steps") is Array else []
@@ -481,6 +547,8 @@ static func _advance_step(db: Object, qd: Dictionary, st: Dictionary, ctx: Dicti
 	var upd := _sync_auto_steps(db, qd, get_quest_status(db, qid, ctx))
 	if int(upd.get("step_index", 0)) >= steps.size():
 		var res2 := _complete_quest(db, qd, upd, ctx, lines)
+		if bool(res2.get("storage_full", false)):
+			_save_state(db, qid, "active", maxi(0, steps.size() - 1), {}, acc_day, 0)
 		if not speaker.is_empty(): res2["speaker"] = speaker
 		return res2
 	return {"handled": true, "quest_id": qid, "completed": false, "step_index": int(upd["step_index"]), "lines": lines, "speaker": speaker if not speaker.is_empty() else str(qd.get("giver_name", ""))}
