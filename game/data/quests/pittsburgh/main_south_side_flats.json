@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "id": "pit_main_south_side_flats",
+  "kind": "main",
+  "place_id": "city:pittsburgh",
+  "area_id": "hood:pittsburgh:south-side-flats",
+  "title": "The Last Shift",
+  "summary": "Throw the Hot Metal Bridge's three track switches span by span, then read the night-shift ledger in its control cabin.",
+  "giver_npc": "pit_hm_steward",
+  "giver_name": "Steward Piotr",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:pittsburgh:south-side-flats"
+    },
+    {
+      "type": "hoods_finished_gte",
+      "place_id": "city:pittsburgh",
+      "count": 5
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Five neighbourhoods stand with the camp, so the bridge opens for you. Mind the girders.",
+    "Throw each span's track switch and the next span opens. The cabin's at the far end."
+  ],
+  "reminder_lines": [
+    "One switch a span, three spans, then the cabin."
+  ],
+  "completed_lines": [
+    "The river lines under this city tripped first. Every city on the grid went dark inside the minute.",
+    "Somebody should carry that east. The Warden under Grand Central will want to know where his dark began."
+  ],
+  "steps": [
+    {
+      "id": "span_one",
+      "trigger": "flip_switch",
+      "interior_id": "pittsburgh:hot-metal-bridge",
+      "switch_id": "sw_track_1",
+      "gate_id": "gate_span_2",
+      "objective": "Throw the first span's track switch.",
+      "advance_lines": [
+        "The switch clanks over, and the second span's gate swings open."
+      ]
+    },
+    {
+      "id": "span_two",
+      "trigger": "flip_switch",
+      "interior_id": "pittsburgh:hot-metal-bridge",
+      "switch_id": "sw_track_2",
+      "gate_id": "gate_span_3",
+      "objective": "Throw the second span's track switch.",
+      "advance_lines": [
+        "The second switch drops, and the third span opens ahead."
+      ]
+    },
+    {
+      "id": "span_three",
+      "trigger": "flip_switch",
+      "interior_id": "pittsburgh:hot-metal-bridge",
+      "switch_id": "sw_track_3",
+      "gate_id": "gate_cabin",
+      "objective": "Throw the third span's track switch.",
+      "advance_lines": [
+        "The last switch throws, and the cabin door at the end of the girders unlatches."
+      ]
+    },
+    {
+      "id": "read_ledger",
+      "trigger": "interact_capstone",
+      "interior_id": "pittsburgh:hot-metal-bridge",
+      "stamp_id": 126,
+      "require_gate_open": "gate_cabin",
+      "objective": "Read the night-shift ledger on the cabin's desk.",
+      "advance_lines": [
+        "The ledger lies open on the desk. The last page is in Ezio's hand, the ink run in one long line.",
+        "\"2:13. River line trips under the Point. 2:13. Mon side trips. 2:14. Every board on the grid red.\"",
+        "\"Whatever was in the lines came up out of the rivers. It went east faster than the current did.\""
+      ]
+    },
+    {
+      "id": "report_piotr",
+      "trigger": "talk_npc",
+      "npc_id": "pit_hm_steward",
+      "speaker": "Steward Piotr",
+      "location_id": "pittsburgh:hot-metal-bridge",
+      "objective": "Tell Steward Piotr what the ledger said.",
+      "advance_lines": [
+        "So that's what Ezio wrote. Ten years he wouldn't say. Now we know where it started."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 29,
+        "qty": 1
+      },
+      {
+        "item_id": 2,
+        "qty": 2
+      },
+      {
+        "item_id": 50,
+        "qty": 1
+      }
+    ],
+    "reward_lines": [
+      "Take the city's ribbon, and these from the bridge's lockers. Walk carefully, wherever your road goes."
+    ]
+  }
+}

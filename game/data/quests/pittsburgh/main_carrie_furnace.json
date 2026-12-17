@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "id": "pit_main_carrie_furnace",
+  "kind": "main",
+  "place_id": "city:pittsburgh",
+  "area_id": "hood:pittsburgh:carrie-furnace",
+  "title": "The Cold Furnace",
+  "summary": "Clear the haunting in the ruined hot-blast stoves: open the damper, reach the keystone pedestal, then tell Watchman Konrad.",
+  "giver_npc": "pit_cf_watchman",
+  "giver_name": "Watchman Konrad",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:pittsburgh:carrie-furnace"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Something's nesting in the old stoves beside the furnaces. You can hear it breathing in the flues at night.",
+    "Open the damper inside and get to the heart of it. A haunting has a root. Pull the root."
+  ],
+  "reminder_lines": [
+    "The damper first, then the heart of the stoves. Then come and tell me."
+  ],
+  "completed_lines": [
+    "These furnaces went cold years before the Stillness. Nobody worked them, nobody walked them.",
+    "When the fog came, it found them empty, and nested. Now somebody's walked through, and it's gone."
+  ],
+  "steps": [
+    {
+      "id": "open_damper",
+      "trigger": "flip_switch",
+      "interior_id": "pittsburgh:carrie-stoves",
+      "switch_id": "sw_stove_damper",
+      "gate_id": "gate_stove_keystone",
+      "objective": "Open the stoves' damper.",
+      "advance_lines": [
+        "The damper groans open. Cold air pours from the flues, and something deep inside goes quiet."
+      ]
+    },
+    {
+      "id": "reach_keystone",
+      "trigger": "interact_capstone",
+      "interior_id": "pittsburgh:carrie-stoves",
+      "stamp_id": 132,
+      "require_gate_open": "gate_stove_keystone",
+      "objective": "Reach the keystone pedestal at the heart of the stoves.",
+      "advance_lines": [
+        "Your hand on the keystone, and the breathing in the flues stops."
+      ]
+    },
+    {
+      "id": "tell_konrad",
+      "trigger": "talk_npc",
+      "npc_id": "pit_cf_watchman",
+      "speaker": "Watchman Konrad",
+      "area_id": "hood:pittsburgh:carrie-furnace",
+      "objective": "Tell Watchman Konrad the stoves are quiet.",
+      "advance_lines": [
+        "Quiet. I can hear the river from here, for the first time in years."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 26,
+        "qty": 2
+      },
+      {
+        "item_id": 28,
+        "qty": 1
+      }
+    ],
+    "reward_lines": [
+      "Take these. A watchman's kit, for the walk back along the river."
+    ]
+  }
+}

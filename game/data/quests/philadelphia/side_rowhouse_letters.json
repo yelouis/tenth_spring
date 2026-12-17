@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "id": "phl_side_rowhouse_letters",
+  "kind": "side",
+  "side_kind": "delivery",
+  "place_id": "city:philadelphia",
+  "area_id": "hood:philadelphia:south-philadelphia",
+  "giver_npc": "phl_sp_letter_writer",
+  "giver_name": "Bogdan",
+  "title": "Rowhouse Letters",
+  "summary": "Carry Bogdan's forty letters to his son Kazimierz in Pittsburgh's Strip District, and bring back whatever he sends.",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:philadelphia:south-philadelphia"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "You've got walking legs. Pittsburgh is west, over the mountains, and my son Kazimierz is in it somewhere.",
+    "Forty letters. Take them to him. Tell him his father kept writing, every week, every winter."
+  ],
+  "reminder_lines": [
+    "Kazimierz. He worked by the produce terminal in the Strip, last I knew. Ask there."
+  ],
+  "completed_lines": [
+    "I read one of his every night now. When I reach the last, I'll start again from the first.",
+    "Families split across the state the night the grid failed. Letters are how we found each other."
+  ],
+  "steps": [
+    {
+      "id": "deliver_letters",
+      "trigger": "talk_npc",
+      "npc_id": "pit_sd_bogdan_son",
+      "speaker": "Kazimierz",
+      "location_id": "pittsburgh:sd-rowhouse-flat",
+      "objective": "Take Bogdan's letters to his son Kazimierz in Pittsburgh's Strip District.",
+      "advance_lines": [
+        "That's my father's hand. Forty of them. He kept writing, all this time.",
+        "Wait. Take these back to him. Ten winters of my letters, never sent. There was no road."
+      ]
+    },
+    {
+      "id": "bring_reply",
+      "trigger": "talk_npc",
+      "npc_id": "phl_sp_letter_writer",
+      "speaker": "Bogdan",
+      "area_id": "hood:philadelphia:south-philadelphia",
+      "objective": "Bring Kazimierz's letters back to Bogdan in South Philadelphia.",
+      "advance_lines": [
+        "His hand. That's his hand. Ten winters, and he wrote back every one."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 26,
+        "qty": 3
+      },
+      {
+        "item_id": 28,
+        "qty": 1
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "Take these. I packed them for the road west, and you're the one who walked it."
+    ]
+  }
+}

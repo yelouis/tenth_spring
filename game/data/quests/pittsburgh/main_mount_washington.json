@@ -1,0 +1,126 @@
+{
+  "schema": 1,
+  "id": "pit_main_mount_washington",
+  "kind": "main",
+  "place_id": "city:pittsburgh",
+  "area_id": "hood:pittsburgh:mount-washington",
+  "title": "The Incline",
+  "summary": "Set the Duquesne Incline's three counterweights so its great wheel turns, then beat Keeper Radomir on the upper platform.",
+  "giver_npc": "pit_di_operator",
+  "giver_name": "Steward Emeric",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:pittsburgh:mount-washington"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "The two cars hang on one rope, one up and one down. That night the counterweights slipped out of true.",
+    "Set the three counterweights in the hoist room, in order, and the great wheel will turn again."
+  ],
+  "reminder_lines": [
+    "Three counterweights in the hoist room, first to last. Then the wheel."
+  ],
+  "completed_lines": [
+    "Listen to that. Both cars running, one up and one down, the way they ran a hundred years before any wire.",
+    "Nothing runs through a counterweight but its own weight. The fog has nothing to drink up here."
+  ],
+  "steps": [
+    {
+      "id": "weight_one",
+      "trigger": "flip_switch",
+      "interior_id": "pittsburgh:duquesne-incline",
+      "switch_id": "sw_car_1",
+      "gate_id": "gate_hoist_2",
+      "objective": "Set the first counterweight in the hoist room.",
+      "advance_lines": [
+        "The first counterweight settles. The rope above you creaks and tightens."
+      ]
+    },
+    {
+      "id": "weight_two",
+      "trigger": "flip_switch",
+      "interior_id": "pittsburgh:duquesne-incline",
+      "switch_id": "sw_car_2",
+      "gate_id": "gate_hoist_3",
+      "objective": "Set the second counterweight.",
+      "advance_lines": [
+        "The second counterweight settles. Down the hill, a car shifts on its rails."
+      ]
+    },
+    {
+      "id": "weight_three",
+      "trigger": "flip_switch",
+      "interior_id": "pittsburgh:duquesne-incline",
+      "switch_id": "sw_car_3",
+      "gate_id": "gate_wheel",
+      "objective": "Set the third counterweight, by the great wheel.",
+      "advance_lines": [
+        "The third counterweight drops, and the great wheel strains against its brake."
+      ]
+    },
+    {
+      "id": "turn_wheel",
+      "trigger": "interact_capstone",
+      "interior_id": "pittsburgh:duquesne-incline",
+      "stamp_id": 131,
+      "require_gate_open": "gate_wheel",
+      "objective": "Release the great wheel's brake.",
+      "advance_lines": [
+        "The brake lets go. The wheel turns, slow and steady, and both cars start to move."
+      ]
+    },
+    {
+      "id": "beat_radomir",
+      "trigger": "trainer_battle",
+      "battle_id": "pit_mount_washington_radomir",
+      "npc_id": "pit_di_keeper",
+      "npc_name": "Keeper Radomir",
+      "sprite": "elder_man",
+      "trainer_pic": 9,
+      "role": "talk",
+      "party_limit": 0,
+      "team": [
+        {
+          "dex": 599
+        },
+        {
+          "dex": 81
+        },
+        {
+          "dex": 304
+        }
+      ],
+      "objective": "Beat Keeper Radomir on the upper platform.",
+      "prompt_text": "Battle Keeper Radomir on the upper platform?",
+      "intro_lines": [
+        "The cars are running. Now show me you can hold the platform."
+      ],
+      "decline_lines": [
+        "Take your time. The cars will keep."
+      ],
+      "win_lines": [
+        "The platform's yours. Ride down any time you like."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 10,
+        "qty": 2
+      }
+    ],
+    "key_item_flags": [
+      {
+        "flag": "pit_gear_3",
+        "value": 1
+      }
+    ],
+    "reward_lines": [
+      "Take these, and this gear from the wheel's housing. It's one of four, Dr. Calder wrote, all in these parts."
+    ]
+  }
+}

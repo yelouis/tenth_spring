@@ -56,8 +56,11 @@ func run_test() -> bool:
 		return _fail("Unexpected 6-pocket layout: %s" % str(all_p))
 	for ui_k in ["items", "balls", "tms", "berries", "key_items"]:
 		if (all_p.get(ui_k, []) as Array).size() != 1: return _fail("Expected 1 entry in %s" % ui_k)
+	for tm_chk in [318, 659, 745, 1188, 1944, 2161]:
+		if int(BagSvc.call("fallback_pocket_for_item", tm_chk)) != 4:
+			return _fail("Expected TM fallback pocket 4 for item %d" % tm_chk)
 	if AssetDBRef.is_data_ready():
-		for chk_id in [2, 3, 4, 13, 17, 18, 23, 28, 30, 35, 38, 43, 45, 51, 52, 53, 55, 57, 63, 76, 78, 79, 85, 88, 108, 126, 141, 160, 198, 224, 302, 318, 427, 582, 1289, 2160]:
+		for chk_id in [2, 3, 4, 13, 17, 18, 23, 28, 30, 35, 38, 43, 45, 51, 52, 53, 55, 57, 63, 76, 78, 79, 85, 88, 108, 126, 141, 160, 198, 224, 302, 318, 427, 582, 659, 745, 1188, 1289, 1944, 2160, 2161]:
 			if int(AssetDBRef.item(chk_id).get("pocket_id", 0)) != int(BagSvc.call("fallback_pocket_for_item", chk_id)):
 				return _fail("Fallback pocket mismatch for item %d" % chk_id)
 

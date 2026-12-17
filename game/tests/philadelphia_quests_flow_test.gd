@@ -192,8 +192,8 @@ func _check_all_8_main_quests_camp_growth_and_spread() -> String:
 	if not NeighbourhoodsRef.is_ready(PHL_PLACE):
 		return "city:philadelphia must be ready=true from Item 186 onward"
 	var phl_defs := QuestEngineRef.list_quest_defs(PHL_PLACE)
-	if phl_defs.size() != 9:
-		return "expected 9 Philadelphia quests (8 main + The Bicycle), got %d" % phl_defs.size()
+	if phl_defs.size() != 11:
+		return "expected 11 Philadelphia quests (8 main + The Bicycle + 2 side), got %d" % phl_defs.size()
 	for qid in ALL_MAIN_QUEST_IDS:
 		if QuestEngineRef.get_quest_def(qid).is_empty():
 			return "missing quest def: %s" % qid
@@ -574,10 +574,66 @@ func _run_batch(seed_val: int) -> Dictionary:
 	return {"ok": true, "hash": h, "trials": BATCH_TRIALS}
 
 
+
+
+func _check_philadelphia_side_quests() -> String:
+	# 1. The Strongman's Promise (Stavros in Museum of Art: Fighting party check -> item 46 x3)
+	_reset_db()
+	_open_hoods(["hood:philadelphia:fairmount"])
+	var strong_ctx := {"place_id": PHL_PLACE, "game_day": 1, "species_lookup": Callable(self, "_fake_species")}
+	var sp_st := QuestEngineRef.on_talk_npc(DB, "phl_ma_strongman", strong_ctx)
+	if not bool(sp_st.get("started", false)):
+		return "phl_side_strongmans_promise did not start from Stavros"
+	# Non-fighting party fails check
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 207301
+	var weak := PokemonRef.generate_wild(506, 20, rng, {"uid": "phl_side_weak", "species_data": _fake_species(506)})
+	DB.save_pokemon_instance(weak)
+	DB.set_party_slots([weak.uid])
+	var sp_fail := QuestEngineRef.on_talk_npc(DB, "phl_ma_strongman", strong_ctx)
+	if bool(sp_fail.get("completed", false)) or int((sp_fail.get("party_check", {}) as Dictionary).get("matched", -1)) != 0:
+		return "phl_side_strongmans_promise passed without Fighting-type"
+	# Fighting-type party succeeds and grants item 46 x3 without setting any lift_gloves flag
+	var strong := PokemonRef.generate_wild(296, 20, rng, {"uid": "phl_side_strong", "species_data": _fake_species(296)})
+	DB.save_pokemon_instance(strong)
+	DB.set_party_slots([strong.uid])
+	var sp_fin := QuestEngineRef.on_talk_npc(DB, "phl_ma_strongman", strong_ctx)
+	if not bool(sp_fin.get("completed", false)) or DB.get_inventory_qty(46, 2) < 3 or DB.has_key_item_flag("lift_gloves"):
+		return "phl_side_strongmans_promise completion / item 46 x3 check failed"
+
+	# 2. Rowhouse Letters (Bogdan -> Kazimierz in Pittsburgh -> Bogdan; cross-city order independent)
+	for visit_pit_first in [false, true]:
+		_reset_db()
+		_open_hoods(["hood:philadelphia:south-philadelphia"])
+		if visit_pit_first:
+			DB.insert_distort_entry("city:pittsburgh", 105, "pick")
+			NeighbourhoodProgressRef.ensure_camp(DB, "city:pittsburgh")
+			DB.upsert_neighbourhood_state("hood:pittsburgh:strip-district", "city:pittsburgh", 2, "pick", 1)
+		# Talking to Kazimierz BEFORE starting Rowhouse Letters must not touch the quest
+		var pre_kaz := QuestEngineRef.on_talk_npc(DB, "pit_sd_bogdan_son", {"place_id": "city:pittsburgh", "game_day": 1})
+		if bool(pre_kaz.get("handled", false)) or str(QuestEngineRef.get_quest_status(DB, "phl_side_rowhouse_letters").get("status", "")) != "available":
+			return "Kazimierz modified Rowhouse Letters before quest started (pit_first=%s)" % str(visit_pit_first)
+		var rl_st := QuestEngineRef.on_talk_npc(DB, "phl_sp_letter_writer", {"place_id": PHL_PLACE, "game_day": 1})
+		if not bool(rl_st.get("started", false)):
+			return "Rowhouse Letters did not start from Bogdan (pit_first=%s)" % str(visit_pit_first)
+		if not visit_pit_first:
+			DB.insert_distort_entry("city:pittsburgh", 120, "spread")
+			NeighbourhoodProgressRef.ensure_camp(DB, "city:pittsburgh")
+			DB.upsert_neighbourhood_state("hood:pittsburgh:strip-district", "city:pittsburgh", 2, "pick", 1)
+		var rl_kaz := QuestEngineRef.on_talk_npc(DB, "pit_sd_bogdan_son", {"place_id": "city:pittsburgh", "game_day": 1})
+		if not bool(rl_kaz.get("handled", false)) or int(rl_kaz.get("step_index", -1)) != 1:
+			return "Kazimierz did not advance Rowhouse Letters (pit_first=%s)" % str(visit_pit_first)
+		var rl_fin := QuestEngineRef.on_talk_npc(DB, "phl_sp_letter_writer", {"place_id": PHL_PLACE, "game_day": 1})
+		if not bool(rl_fin.get("completed", false)) or DB.get_inventory_qty(26, 2) < 3 or DB.get_inventory_qty(28, 2) < 1:
+			return "Rowhouse Letters completion / items failed (pit_first=%s)" % str(visit_pit_first)
+	return ""
+
+
 func run_test() -> bool:
 	for fn in [
 		Callable(self, "_check_all_8_main_quests_camp_growth_and_spread"),
 		Callable(self, "_check_bicycle_and_lore_and_haunts"),
+		Callable(self, "_check_philadelphia_side_quests"),
 	]:
 		var err: String = str(fn.call())
 		if not err.is_empty():

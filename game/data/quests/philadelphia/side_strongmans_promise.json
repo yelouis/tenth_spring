@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "id": "phl_side_strongmans_promise",
+  "kind": "side",
+  "side_kind": "show",
+  "place_id": "city:philadelphia",
+  "area_id": "hood:philadelphia:fairmount",
+  "giver_npc": "phl_ma_strongman",
+  "giver_name": "Stavros",
+  "title": "The Strongman's Promise",
+  "summary": "Show Stavros a Fighting-type Pokémon strong enough to help him lift the museum's Diana back onto her stair.",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:philadelphia:fairmount"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Diana's on a cart in the side gallery, wrapped in blankets. Ten years she's waited for me to keep my word.",
+    "These arms aren't what they were. Bring me a Fighting-type with some strength in it, and we'll lift her together."
+  ],
+  "reminder_lines": [
+    "A Fighting-type, strong enough to share the weight. Diana isn't heavy. She's just high up."
+  ],
+  "completed_lines": [
+    "They took her down so the fog wouldn't find her lit and alone. I promised she'd go back up the day people came back.",
+    "People came back. You're people. A promise kept is one more thing the fog can't drink."
+  ],
+  "steps": [
+    {
+      "id": "show_fighter",
+      "trigger": "party_check",
+      "npc_id": "phl_ma_strongman",
+      "required_type": "fighting",
+      "min_count": 1,
+      "objective": "Show Stavros a Fighting-type Pokémon in the Museum of Art.",
+      "pass_lines": [
+        "Now that's a lifter. On three, then. One, two...",
+        "She's up. Diana's back on her stair, arrow drawn, as if she never left."
+      ],
+      "fail_lines": [
+        "Strong, maybe, but not a fighter. Diana needs a Fighting-type's grip. Bring me one."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 46,
+        "qty": 3
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "My old training tins. They kept me strong for twenty summers. They'll do the same for your team."
+    ]
+  }
+}

@@ -1,0 +1,98 @@
+{
+  "schema": 1,
+  "id": "pit_main_strip_district",
+  "kind": "main",
+  "place_id": "city:pittsburgh",
+  "area_id": "hood:pittsburgh:strip-district",
+  "title": "Dawn Auction",
+  "summary": "Carry the dawn auction's three lots to the Strip's stalls in the order the auction bell calls them.",
+  "giver_npc": "pit_sd_auctioneer",
+  "giver_name": "Fulvio",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:pittsburgh:strip-district"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_time_bands": [
+    "dawn",
+    "day"
+  ],
+  "start_wrong_time_lines": [
+    "The auction's done for the day. Come back in the morning, when the bell rings."
+  ],
+  "start_lines": [
+    "Three lots left from this morning's auction, and my runner's laid up. You've got the legs for it.",
+    "The bell calls the order: the net to Kosta, the flour to Ludmila, the sacks to Yolanda. Off you go."
+  ],
+  "reminder_lines": [
+    "Net to Kosta, flour to Ludmila, sacks to Yolanda. In the bell's order."
+  ],
+  "completed_lines": [
+    "Ten winters and this auction never missed a morning. The bell rings at six, and the street comes awake.",
+    "The fog never settles on a street that wakes before it. That's the whole secret of the Strip."
+  ],
+  "steps": [
+    {
+      "id": "net_to_kosta",
+      "trigger": "talk_npc",
+      "npc_id": "pit_sd_fishmonger",
+      "speaker": "Kosta",
+      "area_id": "hood:pittsburgh:strip-district",
+      "objective": "Take the mended fishing net to Kosta's fish stall.",
+      "advance_lines": [
+        "My net! Mended and all. Tell Fulvio I'll pay him in smoked fish, same as always."
+      ]
+    },
+    {
+      "id": "flour_to_ludmila",
+      "trigger": "talk_npc",
+      "npc_id": "pit_sd_baker",
+      "speaker": "Ludmila",
+      "location_id": "pittsburgh:sd-penn-bakery",
+      "objective": "Take the sack of flour to Ludmila at the Penn Avenue Bakery.",
+      "advance_lines": [
+        "Flour! Now tomorrow's bread happens. You've saved forty breakfasts."
+      ]
+    },
+    {
+      "id": "sacks_to_yolanda",
+      "trigger": "talk_npc",
+      "npc_id": "pit_sd_roaster",
+      "speaker": "Yolanda",
+      "area_id": "hood:pittsburgh:strip-district",
+      "objective": "Take the empty coffee sacks to Yolanda's roaster stall.",
+      "advance_lines": [
+        "Sacks at last. Now I can bag the morning's roast. Go tell Fulvio the lots are all in."
+      ]
+    },
+    {
+      "id": "tell_fulvio",
+      "trigger": "talk_npc",
+      "npc_id": "pit_sd_auctioneer",
+      "speaker": "Fulvio",
+      "area_id": "hood:pittsburgh:strip-district",
+      "objective": "Tell Fulvio the three lots are delivered.",
+      "advance_lines": [
+        "All three, in the bell's order. You'd have made a fine runner."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 26,
+        "qty": 2
+      },
+      {
+        "item_id": 33,
+        "qty": 2
+      }
+    ],
+    "reward_lines": [
+      "Take these from the auction table. Every runner gets paid, even now."
+    ]
+  }
+}

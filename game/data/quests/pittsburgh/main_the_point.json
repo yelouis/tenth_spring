@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "id": "pit_main_the_point",
+  "kind": "main",
+  "place_id": "city:pittsburgh",
+  "area_id": "hood:pittsburgh:the-point",
+  "title": "Where the Rivers Meet",
+  "summary": "Show Lorcan, at the tip of the Point, a Water-type Pokémon.",
+  "giver_npc": "pit_tp_fisher",
+  "giver_name": "Lorcan",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:pittsburgh:the-point"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Forty years I've fished where the rivers meet. Ten of them, I haven't seen a thing in there but fish.",
+    "Show me a Water-type. Anything with river in it. I want to know they're still out there."
+  ],
+  "reminder_lines": [
+    "A Water-type, that's all I'm asking. Show me one and I'll believe the rivers are still the rivers."
+  ],
+  "completed_lines": [
+    "The old power lines ran under all three rivers. The fog rose first where the rivers met, right off this wall.",
+    "But moving water won't sit still to be drunk. The fog let go of the Point once somebody came to watch it."
+  ],
+  "steps": [
+    {
+      "id": "show_water",
+      "trigger": "party_check",
+      "npc_id": "pit_tp_fisher",
+      "area_id": "hood:pittsburgh:the-point",
+      "required_type": "water",
+      "min_count": 1,
+      "objective": "Show Lorcan a Water-type Pokémon at the tip of the Point.",
+      "pass_lines": [
+        "Look at that. Wet to the bone and glad of it. The rivers are still the rivers."
+      ],
+      "fail_lines": [
+        "Not a drop of river in that team. Bring me a Water-type, and I'll know."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 7,
+        "qty": 3
+      }
+    ],
+    "reward_lines": [
+      "Take these. They catch best near water. I've had no use for them in ten years."
+    ]
+  }
+}

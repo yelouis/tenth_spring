@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "id": "pit_key_bicycle",
+  "kind": "key_item",
+  "place_id": "city:pittsburgh",
+  "area_id": "camp:pittsburgh",
+  "giver_npc": "pit_camp_machinist",
+  "giver_name": "Ferdinand the Machinist",
+  "title": "The Bicycle",
+  "summary": "Find a spare drive chain at a boarded bike shop on Smallman Street, in the Strip District, so Ferdinand can finish a bicycle.",
+  "requires": [
+    {
+      "type": "has_key_item_flag",
+      "flag": "field_kit"
+    },
+    {
+      "type": "lacks_item",
+      "item_id": 427
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "A field kit suits you. There's a bicycle on my bench, short one drive chain and nothing else.",
+    "A bike shop on Smallman Street, in the Strip, boarded up with its stock inside. Try its door.",
+    "Bring me a chain and the bicycle's yours. Every trip between Wayposts takes half the time."
+  ],
+  "steps": [
+    {
+      "id": "find_strip_chain",
+      "trigger": "search_site",
+      "speaker": "Bike Shop Doorway",
+      "site_key": "hood:pittsburgh:strip-district:77,61",
+      "area_id": "hood:pittsburgh:strip-district",
+      "quest_step_only": true,
+      "objective": "Search the boarded bike shop on Smallman Street, in the Strip District, for a drive chain.",
+      "reminder_lines": [
+        "Try the boarded bike shop's door on Smallman Street, in the Strip. The chain should be inside."
+      ],
+      "advance_lines": [
+        "Behind the boards, a drive chain hangs on a nail, still wrapped in waxed paper.",
+        "Ferdinand the Machinist, at the camp's Foundry Workshop, can fit it to the frame."
+      ]
+    },
+    {
+      "id": "return_chain_to_ferdinand",
+      "trigger": "talk_npc",
+      "npc_id": "pit_camp_machinist",
+      "speaker": "Ferdinand the Machinist",
+      "location_id": "pittsburgh:camp-foundry-workshop",
+      "objective": "Bring the drive chain back to Ferdinand the Machinist at the Foundry Workshop.",
+      "advance_lines": [
+        "That's a good chain. Clean links, not a spot of rust. Pass me the oil and give me a minute."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 427,
+        "qty": 1
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "There. Ride it on any road you've walked, and the city's half as wide."
+    ]
+  }
+}

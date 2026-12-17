@@ -387,6 +387,8 @@ def main():
 		"phase7_exploration_exit_test",
 		"philadelphia_quests_flow_test",
 		"philadelphia_talk_layout_test",
+		"pittsburgh_quests_flow_test",
+		"pittsburgh_talk_layout_test",
 		"place_neutral_test",
 		"level_rule_test",
 		"player_walker_test",

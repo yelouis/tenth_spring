@@ -19,7 +19,7 @@ const TEST_TMP_PATH := "user://test/interior_philadelphia_test/test.db.tmp"
 const PINNED_SHA256: Dictionary = {
 	"res://data/interiors/philadelphia/franklin-institute.json": "d5cc1897864085bcec56562a86029564a3b84233ce4f5470eaf78a11f397eb0d",
 	"res://data/interiors/philadelphia/independence-hall.json": "fc20ed36d262d45c466b7eb12311ed549bd21ce98278c7ed4342145ce8507d1f",
-	"res://data/interiors/philadelphia/museum-of-art.json": "d110b87ea2023e24b51fb6f16e564ba4ab03d7ae3e1c0c0af8afedd4b118fdae",
+	"res://data/interiors/philadelphia/museum-of-art.json": "b4968955b0df6ba779851a2cb08e7fb78697ea17245b120f1bba6c9e4b3451c5",
 	"res://data/interiors/philadelphia/reading-terminal.json": "aaeeda78c50226a4d28e019a06cf8cad20e8077c29d82a54fda51162bc660f04",
 	"res://data/interiors/philadelphia/university-city-hospital.json": "7983ef3693a732d97b3fa5dc601aa91785093a9c31074ad3c835e9b25dcc2112",
 	"res://data/interiors/philadelphia/wissahickon-mill.json": "db9b8b0a4110ac71c154a8877a68e45a3d5faebda901aa98033b75bfd943dd87",

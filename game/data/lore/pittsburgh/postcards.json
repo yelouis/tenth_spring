@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "place_id": "city:pittsburgh",
+  "completion_title": "3/3 Pittsburgh Postcards",
+  "completion_text": "Three ordinary days before the Stillness: the view in April, the Point in July, and the Strip in September.",
+  "postcards": [
+    {
+      "id": "pit_postcard_01",
+      "entry_id": "pit_postcard_01",
+      "kind": "postcard",
+      "place_id": "city:pittsburgh",
+      "area_id": "hood:pittsburgh:mount-washington",
+      "location_id": "hood:pittsburgh:mount-washington",
+      "at": [
+        79,
+        44
+      ],
+      "spot_label": "Grandview Avenue Overlook",
+      "title": "Postcard — The View from Mount Washington",
+      "postmark": "Pittsburgh, PA — April",
+      "text": "Rode the incline up at dusk with a car full of strangers, and everybody went quiet at the top. Three rivers, all the bridges lit, the stadiums glowing. A man next to me proposed right there. She said yes. I clapped."
+    },
+    {
+      "id": "pit_postcard_02",
+      "entry_id": "pit_postcard_02",
+      "kind": "postcard",
+      "place_id": "city:pittsburgh",
+      "area_id": "hood:pittsburgh:strip-district",
+      "location_id": "hood:pittsburgh:strip-district",
+      "at": [
+        69,
+        48
+      ],
+      "spot_label": "Penn Avenue Stalls",
+      "title": "Postcard — The Strip District",
+      "postmark": "Pittsburgh, PA — September",
+      "text": "Saturday in the Strip: fish on ice, pierogies in the window, coffee everywhere, and every third person in team colours. I bought a cookie the size of my face. The man at the stall called me hon. Everyone here calls everyone hon."
+    },
+    {
+      "id": "pit_postcard_03",
+      "entry_id": "pit_postcard_03",
+      "kind": "postcard",
+      "place_id": "city:pittsburgh",
+      "area_id": "hood:pittsburgh:the-point",
+      "location_id": "hood:pittsburgh:the-point",
+      "at": [
+        68,
+        60
+      ],
+      "spot_label": "Point Fountain Plaza",
+      "title": "Postcard — Point State Park",
+      "postmark": "Pittsburgh, PA — July",
+      "text": "Sat on the fountain's edge with my feet in the water while the jet went up higher than the trees. Kids everywhere, boats on all three rivers, a band playing somewhere downtown. Hot as anything. Wish you'd come."
+    }
+  ]
+}

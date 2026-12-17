@@ -1,0 +1,110 @@
+{
+  "schema": 1,
+  "id": "pit_main_north_shore",
+  "kind": "main",
+  "place_id": "city:pittsburgh",
+  "area_id": "hood:pittsburgh:north-shore",
+  "title": "Every Bridge",
+  "summary": "Knock on the six bridge plates along the North Shore's riverfront, west to east, the way Dorota Zielinski walks them.",
+  "giver_npc": "pit_ns_dorota",
+  "giver_name": "Dorota Zielinski",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:pittsburgh:north-shore"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Six bridges come ashore along this bank. I check their plates every week, west to east, never skipping one.",
+    "My knees aren't what they were. Walk them for me in order, and knock on each plate the way I do."
+  ],
+  "reminder_lines": [
+    "West to east: Fort Duquesne, Clemente, Warhol, Carson, Fort Wayne, then 16th Street. Knock on every plate."
+  ],
+  "completed_lines": [
+    "Six bridges, all ringing true. I'll sleep tonight.",
+    "A bridge nobody crosses goes grey in a season. So I cross every one, every week, as long as my legs hold."
+  ],
+  "steps": [
+    {
+      "id": "check_plates",
+      "trigger": "ordered_signs",
+      "area_id": "hood:pittsburgh:north-shore",
+      "sequence": [
+        {
+          "id": "plate_fort_duquesne",
+          "at": [
+            45,
+            94
+          ]
+        },
+        {
+          "id": "plate_clemente",
+          "at": [
+            53,
+            94
+          ]
+        },
+        {
+          "id": "plate_warhol",
+          "at": [
+            61,
+            94
+          ]
+        },
+        {
+          "id": "plate_carson",
+          "at": [
+            69,
+            94
+          ]
+        },
+        {
+          "id": "plate_fort_wayne",
+          "at": [
+            77,
+            94
+          ]
+        },
+        {
+          "id": "plate_16th_street",
+          "at": [
+            85,
+            94
+          ]
+        }
+      ],
+      "objective": "Knock on the six bridge plates along the riverfront in order, west to east.",
+      "reminder_lines": [
+        "West to east: Fort Duquesne, Clemente, Warhol, Carson, Fort Wayne, then 16th Street."
+      ],
+      "ok_line": "The plate rings clear under your knock (%d of %d bridges checked).",
+      "wrong_line": "Out of order. Dorota always starts at the west end. Begin again at Fort Duquesne.",
+      "complete_line": "Six plates, six clear rings. Dorota is waiting by the last bridge with her clipboard."
+    },
+    {
+      "id": "tell_dorota",
+      "trigger": "talk_npc",
+      "npc_id": "pit_ns_dorota",
+      "speaker": "Dorota Zielinski",
+      "area_id": "hood:pittsburgh:north-shore",
+      "objective": "Tell Dorota Zielinski the six bridges are checked.",
+      "advance_lines": [
+        "Six for six. I heard every one of them ring from here."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 745,
+        "qty": 1
+      }
+    ],
+    "reward_lines": [
+      "I found this in an inspector's locker: {item:745}. It suits a Pokémon with steel in it. Like me."
+    ]
+  }
+}

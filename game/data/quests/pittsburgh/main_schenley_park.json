@@ -1,0 +1,105 @@
+{
+  "schema": 1,
+  "id": "pit_main_schenley_park",
+  "kind": "main",
+  "place_id": "city:pittsburgh",
+  "area_id": "hood:pittsburgh:schenley-park",
+  "title": "The Glasshouse",
+  "summary": "Light the Phipps Conservatory's two stoves, east then west, then beat Keeper Ottavia at the glasshouse doors.",
+  "giver_npc": "pit_sk_gardener",
+  "giver_name": "Hedwig",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:pittsburgh:schenley-park"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "The glasshouse needs heat. Both stoves have gone cold, and there's frost on the inside of the glass.",
+    "Light the east stove and then the west, then show Ottavia at the doors you can keep them lit."
+  ],
+  "reminder_lines": [
+    "East stove, then west stove, then Ottavia at the doors."
+  ],
+  "completed_lines": [
+    "Warm again, and every palm still standing. Ten winters of this.",
+    "The glasshouse ran on the grid's steam. When it failed, the keepers fed the stoves by hand, and it never froze."
+  ],
+  "steps": [
+    {
+      "id": "light_stoves",
+      "trigger": "ordered_signs",
+      "area_id": "hood:pittsburgh:schenley-park",
+      "sequence": [
+        {
+          "id": "stove_east",
+          "at": [
+            72,
+            50
+          ]
+        },
+        {
+          "id": "stove_west",
+          "at": [
+            55,
+            50
+          ]
+        }
+      ],
+      "objective": "Light the conservatory's two stoves, east first, then west.",
+      "ok_line": "The stove catches, and warm air rolls along the glass (%d of %d stoves lit).",
+      "wrong_line": "That stove won't draw while the east one's cold. Light the east stove first.",
+      "complete_line": "Both stoves roar. The frost on the glass begins to run."
+    },
+    {
+      "id": "beat_ottavia",
+      "trigger": "trainer_battle",
+      "battle_id": "pit_schenley_park_ottavia",
+      "npc_id": "pit_sk_keeper",
+      "npc_name": "Keeper Ottavia",
+      "sprite": "ranger",
+      "trainer_pic": 20,
+      "role": "talk",
+      "party_limit": 0,
+      "team": [
+        {
+          "dex": 420
+        },
+        {
+          "dex": 315
+        },
+        {
+          "dex": 546
+        }
+      ],
+      "objective": "Beat Keeper Ottavia at the glasshouse doors.",
+      "prompt_text": "Battle Keeper Ottavia at the glasshouse doors?",
+      "intro_lines": [
+        "Stoves lit. Now let's see if you can keep the doors."
+      ],
+      "decline_lines": [
+        "The stoves will burn a while. Come back when you're ready."
+      ],
+      "win_lines": [
+        "The doors are yours. Keep that heat in."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 2,
+        "qty": 2
+      },
+      {
+        "item_id": 132,
+        "qty": 3
+      }
+    ],
+    "reward_lines": [
+      "Take these from the potting shed. We grow more than we need now."
+    ]
+  }
+}

@@ -240,8 +240,8 @@ func run_test() -> bool:
 	var camp_stage_npcs := int(collected["camp_stage_npcs"])
 	var camp_overrides_count := int(collected["camp_overrides_count"])
 
-	if people_count != 86 or quest_files_count != 9 or not camp_growth_seen or camp_stage_npcs != 3 or camp_overrides_count != 19 or entries.size() < 250:
-		push_error("FAIL [philadelphia_talk_layout_test]: expected people=86 quests=9 camp_growth=true stage_npcs=3 overrides=19 lines>=250, got people=%d quests=%d camp_growth=%s stage_npcs=%d overrides=%d lines=%d" % [
+	if people_count != 87 or quest_files_count != 11 or not camp_growth_seen or camp_stage_npcs != 3 or camp_overrides_count != 19 or entries.size() < 250:
+		push_error("FAIL [philadelphia_talk_layout_test]: expected people=87 quests=11 camp_growth=true stage_npcs=3 overrides=19 lines>=250, got people=%d quests=%d camp_growth=%s stage_npcs=%d overrides=%d lines=%d" % [
 			people_count, quest_files_count, str(camp_growth_seen), camp_stage_npcs, camp_overrides_count, entries.size(),
 		])
 		return false

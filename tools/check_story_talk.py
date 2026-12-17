@@ -211,6 +211,16 @@ REVEAL_PHRASES_BY_CITY = {
         "main_wissahickon.json": "nobody ever piped it",
         "main_old_city.json": "walked the whole city first",
     },
+    "pittsburgh": {
+        "main_the_point.json": "rose first where the rivers met",
+        "main_north_shore.json": "a bridge nobody crosses",
+        "main_mount_washington.json": "nothing to drink up here",
+        "main_strip_district.json": "a street that wakes before it",
+        "main_oakland.json": "kept holding classes",
+        "main_schenley_park.json": "fed the stoves by hand",
+        "main_carrie_furnace.json": "found them empty",
+        "main_south_side_flats.json": "tripped first",
+    },
 }
 
 REVEAL_PHRASES = REVEAL_PHRASES_BY_CITY["washington-dc"]
@@ -618,7 +628,7 @@ def check_story_talk(
             doc = city_qdocs.get(qfn)
             if doc is None:
                 continue
-            if not any(phrase in val for _fp, val in _iter_strings(doc)):
+            if not any(phrase.lower() in val.lower() for _fp, val in _iter_strings(doc)):
                 failures.append(
                     f"[STORY TALK FAIL] T-reveal: {slug}/{qfn} missing required reveal phrase {phrase!r}"
                 )

@@ -82,7 +82,7 @@ static func fallback_pocket_for_item(item_id: int) -> int:
 	if BagActionsRef.STAT_BOOST_MAP.has(item_id) or item_id == 55 or item_id == 56: return 7
 	if AssetDBRef.item_has_flag(item_id, "berry") or (item_id >= 126 and item_id <= 189) or item_id == 724 or item_id == 725: return 5
 	if item_id == 427: return 8
-	if (item_id >= 305 and item_id <= 404) or (item_id >= 1189 and item_id <= 1288): return 4
+	if (item_id >= 305 and item_id <= 404) or (item_id >= 659 and item_id <= 661) or (item_id >= 745 and item_id <= 749) or (item_id >= 1188 and item_id <= 1288) or (item_id >= 1944 and item_id <= 2014) or (item_id >= 2161 and item_id <= 2218): return 4
 	return 1
 
 static func resolve_canonical_pocket(item_id: int, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR) -> int:

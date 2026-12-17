@@ -224,8 +224,10 @@ static func roll_finds(category: String, tier: int, draw_count: int, world_seed:
 static func format_find_line(item_id: int, qty: int) -> String:
 	return ("You found {item:%d} x %d!" % [item_id, qty]) if qty > 1 else ("You found {item:%d}!" % item_id)
 
-static func landmark_door_line(stamp_id: int, place_id: String = "") -> String:
+static func landmark_door_line(stamp_id: int, place_id: String = "", pending_id: String = "") -> String:
 	var sname := _stamp_id_name(stamp_id)
+	if sname.is_empty():
+		sname = pending_id.strip_edges()
 	if sname.is_empty(): return ""
 	return str(load_landmark_door_lines(place_id).get(sname, ""))
 
@@ -242,6 +244,7 @@ static func enumerate_locked_sites(compiled_by_area: Dictionary) -> Dictionary:
 			var d: Dictionary = dv
 			if not str(d.get("interior", "")).is_empty(): continue
 			var sid: int = int(d.get("stamp_id", 0))
+			var pend_id: String = str(d.get("pending_id", "")).strip_edges()
 			var cpos := canonical_door_pos(comp, int(d.get("x", -1)), int(d.get("y", -1)), sid, "")
 			var sk: String = "%s:%d,%d" % [aid, cpos.x, cpos.y]
 			if bool(d.get("is_ordinary", false)):
@@ -249,9 +252,13 @@ static func enumerate_locked_sites(compiled_by_area: Dictionary) -> Dictionary:
 				if not ord_seen.has(sk):
 					ord_seen[sk] = true
 					ord_list.append({"site_key": sk, "area_id": aid, "x": cpos.x, "y": cpos.y, "stamp_id": sid, "category": resolve_site_category(aid, sk, sid)})
-			elif not landmark_door_line(sid, pid).is_empty() and not lm_seen.has(sk):
-				lm_seen[sk] = true
-				lm_list.append({"site_key": sk, "area_id": aid, "x": cpos.x, "y": cpos.y, "stamp_id": sid, "stamp_name": _stamp_id_name(sid), "category": "landmark"})
+			else:
+				var sname := _stamp_id_name(sid)
+				if sname.is_empty():
+					sname = pend_id
+				if not landmark_door_line(sid, pid, pend_id).is_empty() and not lm_seen.has(sk):
+					lm_seen[sk] = true
+					lm_list.append({"site_key": sk, "area_id": aid, "x": cpos.x, "y": cpos.y, "stamp_id": sid, "stamp_name": sname, "category": "landmark"})
 	return {"ordinary": ord_list, "landmarks": lm_list, "ordinary_door_tiles": ord_door_tiles}
 
 static func enumerate_dc_locked_sites(compiled_by_area: Dictionary) -> Dictionary:
@@ -274,9 +281,10 @@ static func interact_locked_door(db: Object, area_id: String, comp: Dictionary, 
 	if d_entry.is_empty() or not str(d_entry.get("interior", "")).is_empty():
 		return {"ok": false, "lines": [FALLBACK_LOCKED_LINE], "finds": [], "picked_clean": false}
 	var sid: int = int(d_entry.get("stamp_id", 0))
+	var pend_id: String = str(d_entry.get("pending_id", "")).strip_edges()
 	var is_ord: bool = bool(d_entry.get("is_ordinary", false))
 	var area_pid: String = NeighbourhoodsRef.place_id_from_area(area_id)
-	var lm_line: String = "" if is_ord else landmark_door_line(sid, area_pid)
+	var lm_line: String = "" if is_ord else landmark_door_line(sid, area_pid, pend_id)
 	if not is_ord and lm_line.is_empty():
 		return {"ok": true, "kind": "locked_other", "lines": [FALLBACK_LOCKED_LINE], "finds": [], "picked_clean": false}
 

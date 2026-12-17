@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "id": "pit_main_oakland",
+  "kind": "main",
+  "place_id": "city:pittsburgh",
+  "area_id": "hood:pittsburgh:oakland",
+  "title": "The Nationality Rooms",
+  "summary": "Find the four classroom keys in the Cathedral of Learning's Nationality Rooms, room by room, and open the last room's lectern.",
+  "giver_npc": "pit_cl_professor",
+  "giver_name": "Dr. Kowalczyk",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:pittsburgh:oakland"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "When the power failed, we locked the Nationality Rooms, and hid each room's key in the room before it.",
+    "Find the first key, and it opens the next room. Four keys, four rooms, and the lectern in the last."
+  ],
+  "reminder_lines": [
+    "One key opens the next room. Four rooms, then the lectern."
+  ],
+  "completed_lines": [
+    "A whole year of classes, by lamp and by candle. Nobody made them come. They came.",
+    "We kept holding classes because the rooms needed us in them. A room that's used doesn't thin."
+  ],
+  "steps": [
+    {
+      "id": "key_one",
+      "trigger": "flip_switch",
+      "interior_id": "pittsburgh:cathedral-of-learning",
+      "switch_id": "sw_key_1",
+      "gate_id": "gate_room_2",
+      "objective": "Find the first classroom key.",
+      "advance_lines": [
+        "A brass key on a ribbon. The second room's door unlocks."
+      ]
+    },
+    {
+      "id": "key_two",
+      "trigger": "flip_switch",
+      "interior_id": "pittsburgh:cathedral-of-learning",
+      "switch_id": "sw_key_2",
+      "gate_id": "gate_room_3",
+      "objective": "Find the second classroom key.",
+      "advance_lines": [
+        "The second key turns, and the third room's door swings in."
+      ]
+    },
+    {
+      "id": "key_three",
+      "trigger": "flip_switch",
+      "interior_id": "pittsburgh:cathedral-of-learning",
+      "switch_id": "sw_key_3",
+      "gate_id": "gate_room_4",
+      "objective": "Find the third classroom key.",
+      "advance_lines": [
+        "The third key clicks, and the last room's door unlocks."
+      ]
+    },
+    {
+      "id": "key_four",
+      "trigger": "flip_switch",
+      "interior_id": "pittsburgh:cathedral-of-learning",
+      "switch_id": "sw_key_4",
+      "gate_id": "gate_lectern",
+      "objective": "Find the fourth classroom key, in the last room.",
+      "advance_lines": [
+        "The fourth key fits the lectern's little door."
+      ]
+    },
+    {
+      "id": "open_lectern",
+      "trigger": "interact_capstone",
+      "interior_id": "pittsburgh:cathedral-of-learning",
+      "stamp_id": 126,
+      "require_gate_open": "gate_lectern",
+      "objective": "Open the lectern in the last Nationality Room.",
+      "advance_lines": [
+        "Inside the lectern lies a class register, filled in by hand for a whole year after the lights went out."
+      ]
+    },
+    {
+      "id": "report_kowalczyk",
+      "trigger": "talk_npc",
+      "npc_id": "pit_cl_professor",
+      "speaker": "Dr. Kowalczyk",
+      "location_id": "pittsburgh:cathedral-of-learning",
+      "objective": "Tell Dr. Kowalczyk what was in the lectern.",
+      "advance_lines": [
+        "The register. I'd forgotten I left it there. Every name, every class."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 323,
+        "qty": 1
+      }
+    ],
+    "reward_lines": [
+      "Take this from the teaching cabinet: {item:323}. It teaches a Pokémon something worth knowing."
+    ]
+  }
+}

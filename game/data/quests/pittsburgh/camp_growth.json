@@ -1,0 +1,225 @@
+{
+  "place_id": "city:pittsburgh",
+  "stages": [
+    {
+      "stage": 1,
+      "required_finished": 2,
+      "claim_flag": "pit_camp_stage_1_claimed",
+      "cache_items": [
+        {
+          "item_id": 26,
+          "qty": 3
+        },
+        {
+          "item_id": 3,
+          "qty": 3
+        },
+        {
+          "item_id": 27,
+          "qty": 1
+        }
+      ],
+      "npc": {
+        "id": "pit_camp_stage1_walker",
+        "name": "Celina",
+        "interior_id": "pittsburgh:camp-trading-post",
+        "floor_id": "1F",
+        "at": [
+          8,
+          7
+        ],
+        "facing": "S",
+        "sprite": "lass",
+        "role": "talk",
+        "first_lines": [
+          "Two neighbourhoods held, and word got up the Allegheny. I walked down from Sharpsburg to see it.",
+          "Vitold set a pack aside for whoever's been doing the walking. He says that's you."
+        ],
+        "after_lines": [
+          "People come in off the river roads every week now. The city remembers it's a city."
+        ]
+      }
+    },
+    {
+      "stage": 2,
+      "required_finished": 5,
+      "npc": {
+        "id": "pit_camp_stage2_singer",
+        "name": "Hyacinth",
+        "interior_id": "pittsburgh:camp-east-cottage",
+        "floor_id": "1F",
+        "at": [
+          7,
+          8
+        ],
+        "facing": "N",
+        "sprite": "elder_woman",
+        "role": "talk",
+        "lines": [
+          "Five neighbourhoods. I walked in from Braddock the day I heard. My feet haven't forgiven me.",
+          "South Side Flats is open now, and tonight the camp lights every lamp on Grant Street. Stay for it."
+        ]
+      }
+    },
+    {
+      "stage": 3,
+      "requires_city_complete": true,
+      "ribbon_flag": "pit_complete_ribbon",
+      "npc": {
+        "id": "pit_camp_stage3_elder",
+        "name": "Ewald",
+        "interior_id": "pittsburgh:camp-west-cottage",
+        "floor_id": "1F",
+        "at": [
+          7,
+          8
+        ],
+        "facing": "N",
+        "sprite": "gentleman",
+        "role": "elder",
+        "lines": [
+          "Pittsburgh stands whole. I walked in from McKees Rocks the morning the news came down the river.",
+          "The roads out of here are clearer than they've been in ten years. Walk whichever one calls you."
+        ]
+      }
+    }
+  ],
+  "npc_overrides": [
+    {
+      "npc_id": "pit_camp_gate_guard",
+      "min_stage": 1,
+      "lines": [
+        "Two neighbourhoods back on the board, and the fog's pulled off the Mon wharf. First time in ten winters.",
+        "Keep at it, and keep inside the lamplight by dark. Some things don't change."
+      ]
+    },
+    {
+      "npc_id": "pit_camp_gate_guard",
+      "min_stage": 2,
+      "lines": [
+        "Five neighbourhoods firm, and the barricade on Carson Street came down this morning. South Side Flats is open.",
+        "Steward Piotr keeps the Hot Metal Bridge. He says its cabin's waited ten years for someone."
+      ]
+    },
+    {
+      "npc_id": "pit_camp_gate_guard",
+      "min_stage": 3,
+      "lines": [
+        "Pittsburgh stands whole. This morning I left the gate open an hour, and nothing came up the street but people.",
+        "Wherever your road goes from here, this gate stays open. I'll mind it till you're back."
+      ]
+    },
+    {
+      "npc_id": "pit_camp_archivist",
+      "min_stage": 1,
+      "lines": [
+        "Dr. Calder's notes keep naming two places: the Cathedral's top floor and the Hot Metal Bridge.",
+        "The Cathedral's in Oakland. The bridge is in South Side Flats, and that opens last."
+      ]
+    },
+    {
+      "npc_id": "pit_camp_archivist",
+      "min_stage": 2,
+      "lines": [
+        "Five neighbourhoods. I've charted the fog on every street you've finished. It's going back the way it came.",
+        "Down. Into the rivers and the old conduits. Dr. Calder said it would, if we ever came back."
+      ]
+    },
+    {
+      "npc_id": "pit_camp_archivist",
+      "min_stage": 3,
+      "lines": [
+        "I've closed Pittsburgh's record. Dr. Calder started her work here, on the Cathedral's top floor.",
+        "Wherever her trail goes, it began in this city. That's worth something."
+      ]
+    },
+    {
+      "npc_id": "pit_camp_kid",
+      "min_stage": 1,
+      "lines": [
+        "It was on the incline platform again last night. When I sat down, it sat down.",
+        "I'm not scared. I'm just keeping count. Four nights now."
+      ]
+    },
+    {
+      "npc_id": "pit_camp_kid",
+      "min_stage": 3,
+      "lines": [
+        "Nothing on the platform all week. I watched every night till Mama made me stop.",
+        "Do you think it went off down a road somewhere? Maybe it walks where you've walked."
+      ]
+    },
+    {
+      "npc_id": "pit_camp_scout",
+      "min_stage": 1,
+      "lines": [
+        "Some mornings there's a line of prints in the frost on Fort Pitt Bridge. Your size, your stride.",
+        "They stop halfway over, like somebody stood there all night looking back at the camp."
+      ]
+    },
+    {
+      "npc_id": "pit_camp_scout",
+      "min_stage": 3,
+      "lines": [
+        "No prints on the bridges all week. I found some on a road out of town instead, heading away.",
+        "If it's going somewhere, a Warden will have seen it. Dex Ocampo's the nearest, under Grand Central."
+      ]
+    },
+    {
+      "npc_id": "pit_camp_elder",
+      "min_stage": 1,
+      "lines": [
+        "I put my hand on the manhole by the Courthouse this morning. Cold. Ten years it breathed warm.",
+        "Walk a street and it stays a street. My mother said that about the mills. It's true of everything."
+      ]
+    },
+    {
+      "npc_id": "pit_camp_elder",
+      "min_stage": 3,
+      "lines": [
+        "Every manhole from the Point to Oakland is cold now. I walked them all yesterday, to be sure.",
+        "It came up out of the rivers. It's gone back down into them. Let's keep it there."
+      ]
+    },
+    {
+      "npc_id": "pit_camp_quartermaster",
+      "min_stage": 2,
+      "lines": [
+        "Searchers came back from Lawrenceville with two full carts. Ten years we didn't dare go past the Strip.",
+        "Rope, medicine, lamp wicks, even a crate of jam. The city's giving back what we gave it."
+      ]
+    },
+    {
+      "npc_id": "pit_camp_lamplighter",
+      "min_stage": 3,
+      "lines": [
+        "I lit the last lamp on Grant Street tonight. Every wick from the Point to the Courthouse is burning.",
+        "Take a spare wick or two on the road. Tunnels anywhere on the grid are darker than you'd think."
+      ]
+    },
+    {
+      "npc_id": "pit_camp_storekeeper",
+      "min_stage": 1,
+      "lines": [
+        "Nine families signed the book this week. They rowed in from Millvale with everything they owned.",
+        "I'm trading the river towns for blankets now. We've never had so many people to keep warm."
+      ]
+    },
+    {
+      "npc_id": "pit_cf_watchman",
+      "min_stage": 3,
+      "lines": [
+        "The furnace yard's quiet every night now. Deer come down out of the hills to graze the Iron Garden.",
+        "Real deer, not the metal one. First I've seen in ten years."
+      ]
+    },
+    {
+      "npc_id": "pit_ns_dorota",
+      "min_stage": 3,
+      "lines": [
+        "Every bridge I knocked on this week rang true. Every last one. I'm sleeping like I'm thirty again.",
+        "Wherever you walk, walk it like an inspector. Knock on things, and listen for the ring."
+      ]
+    }
+  ]
+}
