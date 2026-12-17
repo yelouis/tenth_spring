@@ -345,6 +345,7 @@ def main():
 		"caricature_philadelphia_test",
 		"caricature_pittsburgh_test",
 		"cross_city_quest_test",
+		"dark_room_test",
 		"db_legacy_import_test",
 		"db_migration_test",
 		"db_test",

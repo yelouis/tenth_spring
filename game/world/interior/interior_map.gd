@@ -238,6 +238,13 @@ static func compile(doc: Dictionary) -> Dictionary:
 		var kit := str(fd.get("kit", "")).strip_edges()
 		if not kit.is_empty() and not InteriorTiles.has_kit(kit):
 			(rule_errors["I6"] as Array).append("floor %s unknown kit '%s'" % [fid, kit])
+		var is_dark := false
+		if fd.has("dark"):
+			var dark_v: Variant = fd.get("dark", null)
+			if typeof(dark_v) != TYPE_BOOL or not bool(dark_v):
+				(rule_errors["I1"] as Array).append("floor %s 'dark' must be boolean true when present" % fid)
+			else:
+				is_dark = true
 		var w_v: Variant = fd.get("width", 0)
 		var h_v: Variant = fd.get("height", 0)
 		if not _is_int(w_v) or not _is_int(h_v):
@@ -396,6 +403,7 @@ static func compile(doc: Dictionary) -> Dictionary:
 			"label": label,
 			"theme": theme,
 			"kit": kit,
+			"dark": is_dark,
 			"w": w,
 			"h": h,
 			"grid_ok": grid_ok,

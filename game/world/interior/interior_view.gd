@@ -14,6 +14,7 @@ const InteriorCheck := preload("res://world/interior/interior_check.gd")
 const AssetDB := preload("res://rom/asset_db.gd")
 const PeopleSprites := preload("res://world/people_sprites.gd")
 const PlayerWalker := preload("res://world/player_walker.gd")
+const DarkRoomShader := preload("res://world/shaders/dark_room.gdshader")
 const WorldClock := preload("res://world/world_clock.gd")
 const TextTokens := preload("res://ui/text_tokens.gd")
 const Neighbourhoods := preload("res://world/neighbourhoods.gd")
@@ -37,6 +38,8 @@ const TrainerBattleServiceRef := preload("res://quests/trainer_battle_service.gd
 
 const TILE_PX: int = 32
 const STAMP_SCALE: float = 2.0
+const DARK_GLOW_INNER_PX: float = 52.0
+const DARK_GLOW_OUTER_PX: float = 140.0
 const WALK_ZOOM_STEPS: Array = [0.5, 1.0, 2.0]
 const BAG_TAG_FILL := Color8(18, 22, 34, 255)
 const BAG_TAG_EDGE := Color8(255, 115, 49, 255)
@@ -122,6 +125,9 @@ var _ysort_layer: Node2D = null
 var _ceiling_layer: Node2D = null
 var _camera: Camera2D = null
 var _hud_canvas: CanvasLayer = null
+var _darkness_canvas: CanvasLayer = null
+var _darkness_rect: ColorRect = null
+var _overlays_visible: bool = true
 var _tint_rect: ColorRect = null
 var _banner: PanelContainer = null
 var _title_label: Label = null
@@ -146,6 +152,19 @@ func get_interior_id() -> String: return str(_compiled.get("id", ""))
 func get_current_floor_id() -> String:
 	var floors: Array = _compiled.get("floors", [])
 	return "" if (_floor_index < 0 or _floor_index >= floors.size()) else str((floors[_floor_index] as Dictionary).get("floor_id", str(_floor_index)))
+
+func is_current_floor_dark() -> bool:
+	var floors: Array = _compiled.get("floors", [])
+	return _floor_index >= 0 and _floor_index < floors.size() and bool((floors[_floor_index] as Dictionary).get("dark", false))
+
+func get_darkness_canvas() -> CanvasLayer:
+	return _darkness_canvas
+
+func get_darkness_rect() -> ColorRect:
+	return _darkness_rect
+
+func get_hud_canvas() -> CanvasLayer:
+	return _hud_canvas
 
 func get_place_id() -> String:
 	var pid := str(_return_info.get("place_id", "")).strip_edges()
@@ -188,6 +207,7 @@ func set_walk_zoom(zoom_val: float) -> void:
 		_camera.zoom = Vector2(_zoom_step, _zoom_step)
 		if _player_walker != null:
 			_camera.position = _player_walker.get_camera_target()
+	_update_darkness_overlay()
 
 func _get_db():
 	if _db_override != null:
@@ -340,6 +360,89 @@ func _sample_world_px_with_atlas(world_px: Vector2, atlas_img: Image) -> Color:
 func sample_rendered_pixel_at_world(world_px: Vector2) -> Color:
 	return _sample_world_px_with_atlas(world_px, _get_tile_atlas_image())
 
+static func evaluate_darkness_alpha_at_px(
+	pos_px: Vector2,
+	glow_center_px: Vector2,
+	has_player: bool = true,
+	inner_px: float = DARK_GLOW_INNER_PX,
+	outer_px: float = DARK_GLOW_OUTER_PX
+) -> float:
+	if not has_player:
+		return 1.0
+	return clampf((pos_px.distance_to(glow_center_px) - inner_px) / maxf(0.001, outer_px - inner_px), 0.0, 1.0)
+
+static func _composite_darkness_alpha(dst: Color, alpha: float) -> Color:
+	return dst.lerp(Color(0.0, 0.0, 0.0, 1.0), clampf(alpha, 0.0, 1.0))
+
+func _effective_viewport_size() -> Vector2:
+	if is_inside_tree() and get_viewport() != null:
+		var vsz := get_viewport().get_visible_rect().size
+		if vsz.x > 1.0 and vsz.y > 1.0:
+			return vsz
+	var rsz := get_viewport_rect().size
+	if rsz.x > 1.0 and rsz.y > 1.0:
+		return rsz
+	return Vector2(960.0, 640.0)
+
+func get_player_sprite_screen_center() -> Vector2:
+	var vp_sz := _effective_viewport_size()
+	if _player_walker == null or not is_instance_valid(_player_walker):
+		return vp_sz * 0.5
+	var sp := _player_walker.get_player_sprite()
+	var sp_sz := Vector2(32.0, 64.0)
+	var sp_off := Vector2(0.0, -64.0)
+	var sp_pos := Vector2.ZERO
+	if sp != null and is_instance_valid(sp):
+		if sp.texture != null:
+			sp_sz = sp.texture.get_size() * sp.scale
+		sp_off = sp.offset
+		sp_pos = sp.position
+	var world_center := _player_walker.position + sp_pos + sp_off + sp_sz * 0.5
+	var cam_pos := _camera.position if _camera != null else (vp_sz * 0.5)
+	var cam_zoom := _camera.zoom if _camera != null else Vector2.ONE
+	return (world_center - cam_pos) * cam_zoom + vp_sz * 0.5
+
+func _screen_px_to_world_px(screen_px: Vector2) -> Vector2:
+	var vp_sz := _effective_viewport_size()
+	var cam_pos := _camera.position if _camera != null else (vp_sz * 0.5)
+	var cam_zoom := _camera.zoom if _camera != null else Vector2.ONE
+	return cam_pos + Vector2(
+		(screen_px.x - vp_sz.x * 0.5) / maxf(0.0001, cam_zoom.x),
+		(screen_px.y - vp_sz.y * 0.5) / maxf(0.0001, cam_zoom.y)
+	)
+
+func _update_darkness_overlay() -> void:
+	if _darkness_canvas == null or not is_instance_valid(_darkness_canvas):
+		return
+	var show_dark := _overlays_visible and is_current_floor_dark()
+	_darkness_canvas.visible = show_dark
+	if _darkness_rect == null or not is_instance_valid(_darkness_rect):
+		return
+	var vp_sz := _effective_viewport_size()
+	if _darkness_rect.material is ShaderMaterial:
+		var sm := _darkness_rect.material as ShaderMaterial
+		var has_p := _player_walker != null and is_instance_valid(_player_walker)
+		var center_px := get_player_sprite_screen_center() if has_p else (vp_sz * 0.5)
+		sm.set_shader_parameter("viewport_size_px", vp_sz)
+		sm.set_shader_parameter("glow_center_px", center_px)
+		sm.set_shader_parameter("has_player", 1.0 if has_p else 0.0)
+		sm.set_shader_parameter("inner_radius_px", DARK_GLOW_INNER_PX)
+		sm.set_shader_parameter("outer_radius_px", DARK_GLOW_OUTER_PX)
+
+func _on_player_visual_updated() -> void:
+	if _walk_mode and not _screenshot_active and _camera != null and _player_walker != null and is_instance_valid(_player_walker):
+		_camera.position = _player_walker.get_camera_target()
+	_update_darkness_overlay()
+
+func sample_dark_floor_frame_pixel(screen_px: Vector2) -> Color:
+	var dst := _sample_world_px_with_atlas(_screen_px_to_world_px(screen_px), _get_tile_atlas_image())
+	if _darkness_canvas != null and is_instance_valid(_darkness_canvas) and _darkness_canvas.visible:
+		var vp_sz := _effective_viewport_size()
+		var has_p := _player_walker != null and is_instance_valid(_player_walker)
+		var center_px := get_player_sprite_screen_center() if has_p else (vp_sz * 0.5)
+		dst = _composite_darkness_alpha(dst, evaluate_darkness_alpha_at_px(screen_px, center_px, has_p))
+	return _to_color8_opaque(dst)
+
 func render_view_cell_32(cell: Vector2i) -> Image:
 	var atlas_img := _get_tile_atlas_image()
 	var out := Image.create(TILE_PX, TILE_PX, false, Image.FORMAT_RGBA8)
@@ -390,6 +493,8 @@ func _clear_scene() -> void:
 	_ysort_layer = null
 	_ceiling_layer = null
 	_hud_canvas = null
+	_darkness_canvas = null
+	_darkness_rect = null
 	_tint_rect = null
 	_banner = null
 	_title_label = null
@@ -686,11 +791,7 @@ func _rebuild_scene(cache_dir: String, force_fallback: bool) -> void:
 	_camera.position = Vector2(world_w * 0.5, world_h * 0.5)
 	_camera.make_current()
 
-	# 6. Haunted lighting tint & compact HUD header
-	_hud_canvas = CanvasLayer.new()
-	_hud_canvas.layer = 10
-	add_child(_hud_canvas)
-
+	# 6. Haunted lighting tint, dark-room lantern glow (layer 5), & compact HUD header (layer 10)
 	if str(_compiled.get("atmosphere", "normal")) == "haunted":
 		_tint_rect = ColorRect.new()
 		_tint_rect.name = "HauntedTint"
@@ -703,6 +804,27 @@ func _rebuild_scene(cache_dir: String, force_fallback: bool) -> void:
 		_tint_rect.z_index = 6
 		_tint_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(_tint_rect)
+
+	_darkness_canvas = CanvasLayer.new()
+	_darkness_canvas.name = "DarknessLayer"
+	_darkness_canvas.layer = 5
+	_darkness_canvas.visible = _overlays_visible and is_current_floor_dark()
+	add_child(_darkness_canvas)
+
+	_darkness_rect = ColorRect.new()
+	_darkness_rect.name = "DarknessRect"
+	_darkness_rect.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_darkness_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_darkness_rect.color = Color(1.0, 1.0, 1.0, 1.0)
+	var d_mat := ShaderMaterial.new()
+	d_mat.shader = DarkRoomShader
+	_darkness_rect.material = d_mat
+	_darkness_canvas.add_child(_darkness_rect)
+
+	_hud_canvas = CanvasLayer.new()
+	_hud_canvas.layer = 10
+	_hud_canvas.visible = _overlays_visible
+	add_child(_hud_canvas)
 
 	_banner = PanelContainer.new()
 	_banner.position = Vector2(12.0, 10.0)
@@ -753,6 +875,7 @@ func _rebuild_scene(cache_dir: String, force_fallback: bool) -> void:
 	_toast_panel.add_child(_toast_label)
 	_toast_panel.visible = false
 	_hud_canvas.add_child(_toast_panel)
+	_update_darkness_overlay()
 
 static func format_floor_banner_title(title: String, floor_label: String) -> String:
 	var t := title.strip_edges()
@@ -1025,6 +1148,7 @@ func enable_walking(spawn_tile: Vector2i = Vector2i(-1, -1), facing_str: String 
 		_camera.position = _player_walker.get_camera_target()
 		_camera.make_current()
 		call_deferred("_ensure_camera_current")
+	_update_darkness_overlay()
 	set_process(true)
 	persist_indoor_session()
 	return true
@@ -1040,6 +1164,7 @@ func _spawn_or_place_walker(tile: Vector2i, facing_str: String) -> void:
 		_player_walker.door_stepped.connect(_on_interior_door_stepped)
 		_player_walker.interact_pressed.connect(_on_interior_interact_pressed)
 		_player_walker.auto_run_toggled.connect(_on_interior_auto_run_toggled)
+		_player_walker.visual_position_updated.connect(_on_player_visual_updated)
 		if _ysort_layer != null:
 			_ysort_layer.add_child(_player_walker)
 		else:
@@ -1049,6 +1174,8 @@ func _spawn_or_place_walker(tile: Vector2i, facing_str: String) -> void:
 			_player_walker.step_blocked.connect(_on_interior_step_blocked)
 		if not _player_walker.auto_run_toggled.is_connected(_on_interior_auto_run_toggled):
 			_player_walker.auto_run_toggled.connect(_on_interior_auto_run_toggled)
+		if not _player_walker.visual_position_updated.is_connected(_on_player_visual_updated):
+			_player_walker.visual_position_updated.connect(_on_player_visual_updated)
 	var db = _get_db()
 	var sidx := 0
 	if db != null and db.is_open() and db.has_method("get_player_sprite_index"):
@@ -1059,6 +1186,7 @@ func _spawn_or_place_walker(tile: Vector2i, facing_str: String) -> void:
 	_player_walker.set_force_no_rom(_force_fallback)
 	_player_walker.place_at(tile, facing_str)
 	_last_walk_tile = tile
+	_update_darkness_overlay()
 
 func _on_interior_auto_run_toggled(enabled: bool) -> void:
 	var db = _get_db()
@@ -1101,6 +1229,7 @@ func switch_floor(new_floor_index: int, spawn_tile: Vector2i, facing_str: String
 			_camera.position = _player_walker.get_camera_target()
 			_camera.make_current()
 			call_deferred("_ensure_camera_current")
+		_update_darkness_overlay()
 		set_process(true)
 		persist_indoor_session()
 		if not floor_end_line.is_empty(): open_dialogue([floor_end_line], floor_end_spk)
@@ -1326,7 +1455,9 @@ func _on_interior_step_completed(tile: Vector2i, info: Dictionary) -> void:
 		_evaluate_indoor_step_encounter(tile)
 
 func set_overlays_visible(show: bool) -> void:
+	_overlays_visible = show
 	if _hud_canvas != null and is_instance_valid(_hud_canvas): _hud_canvas.visible = show
+	_update_darkness_overlay()
 
 func set_ui_audio(audio_node: Node) -> void:
 	_ui_audio = audio_node
@@ -1787,6 +1918,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			var next_idx := clampi(cur_idx + delta_i, 0, WALK_ZOOM_STEPS.size() - 1)
 			_zoom_step = float(WALK_ZOOM_STEPS[next_idx])
 			_camera.zoom = Vector2(_zoom_step, _zoom_step)
+			_update_darkness_overlay()
 			get_viewport().set_input_as_handled()
 	elif event is InputEventKey:
 		var ke := event as InputEventKey
@@ -1874,6 +2006,7 @@ func setup_screenshot(path: String, zoom_val: float = 1.0, frames: int = 10, int
 			_camera.zoom = Vector2(zoom_val, zoom_val)
 	elif _camera != null:
 		_camera.zoom = Vector2(zoom_val, zoom_val)
+	_update_darkness_overlay()
 	set_process(true)
 
 func _process(delta: float) -> void:
@@ -1881,6 +2014,7 @@ func _process(delta: float) -> void:
 		_advance_boulder_push(delta)
 		if _camera != null and _player_walker != null:
 			_camera.position = _player_walker.get_camera_target()
+		_update_darkness_overlay()
 		if _world_clock != null:
 			_world_clock.tick(delta)
 			if _world_clock.day_number() != _last_bag_cache_check_day:
