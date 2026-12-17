@@ -1,0 +1,238 @@
+{
+  "schema": 1,
+  "id": "route:pittsburgh:16th-street-bridge#1",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTT.........................................................~~~~~~~~.........................................................TTT",
+    "TTT.TTT...TT,,,,:..TT.TTTTTT...*.:TT,,,....TT....TTT..,T,,T.~~~~~~~~..TTT,,,..,,,,TT.,TT,.,TT,......T.T.........TTTT:........TTT",
+    "TTT.TTT...TT.,,,,...T.TTTTTTT,,...TTT....,,TT,,,,TTT...TTTTT~~~~~~~~.:TTTT,,,.*,,,,T.TTT...T..,,,TT.TTT.......,,T..T...,,,,..TTT",
+    "TTT.T........,,,,,,,T,..,..TT:.,,,TTT....,,..,,.,,.,,,,,.,TT~~~~~~~~,,TTTT,,...,,,,.*TTT...TT..,,TT,TTT....,,...TT.TT,,,,,...TTT",
+    "TTT.TTTTT.TTT.....,TT.TT,,TT...T*TTTT....T.....,,T.......,TT~~~~~~~~T,TTTTT,,TT.....T..,TT,TTTTT,TT:T...:.TT.......TT...TTT..TTT",
+    "TTT.TTTTT.TTT.....,TTTTT.TTTTT.,T,..,,,,..T.,,,,,...,,,...TT~~~~~~~~T,TTTT.....,,,TTT..,TT,TTTTTTTT.TTT,,,TT.......TT,,TTTT..TTT",
+    "TTT.TTTTT..,,,......,,,,...,TT,TTTT.,,,,,.,,,,,*.TT.,,..,,TT~~~~~~~~T.,,,TT..,,,,,TTT..,,,,T.T...,,,,:.,,,.........TT,T,TT,,.TTT",
+    "TTT.T.T.T..........,,,TTTT,TTTTTTTT.,,TTT.TT,,TT.TT.T,,TTTTT~~~~~~~~..TT,TT,TT.TTTTT.....TT*..TTTTT,.*.,,.........*TT.,,,T...TTT",
+    "TTT.*...T...,,,-,,.,,,TT..TTTTTTT.,T,T..TTTT,,TTTT.,,T,TTTT.~~~~~~~~..TTTT,.TT.TT.TT..,,TT...,TTTT,,,,,,,..,,,-....T.T..,TTT.TTT",
+    "TTT....,,,,,,,,,,.....T,.,,.TTTTT.TT....TTTT,,,TTTT..T,,,...~~~~~~~~....TT,,.T.TT.T,,.,,..,,,,TTTTT..,,,,..,,.,,........,,,,.TTT",
+    "TTT....T,TTT.TTT,..,T,TTT,.,TTTTT.TT:T......,,..TTTTTT.TT...~~~~~~~~T.T,TT,,TT,,,.TT..T,TTTTTTT,TTT:TT,TTTTTT,,,T..TTTTT,,,,.TTT",
+    "----...TTTTT.TT,.,,TT..TT..,TTTTT,,,,T...,,,,,TTTTTTTTTTT.,,BBBBBBBBT..T,,,,.T,,..TTTTT,,TTTT....TT.T.,TTT.T.,,,TT,TTTTT..,,----",
+    "------------------------------------------------------------BBBBBBBB-----------------------------------------!------------------",
+    "------------------------------------------------------------BBBBBBBB------------------------------------------------------------",
+    "------------------------------------------------------------BBBBBBBB-------------------------------------------!----------------",
+    "TTT.,,,,,....*..,,,,,,,,....,,.*....,,,,,.,,...,,,,,,.*.....BBBBBBBB**..,,,........,,..,,,,,,...,,,.......,,.,,,,...,,.,,,,..TTT",
+    "TTT....TT,,.TT..,,,TT,TTTT.,TT.T.TT.,TT,T.,,TTT,,TTTTTTTT.TT~~~~~~~~TTT.,TTTT.T.TTTT,TT,TTT,,...,TTT...TT,T,TTTT....TTT,,,...TTT",
+    "TTT....,,,,.....,,,,..TT,,.,TT,TT..,,TT,TTT...T..,TT,.TT..TT~~~~~~~~TT.T.,TTTTT,,,TT,TT,TTT,,...,TTT...TTTT.TTTT...TT...,TT,.TTT",
+    "TTT..,,,...*,,.,,,,,,,TT.*..TT.TTTT,,TT.TTTT,TT..T,.T..TT...~~~~~~~~TT...TTTT.*,,,,,,TT,TTT,,,...,,.,,,,.,T,TTTT**.T....,TTT.TTT",
+    "TTT.TT.TT.......,,,TTTTTT...TT,,,,,,,TT.TTTTTTT.T...,,.*..,,~~~~~~~~TTT,,,,.TTT.TTTT,TTTTTT...TT,TT.T,,...TTTTTTTTTTTTTTTTTT.TTT",
+    "TTT.TT.TT..*..,,T,TTTTTTT:..TT,,.,,..TT.TTTTT,TTTT.T,,..,,,,~~~~~~~~,,.,,,,,TT.TTTTTTTTTTT,.,,.TTTTT,,..*....*..TTTTT*TT..TT.TTT",
+    "TTT.TTTT.,,,....T.TTTT..:...T..,,,,.,,,,TTTT,,TTT,,,,.*...,,~~~~~~~~,,.,,,..*,,TT..,,,TTTT..,,TTTTTTT.....TTT...,,.TT,TTT.,,.TTT",
+    "TTT.TTT.T,T,T...,,,.T..TTT...,,,,.TT,,,.TTTT.TT,,,,,,,.T,,,,~~~~~~~~.,,.,TT.TT,..:TTTTT,TTTTT.TTT,,,,,,TTT.,,TTTTT,TT.T.TTTT.TTT",
+    "TTT.TT..,,TTT.....:..,TTTT,,.,,,,..T,,,,,,,T,TT,.,,,,,,T.*,,~~~~~~~~.,,,.TTTTTT.,,TTTTT...TTT....,,,,,.TTT.,,TTTTTTT.,,,TTTT.TTT",
+    "TTT.TTT.,,TTT,,.,,,,.......,,,,,*.TT.,,,,,,..,,....,,,.TT.,,~~~~~~~~,,,,,TTTTT..:.TTTTT..TT,,,,,,,,,,...TT.,,TTTT,,...TT.TTT.TTT",
+    "TTT.........................................................~~~~~~~~.........................................................TTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "W",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "E",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        14,
+        7
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        108,
+        7
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        4,
+        17
+      ],
+      "text": "16th Street Bridge"
+    },
+    {
+      "at": [
+        123,
+        17
+      ],
+      "text": "16th Street Bridge"
+    },
+    {
+      "at": [
+        59,
+        11
+      ],
+      "text": "16th Street Bridge"
+    },
+    {
+      "at": [
+        68,
+        10
+      ],
+      "text": "16th Street Bridge — east to Strip District"
+    }
+  ],
+  "people": [
+    {
+      "id": "pit_rt_16th_street_bridge",
+      "name": "Aloysius",
+      "at": [
+        50,
+        6
+      ],
+      "facing": "S",
+      "sprite": "elder_man",
+      "role": "talk",
+      "lines": [
+        "The bronze horses on this bridge's towers have watched the river ten winters. Not a mark on them.",
+        "Some mornings there are fresh prints in the frost on the deck. Somebody your size, walking the way you walk."
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        16,
+        18
+      ],
+      "dex": 54,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        86,
+        16
+      ],
+      "dex": 418,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        103,
+        11
+      ],
+      "dex": 422,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        44,
+        7
+      ],
+      "dex": 7,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        17,
+        16
+      ],
+      "dex": 60,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        56,
+        17
+      ],
+      "dex": 72,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        119,
+        11
+      ],
+      "dex": 86,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        93,
+        19
+      ],
+      "dex": 90,
+      "zone": "waterfront"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        18,
+        13
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        18,
+        19
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        53,
+        16
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        33,
+        17
+      ],
+      "item": "{item:17}"
+    },
+    {
+      "at": [
+        13,
+        7
+      ],
+      "item": "{item:18}"
+    },
+    {
+      "at": [
+        18,
+        20
+      ],
+      "item": "{item:22}"
+    },
+    {
+      "at": [
+        80,
+        6
+      ],
+      "item": "{item:25}"
+    },
+    {
+      "at": [
+        109,
+        13
+      ],
+      "item": "{item:38}"
+    }
+  ]
+}

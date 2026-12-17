@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "id": "pittsburgh:camp-trading-post",
+  "area_id": "camp:pittsburgh",
+  "title": "Grant Street Trading Post",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Grant Street Trading Post",
+      "theme": "wood",
+      "kit": "cottage_wood",
+      "width": 12,
+      "height": 10,
+      "grid": [
+        "############",
+        "============",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWRRRRRRWWW",
+        "WWWRRRRRRWWW",
+        "WWWRRRRRRWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWDDWWWWW"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_supply_crate",
+          "at": [
+            1,
+            6
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_wood_table_2x2",
+          "at": [
+            5,
+            2
+          ]
+        },
+        {
+          "fixture": "em_wall_clock_1x1",
+          "at": [
+            3,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_notice_1x1",
+          "at": [
+            8,
+            0
+          ]
+        },
+        {
+          "fixture": "em_bookshelf_2x2",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "fixture": "em_medicine_shelf_2x3",
+          "at": [
+            9,
+            1
+          ]
+        },
+        {
+          "fixture": "em_stool_1x1",
+          "at": [
+            4,
+            3
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            10,
+            7
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "pit_camp_storekeeper",
+          "name": "Storekeeper Vitold",
+          "at": [
+            7,
+            4
+          ],
+          "facing": "S",
+          "sprite": "shopkeeper",
+          "role": "talk",
+          "text": [
+            "In comes what searchers find, out goes what people need, and I write both down. That's all the trade there is.",
+            "A searched door stays bare a good while. Try new streets, and give the old ones time to fill again."
+          ]
+        }
+      ],
+      "items": [],
+      "signs": []
+    }
+  ]
+}

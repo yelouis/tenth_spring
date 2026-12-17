@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "id": "pittsburgh:camp-foundry-workshop",
+  "area_id": "camp:pittsburgh",
+  "title": "Foundry Workshop",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Foundry Workshop",
+      "theme": "wood",
+      "kit": "gallery_wood",
+      "width": 12,
+      "height": 10,
+      "grid": [
+        "############",
+        "============",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWRRRRWWWW",
+        "WWWWRRRRWWWW",
+        "WWWWRRRRWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWDDWWWWW"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_reading_table_lamp",
+          "at": [
+            4,
+            4
+          ]
+        },
+        {
+          "stamp": "int_supply_crate",
+          "at": [
+            9,
+            5
+          ]
+        },
+        {
+          "stamp": "int_item_ball",
+          "at": [
+            1,
+            8
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_pc_desk_2x2",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "fixture": "em_wall_map_2x1",
+          "at": [
+            4,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_notice_1x1",
+          "at": [
+            7,
+            0
+          ]
+        },
+        {
+          "fixture": "em_cot_cabinet_2x2",
+          "at": [
+            9,
+            1
+          ]
+        },
+        {
+          "fixture": "em_stool_1x1",
+          "at": [
+            3,
+            5
+          ]
+        },
+        {
+          "fixture": "em_potted_tree_1x2",
+          "at": [
+            10,
+            7
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "pit_camp_machinist",
+          "name": "Ferdinand the Machinist",
+          "at": [
+            7,
+            6
+          ],
+          "facing": "W",
+          "sprite": "town_man",
+          "role": "lamplighter",
+          "text": [
+            "This was a foundry's pattern shop. I keep the lathes oiled and turn by hand what the motors used to.",
+            "Current runs through a motor, and the fog drinks the current. A treadle has nothing in it to drink."
+          ],
+          "field_kit_lines": [
+            "Going past the lamps? Take a field kit. Shears for the brush, and a hammer for any stone that's cracked.",
+            "You received the Field Kit!",
+            "It won't move a boulder, mind. That takes more, and you earn it walking a whole city back from the fog."
+          ],
+          "tool_line": "You've walked a whole city back from the fog. The workshop keeps a tool for whoever did that. It's yours."
+        }
+      ],
+      "items": [
+        {
+          "id": "pit_camp_foundry_workshop_item",
+          "at": [
+            1,
+            8
+          ],
+          "name": "{item:17}"
+        }
+      ],
+      "signs": []
+    }
+  ]
+}

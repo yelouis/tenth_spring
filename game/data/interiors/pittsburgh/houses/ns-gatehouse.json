@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "id": "pittsburgh:ns-gatehouse",
+  "area_id": "hood:pittsburgh:north-shore",
+  "title": "Allegheny Gatehouse",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Allegheny Gatehouse",
+      "theme": "wood",
+      "kit": "cottage_rowhouse",
+      "width": 12,
+      "height": 11,
+      "grid": [
+        "############",
+        "============",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWRRRRRRWWW",
+        "WWWRRRRRRWWW",
+        "WWWRRRRRRWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWDDWWWWW"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_reading_table_lamp",
+          "at": [
+            5,
+            4
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_wall_window_2x1",
+          "at": [
+            3,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_window_2x1",
+          "at": [
+            7,
+            0
+          ]
+        },
+        {
+          "fixture": "em_bookshelf_2x2",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "fixture": "em_cot_cabinet_2x2",
+          "at": [
+            9,
+            1
+          ]
+        },
+        {
+          "fixture": "em_chair_e_1x1",
+          "at": [
+            4,
+            5
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            1,
+            8
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            10,
+            8
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "pit_ns_gatekeeper",
+          "name": "Jadwiga",
+          "at": [
+            8,
+            5
+          ],
+          "facing": "W",
+          "sprite": "elder_woman",
+          "role": "talk",
+          "text": [
+            "I keep the old gatehouse, like my grandmother before me. Fog or not, someone sleeps here every night.",
+            "A house with nobody in it thins by spring. A house with one old woman in it stays put. That's the whole secret."
+          ]
+        }
+      ],
+      "items": [],
+      "signs": []
+    }
+  ]
+}

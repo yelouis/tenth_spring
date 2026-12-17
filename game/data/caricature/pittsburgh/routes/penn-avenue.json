@@ -1,0 +1,215 @@
+{
+  "schema": 1,
+  "id": "route:pittsburgh:penn-avenue#1",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTT..........................................................................................TTT",
+    "TTT..,,TTT.TT,,....TTTT,,,,,TT..,,,,:,,,TT..T.TTT..,,,,...TTTTTTT..,,,TT.TTT.T.T....,,,.TTT..TTT",
+    "TTT..,,TTTT.....:,,TT.....,,TTT,,,,..,,,,T,TTTTT,,,......,TTTTTTT.,,,,TT..TT.TTT,,,,:...TT,,.TTT",
+    "TTT..,,TTTTT.....,,TTTT,,:...,,,,,.,,,,,TT,,TTT.........,,.,TT....,,,,TT...T.T.......,,,,....TTT",
+    "TTT.TTTTTTTTTT...........,,,TTTTT,,,.TT.TT,T.,TTT......TT.TTTTTTTT.TT.TTTTT........,,TT.TT...TTT",
+    "TTT.TTTT..TTTT......,,...,,,TTTTT,,,,,TTT..T...TT.,,...TT...TTTTTT.TT..TT........,,.....TTT..TTT",
+    "TTT..TT...TTTT......,,,,.,,,TTT.....,TTTT.....TTT......TTTTTTTTTTT.TT..TT........,,..,,*.,,,.TTT",
+    "TTT.,T,.T.TTTT......,,TTTTT.TT.TTTTTTTTTTTTT...TTT...*.T.TTTTTTTTTTTTT.TTTT.......TT,TTT,,,,.TTT",
+    "TTT.TT,TT.TT.T.-....,,TTTT,T....TTTTT..,,TT..TTTTT.*....,,,TT...TTTTT.,,,TT..,-..,TT,TTT,,,,.TTT",
+    "TTT....TT*TT,TT,,,,.,,,TTT,,,,.....,,,T.TTT.,,,,.T.....,,,TTT....T....,,,TT.,,,,.,TT,TTT,,,,.TTT",
+    "TTT....TT.TT,TTT,...,,,,.TTTTT.T.T.T,TTT.TT.:.TT...*T..,,,T...,,TTTT,,TT.TTTTTTTTT.,,,,......TTT",
+    "----,,,T.T...TT*...,,,,,.TTTTT:TTTTT.TTT....,,TTT...TT.,,,TT..*...,,,,,T.TTTTT.TTT.,,,.,,,.,----",
+    "------------------------------------------------------------------------------------------------",
+    "------------------------------------------------------------------------------------------------",
+    "---------------------------------------------------!--------------------------------------------",
+    "TTT..*..,,...*....,,,,..,,.....,,*,,,,,..,,,,:,,,,,,,,.*....,,.,,,,,,.......,,,,..,,,,..,,.,.TTT",
+    "TTT..:.T,,,,,TT.TTTT..:TT,,,T.TTTTT,.TTTT....TT,,TTTTTT,,,.TT,.,,TT,,,T,TTT...,TTTTTTTT.,,,,.TTT",
+    "TTT.TT.,,,.,,.,,TT,TT,TT,...T.TTT*,,,,T,,...,,.,,,TT,,,,,,,....,,,,,,,T,TT.:..,TTTT.,TT.TT...TTT",
+    "TTT.T..T,,,,,,,,..,T,,TTTT,,TT.....*.TT,,..,,,,,,,*,,*,,,,...,,,,,,,,,TTT...*.,TTTT,TT...T...TTT",
+    "TTT.T.T..,,TTTTT.TTTT,TTTTTTTTTT..T..TT.T.TTTT.....,,,,,..TT.,TTTT.,,,T.TTTTT*.....,,.,,T.,,.TTT",
+    "TTT.TTTTT.T*,T,TTTTT..TT.TT,..*...,T..,,TTTTTT.....,,,,..:TT..TT.T.,,.T..TTT,,,,,,,,,,,,,TT,.TTT",
+    "TTT.TTT.....,,,,.TTTT...,T,TT.....TT,,,,.,TTTT......:.....TT.TT,,,,,,,...TTTT,,,,,,,,...TTT,.TTT",
+    "TTT.TTTT,,TTT,,,.TTTTT....,,TTT...,,,......TTT......TTTT,,TT.TTT..,TTTTTTTTTT,,,,T:.TTTTT.T..TTT",
+    "TTT.TTTTT,T..,,,,.,TT,.,,,,,TT.........,TTTTT...,,..TTTT,,TTTTT,,,,,TTTTTT,,..,TTTTTTTTTT,T..TTT",
+    "TTT.TTTTTTTT...,TTTTTT.,,,,,,TT....:...,T,.TTT..,,,,TTTT...T*T.,,,,TTTTTT.,,,,,TTT...TTT.,,,.TTT",
+    "TTT..........................................................................................TTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "W",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "E",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        14,
+        7
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        76,
+        7
+      ]
+    },
+    {
+      "stamp": "house_s_c_door2",
+      "at": [
+        46,
+        22
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        4,
+        17
+      ],
+      "text": "Penn Avenue"
+    },
+    {
+      "at": [
+        91,
+        17
+      ],
+      "text": "Penn Avenue"
+    },
+    {
+      "at": [
+        43,
+        11
+      ],
+      "text": "Heinz Hall"
+    },
+    {
+      "at": [
+        50,
+        10
+      ],
+      "text": "Penn Avenue — east to Strip District"
+    }
+  ],
+  "people": [
+    {
+      "id": "pit_rt_penn_avenue",
+      "name": "Lorenzo",
+      "at": [
+        34,
+        6
+      ],
+      "facing": "S",
+      "sprite": "young_man",
+      "role": "talk",
+      "lines": [
+        "Penn Avenue runs from the Point past the theatres to the Strip. Heinz Hall's chandeliers still hang.",
+        "We hold a concert on its steps the first night of every month. Lanterns, fiddles, and about forty people."
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        48,
+        16
+      ],
+      "dex": 63,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        21,
+        13
+      ],
+      "dex": 81,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        17,
+        12
+      ],
+      "dex": 431,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        40,
+        17
+      ],
+      "dex": 1,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        43,
+        16
+      ],
+      "dex": 13,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        84,
+        14
+      ],
+      "dex": 23,
+      "zone": "downtown"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        44,
+        8
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        66,
+        17
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        39,
+        24
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        50,
+        25
+      ],
+      "item": "{item:17}"
+    },
+    {
+      "at": [
+        64,
+        16
+      ],
+      "item": "{item:18}"
+    },
+    {
+      "at": [
+        89,
+        18
+      ],
+      "item": "{item:22}"
+    }
+  ]
+}

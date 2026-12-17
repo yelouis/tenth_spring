@@ -1,0 +1,203 @@
+{
+  "schema": 1,
+  "id": "route:pittsburgh:fort-duquesne-bridge#1",
+  "rows": [
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTT...........----...........TTT",
+    "TTT.....,,,T...---,,,,TT.TT..TTT",
+    "TTT.,,,.,,T,,,,---..,,TTT..,.TTT",
+    "TTT.,,.,,,TT,,,---..,,,..TT,.TTT",
+    "TTT.,,TT,.:,,,.---:TTTTT.TTT.TTT",
+    "TTT.,,,,,,,,,,.---...TTT,TTT.TTT",
+    "TTT..,,.,,,..TT---.,TTTT,TTT.TTT",
+    "TTT.TTTTT....,,---T,,,,.,,TT.TTT",
+    "TTT..,TTT....,,---TTT,,,,,TT.TTT",
+    "TTT.TTTT,,,,,,,---,,,,,..TTT.TTT",
+    "TTT..TTTT.....,---..,,.,,,TT.TTT",
+    "TTT.TTT........---..,,,..TT,.TTT",
+    "TTT...*.......,---,,,....TTT.TTT",
+    "TTT...T....,,,T---T,,.TTTT,..TTT",
+    "TTT.T......,,TT---T....T,TTT.TTT",
+    "TTT.TTT.-..,,,,---T..,,,.T,T.TTT",
+    "TTT.TTTT,TT:.TT---TTTTTT...T.TTT",
+    "TTT.TT.TT,...TT---TTTTTT,TTT.TTT",
+    "TTT.TT.TTTT..*T---TTTT..,,,..TTT",
+    "TTT.T..,,.,T.TT---TT..TT,T...TTT",
+    "TTT.T....,,TTTT---......,T,..TTT",
+    "TTT.TT,,,,TTTTT---.,,,..,,...TTT",
+    "TTT.TT,,T..T,.,---TT...,,,,T.TTT",
+    "TTT...,TTT.T.T,---T..,,,,TTT.TTT",
+    "TTT......T,.TT,---TT,,,,,,,,.TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT...,,,,..:,,---....,.,,.:.TTT",
+    "TTT.,,,TT,,TTTT---,TT.,TTTTT.TTT",
+    "TTT.,,,TT,...TT---.TTTTTTTTT.TTT",
+    "TTT....TT,,...T---,TT.:,,TT..TTT",
+    "TTT.,TTT...TTTT---TTT,TTTT...TTT",
+    "TTT.TT,.,,TTTT.---TT,..,T,,,.TTT",
+    "TTT.T:T.,,.TT..---........,,.TTT",
+    "TTT.:...,,TTT:*---.TTT..,TT,.TTT",
+    "TTT.,,,,...TT..---,.......TT.TTT",
+    "TTT...,,,,TTT,,---,.....,,,,.TTT",
+    "TTT.TT,T,...TT,---,.....,TTT.TTT",
+    "TTT.T.TTT.TTTT,---,......TTT.TTT",
+    "TTT.T.TT..TTTT,---,,.-....TT.TTT",
+    "TTT.,,,...TTTT,---.TT...,T...TTT",
+    "TTT.,,..,,T,..,---.TTTT.,,TT.TTT",
+    "TTT.,,,,,,T,T,,---.TTTT,,TTT.TTT",
+    "TTT.T.TTT,TTTTT---TT..T,,T,..TTT",
+    "TTT..TTTT.TTTTT---,,..TT*:TT.TTT",
+    "TTT..*.,T,,..,,---,,..TT:.,,.TTT",
+    "TTT...TTTTTT,,,---.....T..TT.TTT",
+    "TTT.TTTT.,TTT..---,TTTTT.TTT.TTT",
+    "TTT.TTTTT,TT,,,---!,TT,.,.TT.TTT",
+    "TTT....,,,,,,..---..TTTT,TTT.TTT",
+    "TTT.,,,,,,,,,..---...,,,,TT,.TTT",
+    "TTT...........----...........TTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "S",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "N",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        7,
+        14
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        19,
+        44
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        17,
+        59
+      ],
+      "text": "Fort Duquesne Bridge"
+    },
+    {
+      "at": [
+        17,
+        4
+      ],
+      "text": "Fort Duquesne Bridge"
+    },
+    {
+      "at": [
+        11,
+        27
+      ],
+      "text": "Fort Duquesne Bridge"
+    }
+  ],
+  "people": [
+    {
+      "id": "pit_rt_fort_duquesne_bridge",
+      "name": "Gwilym",
+      "at": [
+        5,
+        22
+      ],
+      "facing": "S",
+      "sprite": "town_man",
+      "role": "talk",
+      "lines": [
+        "Fort Duquesne Bridge stood unfinished for years before it opened. People called it the bridge to nowhere.",
+        "Now it's the bridge everybody walks. A bridge that's used goes somewhere. That's all a road needs."
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        14,
+        13
+      ],
+      "dex": 54,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        15,
+        56
+      ],
+      "dex": 418,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        22,
+        11
+      ],
+      "dex": 422,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        15,
+        48
+      ],
+      "dex": 7,
+      "zone": "waterfront"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        17,
+        24
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        19,
+        54
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        13,
+        13
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        20,
+        41
+      ],
+      "item": "{item:17}"
+    }
+  ]
+}

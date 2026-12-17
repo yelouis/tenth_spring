@@ -1,0 +1,203 @@
+{
+  "schema": 1,
+  "id": "route:pittsburgh:fort-pitt-bridge#1",
+  "rows": [
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTT...........----...........TTT",
+    "TTT.,,,T..TT...---.,,T,..TT..TTT",
+    "TTT.,,,,TTTT...---.,TT*..TT..TTT",
+    "TTT.,,,TTT...,,---.,,,,.,TT,.TTT",
+    "TTT....TTT.T.TT---,,,,,..TTT.TTT",
+    "TTT....TT....TT---,,,,,.,T,..TTT",
+    "TTT.,,,TT......---,,,,,,,TT,.TTT",
+    "TTT.,,,TT,TT.TT---.TTT.TTTTT.TTT",
+    "TTT.,,,,,,TT.T.---.TTT.TTTT..TTT",
+    "TTT...,,..TT,T,---...TTT...,.TTT",
+    "TTT.,,.,,,,,,TT---.TTTTTTTTT.TTT",
+    "TTT.,,,....,,.,---.,,,TT,TTT.TTT",
+    "TTT.,,,....,...---..,,TT..TT.TTT",
+    "TTT.,T.........-!-.TT,TTT....TTT",
+    "TTT.T......TT..---,TTTT,.,,,.TTT",
+    "TTT.TT..-.,,,,.---,TTTTTT,,,.TTT",
+    "TTT.T.*...,,,.,---.TTTTTT,,,.TTT",
+    "TTT...,,,,,,,,.---.T....,,,,.TTT",
+    "TTT...,,,,,,..,---..,,....,,.TTT",
+    "TTT.,..TT*,,.TT---,T,,TTTTT..TTT",
+    "TTT.,,,TTT,,,TT---T.,,TT.TT,.TTT",
+    "TTT.,,,TTT..,,.---T...TT.T.:.TTT",
+    "TTT.TTTT,....T.---T......T*T.TTT",
+    "TTT...TT....,,,---.......TTT.TTT",
+    "TTT.TTTT,,,.,,.---,,:.,,,,.,.TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT...,,,,.,,,,---...,,,,,,..TTT",
+    "TTT.T.T,..TT,TT---...,TTTT...TTT",
+    "TTT.TTT,,*TT,TT---..,,TTTT,..TTT",
+    "TTT.TTT.,,.,,TT---*.,,TT.T...TTT",
+    "TTT.TTTT,,T,,TT---T,TT,,,,,,.TTT",
+    "TTT.TT,TTTT,,TT---.TT,,.,,,,.TTT",
+    "TTT..,,TT,.,,T,---TT,.,,.,,,.TTT",
+    "TTT.TT,TTTTT,TT---TTTTTTTTT..TTT",
+    "TTT.TT,TT,TT.T.---......TTTT.TTT",
+    "TTT.TTTTT.TT..,---......TTTT.TTT",
+    "TTT.TT,,,,TT.T,---......TT...TTT",
+    "TTT.TT,,,.:..TT---......:TT..TTT",
+    "TTT..,,,,.,,.TT---,,,-,,,TT..TTT",
+    "TTT.T,,,..,TTTT---T,T.T,,TT..TTT",
+    "TTT.TT,,,,TTTTT---TTT,TT,TTT.TTT",
+    "TTT.,T,,.,TTTT.---T...TTTTT..TTT",
+    "TTT.TTTTTTTTTTT---T.T.TTTTTT.TTT",
+    "TTT.T,,T...*...---TT..,,,TTT.TTT",
+    "TTT....TTT.....---TTT..,,,,:.TTT",
+    "TTT.TTTTTTTTTTT---TTT..,,TT..TTT",
+    "TTT.TTTT..T..T.---..,,.,,TT..TTT",
+    "TTT.TTT...TT...---,,,,,...*..TTT",
+    "TTT.T.T:...*...---,,,,,TTTT..TTT",
+    "TTT.T.T.,,,,,,.---.,,,.TTTT..TTT",
+    "TTT...........----...........TTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "N",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "S",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        7,
+        14
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        19,
+        44
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        17,
+        4
+      ],
+      "text": "Fort Pitt Bridge"
+    },
+    {
+      "at": [
+        17,
+        59
+      ],
+      "text": "Fort Pitt Bridge"
+    },
+    {
+      "at": [
+        11,
+        27
+      ],
+      "text": "Fort Pitt Bridge"
+    }
+  ],
+  "people": [
+    {
+      "id": "pit_rt_fort_pitt_bridge",
+      "name": "Seraphina",
+      "at": [
+        5,
+        22
+      ],
+      "facing": "S",
+      "sprite": "woman_2",
+      "role": "talk",
+      "lines": [
+        "Come out of the tunnel at night and the whole city used to light up in front of you, all at once.",
+        "Now you see the rivers shining and not much else. Keep to the walkway. The deck's gone soft in spots."
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        15,
+        19
+      ],
+      "dex": 54,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        16,
+        7
+      ],
+      "dex": 418,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        23,
+        26
+      ],
+      "dex": 422,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        21,
+        8
+      ],
+      "dex": 7,
+      "zone": "waterfront"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        9,
+        25
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        11,
+        20
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        11,
+        14
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        24,
+        56
+      ],
+      "item": "{item:17}"
+    }
+  ]
+}

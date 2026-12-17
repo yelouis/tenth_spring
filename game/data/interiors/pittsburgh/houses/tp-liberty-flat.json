@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "id": "pittsburgh:tp-liberty-flat",
+  "area_id": "hood:pittsburgh:the-point",
+  "title": "Liberty Avenue Flat",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Liberty Avenue Flat",
+      "theme": "wood",
+      "kit": "cottage_rowhouse",
+      "width": 12,
+      "height": 11,
+      "grid": [
+        "############",
+        "============",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWRRRRRRWWW",
+        "WWWRRRRRRWWW",
+        "WWWRRRRRRWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWDDWWWWW"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_reading_table_lamp",
+          "at": [
+            5,
+            4
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_wall_window_2x1",
+          "at": [
+            3,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_window_2x1",
+          "at": [
+            7,
+            0
+          ]
+        },
+        {
+          "fixture": "em_bookshelf_2x2",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "fixture": "em_cot_cabinet_2x2",
+          "at": [
+            9,
+            1
+          ]
+        },
+        {
+          "fixture": "em_chair_e_1x1",
+          "at": [
+            4,
+            5
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            1,
+            8
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            10,
+            8
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "pit_tp_lodger",
+          "name": "Genevieve",
+          "at": [
+            8,
+            5
+          ],
+          "facing": "W",
+          "sprite": "woman_1",
+          "role": "talk",
+          "text": [
+            "From this window I watched every bridge go dark that night, one after another, faster than I could count.",
+            "Then it was only the rivers, shining a little under the moon. They never went dark. They still haven't."
+          ]
+        }
+      ],
+      "items": [],
+      "signs": []
+    }
+  ]
+}

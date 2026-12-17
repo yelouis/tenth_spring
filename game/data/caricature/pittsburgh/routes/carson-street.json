@@ -1,0 +1,365 @@
+{
+  "schema": 1,
+  "id": "route:pittsburgh:carson-street#1",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTT..........................................................................................................................................................................................................................................................TTT",
+    "TTT...,,,....TT,TTT.T.T.,,..TTTTTTT.,,,,,,,TT..T.T.,,,,,,.TTTT.TTT....TT,,..*,,TT....T*T..,,....,TTTT.,TT*TTTTTT...,,,TT..,,,,....TT.TTTTTT.,,TTTTT........,,..TT..TTTTTT...TTT.,,T,,TT.TTTT.,,,.TTT.*.T:...,T,TT.,,,T...TT.,,,TTTT..,TTTTTT.....*..TT.TTTTT.TTT",
+    "TTT.,,,TT.,,,TTTTTTTT,,,,.*.TTTTTTTT,,,,,,,,.TTTTT:,,,.,,,,TTT..TT..,,.T.,,,.,,TT..,,T,,..,,....,,,TT:,TT,.*.TT.....**,T,,,,,,,...TT,TT.TT.....TTTT..,,,,,,,,TTT...TTT*TTTT.TTT.TTTT.TT,TTT.....,TTT,,,TT..,,TTTTT.TTT...TTT,,.TTTT..,TTTT.T...:..,,.T.TTTTT.TTT",
+    "TTT.....T..,,,TT,..TT,T*..........TT..,,,,.TTT,,,,,,,,,,,..*...TTT:......,,....TT..,,,,.....,,,,,,,,,,,TT.TTTTT,,,....,T....,,TT..TT,,,,,,,..,,,,TT..,,,,,,,.TTTT...,,,,.TT.TTT...TT.TTTTTTT...,,TTT,,,.....,,TTTT..TT...,T,,..TTTT..TTTT.......*.,,TT.TT....TTT",
+    "TTT..:.TT..,,T....,TT,,,,TT,TTTTT.TT..TTT,,TTT..,,,,,,.TTTT..TTTTT.TTT.,,TT,,TTTTTTT,T..T.,,TTT.....,,,TTTTT,TTTT,,...TTTT...,,,,,,,.,T,TTTT.,,T..TT,,,TTTTTTTT,,,,TTTTTTTT.TTTTT,TT.TTTTTTTTT...T..T.TT.....TTTTTTTTTTTTTTTT.TTTTTT.TTTT.,T.....TT,.,,TTTTT.TTT",
+    "TTT.....,,.,,T....,TT,,.,,T,TT.TTTT....TT,,TT,,.,,...,,,.TT.,.,TTT.TTT.,,TT.T.TTTTT..TTTT.,TTTT.*..,,,,TT.TT,TTTTT,...TTTT....,,,,,,,,T.,,TT..TT.TT.,,,,,TTTTT.,,,,TTT,,,TT.TTTTT,,,,:TT..TTTT...TT.TTTT....:.TTTTTT..TTTTTTT.TT...T..TT..*T.....TT,,,,TTTTT.TTT",
+    "TTT.....,,,,,T....,,TT,.,,T.,,,,TTT..TTT,,,.TT,,,,,,,,,,,...,,TTTTT....,,....:.TTTTT..,TT....TT,,,,,,,,TT.TT,T,.......TT.T....,,,,,.:..................,T.....,,,,,TTT...TT.TTTTT,,,,TT.T...,,,...T.TTTT.,,,..T..:.TT..,,,TTTTTTTT...T.T...T.......,,,,..T...TTT",
+    "TTT.T.T..,,,,T.....TTT.:TTT.,,,,TTTT,,,..,,..TT.TTT,TTT,T..TTTTTTTT.*.T.TTT.TTTT..TTTT.TTT.TT.TTT......,,,...TTTTT:TT.T..,,.TTTTT...*T.T......T,,,,T.T.TTTT...,,,T,TT..,,TT.TTTTT...:....,,,,,T,,TT.TTTT.,,,....TTTTT.,,,TTTTT,TTT...,,,,,,........,,,.TT.TT.TTT",
+    "TTT.TTT,,,,,...-....,TTTTTT.,,,,..TT,,,,,,,.TTT,TTT.TTTTT...TTTTTTT,,.TT.,T.T,,,..TTTTTT...TT.TTT........,TTTTTTTT.,,TT..TT.TTTTT.,,,T.T..,,,,TT..TTTT,TT,,,,.,,TT,TT,.,,TT....TT..,,,,,.,,.,,TT,,..TTTT.,,,,,....TTT....TTTT.,T,.,,,,,,,,,,..-*..,,,,,TT.TT.TTT",
+    "TTT.,,,,,,,...,,.,,.TTTTTTT.,,,,,.T.,,,..,,,..TTTTT.T.TT,,.TTTTT.....,,,,T..T,,,,.TTTTTT.T..........,,,..,TTTT.TT...TTT.......,TT,,,,TT...,,,,TT*TTTTT,TT,,,..,,T.,TT,...TTTT,,TT.,,,,..,,,,,,,,,.,,,TTT.*,,,.,,T,TTT...,,..TT,TT...,,,,,,,.......,,,,,TT,,..TTT",
+    "TTT.,,,,,,...T,,:,,...TTTTT.,,,T,T..TTT,..*TTTTTT......TT.T..TTTTT...,TTTTTT......TTTTTTTT.TTTT..TTT,,,,,.TTTT*TTT.TTTTTTT,,,,,TTTTT..TT...TT,TT,TT..,,,,.,T,,,,TTTTT,,,.TT.TTTT,..,,T,.TTTT,,.TTTT,TT*T..,,.TT,TTTTT...,TTTTT,TTT*,,,,.T,TT.TTTTT,TTT.TT.,,.TTT",
+    "----,,,,,,...,T,,.,,..TTT.T..,,TTTTTTTT.,,,TT,TT:,,,,,,TTTT,,TTTTTT.,,TTT.TT....,,TTTT.TTT.TTTT...TT.,,,,,,TTT.,,,,TTTTTTTTT,,,TTT,T,TTT...TT,,,,,.,TT....T..,,,T.TTTT,,.TT.TTTT,,,,.TT.TTTT..TTTT.T,,,....:..,,T,T,,....TTTTT.,,..,,,,,TTTTTTTTTTT,TT,TT.,,----",
+    "-----------------------------------------------------------------------------------------------------------------------!----------------------------------------------------------------------------------------------------------------------------------------",
+    "----------------------------!-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------",
+    "----------------------------------------------------------------------------------------------------------------!-----------------------------------------------------------------------------------------------------------------------------------------------",
+    "TTT........,,,......:.........,,,,,......,,......,,,,........,,,,,..............,,,,......:..,,,...,,.,,,,......,,,..,,....,,,.......*.......,,,....................,,,,.,,,........,,,...,,,......,,,,....,,,,,,,,.,,,,*.,,,,,,.,,,,....*..,,,,,..*.:.......TTT",
+    "TTT...,TTTTT,T,TT..,TTTTTTT.TT,TTTTT.....,TT...,,TT.TTT...TTTTT,..,TTT...,,,TTTT,,.TT.T,,,.TT,,,,TT..TT,..TTT.TT,,,TT,T.TTTTT.TT.TTTTTTTTTTTT.,,,TT.TT..TTTTT,,,TT.,,,TTTTTTTTTTTTT.,T,,....TT...TTT,,,T,.TTTTT,,,..T,TT,,,.TTTT..,,TT..TTTTTTTT*TT.TT.TT..,.TTT",
+    "TTT........T,,,....,,.TTTTT.TTTTTTTT.T.,,,...,,,,..,TTT*.,TTT.,,,,.TTT,,,,,,TTT...TTT.TT,,.TT.........,,.:TTT...,,.TT.TTT.TTTTTTTTT,,T.T......,,.TT,TT.TTTT...*..T,,,,,..TTTTTTTTTT...TT,,,..*...TTT,,,T..TT,TT,,,,TT,,,,,,...,,,,,,,...TTTTTTT.....TT..T..,.TTT",
+    "TTT.,,....TT,,,,.,,,,,TT.......TTTT.TT.........,,,..TTT..,T,....,,,,TT..,,,,TTTT.,TTTTTT,..TTT..,,,.,,,...TTT.:.,,,.T,TTT.TTT.,,,,,,,,..,,,,..,,.TT,TT.TT..,,...TT.,,,,,,TT.,.TTTTT..T.T...,,,.:.TTT.:..T..,,,,,,.,T,.,,,,..........,,,,T,,.......,,TT..*....TTT",
+    "TTT.TTTT.TTT,T.TTT,,T,TTTT,TTTTT.,,.....TTT...TTTT,.T.T.*,TTTTT.TTTTTT.:,,,,T..TT,,,,TTT...T....,T,,,,,,.....TTT...TT,TT,..,TT....TTT,.,TTTT..*.....TT.TTTT,,,,,TT.TTTTTTTTTT,..TTT........,TT,..T.....TT.,,,,,,T.TTTT,,,TT.TT......,,,,,....,,.......:.,,.,.TTT",
+    "TTT.TTTT*TTT,,,TTT,,T.....T,,,TT.,,,,,,,T,.,,..TT....,,,..TTTTTTTTTT,,..,,,,T,,TTT.,,TTT...TT*..,TT.,,.......TTT..*TTTT...,,T,....TTT,.,TTT.:.,,,,......TTT..,,,,,.TTTTTTTTTT..TTTT........TTT...TTT..,,,..,,,TT,.TTTT.,,TT,TT.....,,,,...,,,,,,,,...,,,,,,,.TTT",
+    "TTT....T.TTT.TTTT.!TT*...,,,,,,.,,,,.,,,TTT,,.,,....,,.,,,..TTTTT.....*..*,,,,.TTTT,,TT..,,T,,,.,T.......*,,,TTT...TTTTT.,,,T..........,,.....,,.......TTTT..,,,...TTTTT,TTTT..TTTT......:.TTT,,,,...,,,,,,..TTTTTTTT..,,TT,,,.....,,,.,,,,,,,,,,,...,,,,,,,.TTT",
+    "TTT.TTTTTTTTTTT.T..TT,,,,TT,,,.TT..:...,TTTTTT,,,,,,TTTTT...,TTT,TTTT.TTTT,,,,.TTTTT,TTT...TTTTTTTTT.T...,TT,TTTTTTTTTTT.T,T......TT,TTTT:....T.:,,,,TTTTTTTTTT,,,,TTTT..TTTT....,TT..,,TTT*..,,,T,TTTTTT,TTTTTTTT.TTT...TT.TT,,TTTT,,,,,T,T.TTT,TT.TT,,,T,..TTT",
+    "TTT.TTT.,,TTT....,,......TTT,,,TT........TTT.TTTT,,,,,TTTT..TTTT.T,TT.TTTT.,,,.TTTT........TTTTTTTTTT....,TT.TTTTTTT.....T,,,,,,,,TT,TTT..,,,..T...,TTTT.TTTTTTT.......,,TT.T..*..TTT,,,TTT..,,,...,TTTTTTTTTTT.TT..,,,..TT.TTTTT.TTT.**TT.TTTTT.TT.T..TTT...TTT",
+    "TTT.TT.,,,TTTTT.,,,,,.*..............,,.TT.T.TTTT,,.TTTTTTT.TTTT.T.TT..TTT.,,,.....,,...,,..TTTTT,,,,T...,,,,TTT,,,,......,,,.,,,,,,,T..TT,,,,,T,,*.TTTT.TTTTTT......,,,,..,,,,,,...T,,,,.......,,TTTT....TTTTT....,,,.,,,,....TT.T..,,,TT........T,TTTTTT...TTT",
+    "TTT..........................................................................................................................................................................................................................................................TTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "W",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "E",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        14,
+        7
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        236,
+        7
+      ]
+    },
+    {
+      "stamp": "house_s_c_door2",
+      "at": [
+        126,
+        22
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        4,
+        17
+      ],
+      "text": "Carson Street"
+    },
+    {
+      "at": [
+        251,
+        17
+      ],
+      "text": "Carson Street"
+    },
+    {
+      "at": [
+        123,
+        11
+      ],
+      "text": "Monongahela Incline"
+    },
+    {
+      "at": [
+        130,
+        10
+      ],
+      "text": "Carson Street — east to South Side Flats"
+    }
+  ],
+  "people": [
+    {
+      "id": "pit_rt_carson_street",
+      "name": "Bernardo",
+      "at": [
+        114,
+        6
+      ],
+      "facing": "S",
+      "sprite": "town_man",
+      "role": "talk",
+      "lines": [
+        "Carson Street runs under the mountain to the South Side. The Monongahela Incline's still standing up there.",
+        "It's smaller than the Duquesne, and its cars are stuck halfway. Don't climb its tracks. Use the steps."
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        46,
+        20
+      ],
+      "dex": 52,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        73,
+        21
+      ],
+      "dex": 431,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        160,
+        16
+      ],
+      "dex": 81,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        242,
+        23
+      ],
+      "dex": 568,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        175,
+        16
+      ],
+      "dex": 16,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        154,
+        16
+      ],
+      "dex": 19,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        204,
+        17
+      ],
+      "dex": 21,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        148,
+        17
+      ],
+      "dex": 25,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        229,
+        15
+      ],
+      "dex": 35,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        218,
+        19
+      ],
+      "dex": 39,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        77,
+        17
+      ],
+      "dex": 83,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        18,
+        17
+      ],
+      "dex": 84,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        61,
+        16
+      ],
+      "dex": 96,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        111,
+        16
+      ],
+      "dex": 100,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        68,
+        16
+      ],
+      "dex": 102,
+      "zone": "retail"
+    },
+    {
+      "at": [
+        52,
+        7
+      ],
+      "dex": 108,
+      "zone": "retail"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        55,
+        21
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        39,
+        10
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        24,
+        16
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        241,
+        10
+      ],
+      "item": "{item:17}"
+    },
+    {
+      "at": [
+        154,
+        17
+      ],
+      "item": "{item:18}"
+    },
+    {
+      "at": [
+        53,
+        16
+      ],
+      "item": "{item:22}"
+    },
+    {
+      "at": [
+        237,
+        6
+      ],
+      "item": "{item:25}"
+    },
+    {
+      "at": [
+        200,
+        14
+      ],
+      "item": "{item:38}"
+    },
+    {
+      "at": [
+        69,
+        9
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        12,
+        14
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        155,
+        15
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        89,
+        22
+      ],
+      "item": "{item:17}"
+    },
+    {
+      "at": [
+        125,
+        18
+      ],
+      "item": "{item:18}"
+    },
+    {
+      "at": [
+        166,
+        10
+      ],
+      "item": "{item:22}"
+    },
+    {
+      "at": [
+        149,
+        15
+      ],
+      "item": "{item:25}"
+    },
+    {
+      "at": [
+        21,
+        13
+      ],
+      "item": "{item:38}"
+    }
+  ]
+}

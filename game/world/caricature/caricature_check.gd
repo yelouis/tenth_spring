@@ -2478,12 +2478,20 @@ static func check_town(compiled: Dictionary, area: Dictionary, town_rect_overrid
 			patch_seen[key] = coords
 
 	# T6: Sizes & entity counts (generalized by area kind & area's own zone pools)
+	var roster_lm_stamps: Dictionary = {}
+	for lm_var in (area.get("landmarks", []) as Array):
+		if lm_var is Dictionary:
+			var lm_stamp := str((lm_var as Dictionary).get("stamp", "")).strip_edges()
+			if not lm_stamp.is_empty():
+				roster_lm_stamps[lm_stamp] = true
 	var oversized_town_buildings := 0
 	for pv in (compiled.get("placed_objects", []) as Array):
 		var po: Dictionary = pv
 		var ow: int = int(po.get("w", 0))
 		var oh: int = int(po.get("h", 0))
 		if ow <= 11 and oh <= 13:
+			continue
+		if str(po.get("form", "")) == "pending" and roster_lm_stamps.has(str(po.get("pending_id", ""))):
 			continue
 		var sid := int(po.get("stamp_id", 0))
 		var s_def: Dictionary = TileSynth2.STAMP_TABLE.get(sid, {})

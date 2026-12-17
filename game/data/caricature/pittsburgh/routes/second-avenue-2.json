@@ -1,0 +1,252 @@
+{
+  "schema": 1,
+  "id": "route:pittsburgh:second-avenue#2",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTT.........................................................................~~~~~~~~.........................................................................TTT",
+    "TTT.TT,,,......:TT..,TTTTTT.TTT...,,,TT.T,,,,.TTTT,,TT,T,T......T.TTTTTTT.TT~~~~~~~~.TTTTT,,,,......TT.TT...:..TTTTT....,,,..T,T,.TTTT..T,TT,,,,TTT.TTT...TT.TTT",
+    "TTT.TT..*..,,,,.TT,T..TTTTT.T:....,,,TTTT,,,,,T.TT,,TT,TTTT.:...TTTTT...,,TT~~~~~~~~,TT,.T*,,,,.....TTTTT..,,TTTTTT...TT,,,,TTT,TTTTTT..TTTT,,TTTT..TTT,,,,T.TTT",
+    "TTT....,,..,,...TT.TTTTTTTT.TTT...*..,,,.,,,..T.TT,,TT:..TT.....TTTT....,TTT~~~~~~~~,,,,........,,,.TTTT,,,,,,:.TT..*.TT,,,....,TTTTTT...,,,,...TTT.TTT,,,,,.TTT",
+    "TTT.T..,,.TT,T............,,,,,TT,TT*TT.TTTTTTT,,....TT,TTTT,T,..,TTTTTT,TTT~~~~~~~~.TTT..,T..T.T,TTTTTT.*TTT....TTT..TTT.T.T..,,,TTTTTTT.T......T,,TTT,,,,,.TTT",
+    "TTT.TT.,,.TTTT......,,,,.......TT.TT.TT,TTTT.TT...,,TTT...TTTTT.TTTTTTTT....~~~~~~~~.TTTT..TT.TTT..TTTT.,,TTTT.,TTTT...TT,TTT.,,,,T..TTTTTT.........TTT.,,,,.TTT",
+    "TTT.,,....TTTT....,,,,,TT.,,,,.TT,,,,TTTT...*.,,,,,,,,,....TT..,TTTTTT..,,,,~~~~~~~~.TTTT*..T.TTTTTTT,,,,,TTTT,,TTTT*.TTTTTTT.,,,,.,,,,.,,*T.......,TTT......TTT",
+    "TTT.TTT,..T.TT....,,,,,.,,,,,,,TT,,T,TTTTT.,,,TT.TTT.TTT..TT,,,,T.TT..*,,,.T~~~~~~~~.TTTT.TTT.TTTTT....TTT,..TT,TTTT..TTTTT...TTTTTT....TTTT.......,TT,TT....TTT",
+    "TTT.T,TT,.,,,T,-..,,....,,,,,....,T,,,,.TT.,,,TT,TTTTTTT.,,,...,,,,.T:,,,TT.~~~~~~~~*TT.,.TT.....,,TT..TT..,,.T,.T,,,,TTTTT.TT..TTTT...,TT.*..-..:.,,,,TT....TTT",
+    "TTT..,,T..,,,,,,,,,,,,...........,T,,,..**.,,,.,TTT*.TTT,,,,,,,....TT.,,,T..~~~~~~~~...TTTTT.:..TTTTTT.T,,T...,,TTT,....T..,T,.,,,T...,,T,.:*.....*..,,,,,,,.TTT",
+    "TTT...,TTTTTTT,,TTT,,,,,,,T,TTTTTTTT.TTTTT....TTTTT.TT..T,T,,...TT.:,,TTTTT.~~~~~~~~,,TTTTTTTTTT.TT,T..TTTT...,,,....,TTTTTTTTTT......TTTTTT,,,,.TT...TTT,,,.TTT",
+    "----..,,TTTT,T,,T.,T,.,,,TT.,TTTTT,..TTTT.....TTTTT.TT,TTTTT,,,,TT..,,TTTTT.BBBBBBBB.,,,,T..TT...TT,T,.TTTT,..........TTTTTTTTTT...,,TTTTTTT,,,..TT.T.TTT,,.----",
+    "----------------------------------------------------------------------------BBBBBBBB----------------------------------------------------------------------------",
+    "---------------------------------------------------------------!------------BBBBBBBB----------------------------------------------------------------------------",
+    "------------------------------------------------------------------!---------BBBBBBBB----------------------------------------------------------------------------",
+    "TTT...,,....,,,,...,,,.,,,,........,,,,....*..,,,,,,,,,,,..,,,,........,,,,.BBBBBBBB...,,,,...,,.:....,,:.................:......,,,..,,,,,,.....,,,.........TTT",
+    "TTT..,,,T....TT..TT,,,TTTT.TTTT...TTTT,.TTT...TTTT,,TT,,,....TTTTTTT.T,,,TTT~~~~~~~~...,TTTTTTT..::..TTT.,T,T.,,TT,,,.TT..,,....TT,,.TT,,T.TTT.*.TTTTTT......TTT",
+    "TTT....TT,,.....,,,,..TT,TTT..T...TT....TTT.,,TTTT,,TT.,,,,...TTT...........~~~~~~~~...,TTTTTTT.....TTT..TT,T..,,,,,,,,,..,,,,,TT,,,..TTTT,TTT,,..TTTTT...TT.TTT",
+    "TTT.:,,T.,,,..,,,,,,,:,,,TT..*.....*.,,,,TT.,,..*T,,,,,,,,..,TTTT.....,,...,~~~~~~~~....TTTTTTTT.*..T.TTTTT*T..,,,,,,.........,TT,,.,.,TT.....,,,TT.TTT...TT.TTT",
+    "TTT.TTT,.,...,,,TT,T..TT.TTTTTT..,,,,,,,,..,,,TTTT.T..,TT,,,,TTTTT.T,,,T,TTT~~~~~~~~T.T.TTTTTTTT..TTT.,TTTTTT..,,T,,,..........TTTTTTTT,TTTT.,,,TTT.TTTTTTTT.TTT",
+    "TTT.TT.TT,,...,,TT,TTTTT.TTTTTT,,,,,,,.,,..,,,T..TTT..,TT,,,,.,TT,,,T,T,,TTT~~~~~~~~..T....TTTT,,TTTT.,T,,.....,TT,,,,....,,,,,TT.TT,,T.TTT..,TTTTT.,TTTTT,,.TTT",
+    "TTT.TT.TT,,.......,TT,.,,TT..TT..,,,,,.,,,,,,*.T..TT,,,..,,,,TTTTT,...,,,T,T~~~~~~~~T.TT...TTTT.,TT,..,TT*......TT,,,,,*..,,,,,...TTT.....,,,,,,,TT.,,,TTT,,.TTT",
+    "TTT.,,,T..T..TT...,TTTT,*...TTT...TTTTTTT.,,,.TT....TTTT.,TTTT.TTT:...,,,T,T~~~~~~~~..T.TTT..TT.,TTTT.,TT,TT.TT.TT*.,,T,..,,,,,TTTTTT.,,TTTTTTT.....T,,TTTTT.TTT",
+    "TTT.,,,.TTT..TT..,,,,....:.,TT.,,,,.TTTTTTT...TT....T....,TTTT,,T,,,,,,,,,.,~~~~~~~~.,,.T.:,,..,,TTTT.T,....,TT,TT.,,,,T,.,,TT.T,,TTTT,,TTTTTTT.,,,,T.T.*.TT.TTT",
+    "TTT........,,,,,,,,*.....,,,TT.,,,,,,T,T.,,,,,.,,,,.TTTT.,TTTT.TTT,,.,,,..,,~~~~~~~~.,,.TT,,,,,,.,,,,.....TT,,,..T.,,,,,,,,,TT..T,,.....TT.TTTT.,,,,,TT.,,TT.TTT",
+    "TTT.........................................................................~~~~~~~~.........................................................................TTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "W",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "E",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        14,
+        7
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        140,
+        7
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        4,
+        17
+      ],
+      "text": "Second Avenue"
+    },
+    {
+      "at": [
+        155,
+        17
+      ],
+      "text": "Second Avenue"
+    },
+    {
+      "at": [
+        75,
+        11
+      ],
+      "text": "Homestead Grays Bridge"
+    },
+    {
+      "at": [
+        84,
+        10
+      ],
+      "text": "Second Avenue — east to Carrie Furnace"
+    }
+  ],
+  "people": [],
+  "street_pokemon": [
+    {
+      "at": [
+        135,
+        17
+      ],
+      "dex": 399,
+      "zone": "wilds"
+    },
+    {
+      "at": [
+        8,
+        9
+      ],
+      "dex": 396,
+      "zone": "wilds"
+    },
+    {
+      "at": [
+        108,
+        17
+      ],
+      "dex": 406,
+      "zone": "wilds"
+    },
+    {
+      "at": [
+        21,
+        13
+      ],
+      "dex": 401,
+      "zone": "wilds"
+    },
+    {
+      "at": [
+        41,
+        23
+      ],
+      "dex": 1,
+      "zone": "wilds"
+    },
+    {
+      "at": [
+        133,
+        11
+      ],
+      "dex": 4,
+      "zone": "wilds"
+    },
+    {
+      "at": [
+        39,
+        17
+      ],
+      "dex": 7,
+      "zone": "wilds"
+    },
+    {
+      "at": [
+        86,
+        20
+      ],
+      "dex": 10,
+      "zone": "wilds"
+    },
+    {
+      "at": [
+        20,
+        10
+      ],
+      "dex": 13,
+      "zone": "wilds"
+    },
+    {
+      "at": [
+        71,
+        16
+      ],
+      "dex": 16,
+      "zone": "wilds"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        109,
+        21
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        75,
+        15
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        33,
+        17
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        9,
+        11
+      ],
+      "item": "{item:17}"
+    },
+    {
+      "at": [
+        56,
+        16
+      ],
+      "item": "{item:18}"
+    },
+    {
+      "at": [
+        120,
+        16
+      ],
+      "item": "{item:22}"
+    },
+    {
+      "at": [
+        56,
+        15
+      ],
+      "item": "{item:25}"
+    },
+    {
+      "at": [
+        127,
+        15
+      ],
+      "item": "{item:38}"
+    },
+    {
+      "at": [
+        57,
+        10
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        10,
+        11
+      ],
+      "item": "{item:27}"
+    }
+  ]
+}

@@ -102,6 +102,11 @@ EXEMPT_FULL_NAMES_BY_CITY = {
             "Benny Ruiz",
         )
     ),
+    "pittsburgh": frozenset(
+        (
+            "Dorota Zielinski",
+        )
+    ),
 }
 
 EXEMPT_FULL_NAMES = EXEMPT_FULL_NAMES_BY_CITY["washington-dc"]

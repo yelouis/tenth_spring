@@ -1,0 +1,265 @@
+{
+  "schema": 1,
+  "id": "route:pittsburgh:second-avenue#1",
+  "rows": [
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTT...........----------.....TTT",
+    "TTT.TTTTTTT.,,,---------.TTT.TTT",
+    "TTT.TTTTTTTT,,,---------.TTT.TTT",
+    "TTT.T.....TT,,,,...,,---,TTT.TTT",
+    "TTT..T.TTTTTTTT:.T*TT---.,TT.TTT",
+    "TTT.TT....TTTTT.TT.,,---TTT,.TTT",
+    "TTT...*TTTT....,TT,..---.*TT.TTT",
+    "TTT.TTTTTTTTTTTTTT.TT---TTTT.TTT",
+    "TTT..TT,,....T...,,,T---T.,,.TTT",
+    "TTT..,,,,,TT.TTT..,,,---T....TTT",
+    "TTT.*.,,,,TTTTTTTTT,,---.TTT.TTT",
+    "TTT.,,,....TT...TTTT,---.TTT.TTT",
+    "TTT.,,,.....,,:.....,---.....TTT",
+    "TTT.TT......,TTTTT..T---TTT..TTT",
+    "TTT.TT,.....,T,....TT---TTT,.TTT",
+    "TTT.....-...,TTTTT.T.---TTT..TTT",
+    "TTT.TTTT.,TT,,TTTT...---TTTT.TTT",
+    "TTT.TT,.,,TTT,,,,T.,,---.TTT.TTT",
+    "TTT.TT.T.......,TT,,,---,,...TTT",
+    "TTT.TTTT*,,,.,,,TTTTT---TTT,.TTT",
+    "TTT.T:T......,,,TTTTT---TTTT.TTT",
+    "TTT.....,,.....,,,,.T---:TTT.TTT",
+    "TTT.TTT.TTT,,T,,,..TT---TTTT.TTT",
+    "TTT...T.T:.T,TTT,..TT---T..:.TTT",
+    "TTT.T.TTTT.,,,*......---,,,..TTT",
+    "TTT.TTTTT,,,.TT,,,,T.---,,,,.TTT",
+    "TTT.......,,,TT,,,,T.---,,,,.TTT",
+    "TTT...,,,,,,,T.,,,.TT---.,,..TTT",
+    "TTT.TT.T,,.*....TTTT.---T....TTT",
+    "TTT.T.TTT....,,,TT.,,---T,,,.TTT",
+    "TTT..*.TT....,,,TTTT*---T....TTT",
+    "TTT....T,,TT....TTT,,---T....TTT",
+    "TTT....,,,TTT......,,---..,,.TTT",
+    "TTT.....,,.,,,,..,,,,---,,,..TTT",
+    "TTT..,,,TT,,,..!..,TT---TTTT.TTT",
+    "TTT...,TTTT,,,...,,T.---TTTT.TTT",
+    "TTT..,,,,:..,,,.*,,T,---.TT..TTT",
+    "TTT....TTT...,,,TTTTT---.TTT.TTT",
+    "TTT...,,TT.,,,,.TTTTT---,T,,.TTT",
+    "TTT.:.,TTT.,,,.,,,.TT---.TTT.TTT",
+    "TTT.T.TTT,.T,,,,,,,TT---.TTT.TTT",
+    "TTT.T..,T,TTT..,,,,,,---.T...TTT",
+    "TTT..TTTT,,TT..,,.,,.---...,.TTT",
+    "TTT..*.TTTTTTT..,TTTT---TT.,.TTT",
+    "TTT.TTTTTTTT.T..TTTT.---TT...TTT",
+    "TTT.TTT......,,,TTTTT---T..,.TTT",
+    "TTT.TTT....,,TTTTTTTT---.....TTT",
+    "TTT.,,,.....,,TTTTTTT---..,,.TTT",
+    "TTT.,,,....,,,,.TT,TT---..,,.TTT",
+    "TTT.,TT,..,,.TTTTT,,,---.TTT.TTT",
+    "TTT...,T,.,,,..TT..,,---.TTT.TTT",
+    "TTT.TTTTT....TTTT*.,,---.*...TTT",
+    "TTT..TTTT.TTTT,,TTT,,---.,,,.TTT",
+    "TTT.TTTTTTTTTT,,TTT..---.,,,.TTT",
+    "TTT....TTTTT.T....,,,---.....TTT",
+    "TTT.TTTTTT....:.TT,TT---.T...TTT",
+    "TTT.TTTTT,,,,...TT,TT---TT.*.TTT",
+    "TTT....TT....*....,TT---,,,..TTT",
+    "TTT...,TT,......TT,,,---TTTT.TTT",
+    "TTT...,,,,,,,,..T*,,,---,,TT.TTT",
+    "TTT..,,,,,,,...,TT...---.TTT.TTT",
+    "TTT.TTT:TT...TTTT,,T,---TTT..TTT",
+    "TTT.,,TTTTT.:TTTT,,,T---TTT..TTT",
+    "TTT.TTT......TT..,,TT---TTT*.TTT",
+    "TTT.TTT....,,TTTTT,,,---T....TTT",
+    "TTT.*T..,,,,.TT,,T.,,---...*.TTT",
+    "TTT..,,,,,,,,T.,,,,,,---.....TTT",
+    "TTT......TT,,TTT.,,TT---.T.T.TTT",
+    "TTT.:,,TTT,.TTT...,T,---.TTT.TTT",
+    "TTT..,,..T...TTT...*.---.TTT.TTT",
+    "TTT.TT,TTTT.TTTT..TTT---..*..TTT",
+    "TTT.TT,TTTTTT.,,TTTT.---*....TTT",
+    "TTT...,TT..T.....TTTT---..,,.TTT",
+    "TTT...,TTT,,.TT.T..TT---..,,.TTT",
+    "TTT.,,,.......TTTT.TT---T....TTT",
+    "TTT.,,...*.,,TT.,T,.,---....----",
+    "TTT....,,,,,,,..TT.TT-----------",
+    "TTT...,,,,,,....TT,TT-----------",
+    "TTT..,TT.,,,,...TT...-----------",
+    "TTT..,,,,,TTTT,,TT*,T,.*.,,..TTT",
+    "TTT.,,,,,.TTTTT,,,.TTT,,,,,,.TTT",
+    "TTT.,,,,*.TTT.,,,,,TTT,,,,,..TTT",
+    "TTT.,,,,,.TTTTT..,,TT,.,,,T..TTT",
+    "TTT.,,,,..TT.TT..,,TTTT,,TT,.TTT",
+    "TTT.,,,,:....TT..,,..........TTT",
+    "TTT.TTT,,,,TTTTT...TT....,,..TTT",
+    "TTT.TTT,,.T.TT,....TT....,,,.TTT",
+    "TTT.,,.,,.....TT.:.TT....,,,.TTT",
+    "TTT.,,,,,,.,,TTT.,,,,........TTT",
+    "TTT..........................TTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "N",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "E",
+      "at": 78,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        7,
+        14
+      ]
+    },
+    {
+      "stamp": "house_s_c_door2",
+      "at": [
+        7,
+        48
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        17,
+        4
+      ],
+      "text": "Second Avenue"
+    },
+    {
+      "at": [
+        27,
+        81
+      ],
+      "text": "Second Avenue"
+    },
+    {
+      "at": [
+        11,
+        50
+      ],
+      "text": "Second Avenue — east to Carrie Furnace"
+    }
+  ],
+  "people": [
+    {
+      "id": "pit_rt_second_avenue",
+      "name": "Jozef",
+      "at": [
+        5,
+        38
+      ],
+      "facing": "S",
+      "sprite": "hiker",
+      "role": "talk",
+      "lines": [
+        "Second Avenue follows the river out past the old mill sites to the furnaces. It's a long walk. Bring water.",
+        "The Homestead Grays Bridge crosses over where the steel works stood. Every one of those mills is gone now."
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        13,
+        41
+      ],
+      "dex": 399,
+      "zone": "wilds"
+    },
+    {
+      "at": [
+        14,
+        43
+      ],
+      "dex": 396,
+      "zone": "wilds"
+    },
+    {
+      "at": [
+        23,
+        29
+      ],
+      "dex": 406,
+      "zone": "wilds"
+    },
+    {
+      "at": [
+        12,
+        80
+      ],
+      "dex": 401,
+      "zone": "wilds"
+    },
+    {
+      "at": [
+        17,
+        43
+      ],
+      "dex": 1,
+      "zone": "wilds"
+    },
+    {
+      "at": [
+        10,
+        23
+      ],
+      "dex": 4,
+      "zone": "wilds"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        25,
+        11
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        21,
+        20
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        7,
+        36
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        21,
+        6
+      ],
+      "item": "{item:17}"
+    },
+    {
+      "at": [
+        19,
+        81
+      ],
+      "item": "{item:18}"
+    },
+    {
+      "at": [
+        24,
+        86
+      ],
+      "item": "{item:22}"
+    }
+  ]
+}

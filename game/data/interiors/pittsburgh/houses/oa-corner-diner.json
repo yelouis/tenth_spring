@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "id": "pittsburgh:oa-corner-diner",
+  "area_id": "hood:pittsburgh:oakland",
+  "title": "Atwood Street Diner",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Atwood Street Diner",
+      "theme": "wood",
+      "kit": "cottage_wood",
+      "width": 12,
+      "height": 10,
+      "grid": [
+        "############",
+        "============",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWRRRRRRWWW",
+        "WWWRRRRRRWWW",
+        "WWWRRRRRRWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWDDWWWWW"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_supply_crate",
+          "at": [
+            9,
+            5
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_wall_notice_1x1",
+          "at": [
+            4,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_window_2x1",
+          "at": [
+            6,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wood_table_2x2",
+          "at": [
+            4,
+            4
+          ]
+        },
+        {
+          "fixture": "em_bookshelf_2x2",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "fixture": "em_chair_e_1x1",
+          "at": [
+            3,
+            5
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            1,
+            7
+          ]
+        },
+        {
+          "fixture": "em_trash_can_1x1",
+          "at": [
+            10,
+            8
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "pit_oa_cook",
+          "name": "Dagmara",
+          "at": [
+            7,
+            5
+          ],
+          "facing": "W",
+          "sprite": "town_woman",
+          "role": "talk",
+          "text": [
+            "The diner's griddle ran on bottled gas for three winters. Now it's a woodstove and a cast-iron pan.",
+            "Doctors from the hospital ate here at all hours. One night they stopped coming. Mind that hill after dark."
+          ]
+        }
+      ],
+      "items": [],
+      "signs": []
+    }
+  ]
+}

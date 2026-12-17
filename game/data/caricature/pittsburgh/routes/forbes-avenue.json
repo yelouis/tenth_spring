@@ -1,0 +1,279 @@
+{
+  "schema": 1,
+  "id": "route:pittsburgh:forbes-avenue#1",
+  "rows": [
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTT...........----...........TTT",
+    "TTT.T.TTT.TT,,.---,,TTT.,TTT.TTT",
+    "TTT.TTTTT.,,,,,---..T...,TTT.TTT",
+    "TTT.TTT...,,,,,---..,,,.,,,,.TTT",
+    "TTT.TTTT,,TTTT,---..,,T..TT..TTT",
+    "TTT.TTT.,,TTTTT---....TT.TT..TTT",
+    "TTT...TT,,TTTT.---,,,,,..TT:.TTT",
+    "TTT.TTTT,T.....---,TT,TT.TT..TTT",
+    "TTT..TTTTT,,...---.T.,TT,TT:.TTT",
+    "TTT...,,,,,,...---.T.,,,,,,..TTT",
+    "TTT.TTTTTT...TT---.T:,,,,,...TTT",
+    "TTT.TTT......T,---.TT,,,,,,,.TTT",
+    "TTT.,,,......,,---...,,,,,,,.TTT",
+    "TTT.TTT......TT---.TT,,,,*...TTT",
+    "TTT.,TT....*.TT---..TT,,,,,,.TTT",
+    "TTT.,TT.-....TT---:..,,,,,,,.TTT",
+    "TTT.TTTT..T..,,---.TTT.*,,T,.TTT",
+    "TTT.TTTTTTT...T---.TT..*,TT..TTT",
+    "TTT..........T,---.TTT,,,T,,.TTT",
+    "TTT.TT:T.TTTTTT---!T,,,..T.*.TTT",
+    "TTT.T,TTTTTTTTT---,TT,,.,TT..TTT",
+    "TTT.,,,TTT.*.,,---,,,,,.,,,,.TTT",
+    "TTT.,,,TTT.,,TT---.TTTTT.T,,.TTT",
+    "TTT....TTT.,,,T---.TTTT..T,,.TTT",
+    "TTT....TTT.,,,,---,TTTTTTT,,.TTT",
+    "TTT..TT*.,,,.TT---.TTTTTTTT,.TTT",
+    "TTT.TT...,,,,T*---,TT.TT.T,,.TTT",
+    "TTT.TTT,,,,..TT---,TT,TT.....TTT",
+    "TTT.TTTTTTTTTTT---TT,:T......TTT",
+    "TTT...*TTTTTTT,---T..,,,,....TTT",
+    "TTT.T..,TTTTTT,---T.*...*....TTT",
+    "TTT.TTTTTTT..TT---T...TTTTTT.TTT",
+    "TTT.TTTTTTT..TT---T.....TT*..TTT",
+    "TTT..TTTTTT*..T---....TTTT.T.TTT",
+    "TTT.TTTTTTT..TT---.TT.TT:TTT.TTT",
+    "TTT.T...TT..*TT---,T,,T..TT..TTT",
+    "TTT.T.,,,,.,,TT---*TT..T,,...TTT",
+    "TTT.T..TT.:,,TT---.TT.TT,TTT.TTT",
+    "TTT.*..TT.,,,T,---.TT...*.TT.TTT",
+    "TTT.,,,TT.,,,TT---......,,TT.TTT",
+    "TTT.,,,,,.T.TTT---,T,,TTTTT..TTT",
+    "TTT..,,,,,T,,,T---,T,,..TTT,.TTT",
+    "TTT.....,,,,,,.---,,,,TTT.,,.TTT",
+    "TTT....:TTTTT,,---T...TTT.,,.TTT",
+    "TTT.....,TTTTTT---T.,,,,,....TTT",
+    "TTT........TT,,---T,,,,,,,,,.TTT",
+    "TTT...........,---TTT,TTTTT,.TTT",
+    "TTT.,,,.......,---TT,,..TTT,.TTT",
+    "TTT.,,,....,,,,---TT..TTTT...TTT",
+    "TTT.,,,,...,,T,---.T..TTTTTT.TTT",
+    "TTT...,T...,,T,---,,,....T...TTT",
+    "TTT.*,,T,,.....---,,,....TTT.TTT",
+    "TTT.*,,,,,,TT..---,TT,TTT....TTT",
+    "TTT..,,..,,TTT.---,TT,TTT..,.TTT",
+    "TTT.....,,,,.,,---,TT.TT...,.TTT",
+    "TTT.....,,,,..T---,,,,,TTTTT.TTT",
+    "TTT..TT...TT..T---,,.,,,,T...TTT",
+    "TTT.......TT..T---,,,,...T.T.TTT",
+    "TTT.*,,,,.TTT..---T...TT,TTT.TTT",
+    "TTT..,,,,,TTT,,---TT..TTTT,,.TTT",
+    "TTT..,,,,,,,.,,---.....T.....TTT",
+    "TTT.TT,T,,,T.,,---TTT,TTT*...TTT",
+    "TTT.TTT.T.TT...---TTT,,,...,.TTT",
+    "TTT.TT.,,,TT.*.---,TT...,,,,.TTT",
+    "TTT.TTT,,,TT..T---T,,,..,TTT.TTT",
+    "TTT....,,.,TTT.---T......TT..TTT",
+    "TTT.,,,,,,TT,TT---.*,,*,,,TT.TTT",
+    "TTT.T,T.TTTT.TT---TTTTTTTT.T.TTT",
+    "TTT.T,TTT..*.:.---TTTTTTT....TTT",
+    "TTT....TTT...,,---,,,,,TT,...TTT",
+    "TTT..TTT....T,,---,T**T,,....TTT",
+    "TTT..TTTTTT.,.T---,T,TT.,,,,.TTT",
+    "TTT.T,TTTTT.TT.---.TTTT,,,,..TTT",
+    "TTT.T,,TTTTT.TT---T.....,,,,.TTT",
+    "TTT.TT,TTTTT.TT---T......,,,.TTT",
+    "TTT.TT...,,....---T......,,,.TTT",
+    "TTT.,,,TT,TTTTT---T.......TT.TTT",
+    "TTT.,,,TT,TTT..---...-...TTT.TTT",
+    "TTT.,,,.T,,,.TT---..,,.*.T...TTT",
+    "TTT.TT...,TTTT.---.TTT...TTT.TTT",
+    "TTT.T...*.TTTT,---..TT..,,.,.TTT",
+    "TTT.TT,,,,,,,,,---.TTT..,,.,.TTT",
+    "TTT.T.,,..,,,T.---T...TTTTT,.TTT",
+    "TTT.,,,......TT---T.......T,.TTT",
+    "TTT..,,,,,,,.TT---T...TTTTT,.TTT",
+    "TTT.TTTTTTT.TTT---**TTT..TT..TTT",
+    "TTT..TTT.TTT...---..TTT..T...TTT",
+    "TTT..,,T.TTT.,,---...,,.*,,,.TTT",
+    "TTT.,,,,,,,..,,---...,,..,,,.TTT",
+    "TTT...........----...........TTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "N",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "S",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        7,
+        14
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        19,
+        76
+      ]
+    },
+    {
+      "stamp": "house_s_c_door2",
+      "at": [
+        7,
+        48
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        17,
+        4
+      ],
+      "text": "Forbes Avenue"
+    },
+    {
+      "at": [
+        17,
+        91
+      ],
+      "text": "Forbes Avenue"
+    },
+    {
+      "at": [
+        11,
+        43
+      ],
+      "text": "Hamerschlag Hall"
+    },
+    {
+      "at": [
+        11,
+        50
+      ],
+      "text": "Forbes Avenue — south to Schenley Park"
+    }
+  ],
+  "people": [
+    {
+      "id": "pit_rt_forbes_avenue",
+      "name": "Malachi",
+      "at": [
+        5,
+        38
+      ],
+      "facing": "S",
+      "sprite": "gentleman",
+      "role": "talk",
+      "lines": [
+        "Forbes Avenue runs past the museum and the university out to the park. Hamerschlag Hall's up on the hill.",
+        "The engineers there built a wind generator after the Stillness. The fog took it in a week. We stopped trying."
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        17,
+        43
+      ],
+      "dex": 63,
+      "zone": "institutional"
+    },
+    {
+      "at": [
+        23,
+        14
+      ],
+      "dex": 433,
+      "zone": "institutional"
+    },
+    {
+      "at": [
+        19,
+        7
+      ],
+      "dex": 96,
+      "zone": "institutional"
+    },
+    {
+      "at": [
+        16,
+        39
+      ],
+      "dex": 35,
+      "zone": "institutional"
+    },
+    {
+      "at": [
+        17,
+        29
+      ],
+      "dex": 39,
+      "zone": "institutional"
+    },
+    {
+      "at": [
+        16,
+        34
+      ],
+      "dex": 102,
+      "zone": "institutional"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        6,
+        49
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        11,
+        16
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        17,
+        46
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        16,
+        63
+      ],
+      "item": "{item:17}"
+    },
+    {
+      "at": [
+        18,
+        16
+      ],
+      "item": "{item:18}"
+    },
+    {
+      "at": [
+        20,
+        61
+      ],
+      "item": "{item:22}"
+    }
+  ]
+}

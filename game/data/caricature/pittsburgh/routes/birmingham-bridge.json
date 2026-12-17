@@ -1,0 +1,272 @@
+{
+  "schema": 1,
+  "id": "route:pittsburgh:birmingham-bridge#1",
+  "rows": [
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTT...........----...........TTT",
+    "TTT.T.TTT.TT,,,---,,TT.,,T,,.TTT",
+    "TTT.TTTT..TT,,,---,,,,.,,TT,.TTT",
+    "TTT.TTTTTTT*..,---,,,,,,,TT..TTT",
+    "TTT..,,TT,TT.TT---,,TT,,,T...TTT",
+    "TTT.*,,T.,T,...---,TTTT.*.,,.TTT",
+    "TTT.:..TT,,,..,---.TTTT..,,,.TTT",
+    "TTT.TTTT...TTTT---.TT....,,..TTT",
+    "TTT.TTT..T.TTTT---.T...:.,,,.TTT",
+    "TTT.TTTT..TTTT.---,,,,,,,,.,.TTT",
+    "TTT..TTTT.TTTT.---.T:.TT...,.TTT",
+    "TTT.,,.....T.T,---..T.TT.....TTT",
+    "TTT.,,.....T..T---....TT.....TTT",
+    "TTT........,,TT---TTTTT..T.,.TTT",
+    "TTT...,....,,,.---TTTTT..TTT.TTT",
+    "TTT...,,-,....,---TTTTT..T,T.TTT",
+    "TTT.TTTT,,...TT---.TTTTTT,,,.TTT",
+    "TTT.TTTT,,..:,T---,,.,TTTT,,.TTT",
+    "TTT..,TTT,,,,,.---,TT.T...,,.TTT",
+    "TTT....TTTTT,T,---TTTTTTT,,,.TTT",
+    "TTT....TTT,,,TT---TT..T,.,,,.TTT",
+    "TTT....TTT..*..---....TT,,,,.TTT",
+    "TTT...,T,T..T..---,T,TTTT..,.TTT",
+    "TTT..,,..,TTTT.---TTTTTTT,,,.TTT",
+    "TTT..,,,..TTTT,---TTTT.:,,,,.TTT",
+    "TTT..,,,,.TTTTT---,TTT.,,TTT.TTT",
+    "TTT...,,..TTT..---TTTT.,,TTT.TTT",
+    "TTT...,,,,TTTTT---TT,..,,....TTT",
+    "TTT.TTTT..TTTTT---TTTT.,,T,T.TTT",
+    "TTT.TT.T..T...T---TTTT.,,TTT.TTT",
+    "TTT.......TT..,---T.TT..,TTT.TTT",
+    "TTT....TTTTTTTT---T...TTTTTT.TTT",
+    "TTT....TTTTT..,---TT..TTTT,,.TTT",
+    "TTT.......TTTTT---TT..TT.T...TTT",
+    "TTT.TT.TTTTT:T.---TTT....TT*.TTT",
+    "TTT.T..TT.....,---.TT....TTT.TTT",
+    "TTT...,,,......-!-....:..T.,.TTT",
+    "TTT.T:,,T,,,,TT---.........,.TTT",
+    "TTT...,TTT...TT---.,,,,,,,,..TTT",
+    "TTT.....,,,,.TT---,,,,.,,,,,.TTT",
+    "TTT..,,TT,,..TT---,,,,,,,T,T.TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT~~~~~~~~~~~BBBBB~~~~~~~~~~TTT",
+    "TTT..,,,,...*:.---......,,,,.TTT",
+    "TTT.TT,,,.,,..,---.TTT*,,,,,.TTT",
+    "TTT.TTT,..,,,,,---,,,.TT,,,..TTT",
+    "TTT.T.*TT,,,,,T---.,,,TTTT...TTT",
+    "TTT.TT.,T,,,,.T---.,,,TTTTT,.TTT",
+    "TTT.TT.,,,,.,TT---TT..TT.,,,.TTT",
+    "TTT.TT.TT.T.TTT---..*,TT.TTT.TTT",
+    "TTT.....:.TT,TT---....,TTTTT.TTT",
+    "TTT...,,,,..,TT---,,,,,,,,...TTT",
+    "TTT.TTTTT.TT,TT---,,.*,,.TTT.TTT",
+    "TTT.TTTTTTTT.TT---.......TTT.TTT",
+    "TTT....TTTT.,,,---....,,,,T,.TTT",
+    "TTT....TTTTTTT,---T...TTTTT..TTT",
+    "TTT..,,TT.,,,,T---TT,,,TTTTT.TTT",
+    "TTT.,,,,,.TTTTT---..,,TT,TTT.TTT",
+    "TTT.,,,,..TTTTT---.TT,,T,,TT.TTT",
+    "TTT.,,,..,TTT..---.T..,,,TTT.TTT",
+    "TTT......,,,,TT---,,.,,,,TTT.TTT",
+    "TTT.TT.TT,,,,..---TT,......,.TTT",
+    "TTT.,T,TT,,,.,,---T,,,,..,,,.TTT",
+    "TTT.TT..T,,..,,---..,,,,.,,,.TTT",
+    "TTT.:,,TTT,,,..---T.TTTT.....TTT",
+    "TTT..,,TT.....,---TTTTTT,,.,.TTT",
+    "TTT.,,,,TT.,,.,---..,,TT,,.,.TTT",
+    "TTT.T.T.TTTTT.:---T......TT..TTT",
+    "TTT.TT...TTTT.,---.......TT..TTT",
+    "TTT...,,,,,,,.,---........,,.TTT",
+    "TTT.TTTTTT,,,TT---T......TT,.TTT",
+    "TTT.TTTTTT,,,TT---T..-.:.T...TTT",
+    "TTT.,,,,.,,,,,,---....,,,TT,.TTT",
+    "TTT.T.TT.,,,.TT---..,,TTTTT..TTT",
+    "TTT..TTT,,,,,TT---..,,T,,TTT.TTT",
+    "TTT.,,,..,,,,,,---,,,,,,,TTT.TTT",
+    "TTT.TTTTT,TT.TT---TT,,,,.TTT.TTT",
+    "TTT.TTTTT.TT*TT---T,,,....,,.TTT",
+    "TTT.TTT...TT.T.---.........*.TTT",
+    "TTT.TTTTTTTTTT,---.TT.T*T....TTT",
+    "TTT.TTTTT.TT.,,---,,,,T.T....TTT",
+    "TTT.TTTT..TT...---.,,,TTT..,.TTT",
+    "TTT.,,,...TT,,.---.:,,,......TTT",
+    "TTT...........----...........TTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "N",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "S",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        7,
+        14
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        19,
+        76
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        17,
+        4
+      ],
+      "text": "Birmingham Bridge"
+    },
+    {
+      "at": [
+        17,
+        91
+      ],
+      "text": "Birmingham Bridge"
+    },
+    {
+      "at": [
+        11,
+        43
+      ],
+      "text": "Birmingham Bridge"
+    },
+    {
+      "at": [
+        10,
+        52
+      ],
+      "text": "Birmingham Bridge — south to South Side Flats"
+    }
+  ],
+  "people": [
+    {
+      "id": "pit_rt_birmingham_bridge",
+      "name": "Odalys",
+      "at": [
+        5,
+        38
+      ],
+      "facing": "S",
+      "sprite": "young_woman",
+      "role": "talk",
+      "lines": [
+        "Birmingham Bridge drops off the bluff and over the Mon to the South Side. The road down is steep. Mind it.",
+        "Out on the river you can hear the South Side's lanterns being lit at dusk, one shop after another."
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        16,
+        66
+      ],
+      "dex": 81,
+      "zone": "industrial"
+    },
+    {
+      "at": [
+        19,
+        40
+      ],
+      "dex": 88,
+      "zone": "industrial"
+    },
+    {
+      "at": [
+        17,
+        12
+      ],
+      "dex": 109,
+      "zone": "industrial"
+    },
+    {
+      "at": [
+        19,
+        61
+      ],
+      "dex": 100,
+      "zone": "industrial"
+    },
+    {
+      "at": [
+        11,
+        81
+      ],
+      "dex": 568,
+      "zone": "industrial"
+    },
+    {
+      "at": [
+        16,
+        35
+      ],
+      "dex": 1,
+      "zone": "industrial"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        23,
+        83
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        12,
+        60
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        19,
+        80
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        17,
+        29
+      ],
+      "item": "{item:17}"
+    },
+    {
+      "at": [
+        12,
+        62
+      ],
+      "item": "{item:18}"
+    },
+    {
+      "at": [
+        15,
+        25
+      ],
+      "item": "{item:22}"
+    }
+  ]
+}

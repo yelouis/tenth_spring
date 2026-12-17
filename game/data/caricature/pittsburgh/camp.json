@@ -1,0 +1,1308 @@
+{
+  "schema": 1,
+  "id": "camp:pittsburgh",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTT####################TTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTT.####################TTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTT####################TTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTT####################.TTT------TTTTTTTTTTTT",
+    "TTTTTTTTTT---------TTT####################TTTT------TTTTTTTTTTTT",
+    "TTTTTTTTTT---------TTT####################TTTT------TTTTTTTTTTTT",
+    "TTTTTTTTTT---------TTT####################TTTT------TTTTTTTTTTTT",
+    "TTTTTTTTTT---------TTT####################TTTT------TTTTTTTTTTTT",
+    "TTTTTTTTTT---------TTT####################TTTT------TTTTTTTTTTTT",
+    "TTTTTTTTTT---------TTT####################TTTT------TTTTTTTTTTTT",
+    "TTTTTTTTTT............#######--#--########............TTTTTTTTTT",
+    "TTTTTTTTTT............#######-----########............TTTTTTTTTT",
+    "TTTTTTTTTT............#######-----########............TTTTTTTTTT",
+    "TTTTTTTTTT....-.......#######-----########............TTTTTTTTTT",
+    "TTTTTTTTTT...........**######-----######**......--....TTTTTTTTTT",
+    "TTTTTTTTTT...........**######-----######**............TTTTTTTTTT",
+    "TTTTTTTTTT............#######-----########............TTTTTTTTTT",
+    "TTTTTTTTTTTT..........#######-----########.........TT.TTTTTTTTTT",
+    "TTTTTTTTTTTT........!.#######-----########.........TT.TTTTTTTTTT",
+    "TTTTTTTTTT............#######-----########............TTTTTTTTTT",
+    "TTTTTTTTTT............#######-----########............*TTTTTTTTT",
+    "TTTTTTTTT:....-.......#######-----########......-.....TTTTTTTTTT",
+    "TTTTTTTTTT............#######-----########............TTTTTTTTTT",
+    "TTTTTTTTTT............#######-----########............TTTTTTTTTT",
+    "TTTTTTTTT----------------------------------------------TTTTTTTTT",
+    "TTTTTTTTT----------------------------------------------TTTTTTTTT",
+    "TTTTTTTTT----------------------------------------------TTTTTTTTT",
+    "TTTTTTTTT----------------------------------------------TTTTTTTTT",
+    "TTTTTTTTTT............#######-----########............TTTTTTTTTT",
+    "TTTTTTTTT.............#######-----########.............TTTTTTTTT",
+    "TTTTTTTTT....................-----....................TTTTTTTTTT",
+    "TTTTTTTTTT...................-----....................TTTTTTTTTT",
+    "TTTTTTTTTT...................-----...................*.TTTTTTTTT",
+    "TTTTTTTTT....................-----...................:TTTTTTTTTT",
+    "TTTTTTTTT....................-----....................*TTTTTTTTT",
+    "TTTTTTTTT....................-----..............-.....TTTTTTTTTT",
+    "TTTTTTTTT....................-----....................TTTTTTTTTT",
+    "TTTTTTTTT:...--..............-----...................:TTTTTTTTTT",
+    "TTTTTTTTTT...................-----..........!.........:TTTTTTTTT",
+    "TTTTTTTTTT...................-----....................*TTTTTTTTT",
+    "TTTTTTTTTT...................-----.....................TTTTTTTTT",
+    "TTTTTTTTTT...................-----...................*TTTTTTTTTT",
+    "TTTTTTTTTT...................-----....................TTTTTTTTTT",
+    "TTTTTTTTTT...................-----...................*TTTTTTTTTT",
+    "TTTTTTTTTTTTTTT.TT...........-----............TT*TTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTT...........-----............TTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTT...........-----............TTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTT...........-----...........TTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTT..TT.......-----......TT...TTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTT..TT.......-----......TT....TTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTT**.......############.......*TTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTT.*:....*.###########*......*:TTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTT*:*..~~.~~~~~~~~.~~..~~~~..**:TTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTT.TT.~~~~~~~~~~~~~~~~~~~~~~.T.TTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTT~~~~~~~~~~~~~~~~~~~~~~~~TTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTT~~~~~~~~~~~~~~~~~~~~~~~~TTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "lamp": [
+    31,
+    26
+  ],
+  "openings": [],
+  "objects": [
+    {
+      "stamp": "pit_city_county_building",
+      "at": [
+        24,
+        4
+      ],
+      "name": "City-County Building"
+    },
+    {
+      "stamp": "waypost_board",
+      "at": [
+        34,
+        25
+      ]
+    },
+    {
+      "stamp": "standing_block_9x9_b",
+      "at": [
+        10,
+        8
+      ],
+      "interior": "pittsburgh:camp-infirmary",
+      "name": "City-County Infirmary"
+    },
+    {
+      "stamp": "standing_block_8x7_a",
+      "at": [
+        10,
+        34
+      ],
+      "interior": "pittsburgh:camp-trading-post",
+      "name": "Grant Street Trading Post"
+    },
+    {
+      "stamp": "standing_block_6x11_b",
+      "at": [
+        46,
+        7
+      ],
+      "interior": "pittsburgh:camp-foundry-workshop",
+      "name": "Foundry Workshop"
+    },
+    {
+      "stamp": "standing_house_m__green",
+      "at": [
+        46,
+        35
+      ],
+      "interior": "pittsburgh:camp-east-cottage",
+      "name": "Forbes Lane Cottage"
+    },
+    {
+      "stamp": "standing_house_s_door2__blue",
+      "at": [
+        12,
+        21
+      ],
+      "interior": "pittsburgh:camp-west-cottage",
+      "name": "Fort Pitt Lane Cottage"
+    },
+    {
+      "stamp": "standing_house_s_door1__purple",
+      "at": [
+        47,
+        21
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        22,
+        16
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        40,
+        16
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        27,
+        49
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        36,
+        49
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        33,
+        14
+      ],
+      "text": "City-County Building — the granite hall on Grant Street where the city kept its records, now the Waypost."
+    },
+    {
+      "at": [
+        31,
+        53
+      ],
+      "text": "Fort Pitt Bridge — south to Mount Washington"
+    },
+    {
+      "at": [
+        53,
+        29
+      ],
+      "text": "Penn Avenue — east to Strip District"
+    },
+    {
+      "at": [
+        9,
+        29
+      ],
+      "text": "Penn Avenue — west to The Point"
+    },
+    {
+      "at": [
+        25,
+        16
+      ],
+      "text": "Fort Duquesne Bridge — north to North Shore"
+    },
+    {
+      "at": [
+        17,
+        17
+      ],
+      "text": "City-County Infirmary"
+    },
+    {
+      "at": [
+        45,
+        18
+      ],
+      "text": "Foundry Workshop"
+    },
+    {
+      "at": [
+        17,
+        41
+      ],
+      "text": "Grant Street Trading Post"
+    },
+    {
+      "at": [
+        45,
+        39
+      ],
+      "text": "Forbes Lane Cottage"
+    },
+    {
+      "at": [
+        17,
+        25
+      ],
+      "text": "Fort Pitt Lane Cottage"
+    },
+    {
+      "at": [
+        29,
+        36
+      ],
+      "text": "Grant Street"
+    },
+    {
+      "at": [
+        15,
+        46
+      ],
+      "text": "Boulevard of the Allies"
+    },
+    {
+      "at": [
+        40,
+        44
+      ],
+      "text": "Forbes Avenue"
+    },
+    {
+      "at": [
+        37,
+        21
+      ],
+      "text": "City-County Building"
+    },
+    {
+      "at": [
+        12,
+        44
+      ],
+      "text": "Fourth Avenue"
+    },
+    {
+      "at": [
+        51,
+        44
+      ],
+      "text": "Ross Street"
+    },
+    {
+      "at": [
+        27,
+        46
+      ],
+      "text": "Cherry Way"
+    },
+    {
+      "at": [
+        37,
+        46
+      ],
+      "text": "Smithfield Street"
+    }
+  ],
+  "town": [
+    [
+      0,
+      0,
+      64,
+      64
+    ]
+  ],
+  "fixtures": [
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        37,
+        25
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        28,
+        33
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        35,
+        33
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        20,
+        27
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        43,
+        27
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        28,
+        43
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        35,
+        43
+      ]
+    },
+    {
+      "kind": "standin_bench",
+      "at": [
+        26,
+        44
+      ]
+    },
+    {
+      "kind": "standin_bench",
+      "at": [
+        36,
+        44
+      ]
+    },
+    {
+      "kind": "em_crate_stack",
+      "at": [
+        18,
+        36
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        18,
+        38
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        20,
+        39
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        24,
+        17
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        39,
+        17
+      ]
+    },
+    {
+      "kind": "em_flower_patch",
+      "at": [
+        21,
+        48
+      ]
+    },
+    {
+      "kind": "em_flower_patch",
+      "at": [
+        41,
+        48
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        28,
+        54
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        35,
+        54
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        43,
+        15
+      ]
+    },
+    {
+      "kind": "em_crate_stack",
+      "at": [
+        44,
+        15
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        22,
+        9
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        39,
+        8
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        23,
+        13
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        39,
+        12
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        11,
+        17
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        27,
+        17
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        31,
+        16
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        34,
+        17
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        43,
+        17
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        19,
+        20
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        22,
+        21
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        27,
+        20
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        30,
+        21
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        34,
+        21
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        38,
+        20
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        42,
+        20
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        46,
+        21
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        11,
+        25
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        19,
+        24
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        23,
+        25
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        26,
+        24
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        38,
+        25
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        43,
+        24
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        47,
+        25
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        50,
+        25
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        11,
+        28
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        15,
+        28
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        18,
+        29
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        23,
+        28
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        27,
+        28
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        35,
+        29
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        39,
+        29
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        42,
+        28
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        46,
+        29
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        50,
+        29
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        14,
+        32
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        18,
+        32
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        23,
+        32
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        26,
+        33
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        30,
+        32
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        34,
+        32
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        38,
+        33
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        43,
+        32
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        46,
+        32
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        50,
+        33
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        23,
+        37
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        27,
+        37
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        31,
+        36
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        35,
+        37
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        38,
+        36
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        42,
+        37
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        11,
+        41
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        15,
+        41
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        19,
+        40
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        23,
+        40
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        27,
+        41
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        31,
+        40
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        35,
+        40
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        39,
+        41
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        43,
+        41
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        50,
+        41
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        11,
+        45
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        14,
+        44
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        18,
+        44
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        22,
+        45
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        31,
+        44
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        34,
+        44
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        38,
+        44
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        43,
+        44
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        47,
+        44
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        50,
+        45
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        19,
+        48
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        23,
+        48
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        26,
+        49
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        30,
+        49
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        35,
+        48
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        39,
+        48
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        42,
+        49
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        19,
+        52
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        22,
+        52
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        26,
+        53
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        30,
+        53
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        35,
+        53
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        38,
+        52
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        42,
+        52
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        54,
+        42
+      ]
+    }
+  ],
+  "people": [
+    {
+      "id": "pit_camp_gate_guard",
+      "name": "Gate Guard Lucjan",
+      "at": [
+        32,
+        51
+      ],
+      "facing": "S",
+      "sprite": "ranger",
+      "role": "guard",
+      "lines": [
+        "Ten winters this gate faced a grey wall on Grant Street. This spring the fog drew back, and you walked in.",
+        "Walk the streets and they hold. Just be inside the lamplight by dark. The dark here sits low by the rivers."
+      ]
+    },
+    {
+      "id": "pit_camp_lamplighter",
+      "name": "Gerhard the Lamplighter",
+      "at": [
+        30,
+        26
+      ],
+      "facing": "E",
+      "sprite": "lamplighter",
+      "role": "lamplighter",
+      "lines": [
+        "Three rivers, all those bridges, and not one light left on any of them that night. I watched from this spot.",
+        "This lamp burns oil, trimmed by hand every dusk. Nothing runs through it for the fog to drink."
+      ]
+    },
+    {
+      "id": "pit_camp_elder",
+      "name": "Elder Wojciech",
+      "at": [
+        29,
+        14
+      ],
+      "facing": "S",
+      "sprite": "elder_man",
+      "role": "elder",
+      "lines": [
+        "It started under the rivers. The old tunnels and conduits went quiet first, and the fog pooled down there.",
+        "By the second winter it came up the manholes on Grant Street like steam. Then the grid failed."
+      ]
+    },
+    {
+      "id": "pit_camp_quartermaster",
+      "name": "Quartermaster Halina",
+      "at": [
+        20,
+        37
+      ],
+      "facing": "E",
+      "sprite": "shopkeeper",
+      "role": "trader",
+      "lines": [
+        "Nothing's for sale. Searchers bring it in, the camp shares it out, and nobody keeps a tab.",
+        "Pharmacies hold medicine, and hardware stores still hold catching gear. Search them while it's light."
+      ]
+    },
+    {
+      "id": "pit_camp_orderly",
+      "name": "Orderly Fennimore",
+      "at": [
+        15,
+        18
+      ],
+      "facing": "S",
+      "sprite": "healer",
+      "role": "healer",
+      "lines": [
+        "The hospital machines up in Oakland died with the grid. Here it's cots, blankets and boiled water.",
+        "A night on a cot settles a tired team. Real mending happens at home, behind your own door."
+      ]
+    },
+    {
+      "id": "pit_camp_kid",
+      "name": "Little Tadek",
+      "at": [
+        25,
+        34
+      ],
+      "facing": "E",
+      "sprite": "child_boy",
+      "role": "kid",
+      "lines": [
+        "Somebody stood on the incline platform last night, way up the hill. Same coat as you. Same hat.",
+        "I waved, and it waved, the very same second. You were asleep in camp. I checked."
+      ]
+    },
+    {
+      "id": "pit_camp_archivist",
+      "name": "Archivist Rosamund",
+      "at": [
+        38,
+        28
+      ],
+      "facing": "W",
+      "sprite": "scientist",
+      "role": "scholar",
+      "lines": [
+        "Before the Stillness, Dr. Ruth Calder kept a desk on the Cathedral of Learning's top floor, up in Oakland.",
+        "She mapped the streets nobody walked any more. She called them thin. Nobody listened until the fog came."
+      ]
+    },
+    {
+      "id": "pit_camp_scout",
+      "name": "Scout Jarvis",
+      "at": [
+        52,
+        31
+      ],
+      "facing": "E",
+      "sprite": "hiker",
+      "role": "talk",
+      "lines": [
+        "Roads go out of here every way: west to the lakes, south toward Washington, east over the mountains.",
+        "Out east, under Grand Central, a Warden named Dex Ocampo keeps one line of lights running. So they say."
+      ]
+    },
+    {
+      "id": "pit_camp_nurse",
+      "name": "Nurse Antonina",
+      "at": [
+        12,
+        18
+      ],
+      "facing": "S",
+      "sprite": "healer",
+      "role": "talk",
+      "lines": [
+        "After dark the Ghosts come up out of the river tunnels and the old mill sheds. They like the warm air.",
+        "Be under the lamp by nightfall. If you're caught out, keep away from anything that hums."
+      ]
+    },
+    {
+      "id": "pit_camp_watchman",
+      "name": "Watchman Ignacy",
+      "at": [
+        23,
+        14
+      ],
+      "facing": "N",
+      "sprite": "ranger",
+      "role": "guard",
+      "lines": [
+        "The towers downtown went silent with the grid. Steel and Electric Pokémon nest in those empty floors now.",
+        "They come to anything still live. Keep your lantern low when you pass under them at night."
+      ]
+    },
+    {
+      "id": "pit_camp_old_casimir",
+      "name": "Old Casimir",
+      "at": [
+        36,
+        25
+      ],
+      "facing": "S",
+      "sprite": "elder_man",
+      "role": "talk",
+      "lines": [
+        "I poured steel at Homestead till they shut the works. That was years before the fog. The mills went first.",
+        "When the grid went too, the rivers were the only thing still moving. They still are. Watch them."
+      ]
+    },
+    {
+      "id": "pit_camp_runner",
+      "name": "Leander",
+      "at": [
+        33,
+        27
+      ],
+      "facing": "N",
+      "sprite": "young_man",
+      "role": "talk",
+      "lines": [
+        "Went down on the Bigelow walk last month. Next I knew I was home, my team rested, my pack missing.",
+        "Went back next morning and there it sat, on the spot I fell. The fog keeps a dropped bag three days."
+      ]
+    },
+    {
+      "id": "pit_camp_cook",
+      "name": "Rosalba",
+      "at": [
+        44,
+        47
+      ],
+      "facing": "S",
+      "sprite": "town_woman",
+      "role": "talk",
+      "lines": [
+        "Soup's on from six to eight. Pierogi when the flour holds out. Eat before you go. Nobody out there cooks.",
+        "Carry what you'll need. Past the lamps there's nobody to borrow from, and nothing open."
+      ]
+    },
+    {
+      "id": "pit_camp_riverman",
+      "name": "Leopold",
+      "at": [
+        31,
+        55
+      ],
+      "facing": "S",
+      "sprite": "sailor",
+      "role": "talk",
+      "lines": [
+        "I ran a towboat on the Mon for thirty years. When the grid went, the locks stopped. The river didn't.",
+        "We row the skiffs across every morning, both banks. The river forgets a crossing nobody makes."
+      ]
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        18,
+        19
+      ],
+      "item": "{item:18}"
+    },
+    {
+      "at": [
+        44,
+        19
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        19,
+        43
+      ],
+      "item": "{item:3}"
+    },
+    {
+      "at": [
+        44,
+        44
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        29,
+        52
+      ],
+      "item": "{item:17}"
+    },
+    {
+      "at": [
+        34,
+        52
+      ],
+      "item": "{item:25}"
+    }
+  ]
+}

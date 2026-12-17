@@ -1,0 +1,215 @@
+{
+  "schema": 1,
+  "id": "route:pittsburgh:junction-hollow#1",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTT..........................................................................................TTT",
+    "TTT.TT.TT...,TT,T,TT,,..TT.T..,TTTTT.TTT..,,TT..,,T*T.,TTT..,TTTTT,,,,,.,,,.TTTTTTTTTT..TT,,.TTT",
+    "TTT..T.,T,.*,TT,TTTT,,TTTT.T,,,.,TTTTT..,,,TTT..,,TTTT,TTT..,T,TTT,,,,..,,,..T...,,,T,,.,T,,.TTT",
+    "TTT.TT.T,,,,,,..TTTT,,TTTT.T.*..TT.TT..,,,,,,,..,TT,.T,,,,.,,,,,T.,,....,,.,,,T*.,TTTT,.TT,,.TTT",
+    "TTT.TTTTT,,,,T.....TT,TTTTTT.TTTT,,,TT.,TTTTTTTTTTTT..,TTT.T.TTTTTTTTTT,,,.,......TTTTT,,T.,.TTT",
+    "TTT.TTTT.,,,,T.....TT,T.......TT*,TTTTT...TTTTTTTT....,TTTTT.T,T..TTTTTTT.........TTTTT,,,,,.TTT",
+    "TTT..,TT.,,..T........*TT...TTT,,,TT...*TTTT..TTTTTTT.,,..,,,.,,..*TTTT,,,........TTTT:,,..,.TTT",
+    "TTT.TTTTT.TT.T......,TTTT.T.TTT,,.TTTTTTTT...TTTTT.TTT.TT.TTTT,,,.TTT..T,TT.......TTTT.,TTTT.TTT",
+    "TTT.TTTTT.TT.T,-*..TTTTTT,,TTTT,,,TT..TTTT....TT....TT*T.,T,T......TT.TT..T...-.....*...TTTT.TTT",
+    "TTT...,TTT..,TT,..,TTT...,,TTTT...,,,TTT......TT,,,.....T,,,,TT.*....,,T............,,.*T....TTT",
+    "TTT...,TTTTTTTTT..,,,.T.TTTTT.....,,T.T..TTTT..*,T,TTT.,TT,,,T,,...TTT.TTTTT...TT.TT,,,.T,,,.TTT",
+    "----..,T.TTTTTTT..,,,,TTTTTTTTTT.,,TT...TTTT.,,.,TTTTT.,TT,,,.......T*TTTTTT..*TT.TT,,,,T,,,----",
+    "-------------------------------!----------------------------------------------------------------",
+    "------------------------------------------------------------------------------------------------",
+    "------------------------------------------------------------------------------------------------",
+    "TTT...,,.,,,.*,,,,.*...,,,,..:,,,..........,,,...:......,,,,,,......,,,..,,,....,,,..........TTT",
+    "TTT...,T,TT,,,,,TT.T...,,,TT.,,TT...TTT..TT,,,,TT...TT..TTT,,,,.T...,,TT.TTTTTTTT,TT,TTTT....TTT",
+    "TTT.....T....TT,,T.TTT.,,,,,,,,TT,TT..T,,...,,,,....TT.TT.TT,...TT...*.T....T.,,,,TT,,,,.,,,.TTT",
+    "TTT...*..TT..,T,TT..TT*.,,,,,..TT.TTT..,,,,,,,,,...,,,,,,.TT,,.:T....*TT...,TT,,,,T,,,..,,,,.TTT",
+    "TTT.T..TTTT..TT,TT..,,T,T,.,,,...,TT,,,.,,,.,,....,,TT,T....,TT,,,,TTTTTT,,,T.,,,,T.,TT....,.TTT",
+    "TTT.TT.,,TTT.......,,,.,T,,..,,...TT:,,,.,,..,....,,T,TT,,,,,TTT,,,TTTTTT,,.T.,TT,...TT...,,.TTT",
+    "TTT....T,T,,...,,,,,,,,,T,..,,,,..:...,,.,,,.,....,,,,,,,,,..TT,,,,T...*,,,,,,,TT,,*..T....,.TTT",
+    "TTT.TTTT,TTT,,T.TT.T..T.T*..TTTTTTT...TTTTTTT,......TTTTT.T..TTTT.TTT.TTT,TTTTTTTTTT.TTTT.*,.TTT",
+    "TTT.TTTTT,T,,TT,TTT...,,,,,,T...TTT.,TTTTTTTT...,,.,TTTTTTT.,,,,T:,TT.TTTTTTTTTTTTT.,T,T..,,.TTT",
+    "TTT.....T,TT,T,,TTTTT.,,,,,,TTT...,,,TT,T.....,,,,.,T,T..,,,..,,T.TT..TTT...TTTTTTT.,,.,,,,,.TTT",
+    "TTT..........................................................................................TTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "lamp": null,
+  "openings": [
+    {
+      "side": "E",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "W",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_s_b",
+      "at": [
+        14,
+        7
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        76,
+        7
+      ]
+    },
+    {
+      "stamp": "house_s_c_door2",
+      "at": [
+        46,
+        22
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        91,
+        17
+      ],
+      "text": "Junction Hollow"
+    },
+    {
+      "at": [
+        4,
+        17
+      ],
+      "text": "Junction Hollow"
+    },
+    {
+      "at": [
+        43,
+        11
+      ],
+      "text": "Panther Hollow Bridge"
+    },
+    {
+      "at": [
+        50,
+        10
+      ],
+      "text": "Junction Hollow — west to South Side Flats"
+    }
+  ],
+  "people": [
+    {
+      "id": "pit_rt_junction_hollow",
+      "name": "Rhiannon",
+      "at": [
+        34,
+        6
+      ],
+      "facing": "S",
+      "sprite": "lass",
+      "role": "talk",
+      "lines": [
+        "Junction Hollow runs under three of the park's bridges, down to the river trail. It's the darkest walk in town.",
+        "Walk it at midday, with the sun straight overhead. Any other time, go around by the streets."
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        48,
+        16
+      ],
+      "dex": 406,
+      "zone": "parkland"
+    },
+    {
+      "at": [
+        11,
+        17
+      ],
+      "dex": 401,
+      "zone": "parkland"
+    },
+    {
+      "at": [
+        73,
+        17
+      ],
+      "dex": 43,
+      "zone": "parkland"
+    },
+    {
+      "at": [
+        60,
+        16
+      ],
+      "dex": 396,
+      "zone": "parkland"
+    },
+    {
+      "at": [
+        65,
+        14
+      ],
+      "dex": 7,
+      "zone": "parkland"
+    },
+    {
+      "at": [
+        45,
+        18
+      ],
+      "dex": 10,
+      "zone": "parkland"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        36,
+        17
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        25,
+        15
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        26,
+        16
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        69,
+        18
+      ],
+      "item": "{item:17}"
+    },
+    {
+      "at": [
+        12,
+        22
+      ],
+      "item": "{item:18}"
+    },
+    {
+      "at": [
+        54,
+        9
+      ],
+      "item": "{item:22}"
+    }
+  ]
+}
