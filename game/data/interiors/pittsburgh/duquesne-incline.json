@@ -1,0 +1,143 @@
+{
+  "schema": 1,
+  "id": "pittsburgh:duquesne-incline",
+  "area_id": "hood:pittsburgh:mount-washington",
+  "title": "Duquesne Incline",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Upper Station & Platform",
+      "theme": "wood",
+      "kit": "gallery_wood",
+      "width": 22,
+      "height": 14,
+      "grid": [
+        "######################",
+        "==================U===",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWRRRRRRRRRRRRRRWWWW",
+        "WWWWRRRRRRRRRRRRRRWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "#####WW########WW#####",
+        "=====WW========WW=====",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWRRRRRRRRWWWWWWW",
+        "WWWWWWWRRRRRRRRWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWDDWWWWWWWWWW"
+      ],
+      "warps": [],
+      "stairs": [
+        {"at": [18, 1], "to_floor": "2F", "to": [18, 2], "dir": "up"}
+      ],
+      "switches": [],
+      "stamps": [
+        {"stamp": "int_reading_table_lamp", "at": [2, 9]},
+        {"stamp": "int_item_ball", "at": [20, 3]}
+      ],
+      "fixtures": [
+        {"fixture": "em_wall_window_2x1", "at": [3, 0]},
+        {"fixture": "em_wall_clock_1x1", "at": [10, 0]},
+        {"fixture": "em_wall_window_2x1", "at": [13, 0]},
+        {"fixture": "em_wall_notice_1x1", "at": [8, 6]},
+        {"fixture": "em_wall_notice_1x1", "at": [13, 6]},
+        {"fixture": "em_wood_table_2x2", "at": [16, 9]},
+        {"fixture": "em_stool_1x1", "at": [15, 10]},
+        {"fixture": "em_potted_plant_1x2", "at": [0, 11]},
+        {"fixture": "em_potted_plant_1x2", "at": [21, 11]}
+      ],
+      "npcs": [
+        {
+          "id": "pit_di_operator",
+          "name": "Steward Emeric",
+          "sprite": "gentleman",
+          "at": [9, 10],
+          "role": "talk",
+          "text": [
+            "I ran this incline twenty years. It went up and down a hundred years before anybody strung a wire to it.",
+            "The counterweights are off true. Set the three of them right and the great wheel will turn by itself."
+          ]
+        },
+        {
+          "id": "pit_di_keeper",
+          "name": "Keeper Radomir",
+          "sprite": "elder_man",
+          "at": [10, 3],
+          "role": "talk",
+          "text": [
+            "The platform's mine. I've kept it since the night the grid went. I don't hand it over to just anyone.",
+            "Get those cars balanced, then come and find me out here. We'll see if you're the one."
+          ]
+        }
+      ],
+      "items": [
+        {"id": "pit_di_1f_find_1", "at": [20, 3], "name": "{item:210}"}
+      ],
+      "signs": []
+    },
+    {
+      "floor_id": "2F",
+      "label": "2F — Hoist Room",
+      "theme": "stone",
+      "kit": "abandoned_wood",
+      "width": 22,
+      "height": 20,
+      "grid": [
+        "######################",
+        "==================d===",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "##########WW##########",
+        "==========WW==========",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "##########WW##########",
+        "==========WW==========",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "##########WW##########",
+        "==========WW==========",
+        "WWWWWWWWWWWWWWWWWWWWWW",
+        "WWWWWWWWRRRRRRWWWWWWWW",
+        "WWWWWWWWWWWWWWWWWWWWWW"
+      ],
+      "warps": [],
+      "stairs": [
+        {"at": [18, 1], "to_floor": "1F", "to": [18, 2], "dir": "down"}
+      ],
+      "switches": [
+        {"id": "sw_car_1", "at": [3, 3], "opens": ["gate_hoist_2"]},
+        {"id": "sw_car_2", "at": [18, 8], "opens": ["gate_hoist_3"]},
+        {"id": "sw_car_3", "at": [3, 13], "opens": ["gate_wheel"]}
+      ],
+      "stamps": [
+        {"stamp": "int_switch_lever", "at": [3, 3]},
+        {"stamp": "int_metal_gate", "at": [10, 5], "gate_id": "gate_hoist_2"},
+        {"stamp": "int_switch_lever", "at": [18, 8]},
+        {"stamp": "int_metal_gate", "at": [10, 10], "gate_id": "gate_hoist_3"},
+        {"stamp": "int_switch_lever", "at": [3, 13]},
+        {"stamp": "int_metal_gate", "at": [10, 15], "gate_id": "gate_wheel"},
+        {"stamp": "int_canal_sluice_wheel", "at": [10, 17], "capstone": true},
+        {"stamp": "int_supply_crate", "at": [1, 17]},
+        {"stamp": "int_supply_crate", "at": [19, 17]}
+      ],
+      "fixtures": [
+        {"fixture": "em_wall_notice_1x1", "at": [7, 0]},
+        {"fixture": "em_wall_clock_1x1", "at": [10, 0]},
+        {"fixture": "em_wall_notice_1x1", "at": [7, 5]},
+        {"fixture": "em_wall_notice_1x1", "at": [14, 10]},
+        {"fixture": "em_wall_notice_1x1", "at": [7, 15]}
+      ],
+      "npcs": [],
+      "items": [],
+      "signs": [
+        {"at": [13, 3], "text": "The counterweights hold the cars in balance. Set them first to last, and the wheel will turn."}
+      ]
+    }
+  ]
+}

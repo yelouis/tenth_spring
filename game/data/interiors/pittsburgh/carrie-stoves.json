@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "id": "pittsburgh:carrie-stoves",
+  "area_id": "hood:pittsburgh:carrie-furnace",
+  "title": "Hot-Blast Stoves",
+  "atmosphere": "haunted",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Ruined Hot-Blast Stoves",
+      "theme": "stone",
+      "kit": "stone_shrine",
+      "width": 20,
+      "height": 14,
+      "grid": [
+        "####################",
+        "====================",
+        "......#......#......",
+        "......#......#......",
+        "......#......#......",
+        "......###..###......",
+        "......===..===......",
+        "....................",
+        "OOOO..OOOOOOOO..OOOO",
+        "OOOO..OOOOOOOO..OOOO",
+        "....................",
+        "....................",
+        "....................",
+        ".........DD........."
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [
+        {"id": "sw_stove_damper", "at": [1, 4], "opens": ["gate_stove_keystone"]}
+      ],
+      "stamps": [
+        {"stamp": "int_keystone_pedestal", "at": [9, 2], "capstone": true},
+        {"stamp": "int_metal_gate", "at": [9, 5], "gate_id": "gate_stove_keystone"},
+        {"stamp": "int_canal_sluice_wheel", "at": [1, 1], "capstone": false},
+        {"stamp": "int_canal_sluice_wheel", "at": [16, 1], "capstone": false},
+        {"stamp": "int_switch_lever", "at": [1, 4]},
+        {"stamp": "int_supply_crate", "at": [1, 11]},
+        {"stamp": "int_supply_crate", "at": [17, 11]},
+        {"stamp": "int_item_ball", "at": [18, 4]},
+        {"stamp": "int_wall_cobweb_crack", "at": [4, 0]},
+        {"stamp": "int_wall_cobweb_crack", "at": [15, 0]},
+        {"stamp": "int_wall_cobweb_crack", "at": [7, 5]},
+        {"stamp": "int_plaster_rubble", "at": [3, 7]},
+        {"stamp": "int_plaster_rubble", "at": [11, 7]},
+        {"stamp": "int_plaster_rubble", "at": [6, 12]}
+      ],
+      "fixtures": [
+        {"fixture": "em_wall_notice_1x1", "at": [2, 0]},
+        {"fixture": "em_wall_notice_1x1", "at": [18, 0]},
+        {"fixture": "em_wood_table_2x2", "at": [3, 2]},
+        {"fixture": "em_trash_can_1x1", "at": [15, 2]},
+        {"fixture": "em_trash_can_1x1", "at": [4, 12]}
+      ],
+      "npcs": [],
+      "items": [
+        {"id": "pit_stoves_1f_find_1", "at": [18, 4], "name": "{item:108}"}
+      ],
+      "signs": []
+    }
+  ]
+}

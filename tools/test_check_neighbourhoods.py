@@ -200,7 +200,7 @@ class TestCheckNeighbourhoods(unittest.TestCase):
         self.assertEqual(code, 0, f"Canonical file failed: {out}")
         self.assertEqual(
             out,
-            "[CHECK NEIGHBOURHOODS OK] 2 cities, 16 neighbourhoods, 2 camps, 20 routes, 23 legs.",
+            "[CHECK NEIGHBOURHOODS OK] 3 cities, 24 neighbourhoods, 3 camps, 30 routes, 34 legs.",
         )
 
     def test_routes_fixture_valid(self):

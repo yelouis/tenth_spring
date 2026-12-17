@@ -1,0 +1,101 @@
+{
+  "schema": 1,
+  "id": "pittsburgh:hot-metal-bridge",
+  "area_id": "hood:pittsburgh:south-side-flats",
+  "title": "Hot Metal Bridge",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Steel Truss Spans & Control Cabin",
+      "theme": "stone",
+      "kit": "stone_shrine",
+      "width": 24,
+      "height": 24,
+      "grid": [
+        "########################",
+        "========================",
+        "~~~~-..............-~~~~",
+        "~~~~-..............-~~~~",
+        "~~~~-..............-~~~~",
+        "~~~~-..............-~~~~",
+        "~~~~-#####..######-~~~~~",
+        "~~~~-=====..======-~~~~~",
+        "~~~~-..............-~~~~",
+        "~~~~-..............-~~~~",
+        "~~~~-..............-~~~~",
+        "~~~~-..............-~~~~",
+        "##########..######-~~~~~",
+        "==========..======-~~~~~",
+        "#....#.............-~~~~",
+        "#....#.............-~~~~",
+        "#....#.............-~~~~",
+        "#....#.............-~~~~",
+        "##########..######-~~~~~",
+        "==========..======-~~~~~",
+        "~~~~-..............-~~~~",
+        "~~~~-..............-~~~~",
+        "~~~~-..............-~~~~",
+        "~~~~-.....DD.......-~~~~"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [
+        {"id": "sw_track_1", "at": [6, 21], "opens": ["gate_span_2"]},
+        {"id": "sw_track_2", "at": [17, 15], "opens": ["gate_span_3"]},
+        {"id": "sw_track_3", "at": [17, 9], "opens": ["gate_cabin"]}
+      ],
+      "stamps": [
+        {"stamp": "int_switch_lever", "at": [6, 21]},
+        {"stamp": "int_metal_gate", "at": [10, 18], "gate_id": "gate_span_2"},
+        {"stamp": "int_switch_lever", "at": [17, 15]},
+        {"stamp": "int_metal_gate", "at": [10, 12], "gate_id": "gate_span_3"},
+        {"stamp": "int_switch_lever", "at": [17, 9]},
+        {"stamp": "int_metal_gate", "at": [10, 6], "gate_id": "gate_cabin"},
+        {"stamp": "int_octagon_desk", "at": [9, 2], "capstone": true},
+        {"stamp": "int_reading_table_lamp", "at": [14, 2]},
+        {"stamp": "int_item_ball", "at": [17, 4]}
+      ],
+      "fixtures": [
+        {"fixture": "em_wall_window_2x1", "at": [7, 0]},
+        {"fixture": "em_wall_clock_1x1", "at": [11, 0]},
+        {"fixture": "em_wall_window_2x1", "at": [14, 0]},
+        {"fixture": "em_wall_notice_1x1", "at": [8, 6]},
+        {"fixture": "em_wall_notice_1x1", "at": [8, 12]},
+        {"fixture": "em_wall_notice_1x1", "at": [8, 18]},
+        {"fixture": "em_chair_e_1x1", "at": [8, 3]}
+      ],
+      "npcs": [
+        {
+          "id": "pit_hm_steward",
+          "name": "Steward Piotr",
+          "sprite": "gentleman",
+          "at": [13, 21],
+          "role": "talk",
+          "text": [
+            "This bridge carried hot iron over the river for the mills. Then rail, then walkers, then nothing at all.",
+            "There's a cabin at the far end of the girders. Three track switches between here and there, one a span."
+          ]
+        },
+        {
+          "id": "pit_hm_nightshift",
+          "name": "Old Ezio",
+          "sprite": "elder_man",
+          "at": [16, 21],
+          "role": "talk",
+          "text": [
+            "I worked the cabin on the night shift. I logged every car across, and every fault on the line.",
+            "My last entry's still on the desk out there. I couldn't read it back. I never went back for it."
+          ]
+        }
+      ],
+      "items": [
+        {"id": "pit_hmb_1f_find_1", "at": [17, 4], "name": "{item:219}"}
+      ],
+      "signs": [
+        {"at": [8, 21], "text": "Each span has a track switch. Throw it, and the next span's gate opens."},
+        {"at": [6, 15], "text": "A hatch in the walkway, bolted from below. Something under the middle span is breathing, slow and deep."}
+      ]
+    }
+  ]
+}

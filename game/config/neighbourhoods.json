@@ -920,6 +920,461 @@
           ]
         }
       ]
+    },
+    {
+      "place_id": "city:pittsburgh",
+      "ready": false,
+      "finale_open_line": "Five neighbourhoods stand firm — South Side Flats is open.",
+      "complete_line": "Pittsburgh stands whole. Word will spread back at camp.",
+      "camp": {
+        "id": "camp:pittsburgh",
+        "name": "City-County Building Waypost",
+        "anchor": {"lat": 40.4385, "lon": -79.9972},
+        "cells": [2, 2],
+        "ruin_level": "camp",
+        "map": "pittsburgh/camp.json"
+      },
+      "neighbourhoods": [
+        {
+          "id": "hood:pittsburgh:the-point",
+          "name": "The Point",
+          "role": "gateway",
+          "anchor": {"lat": 40.4417, "lon": -80.0094},
+          "at": [-7, 0],
+          "cells": [5, 4],
+          "zone": "parkland",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:pittsburgh:north-shore",
+            "hood:pittsburgh:mount-washington",
+            "hood:pittsburgh:strip-district"
+          ],
+          "landmarks": [
+            {"name": "Point State Park Fountain", "stamp": "pit_point_fountain"},
+            {"name": "Fort Pitt Block House", "stamp": "pit_fort_pitt_blockhouse"}
+          ],
+          "main_quest": {
+            "title": "Where the Rivers Meet",
+            "pattern": "show",
+            "source": "roster",
+            "pays": "a rare ball",
+            "summary": "Show Lorcan, at the tip of the Point, a Water-type Pokémon."
+          },
+          "map": "pittsburgh/the-point.json"
+        },
+        {
+          "id": "hood:pittsburgh:north-shore",
+          "name": "North Shore",
+          "role": "gateway",
+          "anchor": {"lat": 40.4466, "lon": -80.0058},
+          "at": [-7, 6],
+          "cells": [4, 4],
+          "zone": "waterfront",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:pittsburgh:the-point",
+            "hood:pittsburgh:strip-district"
+          ],
+          "landmarks": [
+            {"name": "The Andy Warhol Museum", "stamp": "pit_warhol_museum"},
+            {"name": "Carnegie Science Center", "stamp": "pit_science_center"},
+            {"name": "the riverfront", "feature": "riverfront", "sign": "North Shore Riverfront — six bridges' ends in a row, west to east."}
+          ],
+          "main_quest": {
+            "title": "Every Bridge",
+            "pattern": "switches",
+            "source": "roster",
+            "pays": "a Steel TM",
+            "summary": "Knock on the six bridge plates along the North Shore's riverfront, west to east, the way Dorota Zielinski walks them."
+          },
+          "map": "pittsburgh/north-shore.json"
+        },
+        {
+          "id": "hood:pittsburgh:mount-washington",
+          "name": "Mount Washington",
+          "role": "gateway",
+          "anchor": {"lat": 40.436, "lon": -80.013},
+          "at": [-8, -6],
+          "cells": [5, 4],
+          "zone": "residential",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:pittsburgh:the-point",
+            "hood:pittsburgh:south-side-flats"
+          ],
+          "landmarks": [
+            {"name": "Duquesne Incline", "stamp": "pit_duquesne_incline", "interior": "pittsburgh:duquesne-incline", "art": "pending"},
+            {"name": "the overlook", "feature": "overlook", "sign": "Grandview Avenue Overlook — the whole city below, from the rivers to the hills."}
+          ],
+          "main_quest": {
+            "title": "The Incline",
+            "pattern": "famous_building",
+            "source": "roster",
+            "pays": "a rare ball and a gear",
+            "summary": "Set the Duquesne Incline's three counterweights so its great wheel turns, then beat Keeper Radomir on the upper platform."
+          },
+          "map": "pittsburgh/mount-washington.json"
+        },
+        {
+          "id": "hood:pittsburgh:strip-district",
+          "name": "Strip District",
+          "role": "gateway",
+          "anchor": {"lat": 40.4517, "lon": -79.9856},
+          "at": [1, 3],
+          "cells": [4, 4],
+          "zone": "retail",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:pittsburgh:the-point",
+            "hood:pittsburgh:north-shore",
+            "hood:pittsburgh:oakland"
+          ],
+          "landmarks": [
+            {"name": "The Produce Terminal", "stamp": "pit_produce_terminal"},
+            {"name": "Penn Avenue's stalls", "feature": "stalls", "sign": "Penn Avenue Stalls — the wholesale row, trading at dawn every day of the Stillness."}
+          ],
+          "main_quest": {
+            "title": "Dawn Auction",
+            "pattern": "delivery",
+            "source": "new",
+            "pays": "items",
+            "summary": "Carry the dawn auction's three lots to the Strip's stalls in the order the auction bell calls them."
+          },
+          "map": "pittsburgh/strip-district.json"
+        },
+        {
+          "id": "hood:pittsburgh:oakland",
+          "name": "Oakland",
+          "role": "inner",
+          "anchor": {"lat": 40.4443, "lon": -79.9532},
+          "at": [9, 0],
+          "cells": [5, 4],
+          "zone": "institutional",
+          "ruin_level": "mid",
+          "haunt_site": "hospital",
+          "borders": [
+            "hood:pittsburgh:strip-district",
+            "hood:pittsburgh:schenley-park",
+            "hood:pittsburgh:south-side-flats"
+          ],
+          "landmarks": [
+            {"name": "Cathedral of Learning", "stamp": "pit_cathedral_of_learning", "interior": "pittsburgh:cathedral-of-learning"},
+            {"name": "Carnegie Museum", "stamp": "pit_carnegie_museum", "art": "pending"}
+          ],
+          "main_quest": {
+            "title": "The Nationality Rooms",
+            "pattern": "famous_building",
+            "source": "roster",
+            "pays": "a TM",
+            "summary": "Find the four classroom keys in the Cathedral of Learning's Nationality Rooms, room by room, and open the last room's lectern."
+          },
+          "map": "pittsburgh/oakland.json"
+        },
+        {
+          "id": "hood:pittsburgh:schenley-park",
+          "name": "Schenley Park",
+          "role": "inner",
+          "anchor": {"lat": 40.4362, "lon": -79.9475},
+          "at": [13, -7],
+          "cells": [4, 4],
+          "zone": "parkland",
+          "ruin_level": "mid",
+          "haunt_site": "",
+          "borders": [
+            "hood:pittsburgh:oakland",
+            "hood:pittsburgh:south-side-flats",
+            "hood:pittsburgh:carrie-furnace"
+          ],
+          "landmarks": [
+            {"name": "Phipps Conservatory", "stamp": "pit_phipps_conservatory"},
+            {"name": "the lake", "feature": "lake", "sign": "Panther Hollow Lake"}
+          ],
+          "main_quest": {
+            "title": "The Glasshouse",
+            "pattern": "keeper",
+            "source": "new",
+            "pays": "items",
+            "summary": "Light the Phipps Conservatory's two stoves, east then west, then beat Keeper Ottavia at the glasshouse doors."
+          },
+          "map": "pittsburgh/schenley-park.json"
+        },
+        {
+          "id": "hood:pittsburgh:carrie-furnace",
+          "name": "Carrie Furnace",
+          "role": "inner",
+          "anchor": {"lat": 40.4105, "lon": -79.8885},
+          "at": [21, -12],
+          "cells": [4, 4],
+          "zone": "wilds",
+          "ruin_level": "far",
+          "haunt_site": "ruins",
+          "borders": [
+            "hood:pittsburgh:schenley-park"
+          ],
+          "landmarks": [
+            {"name": "Carrie Blast Furnaces", "stamp": "pit_carrie_furnaces"},
+            {"name": "The Carrie Deer", "stamp": "pit_carrie_deer", "art": "pending"},
+            {"name": "the meadow", "feature": "meadow", "sign": "The Iron Garden — wildflowers grown up through the slag, the only green in the furnace yard."}
+          ],
+          "main_quest": {
+            "title": "The Cold Furnace",
+            "pattern": "haunting",
+            "source": "new",
+            "pays": "items",
+            "summary": "Clear the haunting in the ruined hot-blast stoves: open the damper, reach the keystone pedestal, then tell Watchman Konrad."
+          },
+          "map": "pittsburgh/carrie-furnace.json"
+        },
+        {
+          "id": "hood:pittsburgh:south-side-flats",
+          "name": "South Side Flats",
+          "role": "finale",
+          "anchor": {"lat": 40.4282, "lon": -79.97},
+          "at": [5, -7],
+          "cells": [5, 4],
+          "zone": "industrial",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:pittsburgh:oakland",
+            "hood:pittsburgh:mount-washington",
+            "hood:pittsburgh:schenley-park"
+          ],
+          "landmarks": [
+            {"name": "Hot Metal Bridge", "stamp": "pit_hot_metal_bridge", "interior": "pittsburgh:hot-metal-bridge", "art": "pending"},
+            {"name": "East Carson Street", "feature": "street", "sign": "East Carson Street — a mile of storefronts, lantern-lit every night of the Stillness."}
+          ],
+          "main_quest": {
+            "title": "The Last Shift",
+            "pattern": "famous_building",
+            "source": "new",
+            "pays": "items",
+            "summary": "Throw the Hot Metal Bridge's three track switches span by span, then read the night-shift ledger in its control cabin."
+          },
+          "map": "pittsburgh/south-side-flats.json"
+        }
+      ],
+      "routes": [
+        {
+          "id": "route:pittsburgh:fort-duquesne-bridge",
+          "name": "Fort Duquesne Bridge",
+          "ends": [
+            "hood:pittsburgh:the-point",
+            "hood:pittsburgh:north-shore"
+          ],
+          "legs": [
+            {
+              "at": [-6, 4],
+              "cells": [1, 2],
+              "map": "pittsburgh/routes/fort-duquesne-bridge.json"
+            }
+          ],
+          "zone": "waterfront",
+          "ruin_level": "near",
+          "calm": false,
+          "landmarks": [
+            {"name": "the bridge", "feature": "bridge", "sign": "Fort Duquesne Bridge"}
+          ]
+        },
+        {
+          "id": "route:pittsburgh:fort-pitt-bridge",
+          "name": "Fort Pitt Bridge",
+          "ends": [
+            "hood:pittsburgh:the-point",
+            "hood:pittsburgh:mount-washington"
+          ],
+          "legs": [
+            {
+              "at": [-6, -2],
+              "cells": [1, 2],
+              "map": "pittsburgh/routes/fort-pitt-bridge.json"
+            }
+          ],
+          "zone": "waterfront",
+          "ruin_level": "near",
+          "calm": false,
+          "landmarks": [
+            {"name": "the bridge", "feature": "bridge", "sign": "Fort Pitt Bridge"}
+          ]
+        },
+        {
+          "id": "route:pittsburgh:penn-avenue",
+          "name": "Penn Avenue",
+          "ends": [
+            "hood:pittsburgh:the-point",
+            "hood:pittsburgh:strip-district"
+          ],
+          "legs": [
+            {
+              "at": [-2, 3],
+              "cells": [3, 1],
+              "map": "pittsburgh/routes/penn-avenue.json"
+            }
+          ],
+          "zone": "downtown",
+          "ruin_level": "near",
+          "calm": true,
+          "landmarks": [
+            {"name": "Heinz Hall", "feature": "building", "sign": "Heinz Hall"}
+          ]
+        },
+        {
+          "id": "route:pittsburgh:16th-street-bridge",
+          "name": "16th Street Bridge",
+          "ends": [
+            "hood:pittsburgh:north-shore",
+            "hood:pittsburgh:strip-district"
+          ],
+          "legs": [
+            {
+              "at": [-3, 6],
+              "cells": [4, 1],
+              "map": "pittsburgh/routes/16th-street-bridge.json"
+            }
+          ],
+          "zone": "waterfront",
+          "ruin_level": "near",
+          "calm": false,
+          "landmarks": [
+            {"name": "the bridge", "feature": "bridge", "sign": "16th Street Bridge"}
+          ]
+        },
+        {
+          "id": "route:pittsburgh:bigelow-boulevard",
+          "name": "Bigelow Boulevard",
+          "ends": [
+            "hood:pittsburgh:strip-district",
+            "hood:pittsburgh:oakland"
+          ],
+          "legs": [
+            {
+              "at": [5, 3],
+              "cells": [4, 1],
+              "map": "pittsburgh/routes/bigelow-boulevard.json"
+            }
+          ],
+          "zone": "residential",
+          "ruin_level": "mid",
+          "calm": false,
+          "landmarks": [
+            {"name": "the city steps", "feature": "stairs", "sign": "Polish Hill City Steps"}
+          ]
+        },
+        {
+          "id": "route:pittsburgh:forbes-avenue",
+          "name": "Forbes Avenue",
+          "ends": [
+            "hood:pittsburgh:oakland",
+            "hood:pittsburgh:schenley-park"
+          ],
+          "legs": [
+            {
+              "at": [13, -3],
+              "cells": [1, 3],
+              "map": "pittsburgh/routes/forbes-avenue.json"
+            }
+          ],
+          "zone": "institutional",
+          "ruin_level": "mid",
+          "calm": true,
+          "landmarks": [
+            {"name": "Hamerschlag Hall", "feature": "building", "sign": "Hamerschlag Hall"}
+          ]
+        },
+        {
+          "id": "route:pittsburgh:birmingham-bridge",
+          "name": "Birmingham Bridge",
+          "ends": [
+            "hood:pittsburgh:oakland",
+            "hood:pittsburgh:south-side-flats"
+          ],
+          "legs": [
+            {
+              "at": [9, -3],
+              "cells": [1, 3],
+              "map": "pittsburgh/routes/birmingham-bridge.json"
+            }
+          ],
+          "zone": "industrial",
+          "ruin_level": "mid",
+          "calm": false,
+          "landmarks": [
+            {"name": "the bridge", "feature": "bridge", "sign": "Birmingham Bridge"}
+          ]
+        },
+        {
+          "id": "route:pittsburgh:carson-street",
+          "name": "Carson Street",
+          "ends": [
+            "hood:pittsburgh:mount-washington",
+            "hood:pittsburgh:south-side-flats"
+          ],
+          "legs": [
+            {
+              "at": [-3, -5],
+              "cells": [8, 1],
+              "map": "pittsburgh/routes/carson-street.json"
+            }
+          ],
+          "zone": "retail",
+          "ruin_level": "near",
+          "calm": false,
+          "landmarks": [
+            {"name": "the Monongahela Incline", "feature": "building", "sign": "Monongahela Incline"}
+          ]
+        },
+        {
+          "id": "route:pittsburgh:junction-hollow",
+          "name": "Junction Hollow",
+          "ends": [
+            "hood:pittsburgh:schenley-park",
+            "hood:pittsburgh:south-side-flats"
+          ],
+          "legs": [
+            {
+              "at": [10, -5],
+              "cells": [3, 1],
+              "map": "pittsburgh/routes/junction-hollow.json"
+            }
+          ],
+          "zone": "parkland",
+          "ruin_level": "mid",
+          "calm": false,
+          "landmarks": [
+            {"name": "the Panther Hollow Bridge", "feature": "bridge", "sign": "Panther Hollow Bridge"}
+          ]
+        },
+        {
+          "id": "route:pittsburgh:second-avenue",
+          "name": "Second Avenue",
+          "ends": [
+            "hood:pittsburgh:schenley-park",
+            "hood:pittsburgh:carrie-furnace"
+          ],
+          "legs": [
+            {
+              "at": [15, -10],
+              "cells": [1, 3],
+              "map": "pittsburgh/routes/second-avenue-1.json"
+            },
+            {
+              "at": [16, -10],
+              "cells": [5, 1],
+              "map": "pittsburgh/routes/second-avenue-2.json"
+            }
+          ],
+          "zone": "wilds",
+          "ruin_level": "far",
+          "calm": false,
+          "landmarks": [
+            {"name": "the Homestead Grays Bridge", "feature": "bridge", "sign": "Homestead Grays Bridge"}
+          ]
+        }
+      ]
     }
   ]
 }

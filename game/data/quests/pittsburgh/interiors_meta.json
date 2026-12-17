@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "place_id": "city:pittsburgh",
+  "title": "Pittsburgh Signature Interiors",
+  "interiors": [
+    {
+      "interior_id": "pittsburgh:duquesne-incline",
+      "place_id": "city:pittsburgh",
+      "area_id": "hood:pittsburgh:mount-washington",
+      "kind": "famous",
+      "required_switches": ["sw_car_1", "sw_car_2", "sw_car_3"],
+      "required_gates": ["gate_hoist_2", "gate_hoist_3", "gate_wheel"],
+      "capstone_floor": "2F",
+      "capstone_stamp_id": 131,
+      "capstone_at": [10, 17],
+      "clear_line": "You've balanced the Duquesne Incline's counterweights and set its great wheel turning."
+    },
+    {
+      "interior_id": "pittsburgh:cathedral-of-learning",
+      "place_id": "city:pittsburgh",
+      "area_id": "hood:pittsburgh:oakland",
+      "kind": "famous",
+      "required_switches": ["sw_key_1", "sw_key_2", "sw_key_3", "sw_key_4"],
+      "required_gates": ["gate_room_2", "gate_room_3", "gate_room_4", "gate_lectern"],
+      "capstone_floor": "2F",
+      "capstone_stamp_id": 126,
+      "capstone_at": [9, 22],
+      "clear_line": "You've found the four classroom keys and opened the lectern in the last Nationality Room."
+    },
+    {
+      "interior_id": "pittsburgh:hot-metal-bridge",
+      "place_id": "city:pittsburgh",
+      "area_id": "hood:pittsburgh:south-side-flats",
+      "kind": "famous",
+      "required_switches": ["sw_track_1", "sw_track_2", "sw_track_3"],
+      "required_gates": ["gate_span_2", "gate_span_3", "gate_cabin"],
+      "capstone_floor": "1F",
+      "capstone_stamp_id": 126,
+      "capstone_at": [9, 2],
+      "clear_line": "You've thrown the Hot Metal Bridge's three track switches and reached its control cabin."
+    },
+    {
+      "interior_id": "pittsburgh:oakland-hospital",
+      "place_id": "city:pittsburgh",
+      "area_id": "hood:pittsburgh:oakland",
+      "kind": "haunted",
+      "required_switches": ["sw_ward_lift"],
+      "required_gates": ["gate_ward_keystone"],
+      "capstone_floor": "1F",
+      "capstone_stamp_id": 132,
+      "capstone_at": [9, 2],
+      "clear_line": "You've raised the ward lift and reached the empty hospital's keystone pedestal."
+    },
+    {
+      "interior_id": "pittsburgh:carrie-stoves",
+      "place_id": "city:pittsburgh",
+      "area_id": "hood:pittsburgh:carrie-furnace",
+      "kind": "haunted",
+      "required_switches": ["sw_stove_damper"],
+      "required_gates": ["gate_stove_keystone"],
+      "capstone_floor": "1F",
+      "capstone_stamp_id": 132,
+      "capstone_at": [9, 2],
+      "clear_line": "You've opened the stoves' damper and reached the hot-blast stoves' keystone pedestal."
+    }
+  ]
+}
