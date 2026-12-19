@@ -304,6 +304,28 @@ def contact_sheet(results, final_dir, out_path):
     al.write_png(out_path, sheet)
 
 
+def _eval_style_and_orig(img, spec, checks, ref, ref_tiles, dist_msg_fmt):
+    """Runs style fit (honouring per-row style_waivers) and originality checks."""
+    failed = [c["name"] for c in checks if not c["ok"]]
+    if ref is None:
+        return None, None, [], [], True, failed
+    fit = al.style_fit(style_image(img, spec), ref["groups"][spec["ref_group"]], waive=spec.get("style_waivers") or ())
+    warnings = []
+    for mm in fit["metrics"]:
+        if not mm["ok"] and not mm["hard"] and not mm.get("waived"):
+            warnings.append("style: %s is unusual (median %s, reference band %s)" % (mm["name"], mm["median"], mm["band"]))
+    limit = ref.get("calibration", {}).get("structures_distance_max")
+    if limit and fit.get("style_distance") is not None and fit["style_distance"] > limit:
+        warnings.append(dist_msg_fmt % (fit["style_distance"], limit))
+    hits = al.originality(img, ref_tiles, ref["patterns"])
+    failed += ["style:%s" % mm["name"] for mm in fit["metrics"] if not mm["ok"] and mm["hard"] and not mm.get("waived")]
+    if not fit["ok"] and not any(f.startswith("style:") for f in failed):
+        failed.append("style:too many unusual metrics")
+    if hits:
+        failed.append("originality")
+    return fit, fit.get("style_distance"), warnings, hits, fit["ok"] and not hits, failed
+
+
 def validate_paths(paths, catalogue, ref, ref_tiles, filter_asset=None):
     files = []
     for p in paths:
@@ -333,27 +355,15 @@ def validate_paths(paths, catalogue, ref, ref_tiles, filter_asset=None):
         checks = al.technical_checks(img, spec, report=None) + repeat_checks(img, spec)
         r = {"asset": spec["id"], "file": fname, "technical": checks, "warnings": []}
         ok = all(c["ok"] for c in checks)
-        if ref is not None:
-            fit = al.style_fit(style_image(img, spec), ref["groups"][spec["ref_group"]])
+        fit, style_distance, warnings, hits, style_ok, failed = _eval_style_and_orig(
+            img, spec, checks, ref, ref_tiles,
+            "style: overall much plainer or busier than reference (distance %.2f; max %.2f)")
+        if fit is not None:
             r["style"] = fit
-            r["style_distance"] = fit.get("style_distance")
-            for mm in fit["metrics"]:
-                if not mm["ok"] and not mm["hard"]:
-                    r["warnings"].append("style: %s is unusual (median %s, reference band %s)" % (mm["name"], mm["median"], mm["band"]))
-            cal = ref.get("calibration", {})
-            limit = cal.get("structures_distance_max")
-            if limit and fit.get("style_distance") is not None and fit["style_distance"] > limit:
-                r["warnings"].append("style: overall much plainer or busier than reference (distance %.2f; max %.2f)" % (fit["style_distance"], limit))
-            hits = al.originality(img, ref_tiles, ref["patterns"])
+            r["style_distance"] = style_distance
+            r["warnings"] = warnings
             r["originality_hits"] = hits
-            ok = ok and fit["ok"] and not hits
-        failed = [c["name"] for c in checks if not c["ok"]]
-        if ref is not None:
-            failed += ["style:%s" % mm["name"] for mm in r["style"]["metrics"] if not mm["ok"] and mm["hard"]]
-            if not r["style"]["ok"] and not any(f.startswith("style:") for f in failed):
-                failed.append("style:too many unusual metrics")
-            if r.get("originality_hits"):
-                failed.append("originality")
+            ok = ok and style_ok
         r["verdict"] = "PASS" if ok else "FAIL"
         results.append(r)
         print("%-6s %-60s %s%s" % (r["verdict"], fname, ", ".join(failed) or "ok",
@@ -423,29 +433,16 @@ def main():
         r = {"asset": spec["id"], "file": fname, "stem": m.group("stem"), "mode": m.group("mode"),
              "candidate": candidate, "technical": checks, "warnings": []}
         ok = all(c["ok"] for c in checks)
-        if ref is not None:
-            fit = al.style_fit(style_image(img, spec), ref["groups"][spec["ref_group"]])
+        fit, style_distance, warnings, hits, style_ok, failed = _eval_style_and_orig(
+            img, spec, checks, ref, ref_tiles,
+            "style: overall much plainer or busier than the reference buildings (distance %.2f; "
+            "reference buildings reach %.2f): look at it beside the reference before accepting it")
+        if fit is not None:
             r["style"] = fit
-            r["style_distance"] = fit.get("style_distance")
-            for mm in fit["metrics"]:
-                if not mm["ok"] and not mm["hard"]:
-                    r["warnings"].append("style: %s is unusual (median %s, reference band %s)" % (mm["name"], mm["median"], mm["band"]))
-            cal = ref.get("calibration", {})
-            limit = cal.get("structures_distance_max")
-            if limit and fit.get("style_distance") is not None and fit["style_distance"] > limit:
-                r["warnings"].append("style: overall much plainer or busier than the reference buildings (distance %.2f; "
-                                     "reference buildings reach %.2f): look at it beside the reference before accepting it"
-                                     % (fit["style_distance"], limit))
-            hits = al.originality(img, ref_tiles, ref["patterns"])
+            r["style_distance"] = style_distance
+            r["warnings"] = warnings
             r["originality_hits"] = hits
-            ok = ok and fit["ok"] and not hits
-        failed = [c["name"] for c in checks if not c["ok"]]
-        if ref is not None:
-            failed += ["style:%s" % mm["name"] for mm in r["style"]["metrics"] if not mm["ok"] and mm["hard"]]
-            if not r["style"]["ok"] and not any(f.startswith("style:") for f in failed):
-                failed.append("style:too many unusual metrics")
-            if r["originality_hits"]:
-                failed.append("originality")
+            ok = ok and style_ok
         state, detail = review_state(reviews, candidate, spec)
         r["review"] = {"state": state, "detail": detail}
         if not ok:

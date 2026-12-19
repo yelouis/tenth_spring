@@ -154,17 +154,13 @@
   ],
   "objects": [
     {
-      "pending": "pit_hot_metal_bridge",
-      "size": [
-        16,
-        6
-      ],
+      "stamp": "pit_hot_metal_bridge",
       "at": [
         72,
         40
       ],
-      "name": "Hot Metal Bridge",
-      "door_col": 8
+      "interior": "pittsburgh:hot-metal-bridge",
+      "name": "Hot Metal Bridge"
     },
     {
       "stamp": "standing_house_s_door1",

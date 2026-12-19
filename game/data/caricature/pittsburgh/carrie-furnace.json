@@ -152,11 +152,7 @@
       "name": "Carrie Blast Furnaces"
     },
     {
-      "pending": "pit_carrie_deer",
-      "size": [
-        6,
-        6
-      ],
+      "stamp": "pit_carrie_deer",
       "at": [
         75,
         47

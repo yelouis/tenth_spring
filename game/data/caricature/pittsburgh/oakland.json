@@ -163,17 +163,12 @@
       "name": "Cathedral of Learning"
     },
     {
-      "pending": "pit_carnegie_museum",
-      "size": [
-        16,
-        8
-      ],
+      "stamp": "pit_carnegie_museum",
       "at": [
         85,
         45
       ],
-      "name": "Carnegie Museum",
-      "door_col": 8
+      "name": "Carnegie Museum"
     },
     {
       "stamp": "ruined_block_9x9_a",

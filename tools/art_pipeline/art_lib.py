@@ -1212,12 +1212,12 @@ def summarise(metric_rows):
     return out
 
 
-def style_fit(img, ref_group, min_share=0.75, min_metrics_share=0.85):
+def style_fit(img, ref_group, min_share=0.75, min_metrics_share=0.85, waive=()):
     """Compares the sprite's tiles with a reference group's bands ([2.5th, 97.5th] percentile).
     A metric passes when at least `min_share` of the sprite's judged tiles fall inside its band.
     The sprite passes when every hard metric passes and at least `min_metrics_share` of all do
     (with nine metrics: at most one soft metric may miss, and it is reported as a warning; a warning-only metric
-    is reported but never counted)."""
+    is reported but never counted). Waived metric names are excluded from pass/fail while still measured."""
     rows = image_tile_metrics(img)
     if not rows:
         rows = image_tile_metrics(img, min_opaque=0.3)
@@ -1225,6 +1225,7 @@ def style_fit(img, ref_group, min_share=0.75, min_metrics_share=0.85):
     if not rows:
         result["detail"] = "no tile is opaque enough to judge"
         return result
+    waived = set(waive or ())
     passed = 0
     hard_ok = True
     for m in METRICS:
@@ -1235,11 +1236,15 @@ def style_fit(img, ref_group, min_share=0.75, min_metrics_share=0.85):
         inside = sum(1 for v in vals if lo - 1e-9 <= v <= hi + 1e-9) / float(len(vals))
         med = percentile(sorted(vals), 0.5)
         ok = inside >= min_share
-        passed += ok or m in WARNING_ONLY_METRICS
-        if m in HARD_METRICS and not ok:
+        is_waived = m in waived
+        passed += ok or is_waived or m in WARNING_ONLY_METRICS
+        if m in HARD_METRICS and not ok and not is_waived:
             hard_ok = False
-        result["metrics"].append({"name": m, "ok": ok, "median": round(med, 4), "band": [lo, hi],
-                                  "share_inside": round(inside, 3), "hard": m in HARD_METRICS})
+        entry = {"name": m, "ok": ok, "median": round(med, 4), "band": [lo, hi],
+                 "share_inside": round(inside, 3), "hard": m in HARD_METRICS}
+        if is_waived:
+            entry["waived"] = True
+        result["metrics"].append(entry)
     share = passed / float(len(METRICS))
     result["metrics_passed_share"] = round(share, 3)
     result["ok"] = hard_ok and share >= min_metrics_share

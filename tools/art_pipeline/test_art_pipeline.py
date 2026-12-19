@@ -545,6 +545,36 @@ class StyleTests(unittest.TestCase):
         self.assertFalse(al.style_fit(synthetic_house(), self._ref_without("val_spread", "mean_run"))["ok"])
         self.assertFalse(al.style_fit(synthetic_house(), self._ref_without("val_mean", "val_spread", "mean_run"))["ok"])
 
+    def test_style_waivers_apply_only_to_the_waived_row_and_metric(self):
+        import contextlib
+        import io
+        # Without a waiver, failing a hard metric fails style_fit; waiving it clears only that metric.
+        unwaived = al.style_fit(synthetic_house(), self._ref_without("sat_mean"))
+        self.assertFalse(unwaived["ok"])
+        waived = al.style_fit(synthetic_house(), self._ref_without("sat_mean"), waive=["sat_mean"])
+        self.assertTrue(waived["ok"])
+        # Waiving one metric still fails if an unwaived hard metric also misses.
+        self.assertFalse(al.style_fit(synthetic_house(), self._ref_without("sat_mean", "dark_share"), waive=["sat_mean"])["ok"])
+        # Row-scoped check through validate_paths: only the row carrying style_waivers passes.
+        ref = {"groups": {"structures": self._ref_without("sat_mean")}, "patterns": []}
+        catalogue = {
+            "row_waived": {"id": "row_waived", "size_px": [64, 64], "ref_group": "structures",
+                           "outline": False, "light_check": False, "style_waivers": ["sat_mean"]},
+            "row_unwaived": {"id": "row_unwaived", "size_px": [64, 64], "ref_group": "structures",
+                             "outline": False, "light_check": False},
+        }
+        with tempfile.TemporaryDirectory() as tmp:
+            for aid in ("row_waived", "row_unwaived"):
+                al.write_png(os.path.join(tmp, aid + ".png"), synthetic_house())
+            buf = io.StringIO()
+            with contextlib.redirect_stdout(buf):
+                rc = va.validate_paths([tmp], catalogue, ref, [])
+        out = buf.getvalue()
+        self.assertEqual(rc, 1)
+        self.assertIn("PASS   row_waived.png", out)
+        self.assertIn("FAIL   row_unwaived.png", out)
+        self.assertIn("style:sat_mean", out)
+
 
 class OriginalityTests(unittest.TestCase):
     def setUp(self):

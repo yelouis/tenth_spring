@@ -1063,7 +1063,7 @@
           ],
           "landmarks": [
             {"name": "Cathedral of Learning", "stamp": "pit_cathedral_of_learning", "interior": "pittsburgh:cathedral-of-learning"},
-            {"name": "Carnegie Museum", "stamp": "pit_carnegie_museum", "art": "pending"}
+            {"name": "Carnegie Museum", "stamp": "pit_carnegie_museum"}
           ],
           "main_quest": {
             "title": "The Nationality Rooms",
@@ -1117,7 +1117,7 @@
           ],
           "landmarks": [
             {"name": "Carrie Blast Furnaces", "stamp": "pit_carrie_furnaces"},
-            {"name": "The Carrie Deer", "stamp": "pit_carrie_deer", "art": "pending"},
+            {"name": "The Carrie Deer", "stamp": "pit_carrie_deer"},
             {"name": "the meadow", "feature": "meadow", "sign": "The Iron Garden — wildflowers grown up through the slag, the only green in the furnace yard."}
           ],
           "main_quest": {
@@ -1145,7 +1145,7 @@
             "hood:pittsburgh:schenley-park"
           ],
           "landmarks": [
-            {"name": "Hot Metal Bridge", "stamp": "pit_hot_metal_bridge", "interior": "pittsburgh:hot-metal-bridge", "art": "pending"},
+            {"name": "Hot Metal Bridge", "stamp": "pit_hot_metal_bridge", "interior": "pittsburgh:hot-metal-bridge"},
             {"name": "East Carson Street", "feature": "street", "sign": "East Carson Street — a mile of storefronts, lantern-lit every night of the Stillness."}
           ],
           "main_quest": {

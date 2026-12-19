@@ -506,7 +506,7 @@ func _check_bicycle_and_lore_and_haunts() -> String:
 	for dk in EXPECTED_LANDMARK_DOORS:
 		if str(ldoors.get(dk, "")).strip_edges().is_empty():
 			return "missing landmark door line for %s" % dk
-	# F184 regression + falsifier: pending pit_carnegie_museum door resolves via pending_id
+	# F184 regression + falsifier: promoted pit_carnegie_museum (stamp 161) and pending_id fallback both resolve cleanly
 	var expected_cm_line := str(ldoors.get("pit_carnegie_museum", ""))
 	if DoorwaySearchServiceRef.landmark_door_line(0, PIT_PLACE, "pit_carnegie_museum") != expected_cm_line:
 		return "F184: pending_id fallback failed in landmark_door_line"
@@ -518,13 +518,29 @@ func _check_bicycle_and_lore_and_haunts() -> String:
 	var enum_oak := DoorwaySearchServiceRef.enumerate_locked_sites({"hood:pittsburgh:oakland": oak_comp})
 	var oak_lms: Array = enum_oak.get("landmarks", [])
 	if oak_lms.size() != 1 or str((oak_lms[0] as Dictionary).get("stamp_name", "")) != "pit_carnegie_museum":
-		return "F184: enumerate_locked_sites missed pending pit_carnegie_museum: %s" % str(oak_lms)
+		return "F184: enumerate_locked_sites missed pit_carnegie_museum: %s" % str(oak_lms)
 	var cm_door_pos := Vector2i(int((oak_lms[0] as Dictionary).get("x", -1)), int((oak_lms[0] as Dictionary).get("y", -1)))
 	var cm_res := DoorwaySearchServiceRef.interact_locked_door(DB, "hood:pittsburgh:oakland", oak_comp, cm_door_pos, 1)
 	if str(cm_res.get("kind", "")) != "landmark" or (cm_res.get("lines", []) as Array).is_empty() or str((cm_res.get("lines", []) as Array)[0]) != expected_cm_line:
-		return "F184: interact_locked_door failed on pending pit_carnegie_museum: %s" % str(cm_res)
-	# Falsifier: removing pending_id on stamp_id=0 door drops back to locked_other fallback
-	var oak_no_pend := oak_comp.duplicate(true)
+		return "F184: interact_locked_door failed on pit_carnegie_museum: %s" % str(cm_res)
+	# Pending-door regression + falsifier: stamp_id=0 with pending_id resolves; removing pending_id drops back to locked_other
+	var oak_pend := oak_comp.duplicate(true)
+	var pend_doors: Array = []
+	for dv in (oak_pend.get("doors", []) as Array):
+		var dd: Dictionary = (dv as Dictionary).duplicate(true)
+		if int(dd.get("x", -1)) == cm_door_pos.x and int(dd.get("y", -1)) == cm_door_pos.y:
+			dd["stamp_id"] = 0
+			dd["pending_id"] = "pit_carnegie_museum"
+		pend_doors.append(dd)
+	oak_pend["doors"] = pend_doors
+	var enum_pend := DoorwaySearchServiceRef.enumerate_locked_sites({"hood:pittsburgh:oakland": oak_pend})
+	var pend_lms: Array = enum_pend.get("landmarks", [])
+	if pend_lms.size() != 1 or str((pend_lms[0] as Dictionary).get("stamp_name", "")) != "pit_carnegie_museum":
+		return "F184: enumerate_locked_sites missed pending pit_carnegie_museum: %s" % str(pend_lms)
+	var cm_pend_res := DoorwaySearchServiceRef.interact_locked_door(DB, "hood:pittsburgh:oakland", oak_pend, cm_door_pos, 1)
+	if str(cm_pend_res.get("kind", "")) != "landmark" or (cm_pend_res.get("lines", []) as Array).is_empty() or str((cm_pend_res.get("lines", []) as Array)[0]) != expected_cm_line:
+		return "F184: interact_locked_door failed on pending pit_carnegie_museum: %s" % str(cm_pend_res)
+	var oak_no_pend := oak_pend.duplicate(true)
 	var patched_doors: Array = []
 	for dv in (oak_no_pend.get("doors", []) as Array):
 		var dd: Dictionary = (dv as Dictionary).duplicate(true)

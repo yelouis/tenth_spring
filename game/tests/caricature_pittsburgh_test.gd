@@ -11,12 +11,9 @@ const InteriorCheck := preload("res://world/interior/interior_check.gd")
 const MapConstants := preload("res://world/map_constants.gd")
 const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
 
-# Item 204 S5-pending landmarks: 1 stand-in on each of 4 hoods, 0 on the other 16 maps.
+# Item 218a S5: 159 pit_duquesne_incline stays pending on Mount Washington; 161/163/165 promoted to stamps.
 const EXPECTED_PENDING_AREAS: Dictionary = {
 	"hood:pittsburgh:mount-washington": 1,
-	"hood:pittsburgh:oakland": 1,
-	"hood:pittsburgh:south-side-flats": 1,
-	"hood:pittsburgh:carrie-furnace": 1,
 }
 
 # Populate from first Godot run after Item 204 stamps merge onto main.
@@ -26,10 +23,10 @@ const PINNED_SHA256: Dictionary = {
 	"hood:pittsburgh:north-shore": "2284c1e5ba9f8e7a880f64a5152b41301f05ef7e403f29a710b41acdc95075a1",
 	"hood:pittsburgh:mount-washington": "d4752d9e9d0ba8dbe5f43979ba54da5f20d1714e687e070b8e70a11a59fcea32",
 	"hood:pittsburgh:strip-district": "448d0f3695b8f787141e53c31e5837cde615119593bbaa5050b68c8e5ebe4e4b",
-	"hood:pittsburgh:oakland": "d1029f65d91c1cd5e9dfc437a7bed4556439b431fefd2ec25264490ad88dc211",
+	"hood:pittsburgh:oakland": "68774fb283087904e50614c60ae910d73d995b1fcd28a4314c9b9daee82ed89d",
 	"hood:pittsburgh:schenley-park": "dca9a669a19ab93ecc0c8f285a5c97a9aee7134a5d5afb70392f07d27c85939b",
-	"hood:pittsburgh:carrie-furnace": "3f4ecd68f4caf0ef9f3e8b4a99a44082ad1254e30ea9e04178566119a0d7a966",
-	"hood:pittsburgh:south-side-flats": "a89448f5270efc76a526fe6d46a32078c6e6329959819b1df212091f2f3ab7e3",
+	"hood:pittsburgh:carrie-furnace": "732f92fa2997d67e8b5a2993bceb452ee0b0d31fabdf33a3625686ddb1c11324",
+	"hood:pittsburgh:south-side-flats": "49090c165766bf6e9d0862920cbf8a589f5047f06c479d2d1d6635908146bc2f",
 	"route:pittsburgh:fort-duquesne-bridge#1": "da4cfe194c8aed73819474dc9083048d0a9708e9f35ac2e30cd1ce3d4dc02f29",
 	"route:pittsburgh:fort-pitt-bridge#1": "d50e4a537f6888582e482942e67221c563f678a4c10d79336e91545899fc22c5",
 	"route:pittsburgh:penn-avenue#1": "5869b99b8038dcadb57af735c367e77a18c9778387f98ecc6256f1404edc8233",
@@ -155,18 +152,46 @@ func _check_t6_falsifiers(sd_area: Dictionary, sd_map: Dictionary, sd_comp: Dict
 		push_error("caricature_pittsburgh_test: [10th item falsifier] 10th town item must fail T6, got ok=%s failed=%s" % [str(tc_i.get("ok")), str(failed_i)])
 		return false
 
-	# F183 regression + falsifier: Oakland's 16x8 pending pit_carnegie_museum passes T6 only when present in area["landmarks"]
+	# F183 regression + falsifier: promoted 16x8 pit_carnegie_museum passes T6, and a 16x8 pending object passes T6 only when present in area["landmarks"]
 	var tc_oak := CaricatureCheck.check_town(oak_comp, oak_area)
 	if not bool(tc_oak.get("ok", false)) or int(tc_oak.get("oversized_buildings", -1)) != 0:
-		push_error("caricature_pittsburgh_test: [F183 regression] Oakland pending 16x8 landmark failed check_town: %s" % str(tc_oak))
+		push_error("caricature_pittsburgh_test: [F183 regression] Oakland 16x8 landmark failed check_town: %s" % str(tc_oak))
 		return false
+	var synth_pend_id := "pit_synthetic_oversized_hall"
+	var oak_pend_map: Dictionary = oak_map.duplicate(true)
+	var pend_objs: Array = []
+	for ov in (oak_pend_map.get("objects", []) as Array):
+		var od: Dictionary = (ov as Dictionary).duplicate(true)
+		if str(od.get("stamp", "")) == "pit_carnegie_museum":
+			od.erase("stamp")
+			od["pending"] = synth_pend_id
+			od["size"] = [16, 8]
+			od["door_col"] = 8
+		pend_objs.append(od)
+	oak_pend_map["objects"] = pend_objs
+	var oak_reg_area: Dictionary = oak_area.duplicate(true)
+	var reg_lms: Array = []
 	var oak_bad_area: Dictionary = oak_area.duplicate(true)
 	var filtered_lms: Array = []
-	for lm_v in (oak_bad_area.get("landmarks", []) as Array):
-		if lm_v is Dictionary and str((lm_v as Dictionary).get("stamp", "")) != "pit_carnegie_museum":
+	for lm_v in (oak_area.get("landmarks", []) as Array):
+		if lm_v is Dictionary and str((lm_v as Dictionary).get("stamp", "")) == "pit_carnegie_museum":
+			var rl: Dictionary = (lm_v as Dictionary).duplicate(true)
+			rl["stamp"] = synth_pend_id
+			reg_lms.append(rl)
+		else:
+			reg_lms.append(lm_v)
 			filtered_lms.append(lm_v)
+	oak_reg_area["landmarks"] = reg_lms
 	oak_bad_area["landmarks"] = filtered_lms
-	var comp_oak_bad := CaricatureMap.compile(oak_bad_area, oak_map, MapConstants.MAP_SEED)
+	var comp_oak_pend := CaricatureMap.compile(oak_reg_area, oak_pend_map, MapConstants.MAP_SEED)
+	if not bool(comp_oak_pend.get("ok", false)):
+		push_error("caricature_pittsburgh_test: [F183 regression] pending oak compile failed: %s" % str(comp_oak_pend.get("errors", [])))
+		return false
+	var tc_oak_pend := CaricatureCheck.check_town(comp_oak_pend, oak_reg_area)
+	if not bool(tc_oak_pend.get("ok", false)) or int(tc_oak_pend.get("oversized_buildings", -1)) != 0:
+		push_error("caricature_pittsburgh_test: [F183 regression] pending 16x8 registered in landmarks failed check_town: %s" % str(tc_oak_pend))
+		return false
+	var comp_oak_bad := CaricatureMap.compile(oak_bad_area, oak_pend_map, MapConstants.MAP_SEED)
 	if not bool(comp_oak_bad.get("ok", false)):
 		push_error("caricature_pittsburgh_test: [F183 falsifier] compile failed: %s" % str(comp_oak_bad.get("errors", [])))
 		return false
