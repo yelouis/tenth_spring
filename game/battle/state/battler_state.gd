@@ -38,6 +38,7 @@ var base_effective_form: String = ""
 var pokemon_id: int = 0
 var base_pokemon_id: int = 0
 var level: int = 50
+var alpha_mult: int = 1
 var max_hp: int = 1
 var hp: int = 1
 var base_stats: Dictionary = {"hp": 1, "atk": 1, "def": 1, "spa": 1, "spd": 1, "spe": 1}
@@ -164,6 +165,17 @@ static func resolve_effective_form(spec: Dictionary) -> String:
 	return ""
 
 
+static func _scaled_stats_from_calc(calc: Dictionary, mult: int) -> Dictionary:
+	var m: int = maxi(1, mult)
+	return {
+		"atk": int(calc["atk"]) * m,
+		"def": int(calc["def"]) * m,
+		"spa": int(calc["spa"]) * m,
+		"spd": int(calc["spd"]) * m,
+		"spe": int(calc["spe"]) * m,
+	}
+
+
 static func from_spec(
 	spec: Dictionary,
 	species_data: Dictionary,
@@ -219,8 +231,10 @@ static func from_spec(
 	b.hp_power = int(hp_data["power"])
 	b.base_hp_power = b.hp_power
 
+	var b_alpha_mult: int = maxi(1, int(spec.get("alpha_mult", 1)))
+	b.alpha_mult = b_alpha_mult
 	var calc := StatsRef.calc_all_stats(b.base_stats, b.ivs, b.evs, b.level, b.nature, b.species_dex)
-	b.max_hp = int(calc["hp"])
+	b.max_hp = int(calc["hp"]) * b.alpha_mult
 	if is_saved:
 		var saved_hp: int = int(spec.get("start_hp", b.max_hp))
 		b.hp = StatsRef.clamp_int(saved_hp, 0, b.max_hp)
@@ -230,13 +244,7 @@ static func from_spec(
 	else:
 		var start_hp: int = int(spec.get("start_hp", 0)) if apply_initial_status else 0
 		b.hp = start_hp if (start_hp > 0 and start_hp < b.max_hp) else b.max_hp
-	b.stored_stats = {
-		"atk": int(calc["atk"]),
-		"def": int(calc["def"]),
-		"spa": int(calc["spa"]),
-		"spd": int(calc["spd"]),
-		"spe": int(calc["spe"]),
-	}
+	b.stored_stats = _scaled_stats_from_calc(calc, b.alpha_mult)
 	b.base_stored_stats = b.stored_stats.duplicate()
 
 	b.types.clear()
@@ -1550,10 +1558,7 @@ func set_species(sp_data: Dictionary, source: Variant = null, is_transform: bool
 	added_type = str(spd.get("added_type", "")).to_lower()
 	weight_hg = int(spd.get("weight_hg", base_weight_hg))
 	var calc := StatsRef.calc_all_stats(base_stats, ivs, evs, level, nature, species_dex)
-	var new_stats := {
-		"atk": int(calc["atk"]), "def": int(calc["def"]),
-		"spa": int(calc["spa"]), "spd": int(calc["spd"]), "spe": int(calc["spe"]),
-	}
+	var new_stats := _scaled_stats_from_calc(calc, alpha_mult)
 	if not is_transform:
 		base_stored_stats = new_stats.duplicate()
 	for sk in ["atk", "def", "spa", "spd", "spe"]:
@@ -1565,7 +1570,7 @@ func set_species(sp_data: Dictionary, source: Variant = null, is_transform: bool
 func update_max_hp() -> void:
 	# sim/pokemon.ts:1504-1512 (no Dynamax per Decision 36; base_max_hp == max_hp)
 	var calc := StatsRef.calc_all_stats(base_stats, ivs, evs, level, nature, species_dex)
-	var new_max_hp: int = int(calc["hp"])
+	var new_max_hp: int = int(calc["hp"]) * maxi(1, alpha_mult)
 	if new_max_hp == max_hp:
 		return
 	var old_hp: int = hp
@@ -1697,8 +1702,8 @@ func forme_change(form_id: Variant, source: Variant = null, is_permanent: bool =
 
 
 func transform_into(target_pkmn: Object, effect: Variant = null) -> bool:
-	# sim/pokemon.ts:1276-1386 (Gen 8; keeps HP/max_hp & gender; fails on active #149 illusion)
-	if target_pkmn == null or bool(target_pkmn.get("fainted")) or illusion != null or target_pkmn.get("illusion") != null:
+	# sim/pokemon.ts:1276-1386 (Gen 8; keeps HP/max_hp & gender; fails on active #149 illusion or alpha_mult > 1)
+	if target_pkmn == null or bool(target_pkmn.get("fainted")) or int(target_pkmn.get("alpha_mult")) > 1 or illusion != null or target_pkmn.get("illusion") != null:
 		return false
 	var b := _get_battle()
 	var b_gen: int = int(b.get("gen")) if b != null else 8
@@ -2007,7 +2012,7 @@ func clone_snapshot(new_side: Object) -> RefCounted:
 	c.side = new_side
 	for k in [
 		"slot", "orig_slot", "uid", "from_saved", "fainted_in_battle", "species_dex", "base_species_dex", "effective_form", "base_effective_form",
-		"pokemon_id", "base_pokemon_id", "level", "max_hp", "hp", "set_base_atk", "nature", "speed",
+		"pokemon_id", "base_pokemon_id", "level", "alpha_mult", "max_hp", "hp", "set_base_atk", "nature", "speed",
 		"added_type", "status", "ability_id", "base_ability_id", "item_id", "last_item_id", "initial_item_id",
 		"used_item_this_turn", "ate_berry", "item_knocked_off", "weight_hg", "base_weight_hg", "gender",
 		"happiness", "hp_type", "base_hp_type", "hp_power", "base_hp_power", "is_active", "is_started",

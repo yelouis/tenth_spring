@@ -31,6 +31,41 @@ const OPP_HB_POS := Vector2(0.0, 6.0); const PLAYER_HB_POS := Vector2(196.0, 132
 const HP_BAR_PIXELS := 116; const EXP_BAR_PIXELS := 160
 const INK_WHITE := Color8(255, 255, 255, 255); const SHADOW_DARK := Color8(40, 40, 56, 255)
 const PANEL_FILL := Color8(18, 22, 34, 205); const PANEL_EDGE := Color8(110, 120, 150, 230)
+const ALPHA_BOX_EDGE := Color8(232, 64, 48, 255)
+const ALPHA_GLYPH_AT := Vector2i(72, 7)
+const ALPHA_GLYPH_ROWS: Array[String] = ["..##..#.", ".#..##..", "#...#...", "#...#...", "#..#.#..", ".#.#..#.", "..#....#"]
+const ALPHA_OUTLINE_SHADER_CODE := """shader_type canvas_item;
+varying vec4 v_tint;
+void vertex() {
+	v_tint = COLOR;
+}
+void fragment() {
+	vec4 tex_c = texture(TEXTURE, UV);
+	if (tex_c.a <= 0.1) {
+		bool ring = false;
+		bool glow = false;
+		for (int dx = -3; dx <= 3; dx++) {
+			for (int dy = -3; dy <= 3; dy++) {
+				int dist = abs(dx) + abs(dy);
+				if (dist == 0 || dist > 3) continue;
+				vec2 p = UV + vec2(float(dx), float(dy)) * TEXTURE_PIXEL_SIZE;
+				if (p.x >= 0.0 && p.x <= 1.0 && p.y >= 0.0 && p.y <= 1.0 && texture(TEXTURE, p).a > 0.1) {
+					glow = true;
+					if (abs(dx) <= 1 && abs(dy) <= 1) {
+						ring = true;
+					}
+				}
+			}
+		}
+		if (ring) {
+			COLOR = vec4(0.95, 0.20, 0.16, 1.0) * v_tint;
+		} else if (glow) {
+			COLOR = vec4(0.62, 0.05, 0.05, 0.70) * v_tint;
+		} else {
+			COLOR = vec4(0.0);
+		}
+	}
+}"""
 const BTN_FILL := Color8(44, 50, 68, 235); const BTN_EDGE := Color8(96, 106, 134, 255)
 const BTN_SEL_FILL := Color8(70, 66, 60, 245); const BTN_SEL_EDGE := Color8(255, 115, 49, 255)
 const INK_DARK := Color8(66, 66, 66, 255); const INK_DISABLED := Color8(148, 148, 156, 255); const SHADOW_LIGHT := Color8(214, 206, 214, 255)
@@ -129,6 +164,10 @@ var _preview_overrides: Dictionary = {}
 
 var _back_hovered: bool = false
 var _prev_gui_snap: bool = true
+var _alpha_outline_mat: ShaderMaterial = null
+var _normal_enemy_box_tex: Texture2D = null
+var _alpha_enemy_box_tex: Texture2D = null
+var _is_alpha_enemy_ui: bool = false
 var _gui_snap_overridden: bool = false
 var _local_msg_mode: String = ""
 var _local_msg_slot: int = -1
@@ -387,13 +426,49 @@ func _build_type_tag_texture(type_str: String) -> ImageTexture:
 	_blend_clamped(img, txt, Vector2i(0, 5))
 	return ImageTexture.create_from_image(img)
 
+func _get_alpha_outline_material() -> ShaderMaterial:
+	if _alpha_outline_mat == null:
+		var sh := Shader.new()
+		sh.code = ALPHA_OUTLINE_SHADER_CODE
+		_alpha_outline_mat = ShaderMaterial.new()
+		_alpha_outline_mat.shader = sh
+	return _alpha_outline_mat
+
+
+func _get_enemy_box_texture(is_alpha: bool) -> Texture2D:
+	if is_alpha:
+		if _alpha_enemy_box_tex == null:
+			var img := _build_cut_panel_image(176, 30, PANEL_FILL, ALPHA_BOX_EDGE, false, true)
+			for ry in range(ALPHA_GLYPH_ROWS.size()):
+				var row: String = ALPHA_GLYPH_ROWS[ry]
+				for rx in range(row.length()):
+					if row.substr(rx, 1) == "#":
+						img.set_pixel(ALPHA_GLYPH_AT.x + rx, ALPHA_GLYPH_AT.y + ry, ALPHA_BOX_EDGE)
+			_alpha_enemy_box_tex = ImageTexture.create_from_image(img)
+		return _alpha_enemy_box_tex
+	if _normal_enemy_box_tex == null:
+		_normal_enemy_box_tex = ImageTexture.create_from_image(_build_cut_panel_image(176, 30, PANEL_FILL, PANEL_EDGE, false, true))
+	return _normal_enemy_box_tex
+
+
+func _apply_alpha_enemy_visuals(is_alpha: bool) -> void:
+	_is_alpha_enemy_ui = is_alpha
+	if not _ui_built:
+		return
+	var box_tex := enemy_hb.get_node_or_null("BoxTex") as TextureRect
+	if box_tex != null:
+		box_tex.texture = _get_enemy_box_texture(is_alpha)
+	if enemy_sprite != null:
+		enemy_sprite.material = _get_alpha_outline_material() if is_alpha else null
+
+
 func _apply_static_emerald_chrome() -> void:
 	if not _ui_built: return
 	var strip_tex := _build_strip_texture(960, 56)
 	(msg_panel.get_node("PanelTex") as TextureRect).texture = strip_tex
 	(main_menu.get_node("PanelTex") as TextureRect).texture = strip_tex
 	(fight_menu.get_node("PanelTex") as TextureRect).texture = strip_tex
-	(enemy_hb.get_node("BoxTex") as TextureRect).texture = ImageTexture.create_from_image(_build_cut_panel_image(176, 30, PANEL_FILL, PANEL_EDGE, false, true))
+	(enemy_hb.get_node("BoxTex") as TextureRect).texture = _get_enemy_box_texture(_is_alpha_enemy_ui)
 	(player_hb.get_node("BoxTex") as TextureRect).texture = ImageTexture.create_from_image(_build_cut_panel_image(176, 50, PANEL_FILL, PANEL_EDGE, true, false))
 	var hpl_t := EmeraldFontRef.render_text_texture("HP", HP_LABEL_INK, SHADOW_DARK, "small", 0, 0, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom)
 	(enemy_hb.get_node("HpLabelTex") as TextureRect).texture = hpl_t; (player_hb.get_node("HpLabelTex") as TextureRect).texture = hpl_t
@@ -792,6 +867,7 @@ func _apply_snapshot_background_and_cards(snap: Dictionary, cards: Dictionary, t
 	var fd: Dictionary = snap.get("field", {}) if snap.get("field") is Dictionary else {}
 	var zid := str(fd.get("zone", snap.get("zone", "cemetery")))
 	apply_zone_background(zid, bool(fd.get("in_distortion_field", snap.get("in_distortion_field", false))), bool(fd.get("is_haunted_interior", snap.get("is_haunted_interior", false))))
+	_apply_alpha_enemy_visuals(bool(snap.get("is_alpha_battle", false)))
 	var ec: Dictionary = cards.get("enemy", snap.get("enemy", {})) if cards.get("enemy") is Dictionary else (snap.get("enemy", {}) as Dictionary)
 	var pc: Dictionary = cards.get("player", snap.get("player", {})) if cards.get("player") is Dictionary else (snap.get("player", {}) as Dictionary)
 	_vis_hp = [int(pc.get("hp", 0)), int(ec.get("hp", 0))]
@@ -1085,6 +1161,8 @@ func _render_healthbox(is_player: bool, bd: Dictionary, final_state: bool = true
 	sp_rect.visible = not (is_fainted or (final_state and (not is_player) and str(_last_snapshot.get("end_reason", "")) == "caught"))
 	var tex := _load_battler_sprite(not is_player, bd)
 	sp_rect.texture = tex; sp_rect.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+	if not is_player:
+		sp_rect.material = _get_alpha_outline_material() if _is_alpha_enemy_ui else null
 	sp_rect.self_modulate = Color.WHITE; sp_rect.size = Vector2(96.0, 96.0)
 	sp_rect.scale = Vector2.ONE if is_player else OPP_SPRITE_SCALE
 	var bounds := _measure_texture_vertical_bounds(tex)
@@ -1139,7 +1217,7 @@ func _render_main_menu(snap: Dictionary) -> void:
 	var pname := _resolve_healthbox_name(snap.get("player", {}) if snap.get("player") is Dictionary else {})
 	action_prompt.texture = _render_vcentered_text_texture("What will %s do?" % pname, 600, 32)
 	for i in range(3): _main_buttons[i].disabled = false
-	_main_buttons[3].disabled = not (bool(snap.get("is_wild", true)) and bool(snap.get("can_flee", true)))
+	_main_buttons[3].disabled = not (bool(snap.get("is_wild", true)) and (bool(snap.get("can_flee", true)) or bool(snap.get("is_alpha_battle", false))))
 	_focus_buttons = _main_buttons.duplicate(); _render_action_labels()
 
 

@@ -373,7 +373,7 @@ static func try_spread_move_hit(battle: Object, targets: Array, pokemon: Object,
 	if bool(battle.get("is_wild")) and int(move.get("id", 0)) == 100:
 		var p_side: Object = pokemon.get("side")
 		if p_side != null and int(p_side.get("id")) == 0:
-			if bool(battle.get("can_flee")):
+			if bool(battle.get("can_flee")) and not bool(battle.get("is_alpha_battle")):
 				battle.call("emit_event", "run", {"escaped": true, "from": "move:100"}, pokemon)
 				battle.call("end_wild_battle", "player_fled", -1)
 				return true
@@ -789,7 +789,7 @@ static func run_move_effects(battle: Object, damage: Array, targets: Array, sour
 			if bool(move_data.get("force_switch", false)):
 				if bool(battle.get("is_wild")):
 					var s_side: Object = source.get("side")
-					var wild_phaze_ok: bool = bool(battle.get("can_flee")) and ((s_side != null and int(s_side.get("id")) == 0) or int(source.get("level")) >= int(t.get("level")))
+					var wild_phaze_ok: bool = bool(battle.get("can_flee")) and not bool(battle.get("is_alpha_battle")) and ((s_side != null and int(s_side.get("id")) == 0) or int(source.get("level")) >= int(t.get("level")))
 					did_s = combine_results(did_s, wild_phaze_ok)
 				else:
 					did_s = combine_results(did_s, int(battle.call("can_switch", t.get("side"))) > 0)
@@ -845,7 +845,7 @@ static func force_switch(battle: Object, damage: Array, targets: Array, source: 
 		for i in range(targets.size()):
 			var t: Variant = targets[i]
 			if t is Object and int((t as Object).get("hp")) > 0 and int(source.get("hp")) > 0:
-				if bool(battle.get("can_flee")) and (is_player_src or int(source.get("level")) >= int((t as Object).get("level"))):
+				if bool(battle.get("can_flee")) and not bool(battle.get("is_alpha_battle")) and (is_player_src or int(source.get("level")) >= int((t as Object).get("level"))):
 					var hr: Variant = ec.run_event(battle, "DragOut", t, source, move)
 					if not EventCoreRef.is_empty_return(hr):
 						battle.call("emit_event", "wild_fled", {"from": battle.call("format_effect_id", move)}, t)

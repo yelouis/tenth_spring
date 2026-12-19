@@ -55,6 +55,30 @@ static func intro_send_out(label: String) -> String:
 	return "Go! %s!" % label
 
 
+const ALPHA_PATROL_CONFIG_PATH := "res://config/alpha_patrol.json"
+static var _alpha_lines_loaded: bool = false
+static var _alpha_lines_cache: Dictionary = {}
+
+
+static func _get_alpha_lines() -> Dictionary:
+	if not _alpha_lines_loaded:
+		_alpha_lines_loaded = true
+		if FileAccess.file_exists(ALPHA_PATROL_CONFIG_PATH):
+			var txt := FileAccess.get_file_as_string(ALPHA_PATROL_CONFIG_PATH)
+			var parsed: Variant = JSON.parse_string(txt)
+			if parsed is Dictionary and (parsed as Dictionary).get("lines", null) is Dictionary:
+				_alpha_lines_cache = ((parsed as Dictionary)["lines"] as Dictionary).duplicate()
+	return _alpha_lines_cache
+
+
+static func alpha_line(key: String, species_dex: int = 0) -> String:
+	var raw: String = str(_get_alpha_lines().get(key, ""))
+	if raw.is_empty():
+		return ""
+	var rep: String = ("{species:%d}" % species_dex) if species_dex > 0 else "Pokémon"
+	return raw.replace("{species:N}", rep)
+
+
 static func cant_escape() -> String:
 	return "Can't escape!"
 
@@ -799,6 +823,10 @@ static func _fmt_ball(ev: Dictionary, ctx: Dictionary) -> Array[String]:
 		lines.append("A critical capture!")
 	if bool(ev.get("caught", false)):
 		lines.append("Gotcha! %s was caught!" % wild_tok)
+		if bool(ctx.get("is_alpha_battle", false)):
+			var ac_line: String = alpha_line("alpha_caught", wild_dex)
+			if not ac_line.is_empty():
+				lines.append(ac_line)
 	else:
 		lines.append(BALL_BREAK_FREE_LINES[clampi(shakes, 0, 3)])
 		if bool(ev.get("ball_fetched", false)):

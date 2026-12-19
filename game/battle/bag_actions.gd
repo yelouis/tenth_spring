@@ -77,7 +77,7 @@ static func can_use_item(battle: Object, side_idx: int, item_id: int, target_slo
 	if cap >= 0 and used >= cap:
 		return {"ok": false, "error": "medicine cap reached (%d/%d)" % [used, cap]}
 	if ESCAPE_DOLL_ITEMS.has(item_id):
-		return {"ok": true} if (bool(battle.get("is_wild")) and bool(battle.get("can_flee"))) else {"ok": false, "error": "cannot use escape item in this battle"}
+		return {"ok": true} if (bool(battle.get("is_wild")) and (bool(battle.get("can_flee")) or bool(battle.get("is_alpha_battle")))) else {"ok": false, "error": "cannot use escape item in this battle"}
 	var t: Object = _get_target(battle, side_idx, target_slot)
 	if t == null: return {"ok": false, "error": "invalid target slot %d" % target_slot}
 	var hp: int = int(t.get("hp")); var mhp: int = int(t.get("max_hp"))

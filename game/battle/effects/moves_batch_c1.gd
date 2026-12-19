@@ -294,8 +294,12 @@ static func _on_hit_swap_boosts(ctx: Dictionary, keys: Array) -> Variant:
 
 static func _on_hit_split_stats(ctx: Dictionary, keys: Array) -> Variant:
 	# #470 (:7961-7969) & #471 (:13771-13779)
-	var ts: Dictionary = (ctx["target"] as Object).get("stored_stats")
-	var ss: Dictionary = (ctx["source"] as Object).get("stored_stats")
+	var tgt: Object = ctx["target"]
+	var src: Object = ctx["source"]
+	if int(src.get("alpha_mult")) > 1 or int(tgt.get("alpha_mult")) > 1:
+		return false
+	var ts: Dictionary = tgt.get("stored_stats")
+	var ss: Dictionary = src.get("stored_stats")
 	for k in keys:
 		var avg: int = (int(ts.get(k, 1)) + int(ss.get(k, 1))) / 2
 		ts[k] = avg
@@ -304,8 +308,12 @@ static func _on_hit_split_stats(ctx: Dictionary, keys: Array) -> Variant:
 
 static func _m683_on_hit(ctx: Dictionary) -> Variant:
 	# #683 (data/moves.ts:17433-17438)
-	var ts: Dictionary = (ctx["target"] as Object).get("stored_stats")
-	var ss: Dictionary = (ctx["source"] as Object).get("stored_stats")
+	var tgt: Object = ctx["target"]
+	var src: Object = ctx["source"]
+	if int(src.get("alpha_mult")) > 1 or int(tgt.get("alpha_mult")) > 1:
+		return false
+	var ts: Dictionary = tgt.get("stored_stats")
+	var ss: Dictionary = src.get("stored_stats")
 	var tmp: int = int(ts.get("spe", 1))
 	ts["spe"] = int(ss.get("spe", 1))
 	ss["spe"] = tmp

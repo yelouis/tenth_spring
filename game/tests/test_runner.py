@@ -314,6 +314,7 @@ def main():
 	godot_wrapper = os.path.join(repo_root, "tools", "godot.py")
 
 	EXPECTED = [
+		"alpha_battle_test",
 		"area_level_band_test",
 		"battle_abilities_test",
 		"battle_ai_scoring_test",

@@ -638,7 +638,7 @@ func get_ui_snapshot() -> Dictionary:
 	return {
 		"state": state, "post_message_state": _post_message_state, "seed": last_battle_seed, "turn": int(battle.get("turn")),
 		"ended": bool(battle.get("ended")), "winner": int(battle.get("winner")), "end_reason": str(battle.get("end_reason")),
-		"is_wild": bool(battle.get("is_wild")), "can_flee": bool(battle.get("can_flee")),
+		"is_wild": bool(battle.get("is_wild")), "is_alpha_battle": bool(battle.get("is_alpha_battle")), "can_flee": bool(battle.get("can_flee")),
 		"is_trainer": not bool(battle.get("is_wild")), "trainer_name": _trainer_name,
 		"trainer_sprite": _trainer_sprite, "trainer_pic": _trainer_pic, "trainer_role": _trainer_role,
 		"is_ghost_encounter": is_ghost_encounter, "difficulty_id": str(battle.get("difficulty_id")),
@@ -685,6 +685,7 @@ func _build_text_ctx(side_labels: Array[String], pre_party_slot_labels: Array[St
 		"party_slot_labels": slot_labels,
 		"party_label_by_dex": by_dex,
 		"is_wild": battle != null and bool(battle.get("is_wild")),
+		"is_alpha_battle": battle != null and bool(battle.get("is_alpha_battle")),
 		"trainer_name": _trainer_name,
 		"wild_dex": int(_wild_instance.get("dex")) if _wild_instance != null else 0,
 	}
@@ -747,8 +748,13 @@ func submit_player_choice(choice_str: String) -> Dictionary:
 	var val0: Dictionary = battle.call("_validate_side_choice", 0, trimmed)
 	if not bool(val0.get("ok", false)):
 		var err_s: String = str(val0.get("error", ""))
-		if trimmed.to_lower() == "run" and (err_s == "active pokemon is trapped" or err_s == "active pokemon is locked" or err_s == "cannot run from this battle"):
-			var ce_tpl: String = BattleTextRef.cant_run_trainer() if err_s == "cannot run from this battle" else BattleTextRef.cant_escape()
+		if trimmed.to_lower() == "run" and (err_s == "active pokemon is trapped" or err_s == "active pokemon is locked" or err_s == "cannot run from this battle" or err_s == "cannot run from alpha battle"):
+			var ce_tpl: String = BattleTextRef.cant_escape()
+			if err_s == "cannot run from alpha battle":
+				var wd_no_run: int = int(_wild_instance.get("dex")) if _wild_instance != null else 0
+				ce_tpl = BattleTextRef.alpha_line("alpha_no_run", wd_no_run)
+			elif err_s == "cannot run from this battle":
+				ce_tpl = BattleTextRef.cant_run_trainer()
 			var ce_msg: String = _resolve_text(ce_tpl)
 			_queue_template(ce_tpl)
 			_last_events = []

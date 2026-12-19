@@ -1,0 +1,10 @@
+{
+  "lines": {
+    "alpha_meet": "The rails shake. An alpha {species:N} blocks the tunnel!",
+    "alpha_no_run": "The alpha {species:N} won't let you get away!",
+    "alpha_knocked_out": "The alpha {species:N} sank back into the dark tunnels.",
+    "alpha_caught": "The red glow fades from {species:N}. Its training stays.",
+    "alpha_stair_notice": "The station lamps flicker and die as you come down the stairs.",
+    "alpha_station_warning": "The lamps on this line keep dying today. Something big is walking the tunnel. Take another line if you can."
+  }
+}

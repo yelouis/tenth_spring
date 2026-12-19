@@ -62,7 +62,9 @@ var weariness_enabled: bool = false
 # Per-side Mega Evolution gate (default true for parity; Item 120 wires Keystone setting)
 var mega_allowed: Array[bool] = [true, true]
 # Tenth Spring wild-battle & bag overlay state (is_wild defaults false; parity 100% unchanged)
+const ALPHA_STAT_MULT: int = 4
 var is_wild: bool = false
+var is_alpha_battle: bool = false
 var can_flee: bool = true
 var end_reason: String = ""
 var escape_attempts: int = 0
@@ -1727,11 +1729,15 @@ func is_trapped_from_running(pkmn: Object) -> bool:
 
 
 func can_run(side_idx: int = 0) -> Dictionary:
-	if not is_wild or not can_flee:
+	if not is_wild or (not can_flee and not is_alpha_battle):
 		return {"ok": false, "trapped": false, "guaranteed": false, "reason": "forbidden", "error": "cannot run from this battle"}
 	var pkmn: Object = sides[side_idx].call("active_battler") if (side_idx >= 0 and side_idx < sides.size()) else null
 	if pkmn == null or bool(pkmn.get("fainted")):
 		return {"ok": false, "trapped": false, "guaranteed": false, "reason": "no_active", "error": "no active pokemon"}
+	if is_alpha_battle:
+		if bool(pkmn.call("has_item", 205)):
+			return {"ok": true, "trapped": false, "guaranteed": true, "reason": "item_205", "error": ""}
+		return {"ok": false, "trapped": false, "guaranteed": false, "reason": "alpha_no_run", "error": "cannot run from alpha battle"}
 	if RulesRef.get_bool("B_GHOST_IMMUNE_TO_TRAP", true) and bool(pkmn.call("has_type", "ghost")):
 		return {"ok": true, "trapped": false, "guaranteed": true, "reason": "ghost", "error": ""}
 	if bool(pkmn.call("has_item", 205)):
@@ -1850,7 +1856,7 @@ func clone_readonly_snapshot(scripted_rng: RefCounted = null) -> RefCounted:
 	for k in [
 		"gen", "turn", "request_state", "mid_turn", "active_per_half", "ended", "winner", "_effect_order",
 		"last_successful_move_this_turn", "field_effects_enabled", "place_field_id", "in_distortion_field",
-		"difficulty_id", "weariness_enabled", "is_wild", "can_flee", "end_reason", "escape_attempts",
+		"difficulty_id", "weariness_enabled", "is_wild", "is_alpha_battle", "can_flee", "end_reason", "escape_attempts",
 		"ability_237_used", "medicine_cap", "medicine_used_count",
 	]:
 		clone.set(k, get(k))
@@ -1935,8 +1941,10 @@ func setup_wild_from_party(party_instances: Array, wild_instance: Object, settin
 	var eff_settings: Dictionary = settings
 	if eff_settings.is_empty() and db is Object and (db as Object).has_method("get_battle_settings"):
 		eff_settings = (db as Object).call("get_battle_settings") as Dictionary
+	var alpha_mode: bool = bool(opts.get("alpha", false))
 	is_wild = true
-	can_flee = bool(opts.get("can_flee", true))
+	is_alpha_battle = alpha_mode
+	can_flee = false if alpha_mode else bool(opts.get("can_flee", true))
 	var has_keystone: bool = _to_bool_setting(eff_settings.get("has_keystone", false), false)
 	mega_allowed = [has_keystone, false]
 	field_effects_enabled = bool(opts["field_effects_enabled"]) if opts.has("field_effects_enabled") else _to_bool_setting(eff_settings.get("field_effects_enabled", true), true)
@@ -1966,6 +1974,10 @@ func setup_wild_from_party(party_instances: Array, wild_instance: Object, settin
 	if party_specs.is_empty():
 		return {"ok": false, "error": "empty_party_specs"}
 	var wild_spec: Dictionary = wild_instance.call("to_battle_spec", ml, _cache_dir) as Dictionary
+	if is_alpha_battle:
+		wild_spec["alpha_mult"] = ALPHA_STAT_MULT
+		if wild_spec.has("start_hp") and int(wild_spec["start_hp"]) > 0:
+			wild_spec["start_hp"] = int(wild_spec["start_hp"]) * ALPHA_STAT_MULT
 	setup_sides(party_specs, [wild_spec])
 	return {
 		"ok": true,
@@ -1985,6 +1997,7 @@ func setup_trainer_from_party(party_instances: Array, enemy_instances: Array, se
 	if eff_settings.is_empty() and db is Object and (db as Object).has_method("get_battle_settings"):
 		eff_settings = (db as Object).call("get_battle_settings") as Dictionary
 	is_wild = false
+	is_alpha_battle = false
 	can_flee = false
 	var has_keystone: bool = _to_bool_setting(eff_settings.get("has_keystone", false), false)
 	mega_allowed = [has_keystone, false]
@@ -2016,7 +2029,7 @@ func setup_trainer_from_party(party_instances: Array, enemy_instances: Array, se
 	}
 
 
-static func _sync_battler_moves_to_instance(battler: Object, inst: Object) -> void:
+static func _sync_battler_moves_to_instance(battler: Object, inst: Object, restore_full_pp: bool = false) -> void:
 	var b_moves: Array = battler.get("base_moves")
 	var i_moves: Array = inst.get("moves")
 	for k in range(mini(b_moves.size(), i_moves.size())):
@@ -2024,7 +2037,7 @@ static func _sync_battler_moves_to_instance(battler: Object, inst: Object) -> vo
 			var bm: Dictionary = b_moves[k]
 			var im: Dictionary = i_moves[k]
 			var max_pp: int = maxi(1, int(bm.get("max_pp", im.get("pp_max", 10))))
-			im["pp"] = StatsRef.clamp_int(int(bm.get("pp", max_pp)), 0, max_pp)
+			im["pp"] = max_pp if restore_full_pp else StatsRef.clamp_int(int(bm.get("pp", max_pp)), 0, max_pp)
 			im["pp_max"] = max_pp
 
 
@@ -2112,12 +2125,16 @@ func apply_outcome_to_party_and_db(db: Object, party_instances: Array, wild_inst
 		var post_catch: Dictionary = last_catch_result.get("post_catch", {}) if last_catch_result.get("post_catch", null) is Dictionary else {}
 		var bid: int = caught_ball_id if caught_ball_id > 0 else int(post_catch.get("ball_item_id", 4))
 		wild_instance.set("ball_item_id", maxi(1, bid))
+		var amult: int = maxi(1, int(cb.get("alpha_mult")))
+		var save_max_hp: int = maxi(1, int(cb.get("max_hp")) / amult)
 		if bool(post_catch.get("heal_full", false)):
-			wild_instance.set("current_hp", maxi(1, int(cb.get("max_hp"))))
+			wild_instance.set("current_hp", save_max_hp)
 			wild_instance.set("status", StatsRef.STATUS_NONE)
 			wild_instance.set("sleep_turns", 0)
 		else:
-			wild_instance.set("current_hp", StatsRef.clamp_int(int(cb.get("hp")), 1, maxi(1, int(cb.get("max_hp")))))
+			var raw_hp: int = int(cb.get("hp"))
+			var saved_hp: int = ceili(float(raw_hp) / float(amult)) if amult > 1 else raw_hp
+			wild_instance.set("current_hp", StatsRef.clamp_int(saved_hp, 1, save_max_hp))
 			var wst: int = StatsRef.clamp_int(int(cb.get("status")), 0, 6)
 			wild_instance.set("status", wst)
 			var ws_st: Dictionary = cb.get("status_state")
@@ -2125,8 +2142,13 @@ func apply_outcome_to_party_and_db(db: Object, party_instances: Array, wild_inst
 		var set_fr: int = int(post_catch.get("set_friendship", -1))
 		if set_fr >= 0:
 			wild_instance.set("friendship", StatsRef.clamp_int(set_fr, 0, 255))
-		_sync_battler_moves_to_instance(cb, wild_instance)
+		_sync_battler_moves_to_instance(cb, wild_instance, amult > 1)
 		wild_instance.set("held_item_id", maxi(0, int(cb.get("item_id"))))
+		if amult > 1 and wild_instance.has_method("recalc_stats"):
+			var c_sp: Dictionary = ctx.get("wild_species_data", {})
+			if c_sp.is_empty():
+				c_sp = lookup_species(int(wild_instance.get("dex")), str(wild_instance.call("effective_form")))
+			wild_instance.call("recalc_stats", c_sp, _cache_dir)
 		if ctx.has("caught_area_id"): wild_instance.set("caught_area_id", str(ctx["caught_area_id"]))
 		if ctx.has("caught_cell_x"): wild_instance.set("caught_cell_x", int(ctx["caught_cell_x"]))
 		if ctx.has("caught_cell_y"): wild_instance.set("caught_cell_y", int(ctx["caught_cell_y"]))

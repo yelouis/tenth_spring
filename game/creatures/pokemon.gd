@@ -170,18 +170,38 @@ static func generate_wild(p_dex: int, p_level: int, rng: RandomNumberGenerator =
 			)
 	for k in ["caught_area_id", "caught_category"]:
 		if opts.has(k): inst.set(k, str(opts[k]))
-	var elig: Array[int] = []
-	for e in MovesServiceRef.get_effective_learnset(inst.dex, inst.effective_form(), cdir, opts.get("learnset", [])):
-		if e is Dictionary and int((e as Dictionary).get("level", 0)) <= inst.level:
-			var mid := int((e as Dictionary).get("move_id", 0))
-			if mid > 0:
-				var prev := elig.find(mid)
-				if prev >= 0: elig.remove_at(prev)
-				elig.append(mid)
+	inst.evs = [0, 0, 0, 0, 0, 0]
+	if opts.has("evs") and opts["evs"] is Array:
+		var raw_evs: Array = opts["evs"] as Array
+		var ev_cap: int = maxi(0, RulesRef.get_int("B_EV_CAP_PER_STAT", 252))
+		var ev_budget: int = maxi(0, RulesRef.get_int("B_EV_CAP_TOTAL", 510))
+		var norm_evs: Array[int] = [0, 0, 0, 0, 0, 0]
+		for ei in range(mini(6, raw_evs.size())):
+			var ev_v: int = StatsRef.clamp_int(int(raw_evs[ei]), 0, mini(ev_cap, ev_budget))
+			norm_evs[ei] = ev_v
+			ev_budget -= ev_v
+		inst.evs = norm_evs
 	var ml: Callable = opts.get("move_lookup", Callable())
-	for i in range(maxi(0, elig.size() - 4), elig.size()):
-		var pp := MovesServiceRef.lookup_move_pp(elig[i], ml, cdir)
-		inst.moves.append({"move_id": elig[i], "pp": pp, "pp_max": pp})
+	if opts.has("moves") and opts["moves"] is Array and not (opts["moves"] as Array).is_empty():
+		for mv_v in (opts["moves"] as Array):
+			if inst.moves.size() >= 4:
+				break
+			var mid: int = int(mv_v)
+			if mid > 0:
+				var pp := MovesServiceRef.lookup_move_pp(mid, ml, cdir)
+				inst.moves.append({"move_id": mid, "pp": pp, "pp_max": pp})
+	else:
+		var elig: Array[int] = []
+		for e in MovesServiceRef.get_effective_learnset(inst.dex, inst.effective_form(), cdir, opts.get("learnset", [])):
+			if e is Dictionary and int((e as Dictionary).get("level", 0)) <= inst.level:
+				var mid := int((e as Dictionary).get("move_id", 0))
+				if mid > 0:
+					var prev := elig.find(mid)
+					if prev >= 0: elig.remove_at(prev)
+					elig.append(mid)
+		for i in range(maxi(0, elig.size() - 4), elig.size()):
+			var pp := MovesServiceRef.lookup_move_pp(elig[i], ml, cdir)
+			inst.moves.append({"move_id": elig[i], "pp": pp, "pp_max": pp})
 	inst.recalc_stats(sp, cdir)
 	inst.current_hp = int(inst.stats.get("hp", 1))
 	return inst
