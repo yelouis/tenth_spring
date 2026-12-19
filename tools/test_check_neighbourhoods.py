@@ -391,18 +391,100 @@ class TestCheckNeighbourhoods(unittest.TestCase):
         self._assert_fails_rule(mutated, "L8")
 
 
+def _fixture_lm(name: str, feature: str, sign: str = "") -> dict:
+    return {"name": name, "feature": feature, "sign": sign or name}
+
+
+def _fixture_stamp_lm(name: str, stamp: str, interior: str | None = None) -> dict:
+    obj = {"name": name, "stamp": stamp}
+    if interior is not None:
+        obj["interior"] = interior
+    return obj
+
+
+def _fixture_hood(
+    city_slug: str,
+    slug: str,
+    name: str,
+    role: str,
+    at: list[int],
+    lat: float,
+    lon: float,
+    borders: list[str],
+    landmarks: list[dict],
+    cells: list[int] | None = None,
+    zone: str = "downtown",
+    haunt_site: str = "",
+    ruin_level: str = "near",
+    quest_title: str = "",
+    quest_pattern: str = "escort",
+    quest_source: str = "new",
+    quest_pays: str = "supplies",
+) -> dict:
+    return {
+        "id": f"hood:{city_slug}:{slug}",
+        "name": name,
+        "role": role,
+        "at": list(at),
+        "cells": list(cells) if cells is not None else [4, 3],
+        "anchor": {"lat": round(lat, 6), "lon": round(lon, 6)},
+        "borders": [f"hood:{city_slug}:{b}" for b in borders],
+        "zone": zone,
+        "haunt_site": haunt_site,
+        "ruin_level": ruin_level,
+        "landmarks": landmarks,
+        "main_quest": {
+            "title": quest_title or f"Fix {name}",
+            "pattern": quest_pattern,
+            "source": quest_source,
+            "pays": quest_pays,
+            "summary": f"Walk through {name}.",
+        },
+        "map": f"{city_slug}/{slug}.json",
+    }
+
+
+def _fixture_route(
+    city_slug: str,
+    slug: str,
+    name: str,
+    end0: str,
+    end1: str,
+    legs: list[tuple[list[int], list[int]]],
+    landmarks: list[dict] | None = None,
+    zone: str = "downtown",
+    ruin_level: str = "near",
+    calm: bool = False,
+) -> dict:
+    leg_objs = []
+    for idx, (leg_at, leg_cells) in enumerate(legs, 1):
+        suffix = f"-{idx}" if len(legs) > 1 else ""
+        leg_objs.append({
+            "at": list(leg_at),
+            "cells": list(leg_cells),
+            "map": f"{city_slug}/routes/{slug}{suffix}.json",
+        })
+    return {
+        "id": f"route:{city_slug}:{slug}",
+        "name": name,
+        "ends": [f"hood:{city_slug}:{end0}", f"hood:{city_slug}:{end1}"],
+        "legs": leg_objs,
+        "zone": zone,
+        "ruin_level": ruin_level,
+        "calm": calm,
+        "landmarks": landmarks if landmarks is not None else [_fixture_lm(f"{name} Crossing", "bridge")],
+    }
+
+
 def _build_philadelphia_fixture_city() -> dict:
     """Build a valid ready=false second city (city:philadelphia) using famous_places.json waypost & interiors."""
     wp_lat, wp_lon = 39.952583, -75.163795
 
     def _lm(name: str, feature: str) -> dict:
-        return {"name": name, "feature": feature, "sign": name}
+        return _fixture_lm(name, feature)
 
     def _stamp_lm(name: str, stamp: str, interior: str | None = None) -> dict:
-        obj = {"name": name, "stamp": stamp}
-        if interior is not None:
-            obj["interior"] = interior
-        return obj
+        return _fixture_stamp_lm(name, stamp, interior)
 
     def _hood(
         slug: str,
@@ -416,39 +498,10 @@ def _build_philadelphia_fixture_city() -> dict:
         zone: str = "downtown",
         ruin_level: str = "near",
     ) -> dict:
-        return {
-            "id": f"hood:philadelphia:{slug}",
-            "name": name,
-            "role": role,
-            "at": at,
-            "cells": [4, 3],
-            "anchor": {"lat": round(lat, 6), "lon": round(lon, 6)},
-            "borders": [f"hood:philadelphia:{b}" for b in borders],
-            "zone": zone,
-            "haunt_site": "",
-            "ruin_level": ruin_level,
-            "landmarks": landmarks,
-            "main_quest": {
-                "title": f"Fix {name}",
-                "pattern": "escort",
-                "source": "new",
-                "pays": "supplies",
-                "summary": f"Walk through {name}.",
-            },
-            "map": f"philadelphia/{slug}.json",
-        }
+        return _fixture_hood("philadelphia", slug, name, role, at, lat, lon, borders, landmarks, zone=zone, ruin_level=ruin_level)
 
     def _route(slug: str, name: str, end0: str, end1: str, leg_at: list[int], leg_cells: list[int]) -> dict:
-        return {
-            "id": f"route:philadelphia:{slug}",
-            "name": name,
-            "ends": [f"hood:philadelphia:{end0}", f"hood:philadelphia:{end1}"],
-            "legs": [{"at": leg_at, "cells": leg_cells, "map": f"philadelphia/routes/{slug}.json"}],
-            "zone": "downtown",
-            "ruin_level": "near",
-            "calm": False,
-            "landmarks": [_lm(f"{name} Crossing", "bridge")],
-        }
+        return _fixture_route("philadelphia", slug, name, end0, end1, [(leg_at, leg_cells)])
 
     return {
         "place_id": "city:philadelphia",
@@ -625,6 +678,412 @@ class TestCheckNeighbourhoodsMultiCity(unittest.TestCase):
         self.assertNotEqual(code_s, 0, f"expected 7-cell >6.4 km route to fail L6, got: {out_s}")
         self.assertIn("L6:", out_s)
         self.assertIn("expected 8..8", out_s)
+
+
+def _build_new_york_layout_b_fixture_city() -> dict:
+    """Build exact New York Layout B (Decision 149 / rollout plan §7.2.1–§7.2.2) ready=false fixture."""
+    return {
+        "place_id": "city:new-york",
+        "ready": False,
+        "camp": {
+            "id": "camp:new-york",
+            "name": "City Hall Park Waypost",
+            "cells": [2, 2],
+            "anchor": {"lat": 40.7128, "lon": -74.0060},
+            "ruin_level": "camp",
+            "map": "new-york/camp.json",
+        },
+        "neighbourhoods": [
+            _fixture_hood(
+                "new-york",
+                "chinatown",
+                "Chinatown",
+                "gateway",
+                [3, 0],
+                40.7158,
+                -73.9970,
+                ["the-battery", "dumbo", "greenwich-village"],
+                [
+                    _fixture_stamp_lm("Manhattan Bridge Arch", "nyc_manhattan_bridge_arch"),
+                    _fixture_lm("Mott Street", "street", "Mott Street"),
+                ],
+                cells=[4, 3],
+                zone="retail",
+                ruin_level="near",
+                quest_title="The Lantern Exchange",
+                quest_pattern="switches",
+                quest_source="new",
+                quest_pays="items",
+            ),
+            _fixture_hood(
+                "new-york",
+                "dumbo",
+                "DUMBO",
+                "gateway",
+                [3, -6],
+                40.7033,
+                -73.9881,
+                ["the-battery", "chinatown", "coney-island"],
+                [
+                    _fixture_stamp_lm("Brooklyn Bridge", "nyc_brooklyn_bridge"),
+                    _fixture_stamp_lm("Jane's Carousel", "nyc_janes_carousel"),
+                    _fixture_lm("Washington Street", "street", "Washington Street"),
+                ],
+                cells=[4, 3],
+                zone="waterfront",
+                ruin_level="near",
+                quest_title="The Carousel",
+                quest_pattern="keeper",
+                quest_source="new",
+                quest_pays="items",
+            ),
+            _fixture_hood(
+                "new-york",
+                "greenwich-village",
+                "Greenwich Village",
+                "gateway",
+                [-1, 6],
+                40.7336,
+                -74.0027,
+                ["chinatown", "the-battery", "midtown"],
+                [
+                    _fixture_stamp_lm("Jefferson Market Library", "nyc_jefferson_market"),
+                    _fixture_stamp_lm("The High Line", "nyc_high_line"),
+                ],
+                cells=[5, 4],
+                zone="residential",
+                haunt_site="hospital",
+                ruin_level="near",
+                quest_title="The Night Ward",
+                quest_pattern="haunting",
+                quest_source="new",
+                quest_pays="items",
+            ),
+            _fixture_hood(
+                "new-york",
+                "midtown",
+                "Midtown",
+                "gateway",
+                [-2, 14],
+                40.7540,
+                -73.9860,
+                ["greenwich-village", "grand-central", "central-park-west"],
+                [
+                    _fixture_stamp_lm("Times Square Subway Entrance", "nyc_subway_entrance", "new-york:subway"),
+                    _fixture_stamp_lm("Empire State Building", "nyc_empire_state", "new-york:empire-state-building"),
+                    _fixture_lm("Times Square", "square", "Times Square"),
+                ],
+                cells=[4, 3],
+                zone="downtown",
+                ruin_level="mid",
+                quest_title="Platform Songs",
+                quest_pattern="show",
+                quest_source="roster",
+                quest_pays="a Ghost TM",
+            ),
+            _fixture_hood(
+                "new-york",
+                "grand-central",
+                "Grand Central",
+                "inner",
+                [4, 12],
+                40.7527,
+                -73.9772,
+                ["midtown", "central-park-west"],
+                [
+                    _fixture_stamp_lm("Grand Central Terminal", "nyc_grand_central", "new-york:grand-central"),
+                    _fixture_stamp_lm("Chrysler Building", "nyc_chrysler_building"),
+                ],
+                cells=[4, 3],
+                zone="downtown",
+                ruin_level="mid",
+                quest_title="The Whispering Gallery",
+                quest_pattern="famous_building",
+                quest_source="new",
+                quest_pays="a gear",
+            ),
+            _fixture_hood(
+                "new-york",
+                "central-park-west",
+                "Central Park West",
+                "inner",
+                [2, 19],
+                40.7800,
+                -73.9700,
+                ["grand-central", "midtown"],
+                [
+                    _fixture_stamp_lm("American Museum of Natural History", "nyc_amnh", "new-york:amnh"),
+                    _fixture_stamp_lm("Belvedere Castle", "nyc_belvedere_castle"),
+                    _fixture_lm("The Great Lawn", "lawn", "The Great Lawn"),
+                ],
+                cells=[4, 3],
+                zone="parkland",
+                ruin_level="mid",
+                quest_title="The Stone Shell",
+                quest_pattern="famous_building",
+                quest_source="roster",
+                quest_pays="a fossil partner",
+            ),
+            _fixture_hood(
+                "new-york",
+                "coney-island",
+                "Coney Island",
+                "inner",
+                [0, -17],
+                40.5745,
+                -73.9810,
+                ["dumbo"],
+                [
+                    _fixture_stamp_lm("Wonder Wheel", "nyc_wonder_wheel", "new-york:coney-island"),
+                    _fixture_stamp_lm("Parachute Jump", "nyc_parachute_jump"),
+                    _fixture_lm("Riegelmann Boardwalk", "boardwalk", "Riegelmann Boardwalk"),
+                ],
+                cells=[4, 3],
+                zone="wilds",
+                haunt_site="ruins",
+                ruin_level="far",
+                quest_title="Salt and Sand",
+                quest_pattern="show",
+                quest_source="new",
+                quest_pays="items",
+            ),
+            _fixture_hood(
+                "new-york",
+                "the-battery",
+                "The Battery",
+                "finale",
+                [-6, -4],
+                40.7033,
+                -74.0170,
+                ["chinatown", "dumbo", "greenwich-village"],
+                [
+                    _fixture_stamp_lm("Castle Clinton", "nyc_castle_clinton"),
+                    _fixture_stamp_lm("Statue of Liberty", "nyc_statue_of_liberty", "new-york:statue-of-liberty"),
+                ],
+                cells=[4, 4],
+                zone="waterfront",
+                ruin_level="near",
+                quest_title="The Torch",
+                quest_pattern="famous_building",
+                quest_source="new",
+                quest_pays="items",
+            ),
+        ],
+        "routes": [
+            _fixture_route(
+                "new-york",
+                "pearl-street",
+                "Pearl Street",
+                "the-battery",
+                "chinatown",
+                [([-2, -2], [6, 1]), ([3, -1], [1, 1])],
+                [_fixture_lm("Schermerhorn Row", "building", "Schermerhorn Row")],
+                zone="downtown",
+                ruin_level="near",
+                calm=False,
+            ),
+            _fixture_route(
+                "new-york",
+                "brooklyn-bridge",
+                "Brooklyn Bridge",
+                "the-battery",
+                "dumbo",
+                [([-2, -4], [5, 1])],
+                [_fixture_lm("Brooklyn Bridge Tower", "bridge", "Brooklyn Bridge Promenade")],
+                zone="waterfront",
+                ruin_level="near",
+                calm=False,
+            ),
+            _fixture_route(
+                "new-york",
+                "manhattan-bridge",
+                "Manhattan Bridge",
+                "chinatown",
+                "dumbo",
+                [([5, -3], [1, 3])],
+                [_fixture_lm("Manhattan Bridge", "bridge", "Manhattan Bridge")],
+                zone="waterfront",
+                ruin_level="near",
+                calm=False,
+            ),
+            _fixture_route(
+                "new-york",
+                "the-bowery",
+                "The Bowery",
+                "chinatown",
+                "greenwich-village",
+                [([3, 3], [1, 3])],
+                [_fixture_lm("Cooper Union", "building", "Cooper Union Foundation Building")],
+                zone="retail",
+                ruin_level="near",
+                calm=True,
+            ),
+            _fixture_route(
+                "new-york",
+                "hudson-river-greenway",
+                "Hudson River Greenway",
+                "the-battery",
+                "greenwich-village",
+                [([-3, 0], [1, 7]), ([-2, 6], [1, 1])],
+                [_fixture_lm("Holland Tunnel Vent", "building", "Holland Tunnel Ventilation Building")],
+                zone="waterfront",
+                ruin_level="near",
+                calm=False,
+            ),
+            _fixture_route(
+                "new-york",
+                "seventh-avenue",
+                "Seventh Avenue",
+                "greenwich-village",
+                "midtown",
+                [([-1, 10], [1, 4])],
+                [_fixture_lm("Madison Square Garden", "building", "Madison Square Garden")],
+                zone="downtown",
+                ruin_level="mid",
+                calm=False,
+            ),
+            _fixture_route(
+                "new-york",
+                "42nd-street",
+                "42nd Street",
+                "midtown",
+                "grand-central",
+                [([2, 14], [2, 1])],
+                [_fixture_lm("New York Public Library", "building", "New York Public Library")],
+                zone="downtown",
+                ruin_level="mid",
+                calm=True,
+            ),
+            _fixture_route(
+                "new-york",
+                "fifth-avenue",
+                "Fifth Avenue",
+                "grand-central",
+                "central-park-west",
+                [([5, 15], [1, 4])],
+                [_fixture_lm("Rockefeller Center", "building", "Rockefeller Center")],
+                zone="parkland",
+                ruin_level="mid",
+                calm=False,
+            ),
+            _fixture_route(
+                "new-york",
+                "broadway",
+                "Broadway",
+                "midtown",
+                "central-park-west",
+                [([2, 16], [2, 1]), ([3, 17], [1, 2])],
+                [_fixture_lm("Lincoln Center", "building", "Lincoln Center")],
+                zone="downtown",
+                ruin_level="mid",
+                calm=False,
+            ),
+            _fixture_route(
+                "new-york",
+                "ocean-parkway",
+                "Ocean Parkway",
+                "dumbo",
+                "coney-island",
+                [([3, -14], [1, 8])],
+                [_fixture_lm("Prospect Park Boathouse", "building", "Prospect Park Boathouse")],
+                zone="wilds",
+                ruin_level="far",
+                calm=False,
+            ),
+        ],
+    }
+
+
+class TestCheckNeighbourhoodsL5L9(unittest.TestCase):
+    """Item 217 (Decision 149): L5_MIN_RATIO = 0.25 and L9 <= 45 deg camp-to-block bearing."""
+
+    @classmethod
+    def setUpClass(cls):
+        with open(CANONICAL_CONFIG, "r", encoding="utf-8") as f:
+            cls.canonical_data = json.load(f)
+        cls.ny_layout_b_data = {
+            "version": cls.canonical_data["version"],
+            "cities": [_build_new_york_layout_b_fixture_city()],
+        }
+
+    def _run_fixture(self, data: dict):
+        with tempfile.TemporaryDirectory() as tmp:
+            p = os.path.join(tmp, "neighbourhoods.json")
+            with open(p, "w", encoding="utf-8") as f:
+                json.dump(data, f, indent=2)
+            return _run_checker(p)
+
+    def test_a_falsifying_L5_shorter_leg_030_passes(self):
+        # Set Greenwich Village anchor lon=-74.00501 so Hudson River Greenway (the-battery -> greenwich-village)
+        # has east ~1.01 km, north ~3.37 km (shorter/major ratio = 0.300 >= 0.25). Fails L5 on 0.5 baseline.
+        mutated = copy.deepcopy(self.ny_layout_b_data)
+        for h in mutated["cities"][0]["neighbourhoods"]:
+            if h["id"] == "hood:new-york:greenwich-village":
+                h["anchor"]["lon"] = -74.00501
+        code, out = self._run_fixture(mutated)
+        self.assertEqual(code, 0, f"(a): expected 0.30 L ratio to pass L1-L9, got: {out}")
+
+    def test_b_L5_shorter_leg_020_fails(self):
+        # Set Greenwich Village anchor lon=-74.00900 so Hudson River Greenway shorter east component is 0.200 < 0.25.
+        mutated = copy.deepcopy(self.ny_layout_b_data)
+        for h in mutated["cities"][0]["neighbourhoods"]:
+            if h["id"] == "hood:new-york:greenwich-village":
+                h["anchor"]["lon"] = -74.00900
+        code, out = self._run_fixture(mutated)
+        self.assertEqual(code, 1, f"(b): expected 0.20 L ratio to fail L5, got: {out}")
+        self.assertIn("[CHECK NEIGHBOURHOODS FAIL] L5:", out)
+        self.assertIn("route:new-york:hudson-river-greenway", out)
+
+    def test_c_falsifying_L9_off_bearing_block_fails(self):
+        # Shift gw-east (due east real anchor, 0.0 deg) to at=[4, 6] (grid bearing 52.4 deg > 45 deg).
+        # All N1-N14 and L1-L8 stay valid, so 0.5/pre-L9 passes while L9 catches the bearing error.
+        mutated = _build_routes_fixture(self.canonical_data)
+        mutated["cities"].append(_build_philadelphia_fixture_city())
+        for h in mutated["cities"][1]["neighbourhoods"]:
+            if h["id"] == "hood:philadelphia:gw-east":
+                h["at"] = [4, 6]
+        code, out = self._run_fixture(mutated)
+        self.assertEqual(code, 1, f"(c): expected 52.4 deg off-bearing block to fail L9, got: {out}")
+        self.assertIn("[CHECK NEIGHBOURHOODS FAIL] L9:", out)
+        self.assertIn("hood:philadelphia:gw-east sits 52.4° off its real bearing from the camp", out)
+
+    def test_d_live_roster_and_ny_layout_b_pass(self):
+        code_live, out_live = _run_checker(CANONICAL_CONFIG)
+        self.assertEqual(code_live, 0, f"(d): live roster failed: {out_live}")
+
+        code_ny, out_ny = self._run_fixture(copy.deepcopy(self.ny_layout_b_data))
+        self.assertEqual(code_ny, 0, f"(d): NY Layout B fixture failed: {out_ny}")
+        self.assertEqual(
+            out_ny,
+            "[CHECK NEIGHBOURHOODS OK] 1 cities, 8 neighbourhoods, 1 camps, 10 routes, 13 legs.",
+        )
+
+        combined = copy.deepcopy(self.canonical_data)
+        combined["cities"].append(_build_new_york_layout_b_fixture_city())
+        code_all, out_all = self._run_fixture(combined)
+        self.assertEqual(code_all, 0, f"(d): 4-city roster with NY Layout B failed: {out_all}")
+        self.assertEqual(
+            out_all,
+            "[CHECK NEIGHBOURHOODS OK] 4 cities, 32 neighbourhoods, 4 camps, 40 routes, 47 legs.",
+        )
+
+        tools_dir = os.path.dirname(os.path.abspath(__file__))
+        if tools_dir not in sys.path:
+            sys.path.insert(0, tools_dir)
+        import check_neighbourhoods as cn  # noqa: E402
+
+        worst_by_city = {}
+        for city in combined["cities"]:
+            ca = city["camp"]["anchor"]
+            worst_diff, worst_hid = max(
+                (cn.block_bearing_diff_deg(ca, h), h["id"]) for h in city["neighbourhoods"]
+            )
+            worst_by_city[city["place_id"]] = (worst_hid, round(worst_diff, 1))
+
+        self.assertEqual(worst_by_city["city:washington-dc"], ("hood:washington-dc:dupont-circle", 30.9))
+        self.assertEqual(worst_by_city["city:philadelphia"], ("hood:philadelphia:logan-square", 31.1))
+        self.assertEqual(worst_by_city["city:pittsburgh"], ("hood:pittsburgh:mount-washington", 25.8))
+        self.assertEqual(worst_by_city["city:new-york"], ("hood:new-york:midtown", 24.1))
 
 
 if __name__ == "__main__":

@@ -45,6 +45,9 @@ VALID_NEW_PATTERNS = {
     "famous_building",
 }
 
+L5_MIN_RATIO = 0.25
+L9_MAX_BEARING_DEG = 45.0
+
 
 class RuleError(Exception):
     def __init__(self, rule_id: str, message: str):
@@ -95,6 +98,36 @@ def _block_bounds(anchor: dict, cells: list):
     ox = ac_x - (cols - 1) // 2
     oy = ac_y - (rows - 1) // 2
     return ox, ox + cols - 1, oy, oy + rows - 1
+
+
+def _anchor_delta_km(anchor0: dict, anchor1: dict) -> tuple[float, float]:
+    """Return real (east_km, north_km) displacement from anchor0 to anchor1."""
+    lat0, lon0 = float(anchor0["lat"]), float(anchor0["lon"])
+    lat1, lon1 = float(anchor1["lat"]), float(anchor1["lon"])
+    mid_lat = 0.5 * (lat0 + lat1)
+    east_km = (
+        (1.0 if lon1 >= lon0 else -1.0) * (grid.ground_distance_m(mid_lat, lon0, mid_lat, lon1) / 1000.0)
+        if lon1 != lon0
+        else 0.0
+    )
+    north_km = (
+        (1.0 if lat1 >= lat0 else -1.0) * (grid.ground_distance_m(lat0, lon0, lat1, lon0) / 1000.0)
+        if lat1 != lat0
+        else 0.0
+    )
+    return east_km, north_km
+
+
+def block_bearing_diff_deg(camp_anchor: dict, hood: dict) -> float:
+    """Return absolute bearing difference in degrees between a neighbourhood's grid centre and real anchor from camp."""
+    x0, y0 = int(hood["at"][0]), int(hood["at"][1])
+    w, h = int(hood["cells"][0]), int(hood["cells"][1])
+    cx = x0 + w / 2.0 - 1.0
+    cy = y0 + h / 2.0 - 1.0
+    grid_angle = math.atan2(cy, cx)
+    east_km, north_km = _anchor_delta_km(camp_anchor, hood["anchor"])
+    real_angle = math.atan2(north_km, east_km)
+    return abs(((math.degrees(grid_angle - real_angle) + 180.0) % 360.0) - 180.0)
 
 
 def _shared_edge_cells(rect_a: tuple, rect_b: tuple):
@@ -351,7 +384,7 @@ def validate_neighbourhoods(
             if h["role"] == "inner" and hid not in visited:
                 raise RuleError("N9", f"inner neighbourhood {hid} cannot be reached from any gateway without finale")
 
-    # Layout rules L1–L8 (§10.3; supersedes old N7 & N8)
+    # Layout rules L1–L9 (§10.3, §4a.2 / Decision 149; supersedes old N7 & N8)
     pack_cells_by_city = _load_pack_cells_by_city(pack_path)
     all_route_blocks = []  # (block_id, x0, x1, y0, y1) across cities
     all_allowed_touch = set()
@@ -515,35 +548,25 @@ def validate_neighbourhoods(
 
             # L5: Compass
             a0, a1 = hoods_by_id[e0]["anchor"], hoods_by_id[e1]["anchor"]
-            lat0, lon0 = float(a0["lat"]), float(a0["lon"])
-            lat1, lon1 = float(a1["lat"]), float(a1["lon"])
-            mid_lat = 0.5 * (lat0 + lat1)
-            east_km = (
-                (1.0 if lon1 >= lon0 else -1.0) * (grid.ground_distance_m(mid_lat, lon0, mid_lat, lon1) / 1000.0)
-                if lon1 != lon0
-                else 0.0
-            )
-            north_km = (
-                (1.0 if lat1 >= lat0 else -1.0) * (grid.ground_distance_m(lat0, lon0, lat1, lon0) / 1000.0)
-                if lat1 != lat0
-                else 0.0
-            )
+            east_km, north_km = _anchor_delta_km(a0, a1)
             major = max(abs(east_km), abs(north_km))
             for dx, dy in dirs:
                 if dx != 0:
-                    if (dx > 0 and east_km <= 0.0) or (dx < 0 and east_km >= 0.0) or abs(east_km) < 0.5 * major:
+                    if (dx > 0 and east_km <= 0.0) or (dx < 0 and east_km >= 0.0) or abs(east_km) < L5_MIN_RATIO * major:
                         raise RuleError(
                             "L5",
                             f"{rid} travels {'E' if dx > 0 else 'W'} but real displacement is east={east_km:.2f} km, north={north_km:.2f} km",
                         )
                 if dy != 0:
-                    if (dy > 0 and north_km <= 0.0) or (dy < 0 and north_km >= 0.0) or abs(north_km) < 0.5 * major:
+                    if (dy > 0 and north_km <= 0.0) or (dy < 0 and north_km >= 0.0) or abs(north_km) < L5_MIN_RATIO * major:
                         raise RuleError(
                             "L5",
                             f"{rid} travels {'N' if dy > 0 else 'S'} but real displacement is east={east_km:.2f} km, north={north_km:.2f} km",
                         )
 
             # L6: Length (1.25 to 3.75 cells per real km, clamped to 2..8)
+            lat0, lon0 = float(a0["lat"]), float(a0["lon"])
+            lat1, lon1 = float(a1["lat"]), float(a1["lon"])
             km = grid.ground_distance_m(lat0, lon0, lat1, lon1) / 1000.0
             lo = min(8, max(2, math.ceil(1.25 * km)))
             hi = min(8, max(lo, math.floor(3.75 * km)))
@@ -557,6 +580,13 @@ def validate_neighbourhoods(
                 for cy in range(y0, y1 + 1):
                     if (cx, cy) not in city_cells:
                         raise RuleError("L8", f"{bid} cell ({cx}, {cy}) is outside {pid} in places pack")
+
+        # L9: every non-camp block sits within 45 deg of its real bearing from the camp
+        camp_anchor = c["camp"]["anchor"]
+        for h in c["neighbourhoods"]:
+            diff = block_bearing_diff_deg(camp_anchor, h)
+            if diff > L9_MAX_BEARING_DEG:
+                raise RuleError("L9", f"{h['id']} sits {diff:.1f}° off its real bearing from the camp")
 
         all_route_blocks.extend(city_blocks)
 
