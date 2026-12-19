@@ -1,0 +1,299 @@
+{
+  "id": "new-york:line-r",
+  "area_id": "",
+  "title": "South Ferry — Canal St (the R)",
+  "atmosphere": "subdued",
+  "floors": [
+    {
+      "floor_id": "A",
+      "label": "A — South Ferry",
+      "theme": "stone",
+      "kit": "museum_tile",
+      "width": 16,
+      "height": 10,
+      "grid": [
+        "################",
+        "#==============#",
+        "#.......d......#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#######DD#######"
+      ],
+      "warps": [
+        {
+          "at": [
+            7,
+            9
+          ],
+          "exit_interior": true,
+          "exit_to": {
+            "area_id": "hood:new-york:the-battery",
+            "at": [
+              16,
+              16
+            ],
+            "route_id": "route:new-york:pearl-street"
+          }
+        },
+        {
+          "at": [
+            8,
+            9
+          ],
+          "exit_interior": true,
+          "exit_to": {
+            "area_id": "hood:new-york:the-battery",
+            "at": [
+              16,
+              16
+            ],
+            "route_id": "route:new-york:pearl-street"
+          }
+        }
+      ],
+      "stairs": [
+        {
+          "at": [
+            8,
+            2
+          ],
+          "to_floor": "T",
+          "to": [
+            5,
+            3
+          ],
+          "dir": "down"
+        }
+      ],
+      "switches": [],
+      "stamps": [],
+      "fixtures": [
+        {
+          "fixture": "em_trash_can_1x1",
+          "at": [
+            2,
+            8
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "nyc_ln_r",
+          "name": "Mercedes",
+          "sprite": "town_woman",
+          "at": [
+            4,
+            5
+          ],
+          "facing": "S",
+          "role": "talk",
+          "text": [
+            "The subway's dark, but it's the safe way. The factions own every street up top, and they don't share.",
+            "Down here nobody stops you but the wild ones. Keep your lantern lit and your team close."
+          ]
+        }
+      ],
+      "items": [],
+      "signs": []
+    },
+    {
+      "floor_id": "T",
+      "label": "the R — Tunnel",
+      "theme": "stone",
+      "kit": "stone_shrine",
+      "encounter_zone": "subway",
+      "patrol_at": [
+        [
+          5,
+          20
+        ],
+        [
+          5,
+          22
+        ],
+        [
+          5,
+          24
+        ],
+        [
+          5,
+          26
+        ],
+        [
+          5,
+          28
+        ]
+      ],
+      "width": 12,
+      "height": 48,
+      "grid": [
+        "   ######   ",
+        "   #====#   ",
+        "   #.U..#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #.d..#   ",
+        "   #....#   ",
+        "   ######   "
+      ],
+      "warps": [],
+      "stairs": [
+        {
+          "at": [
+            5,
+            2
+          ],
+          "to_floor": "A",
+          "to": [
+            8,
+            3
+          ],
+          "dir": "up"
+        },
+        {
+          "at": [
+            5,
+            45
+          ],
+          "to_floor": "B",
+          "to": [
+            8,
+            3
+          ],
+          "dir": "down"
+        }
+      ],
+      "switches": [],
+      "stamps": [],
+      "fixtures": [],
+      "npcs": [],
+      "items": [],
+      "signs": [],
+      "dark": true
+    },
+    {
+      "floor_id": "B",
+      "label": "B — Canal St",
+      "theme": "stone",
+      "kit": "museum_tile",
+      "width": 16,
+      "height": 10,
+      "grid": [
+        "################",
+        "#==============#",
+        "#.......U......#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#######DD#######"
+      ],
+      "warps": [
+        {
+          "at": [
+            7,
+            9
+          ],
+          "exit_interior": true,
+          "exit_to": {
+            "area_id": "hood:new-york:chinatown",
+            "at": [
+              16,
+              16
+            ],
+            "route_id": "route:new-york:pearl-street"
+          }
+        },
+        {
+          "at": [
+            8,
+            9
+          ],
+          "exit_interior": true,
+          "exit_to": {
+            "area_id": "hood:new-york:chinatown",
+            "at": [
+              16,
+              16
+            ],
+            "route_id": "route:new-york:pearl-street"
+          }
+        }
+      ],
+      "stairs": [
+        {
+          "at": [
+            8,
+            2
+          ],
+          "to_floor": "T",
+          "to": [
+            5,
+            44
+          ],
+          "dir": "up"
+        }
+      ],
+      "switches": [],
+      "stamps": [],
+      "fixtures": [
+        {
+          "fixture": "em_trash_can_1x1",
+          "at": [
+            13,
+            8
+          ]
+        }
+      ],
+      "npcs": [],
+      "items": [],
+      "signs": []
+    }
+  ]
+}

@@ -1,0 +1,97 @@
+{
+  "id": "new-york:coney-funhouse",
+  "area_id": "hood:new-york:coney-island",
+  "title": "Coney Island Funhouse",
+  "atmosphere": "haunted",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Mirror Hall",
+      "theme": "stone",
+      "kit": "stone_shrine",
+      "width": 20,
+      "height": 14,
+      "grid": [
+        "####################",
+        "#==================#",
+        "#..................#",
+        "#..................#",
+        "#..................#",
+        "#########..#########",
+        "#========..========#",
+        "#..................#",
+        "#..................#",
+        "#..................#",
+        "#..................#",
+        "#..................#",
+        "#..................#",
+        "#########DD#########"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [
+        {
+          "id": "sw_funhouse_lights",
+          "at": [
+            3,
+            9
+          ],
+          "opens": [
+            "gate_funhouse_keystone"
+          ]
+        }
+      ],
+      "stamps": [
+        {
+          "stamp": "int_keystone_pedestal",
+          "at": [
+            9,
+            2
+          ],
+          "capstone": true
+        },
+        {
+          "stamp": "int_metal_gate",
+          "at": [
+            9,
+            5
+          ],
+          "gate_id": "gate_funhouse_keystone"
+        },
+        {
+          "stamp": "int_switch_lever",
+          "at": [
+            3,
+            9
+          ]
+        },
+        {
+          "stamp": "int_plaster_rubble",
+          "at": [
+            13,
+            8
+          ]
+        },
+        {
+          "stamp": "int_wall_cobweb_crack",
+          "at": [
+            4,
+            0
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_trash_can_1x1",
+          "at": [
+            17,
+            11
+          ]
+        }
+      ],
+      "npcs": [],
+      "items": [],
+      "signs": []
+    }
+  ]
+}

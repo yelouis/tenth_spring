@@ -1,0 +1,175 @@
+{
+  "id": "new-york:coney-island",
+  "area_id": "hood:new-york:coney-island",
+  "title": "Wonder Wheel Machine House",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Machine House",
+      "theme": "stone",
+      "kit": "abandoned_wood",
+      "width": 22,
+      "height": 22,
+      "grid": [
+        "######################",
+        "#====================#",
+        "#....................#",
+        "#....................#",
+        "#....................#",
+        "#....................#",
+        "#....................#",
+        "#....................#",
+        "##########..##########",
+        "#=========..=========#",
+        "#....................#",
+        "#....................#",
+        "#....................#",
+        "#....................#",
+        "##########..##########",
+        "#=========..=========#",
+        "#....................#",
+        "#....................#",
+        "#....................#",
+        "#....................#",
+        "#....................#",
+        "##########DD##########"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [
+        {
+          "id": "sw_brake_1",
+          "at": [
+            4,
+            17
+          ],
+          "opens": [
+            "gate_hub"
+          ]
+        },
+        {
+          "id": "sw_brake_2",
+          "at": [
+            17,
+            11
+          ],
+          "opens": [
+            "gate_wheel"
+          ]
+        }
+      ],
+      "stamps": [
+        {
+          "stamp": "int_switch_lever",
+          "at": [
+            4,
+            17
+          ]
+        },
+        {
+          "stamp": "int_metal_gate",
+          "at": [
+            10,
+            14
+          ],
+          "gate_id": "gate_hub"
+        },
+        {
+          "stamp": "int_switch_lever",
+          "at": [
+            17,
+            11
+          ]
+        },
+        {
+          "stamp": "int_metal_gate",
+          "at": [
+            10,
+            8
+          ],
+          "gate_id": "gate_wheel"
+        },
+        {
+          "stamp": "int_canal_sluice_wheel",
+          "at": [
+            10,
+            4
+          ],
+          "capstone": true
+        },
+        {
+          "stamp": "int_supply_crate",
+          "at": [
+            2,
+            3
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_wall_notice_1x1",
+          "at": [
+            14,
+            15
+          ]
+        },
+        {
+          "fixture": "em_wall_notice_1x1",
+          "at": [
+            10,
+            1
+          ]
+        },
+        {
+          "fixture": "em_wall_pilaster_1x2",
+          "at": [
+            9,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_pilaster_1x2",
+          "at": [
+            11,
+            0
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "nyc_ww_caretaker",
+          "name": "Caretaker Vincenzo",
+          "sprite": "elder_man",
+          "at": [
+            7,
+            17
+          ],
+          "facing": "S",
+          "role": "talk",
+          "text": [
+            "I've oiled this wheel's gears every week for fifty years. It hasn't turned since that night, but I oil it.",
+            "Free its two brakes and the counterweight will turn it. Behind the hub there's a door I've never dared open."
+          ]
+        }
+      ],
+      "items": [],
+      "signs": [
+        {
+          "at": [
+            14,
+            15
+          ],
+          "text": "Two brakes hold the wheel. Free them both, and its counterweight will turn it."
+        },
+        {
+          "at": [
+            10,
+            1
+          ],
+          "text": "A riveted door behind the hub. From the other side comes a sound like a ring spun on a table."
+        }
+      ]
+    }
+  ]
+}

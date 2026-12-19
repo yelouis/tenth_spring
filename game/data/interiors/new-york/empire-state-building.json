@@ -1,0 +1,302 @@
+{
+  "id": "new-york:empire-state-building",
+  "area_id": "hood:new-york:midtown",
+  "title": "Empire State Building",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Lobby",
+      "theme": "stone",
+      "kit": "hall_marble",
+      "width": 20,
+      "height": 14,
+      "grid": [
+        "####################",
+        "#===============U==#",
+        "#MMMMMMMMMMMMMMMMMM#",
+        "#MMMMMMMMMMMMMMMMMM#",
+        "#MMMMMMMMMMMMMMMMMM#",
+        "#MMMMMMMMMMMMMMMMMM#",
+        "#MMMMMMMMMMMMMMMMMM#",
+        "#MMMMMMMMMMMMMMMMMM#",
+        "#MMMMMMRRRRRRMMMMMM#",
+        "#MMMMMMRRRRRRMMMMMM#",
+        "#MMMMMMRRRRRRMMMMMM#",
+        "#MMMMMMMMMMMMMMMMMM#",
+        "#MMMMMMMMMMMMMMMMMM#",
+        "#########DD#########"
+      ],
+      "warps": [],
+      "stairs": [
+        {
+          "at": [
+            16,
+            1
+          ],
+          "to_floor": "2F",
+          "to": [
+            16,
+            2
+          ],
+          "dir": "up"
+        }
+      ],
+      "switches": [
+        {
+          "id": "sw_stair_1",
+          "at": [
+            4,
+            4
+          ],
+          "opens": [
+            "gate_stair_2"
+          ]
+        }
+      ],
+      "stamps": [
+        {
+          "stamp": "int_elevator_cage",
+          "at": [
+            9,
+            2
+          ]
+        },
+        {
+          "stamp": "int_switch_lever",
+          "at": [
+            4,
+            4
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_wall_notice_1x1",
+          "at": [
+            6,
+            1
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            1,
+            10
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            18,
+            10
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "nyc_es_porter",
+          "name": "Porter Gaspard",
+          "sprite": "gentleman",
+          "at": [
+            12,
+            8
+          ],
+          "facing": "S",
+          "role": "talk",
+          "text": [
+            "The lifts in this building ran on current. They died that night with people inside. We got every one out.",
+            "The stairwells are sealed with fire doors against the fog. Open them, and they'll take you up to the deck."
+          ]
+        }
+      ],
+      "items": [],
+      "signs": [
+        {
+          "at": [
+            6,
+            1
+          ],
+          "text": "The lifts are dead. Fire doors seal the stairwells, floor by floor, all the way up to the deck."
+        }
+      ]
+    },
+    {
+      "floor_id": "2F",
+      "label": "2F — Stairwell",
+      "theme": "stone",
+      "kit": "stone_shrine",
+      "width": 20,
+      "height": 14,
+      "grid": [
+        "####################",
+        "#===============d==#",
+        "#..................#",
+        "#..................#",
+        "#..................#",
+        "#..................#",
+        "#..................#",
+        "#########..#########",
+        "#========..========#",
+        "#..................#",
+        "#..................#",
+        "#...U..............#",
+        "#..................#",
+        "####################"
+      ],
+      "warps": [],
+      "stairs": [
+        {
+          "at": [
+            16,
+            1
+          ],
+          "to_floor": "1F",
+          "to": [
+            16,
+            2
+          ],
+          "dir": "down"
+        },
+        {
+          "at": [
+            4,
+            11
+          ],
+          "to_floor": "3F",
+          "to": [
+            4,
+            10
+          ],
+          "dir": "up"
+        }
+      ],
+      "switches": [
+        {
+          "id": "sw_stair_2",
+          "at": [
+            15,
+            11
+          ],
+          "opens": [
+            "gate_deck"
+          ]
+        }
+      ],
+      "stamps": [
+        {
+          "stamp": "int_metal_gate",
+          "at": [
+            9,
+            7
+          ],
+          "gate_id": "gate_stair_2"
+        },
+        {
+          "stamp": "int_switch_lever",
+          "at": [
+            15,
+            11
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_wall_notice_1x1",
+          "at": [
+            10,
+            1
+          ]
+        }
+      ],
+      "npcs": [],
+      "items": [],
+      "signs": []
+    },
+    {
+      "floor_id": "3F",
+      "label": "3F — Observation Deck",
+      "theme": "stone",
+      "kit": "hall_marble",
+      "width": 20,
+      "height": 14,
+      "grid": [
+        "####################",
+        "#==================#",
+        "#..................#",
+        "#..................#",
+        "#..................#",
+        "#..................#",
+        "#########..#########",
+        "#========..========#",
+        "#..................#",
+        "#...d..............#",
+        "#..................#",
+        "#..................#",
+        "#..................#",
+        "####################"
+      ],
+      "warps": [],
+      "stairs": [
+        {
+          "at": [
+            4,
+            9
+          ],
+          "to_floor": "2F",
+          "to": [
+            4,
+            10
+          ],
+          "dir": "down"
+        }
+      ],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_metal_gate",
+          "at": [
+            9,
+            6
+          ],
+          "gate_id": "gate_deck"
+        },
+        {
+          "stamp": "int_obs_slit_window",
+          "at": [
+            9,
+            0
+          ],
+          "capstone": true
+        },
+        {
+          "stamp": "int_obs_slit_window",
+          "at": [
+            13,
+            0
+          ]
+        }
+      ],
+      "fixtures": [],
+      "npcs": [
+        {
+          "id": "nyc_es_keeper",
+          "name": "Keeper Margaux",
+          "sprite": "ranger",
+          "at": [
+            11,
+            3
+          ],
+          "facing": "S",
+          "role": "talk",
+          "text": [
+            "Up here you can see the whole grid of streets. The night it went dark, I watched it go out from this rail.",
+            "The deck is mine. I keep watch over the city from here, and I don't hand the view to just anyone."
+          ]
+        }
+      ],
+      "items": [],
+      "signs": []
+    }
+  ]
+}

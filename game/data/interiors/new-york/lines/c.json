@@ -1,0 +1,299 @@
+{
+  "id": "new-york:line-c",
+  "area_id": "",
+  "title": "Times Sq — 81 St (the C)",
+  "atmosphere": "subdued",
+  "floors": [
+    {
+      "floor_id": "A",
+      "label": "A — Times Sq",
+      "theme": "stone",
+      "kit": "museum_tile",
+      "width": 16,
+      "height": 10,
+      "grid": [
+        "################",
+        "#==============#",
+        "#.......d......#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#######DD#######"
+      ],
+      "warps": [
+        {
+          "at": [
+            7,
+            9
+          ],
+          "exit_interior": true,
+          "exit_to": {
+            "area_id": "hood:new-york:midtown",
+            "at": [
+              16,
+              16
+            ],
+            "route_id": "route:new-york:broadway"
+          }
+        },
+        {
+          "at": [
+            8,
+            9
+          ],
+          "exit_interior": true,
+          "exit_to": {
+            "area_id": "hood:new-york:midtown",
+            "at": [
+              16,
+              16
+            ],
+            "route_id": "route:new-york:broadway"
+          }
+        }
+      ],
+      "stairs": [
+        {
+          "at": [
+            8,
+            2
+          ],
+          "to_floor": "T",
+          "to": [
+            5,
+            3
+          ],
+          "dir": "down"
+        }
+      ],
+      "switches": [],
+      "stamps": [],
+      "fixtures": [
+        {
+          "fixture": "em_trash_can_1x1",
+          "at": [
+            2,
+            8
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "nyc_ln_c",
+          "name": "Xiomara",
+          "sprite": "town_woman",
+          "at": [
+            4,
+            5
+          ],
+          "facing": "S",
+          "role": "talk",
+          "text": [
+            "Up top, the factions fight over every avenue. Down here we share the platforms, and nobody's in charge.",
+            "Fifth Avenue's barricade has the Marquee's best on it. Even they take the B when they need to get home."
+          ]
+        }
+      ],
+      "items": [],
+      "signs": []
+    },
+    {
+      "floor_id": "T",
+      "label": "the C — Tunnel",
+      "theme": "stone",
+      "kit": "stone_shrine",
+      "encounter_zone": "subway",
+      "patrol_at": [
+        [
+          5,
+          20
+        ],
+        [
+          5,
+          22
+        ],
+        [
+          5,
+          24
+        ],
+        [
+          5,
+          26
+        ],
+        [
+          5,
+          28
+        ]
+      ],
+      "width": 12,
+      "height": 48,
+      "grid": [
+        "   ######   ",
+        "   #====#   ",
+        "   #.U..#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #.d..#   ",
+        "   #....#   ",
+        "   ######   "
+      ],
+      "warps": [],
+      "stairs": [
+        {
+          "at": [
+            5,
+            2
+          ],
+          "to_floor": "A",
+          "to": [
+            8,
+            3
+          ],
+          "dir": "up"
+        },
+        {
+          "at": [
+            5,
+            45
+          ],
+          "to_floor": "B",
+          "to": [
+            8,
+            3
+          ],
+          "dir": "down"
+        }
+      ],
+      "switches": [],
+      "stamps": [],
+      "fixtures": [],
+      "npcs": [],
+      "items": [],
+      "signs": [],
+      "dark": true
+    },
+    {
+      "floor_id": "B",
+      "label": "B — 81 St",
+      "theme": "stone",
+      "kit": "museum_tile",
+      "width": 16,
+      "height": 10,
+      "grid": [
+        "################",
+        "#==============#",
+        "#.......U......#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#######DD#######"
+      ],
+      "warps": [
+        {
+          "at": [
+            7,
+            9
+          ],
+          "exit_interior": true,
+          "exit_to": {
+            "area_id": "hood:new-york:central-park-west",
+            "at": [
+              16,
+              16
+            ],
+            "route_id": "route:new-york:broadway"
+          }
+        },
+        {
+          "at": [
+            8,
+            9
+          ],
+          "exit_interior": true,
+          "exit_to": {
+            "area_id": "hood:new-york:central-park-west",
+            "at": [
+              16,
+              16
+            ],
+            "route_id": "route:new-york:broadway"
+          }
+        }
+      ],
+      "stairs": [
+        {
+          "at": [
+            8,
+            2
+          ],
+          "to_floor": "T",
+          "to": [
+            5,
+            44
+          ],
+          "dir": "up"
+        }
+      ],
+      "switches": [],
+      "stamps": [],
+      "fixtures": [
+        {
+          "fixture": "em_trash_can_1x1",
+          "at": [
+            13,
+            8
+          ]
+        }
+      ],
+      "npcs": [],
+      "items": [],
+      "signs": []
+    }
+  ]
+}

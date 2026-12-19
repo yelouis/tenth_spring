@@ -9,8 +9,14 @@
       "camp": {
         "id": "camp:washington-dc",
         "name": "Wilson Building Waypost",
-        "anchor": {"lat": 38.8951, "lon": -77.0315},
-        "cells": [2, 2],
+        "anchor": {
+          "lat": 38.8951,
+          "lon": -77.0315
+        },
+        "cells": [
+          2,
+          2
+        ],
         "ruin_level": "camp",
         "map": "washington-dc/camp.json"
       },
@@ -19,9 +25,18 @@
           "id": "hood:washington-dc:national-mall",
           "name": "National Mall",
           "role": "gateway",
-          "anchor": {"lat": 38.8895, "lon": -77.0353},
-          "at": [-6, -4],
-          "cells": [5, 4],
+          "anchor": {
+            "lat": 38.8895,
+            "lon": -77.0353
+          },
+          "at": [
+            -6,
+            -4
+          ],
+          "cells": [
+            5,
+            4
+          ],
           "zone": "parkland",
           "ruin_level": "near",
           "haunt_site": "",
@@ -31,9 +46,20 @@
             "hood:washington-dc:lincoln-memorial"
           ],
           "landmarks": [
-            {"name": "Washington Monument", "stamp": "obelisk", "interior": "dc:washington-monument"},
-            {"name": "Smithsonian Castle", "stamp": "dc_castle"},
-            {"name": "National Air and Space Museum", "stamp": "dc_air_and_space", "interior": "dc:air-and-space"}
+            {
+              "name": "Washington Monument",
+              "stamp": "obelisk",
+              "interior": "dc:washington-monument"
+            },
+            {
+              "name": "Smithsonian Castle",
+              "stamp": "dc_castle"
+            },
+            {
+              "name": "National Air and Space Museum",
+              "stamp": "dc_air_and_space",
+              "interior": "dc:air-and-space"
+            }
           ],
           "main_quest": {
             "title": "Above the Mall",
@@ -48,9 +74,18 @@
           "id": "hood:washington-dc:tidal-basin",
           "name": "Tidal Basin",
           "role": "gateway",
-          "anchor": {"lat": 38.8822, "lon": -77.0377},
-          "at": [-7, -10],
-          "cells": [4, 4],
+          "anchor": {
+            "lat": 38.8822,
+            "lon": -77.0377
+          },
+          "at": [
+            -7,
+            -10
+          ],
+          "cells": [
+            4,
+            4
+          ],
           "zone": "waterfront",
           "ruin_level": "near",
           "haunt_site": "",
@@ -59,8 +94,15 @@
             "hood:washington-dc:lincoln-memorial"
           ],
           "landmarks": [
-            {"name": "Jefferson Memorial", "stamp": "dc_jefferson"},
-            {"name": "the cherry trees", "feature": "trees", "sign": "Tidal Basin Cherry Trees"}
+            {
+              "name": "Jefferson Memorial",
+              "stamp": "dc_jefferson"
+            },
+            {
+              "name": "the cherry trees",
+              "feature": "trees",
+              "sign": "Tidal Basin Cherry Trees"
+            }
           ],
           "main_quest": {
             "title": "The Tenth Bloom",
@@ -75,9 +117,18 @@
           "id": "hood:washington-dc:dupont-circle",
           "name": "Dupont Circle",
           "role": "gateway",
-          "anchor": {"lat": 38.9096, "lon": -77.0434},
-          "at": [-7, 2],
-          "cells": [4, 4],
+          "anchor": {
+            "lat": 38.9096,
+            "lon": -77.0434
+          },
+          "at": [
+            -7,
+            2
+          ],
+          "cells": [
+            4,
+            4
+          ],
           "zone": "residential",
           "ruin_level": "near",
           "haunt_site": "",
@@ -87,8 +138,15 @@
             "hood:washington-dc:union-station"
           ],
           "landmarks": [
-            {"name": "Dupont Circle Fountain", "stamp": "dc_dupont_fountain"},
-            {"name": "the circle", "feature": "circle", "sign": "Dupont Circle"}
+            {
+              "name": "Dupont Circle Fountain",
+              "stamp": "dc_dupont_fountain"
+            },
+            {
+              "name": "the circle",
+              "feature": "circle",
+              "sign": "Dupont Circle"
+            }
           ],
           "main_quest": {
             "title": "The Keeper of the Circle",
@@ -103,9 +161,18 @@
           "id": "hood:washington-dc:capitol-hill",
           "name": "Capitol Hill",
           "role": "gateway",
-          "anchor": {"lat": 38.8898, "lon": -77.0088},
-          "at": [4, -4],
-          "cells": [5, 4],
+          "anchor": {
+            "lat": 38.8898,
+            "lon": -77.0088
+          },
+          "at": [
+            4,
+            -4
+          ],
+          "cells": [
+            5,
+            4
+          ],
           "zone": "institutional",
           "ruin_level": "near",
           "haunt_site": "",
@@ -114,8 +181,15 @@
             "hood:washington-dc:union-station"
           ],
           "landmarks": [
-            {"name": "United States Capitol", "stamp": "dc_capitol"},
-            {"name": "Library of Congress", "stamp": "library_of_congress", "interior": "dc:library-of-congress"}
+            {
+              "name": "United States Capitol",
+              "stamp": "dc_capitol"
+            },
+            {
+              "name": "Library of Congress",
+              "stamp": "library_of_congress",
+              "interior": "dc:library-of-congress"
+            }
           ],
           "main_quest": {
             "title": "Night Rounds",
@@ -130,9 +204,18 @@
           "id": "hood:washington-dc:union-station",
           "name": "Union Station",
           "role": "inner",
-          "anchor": {"lat": 38.8973, "lon": -77.0063},
-          "at": [4, 2],
-          "cells": [4, 4],
+          "anchor": {
+            "lat": 38.8973,
+            "lon": -77.0063
+          },
+          "at": [
+            4,
+            2
+          ],
+          "cells": [
+            4,
+            4
+          ],
           "zone": "industrial",
           "ruin_level": "mid",
           "haunt_site": "",
@@ -141,8 +224,15 @@
             "hood:washington-dc:dupont-circle"
           ],
           "landmarks": [
-            {"name": "Union Station", "stamp": "dc_union_station"},
-            {"name": "the rail yard", "feature": "rail yard", "sign": "Union Station Rail Yard"}
+            {
+              "name": "Union Station",
+              "stamp": "dc_union_station"
+            },
+            {
+              "name": "the rail yard",
+              "feature": "rail yard",
+              "sign": "Union Station Rail Yard"
+            }
           ],
           "main_quest": {
             "title": "Last Departure",
@@ -157,9 +247,18 @@
           "id": "hood:washington-dc:georgetown",
           "name": "Georgetown",
           "role": "inner",
-          "anchor": {"lat": 38.9073, "lon": -77.0727},
-          "at": [-16, 4],
-          "cells": [4, 4],
+          "anchor": {
+            "lat": 38.9073,
+            "lon": -77.0727
+          },
+          "at": [
+            -16,
+            4
+          ],
+          "cells": [
+            4,
+            4
+          ],
           "zone": "retail",
           "ruin_level": "mid",
           "haunt_site": "ruins",
@@ -169,9 +268,20 @@
             "hood:washington-dc:lincoln-memorial"
           ],
           "landmarks": [
-            {"name": "Healy Hall", "stamp": "dc_healy_hall"},
-            {"name": "the C&O Canal", "feature": "canal", "sign": "C&O Canal"},
-            {"name": "Key Bridge", "feature": "bridge", "sign": "Key Bridge"}
+            {
+              "name": "Healy Hall",
+              "stamp": "dc_healy_hall"
+            },
+            {
+              "name": "the C&O Canal",
+              "feature": "canal",
+              "sign": "C&O Canal"
+            },
+            {
+              "name": "Key Bridge",
+              "feature": "bridge",
+              "sign": "Key Bridge"
+            }
           ],
           "main_quest": {
             "title": "The Towpath",
@@ -186,9 +296,18 @@
           "id": "hood:washington-dc:woodley-park",
           "name": "Woodley Park",
           "role": "inner",
-          "anchor": {"lat": 38.9296, "lon": -77.0498},
-          "at": [-8, 10],
-          "cells": [4, 4],
+          "anchor": {
+            "lat": 38.9296,
+            "lon": -77.0498
+          },
+          "at": [
+            -8,
+            10
+          ],
+          "cells": [
+            4,
+            4
+          ],
           "zone": "wilds",
           "ruin_level": "far",
           "haunt_site": "hospital",
@@ -197,9 +316,19 @@
             "hood:washington-dc:georgetown"
           ],
           "landmarks": [
-            {"name": "National Zoo Gate", "stamp": "dc_zoo_gate"},
-            {"name": "Great Aviary", "stamp": "dc_aviary"},
-            {"name": "Rock Creek", "feature": "creek", "sign": "Rock Creek"}
+            {
+              "name": "National Zoo Gate",
+              "stamp": "dc_zoo_gate"
+            },
+            {
+              "name": "Great Aviary",
+              "stamp": "dc_aviary"
+            },
+            {
+              "name": "Rock Creek",
+              "feature": "creek",
+              "sign": "Rock Creek"
+            }
           ],
           "main_quest": {
             "title": "The Empty Paddocks",
@@ -214,9 +343,18 @@
           "id": "hood:washington-dc:lincoln-memorial",
           "name": "Lincoln Memorial",
           "role": "finale",
-          "anchor": {"lat": 38.8893, "lon": -77.0502},
-          "at": [-14, -4],
-          "cells": [5, 4],
+          "anchor": {
+            "lat": 38.8893,
+            "lon": -77.0502
+          },
+          "at": [
+            -14,
+            -4
+          ],
+          "cells": [
+            5,
+            4
+          ],
           "zone": "parkland",
           "ruin_level": "near",
           "haunt_site": "",
@@ -226,8 +364,16 @@
             "hood:washington-dc:georgetown"
           ],
           "landmarks": [
-            {"name": "Lincoln Memorial", "stamp": "lincoln", "interior": "dc:lincoln-memorial"},
-            {"name": "the Reflecting Pool", "feature": "pool", "sign": "Reflecting Pool"}
+            {
+              "name": "Lincoln Memorial",
+              "stamp": "lincoln",
+              "interior": "dc:lincoln-memorial"
+            },
+            {
+              "name": "the Reflecting Pool",
+              "feature": "pool",
+              "sign": "Reflecting Pool"
+            }
           ],
           "main_quest": {
             "title": "Fair Fights",
@@ -249,8 +395,14 @@
           ],
           "legs": [
             {
-              "at": [-5, -6],
-              "cells": [1, 2],
+              "at": [
+                -5,
+                -6
+              ],
+              "cells": [
+                1,
+                2
+              ],
               "map": "washington-dc/routes/monument-grounds.json"
             }
           ],
@@ -258,7 +410,11 @@
           "ruin_level": "near",
           "calm": false,
           "landmarks": [
-            {"name": "the Sylvan Theater", "feature": "stage", "sign": "Sylvan Theater"}
+            {
+              "name": "the Sylvan Theater",
+              "feature": "stage",
+              "sign": "Sylvan Theater"
+            }
           ]
         },
         {
@@ -270,8 +426,14 @@
           ],
           "legs": [
             {
-              "at": [-1, -3],
-              "cells": [5, 1],
+              "at": [
+                -1,
+                -3
+              ],
+              "cells": [
+                5,
+                1
+              ],
               "map": "washington-dc/routes/pennsylvania-avenue.json"
             }
           ],
@@ -279,7 +441,11 @@
           "ruin_level": "near",
           "calm": false,
           "landmarks": [
-            {"name": "the National Archives", "feature": "building", "sign": "National Archives"}
+            {
+              "name": "the National Archives",
+              "feature": "building",
+              "sign": "National Archives"
+            }
           ]
         },
         {
@@ -291,8 +457,14 @@
           ],
           "legs": [
             {
-              "at": [-9, -2],
-              "cells": [3, 1],
+              "at": [
+                -9,
+                -2
+              ],
+              "cells": [
+                3,
+                1
+              ],
               "map": "washington-dc/routes/constitution-gardens.json"
             }
           ],
@@ -300,7 +472,11 @@
           "ruin_level": "near",
           "calm": true,
           "landmarks": [
-            {"name": "Constitution Gardens Pond", "feature": "pond", "sign": "Constitution Gardens Pond"}
+            {
+              "name": "Constitution Gardens Pond",
+              "feature": "pond",
+              "sign": "Constitution Gardens Pond"
+            }
           ]
         },
         {
@@ -312,13 +488,25 @@
           ],
           "legs": [
             {
-              "at": [-10, -7],
-              "cells": [3, 1],
+              "at": [
+                -10,
+                -7
+              ],
+              "cells": [
+                3,
+                1
+              ],
               "map": "washington-dc/routes/west-potomac-park-1.json"
             },
             {
-              "at": [-10, -6],
-              "cells": [1, 2],
+              "at": [
+                -10,
+                -6
+              ],
+              "cells": [
+                1,
+                2
+              ],
               "map": "washington-dc/routes/west-potomac-park-2.json"
             }
           ],
@@ -326,7 +514,11 @@
           "ruin_level": "near",
           "calm": true,
           "landmarks": [
-            {"name": "West Potomac Park", "feature": "park", "sign": "West Potomac Park"}
+            {
+              "name": "West Potomac Park",
+              "feature": "park",
+              "sign": "West Potomac Park"
+            }
           ]
         },
         {
@@ -338,8 +530,14 @@
           ],
           "legs": [
             {
-              "at": [6, 0],
-              "cells": [1, 2],
+              "at": [
+                6,
+                0
+              ],
+              "cells": [
+                1,
+                2
+              ],
               "map": "washington-dc/routes/upper-senate-park.json"
             }
           ],
@@ -347,7 +545,11 @@
           "ruin_level": "near",
           "calm": false,
           "landmarks": [
-            {"name": "Upper Senate Park", "feature": "park", "sign": "Upper Senate Park"}
+            {
+              "name": "Upper Senate Park",
+              "feature": "park",
+              "sign": "Upper Senate Park"
+            }
           ]
         },
         {
@@ -359,8 +561,14 @@
           ],
           "legs": [
             {
-              "at": [-12, 4],
-              "cells": [5, 1],
+              "at": [
+                -12,
+                4
+              ],
+              "cells": [
+                5,
+                1
+              ],
               "map": "washington-dc/routes/q-street.json"
             }
           ],
@@ -368,7 +576,11 @@
           "ruin_level": "mid",
           "calm": false,
           "landmarks": [
-            {"name": "the Buffalo Bridge", "feature": "bridge", "sign": "Buffalo Bridge"}
+            {
+              "name": "the Buffalo Bridge",
+              "feature": "bridge",
+              "sign": "Buffalo Bridge"
+            }
           ]
         },
         {
@@ -380,8 +592,14 @@
           ],
           "legs": [
             {
-              "at": [-6, 6],
-              "cells": [1, 4],
+              "at": [
+                -6,
+                6
+              ],
+              "cells": [
+                1,
+                4
+              ],
               "map": "washington-dc/routes/connecticut-avenue.json"
             }
           ],
@@ -389,7 +607,11 @@
           "ruin_level": "mid",
           "calm": false,
           "landmarks": [
-            {"name": "the Taft Bridge", "feature": "bridge", "sign": "Taft Bridge"}
+            {
+              "name": "the Taft Bridge",
+              "feature": "bridge",
+              "sign": "Taft Bridge"
+            }
           ]
         },
         {
@@ -401,8 +623,14 @@
           ],
           "legs": [
             {
-              "at": [-3, 4],
-              "cells": [7, 1],
+              "at": [
+                -3,
+                4
+              ],
+              "cells": [
+                7,
+                1
+              ],
               "map": "washington-dc/routes/massachusetts-avenue.json"
             }
           ],
@@ -410,8 +638,16 @@
           "ruin_level": "mid",
           "calm": false,
           "landmarks": [
-            {"name": "Thomas Circle", "feature": "circle", "sign": "Thomas Circle"},
-            {"name": "Mount Vernon Square", "feature": "square", "sign": "Mount Vernon Square"}
+            {
+              "name": "Thomas Circle",
+              "feature": "circle",
+              "sign": "Thomas Circle"
+            },
+            {
+              "name": "Mount Vernon Square",
+              "feature": "square",
+              "sign": "Mount Vernon Square"
+            }
           ]
         },
         {
@@ -423,13 +659,25 @@
           ],
           "legs": [
             {
-              "at": [-12, 7],
-              "cells": [5, 1],
+              "at": [
+                -12,
+                7
+              ],
+              "cells": [
+                5,
+                1
+              ],
               "map": "washington-dc/routes/rock-creek-trail-1.json"
             },
             {
-              "at": [-8, 8],
-              "cells": [1, 2],
+              "at": [
+                -8,
+                8
+              ],
+              "cells": [
+                1,
+                2
+              ],
               "map": "washington-dc/routes/rock-creek-trail-2.json"
             }
           ],
@@ -437,7 +685,11 @@
           "ruin_level": "far",
           "calm": false,
           "landmarks": [
-            {"name": "Rock Creek", "feature": "creek", "sign": "Rock Creek"}
+            {
+              "name": "Rock Creek",
+              "feature": "creek",
+              "sign": "Rock Creek"
+            }
           ]
         },
         {
@@ -449,8 +701,14 @@
           ],
           "legs": [
             {
-              "at": [-14, 0],
-              "cells": [1, 4],
+              "at": [
+                -14,
+                0
+              ],
+              "cells": [
+                1,
+                4
+              ],
               "map": "washington-dc/routes/potomac-riverfront.json"
             }
           ],
@@ -458,8 +716,16 @@
           "ruin_level": "mid",
           "calm": false,
           "landmarks": [
-            {"name": "the Kennedy Center", "feature": "building", "sign": "Kennedy Center"},
-            {"name": "the Potomac", "feature": "river", "sign": "Potomac River"}
+            {
+              "name": "the Kennedy Center",
+              "feature": "building",
+              "sign": "Kennedy Center"
+            },
+            {
+              "name": "the Potomac",
+              "feature": "river",
+              "sign": "Potomac River"
+            }
           ]
         }
       ]
@@ -472,8 +738,14 @@
       "camp": {
         "id": "camp:philadelphia",
         "name": "City Hall Waypost",
-        "anchor": {"lat": 39.9526, "lon": -75.1638},
-        "cells": [2, 2],
+        "anchor": {
+          "lat": 39.9526,
+          "lon": -75.1638
+        },
+        "cells": [
+          2,
+          2
+        ],
         "ruin_level": "camp",
         "map": "philadelphia/camp.json"
       },
@@ -482,9 +754,18 @@
           "id": "hood:philadelphia:market-east",
           "name": "Market East",
           "role": "gateway",
-          "anchor": {"lat": 39.9533, "lon": -75.159},
-          "at": [3, 1],
-          "cells": [4, 4],
+          "anchor": {
+            "lat": 39.9533,
+            "lon": -75.159
+          },
+          "at": [
+            3,
+            1
+          ],
+          "cells": [
+            4,
+            4
+          ],
           "zone": "downtown",
           "ruin_level": "near",
           "haunt_site": "",
@@ -494,8 +775,15 @@
             "hood:philadelphia:logan-square"
           ],
           "landmarks": [
-            {"name": "Reading Terminal Market", "stamp": "phl_reading_terminal", "interior": "philadelphia:reading-terminal"},
-            {"name": "Chinatown Friendship Gate", "stamp": "phl_chinatown_gate"}
+            {
+              "name": "Reading Terminal Market",
+              "stamp": "phl_reading_terminal",
+              "interior": "philadelphia:reading-terminal"
+            },
+            {
+              "name": "Chinatown Friendship Gate",
+              "stamp": "phl_chinatown_gate"
+            }
           ],
           "main_quest": {
             "title": "Market Day",
@@ -510,9 +798,18 @@
           "id": "hood:philadelphia:logan-square",
           "name": "Logan Square",
           "role": "gateway",
-          "anchor": {"lat": 39.958, "lon": -75.1708},
-          "at": [-5, 0],
-          "cells": [4, 4],
+          "anchor": {
+            "lat": 39.958,
+            "lon": -75.1708
+          },
+          "at": [
+            -5,
+            0
+          ],
+          "cells": [
+            4,
+            4
+          ],
           "zone": "parkland",
           "ruin_level": "near",
           "haunt_site": "",
@@ -522,8 +819,15 @@
             "hood:philadelphia:university-city"
           ],
           "landmarks": [
-            {"name": "The Franklin Institute", "stamp": "phl_franklin_institute", "interior": "philadelphia:franklin-institute"},
-            {"name": "Swann Memorial Fountain", "stamp": "phl_swann_fountain"}
+            {
+              "name": "The Franklin Institute",
+              "stamp": "phl_franklin_institute",
+              "interior": "philadelphia:franklin-institute"
+            },
+            {
+              "name": "Swann Memorial Fountain",
+              "stamp": "phl_swann_fountain"
+            }
           ],
           "main_quest": {
             "title": "The Clockwork Halls",
@@ -538,9 +842,18 @@
           "id": "hood:philadelphia:south-street",
           "name": "South Street",
           "role": "gateway",
-          "anchor": {"lat": 39.942, "lon": -75.156},
-          "at": [0, -5],
-          "cells": [5, 4],
+          "anchor": {
+            "lat": 39.942,
+            "lon": -75.156
+          },
+          "at": [
+            0,
+            -5
+          ],
+          "cells": [
+            5,
+            4
+          ],
           "zone": "retail",
           "ruin_level": "near",
           "haunt_site": "",
@@ -550,8 +863,14 @@
             "hood:philadelphia:south-philadelphia"
           ],
           "landmarks": [
-            {"name": "Magic Gardens", "stamp": "phl_magic_gardens"},
-            {"name": "Headhouse Shambles", "stamp": "phl_headhouse_shambles"}
+            {
+              "name": "Magic Gardens",
+              "stamp": "phl_magic_gardens"
+            },
+            {
+              "name": "Headhouse Shambles",
+              "stamp": "phl_headhouse_shambles"
+            }
           ],
           "main_quest": {
             "title": "Fading Walls",
@@ -566,9 +885,18 @@
           "id": "hood:philadelphia:fairmount",
           "name": "Fairmount",
           "role": "gateway",
-          "anchor": {"lat": 39.9656, "lon": -75.181},
-          "at": [-9, 6],
-          "cells": [5, 4],
+          "anchor": {
+            "lat": 39.9656,
+            "lon": -75.181
+          },
+          "at": [
+            -9,
+            6
+          ],
+          "cells": [
+            5,
+            4
+          ],
           "zone": "waterfront",
           "ruin_level": "near",
           "haunt_site": "",
@@ -578,9 +906,20 @@
             "hood:philadelphia:wissahickon"
           ],
           "landmarks": [
-            {"name": "Philadelphia Museum of Art", "stamp": "phl_museum_of_art", "interior": "philadelphia:museum-of-art"},
-            {"name": "Boathouse Row", "stamp": "phl_boathouse_row"},
-            {"name": "Fairmount Water Works", "feature": "building", "sign": "Fairmount Water Works — the pumps that watered the city for two hundred years."}
+            {
+              "name": "Philadelphia Museum of Art",
+              "stamp": "phl_museum_of_art",
+              "interior": "philadelphia:museum-of-art"
+            },
+            {
+              "name": "Boathouse Row",
+              "stamp": "phl_boathouse_row"
+            },
+            {
+              "name": "Fairmount Water Works",
+              "feature": "building",
+              "sign": "Fairmount Water Works — the pumps that watered the city for two hundred years."
+            }
           ],
           "main_quest": {
             "title": "The Morning Steps",
@@ -595,9 +934,18 @@
           "id": "hood:philadelphia:university-city",
           "name": "University City",
           "role": "inner",
-          "anchor": {"lat": 39.9545, "lon": -75.188},
-          "at": [-11, -3],
-          "cells": [4, 4],
+          "anchor": {
+            "lat": 39.9545,
+            "lon": -75.188
+          },
+          "at": [
+            -11,
+            -3
+          ],
+          "cells": [
+            4,
+            4
+          ],
           "zone": "industrial",
           "ruin_level": "mid",
           "haunt_site": "hospital",
@@ -607,9 +955,19 @@
             "hood:philadelphia:south-philadelphia"
           ],
           "landmarks": [
-            {"name": "30th Street Station", "stamp": "phl_30th_street_station"},
-            {"name": "College Hall", "stamp": "phl_college_hall"},
-            {"name": "the rail yard", "feature": "rail yard", "sign": "30th Street Rail Yard"}
+            {
+              "name": "30th Street Station",
+              "stamp": "phl_30th_street_station"
+            },
+            {
+              "name": "College Hall",
+              "stamp": "phl_college_hall"
+            },
+            {
+              "name": "the rail yard",
+              "feature": "rail yard",
+              "sign": "30th Street Rail Yard"
+            }
           ],
           "main_quest": {
             "title": "Last Train West",
@@ -624,9 +982,18 @@
           "id": "hood:philadelphia:south-philadelphia",
           "name": "South Philadelphia",
           "role": "inner",
-          "anchor": {"lat": 39.934, "lon": -75.159},
-          "at": [-4, -11],
-          "cells": [5, 4],
+          "anchor": {
+            "lat": 39.934,
+            "lon": -75.159
+          },
+          "at": [
+            -4,
+            -11
+          ],
+          "cells": [
+            5,
+            4
+          ],
           "zone": "residential",
           "ruin_level": "mid",
           "haunt_site": "",
@@ -635,8 +1002,15 @@
             "hood:philadelphia:university-city"
           ],
           "landmarks": [
-            {"name": "The Singing Fountain", "stamp": "phl_singing_fountain"},
-            {"name": "Ninth Street Market", "feature": "stalls", "sign": "Ninth Street Market — awnings, salt and smoke. Open every day of the Stillness."}
+            {
+              "name": "The Singing Fountain",
+              "stamp": "phl_singing_fountain"
+            },
+            {
+              "name": "Ninth Street Market",
+              "feature": "stalls",
+              "sign": "Ninth Street Market — awnings, salt and smoke. Open every day of the Stillness."
+            }
           ],
           "main_quest": {
             "title": "The Singing Fountain",
@@ -651,9 +1025,18 @@
           "id": "hood:philadelphia:wissahickon",
           "name": "Wissahickon",
           "role": "inner",
-          "anchor": {"lat": 40.0549, "lon": -75.2187},
-          "at": [-10, 18],
-          "cells": [4, 4],
+          "anchor": {
+            "lat": 40.0549,
+            "lon": -75.2187
+          },
+          "at": [
+            -10,
+            18
+          ],
+          "cells": [
+            4,
+            4
+          ],
           "zone": "wilds",
           "ruin_level": "far",
           "haunt_site": "ruins",
@@ -661,9 +1044,19 @@
             "hood:philadelphia:fairmount"
           ],
           "landmarks": [
-            {"name": "Thomas Mill Covered Bridge", "stamp": "phl_thomas_mill_bridge"},
-            {"name": "Valley Green Inn", "stamp": "phl_valley_green_inn"},
-            {"name": "the creek", "feature": "creek", "sign": "Wissahickon Creek"}
+            {
+              "name": "Thomas Mill Covered Bridge",
+              "stamp": "phl_thomas_mill_bridge"
+            },
+            {
+              "name": "Valley Green Inn",
+              "stamp": "phl_valley_green_inn"
+            },
+            {
+              "name": "the creek",
+              "feature": "creek",
+              "sign": "Wissahickon Creek"
+            }
           ],
           "main_quest": {
             "title": "Over the Creek",
@@ -678,9 +1071,18 @@
           "id": "hood:philadelphia:old-city",
           "name": "Old City",
           "role": "finale",
-          "anchor": {"lat": 39.95, "lon": -75.147},
-          "at": [9, -2],
-          "cells": [4, 4],
+          "anchor": {
+            "lat": 39.95,
+            "lon": -75.147
+          },
+          "at": [
+            9,
+            -2
+          ],
+          "cells": [
+            4,
+            4
+          ],
           "zone": "institutional",
           "ruin_level": "near",
           "haunt_site": "",
@@ -689,9 +1091,20 @@
             "hood:philadelphia:south-street"
           ],
           "landmarks": [
-            {"name": "Independence Hall", "stamp": "independence", "interior": "philadelphia:independence-hall"},
-            {"name": "Liberty Bell Center", "stamp": "phl_liberty_bell_center"},
-            {"name": "Elfreth's Alley", "feature": "alley", "sign": "Elfreth's Alley — three hundred years lived in, never a night empty."}
+            {
+              "name": "Independence Hall",
+              "stamp": "independence",
+              "interior": "philadelphia:independence-hall"
+            },
+            {
+              "name": "Liberty Bell Center",
+              "stamp": "phl_liberty_bell_center"
+            },
+            {
+              "name": "Elfreth's Alley",
+              "feature": "alley",
+              "sign": "Elfreth's Alley — three hundred years lived in, never a night empty."
+            }
           ],
           "main_quest": {
             "title": "The Assembly Room",
@@ -713,8 +1126,14 @@
           ],
           "legs": [
             {
-              "at": [7, 1],
-              "cells": [2, 1],
+              "at": [
+                7,
+                1
+              ],
+              "cells": [
+                2,
+                1
+              ],
               "map": "philadelphia/routes/market-street.json"
             }
           ],
@@ -722,7 +1141,11 @@
           "ruin_level": "near",
           "calm": false,
           "landmarks": [
-            {"name": "the Lit Brothers building", "feature": "building", "sign": "Lit Brothers Building"}
+            {
+              "name": "the Lit Brothers building",
+              "feature": "building",
+              "sign": "Lit Brothers Building"
+            }
           ]
         },
         {
@@ -734,8 +1157,14 @@
           ],
           "legs": [
             {
-              "at": [3, -1],
-              "cells": [1, 2],
+              "at": [
+                3,
+                -1
+              ],
+              "cells": [
+                1,
+                2
+              ],
               "map": "philadelphia/routes/seventh-street.json"
             }
           ],
@@ -743,7 +1172,11 @@
           "ruin_level": "near",
           "calm": true,
           "landmarks": [
-            {"name": "the Philadelphia History Museum", "feature": "building", "sign": "Philadelphia History Museum"}
+            {
+              "name": "the Philadelphia History Museum",
+              "feature": "building",
+              "sign": "Philadelphia History Museum"
+            }
           ]
         },
         {
@@ -755,8 +1188,14 @@
           ],
           "legs": [
             {
-              "at": [5, -2],
-              "cells": [4, 1],
+              "at": [
+                5,
+                -2
+              ],
+              "cells": [
+                4,
+                1
+              ],
               "map": "philadelphia/routes/society-hill.json"
             }
           ],
@@ -764,7 +1203,11 @@
           "ruin_level": "near",
           "calm": true,
           "landmarks": [
-            {"name": "the Powel House", "feature": "building", "sign": "Powel House"}
+            {
+              "name": "the Powel House",
+              "feature": "building",
+              "sign": "Powel House"
+            }
           ]
         },
         {
@@ -776,8 +1219,14 @@
           ],
           "legs": [
             {
-              "at": [-5, 4],
-              "cells": [1, 2],
+              "at": [
+                -5,
+                4
+              ],
+              "cells": [
+                1,
+                2
+              ],
               "map": "philadelphia/routes/the-parkway.json"
             }
           ],
@@ -785,7 +1234,11 @@
           "ruin_level": "near",
           "calm": false,
           "landmarks": [
-            {"name": "the Rodin Museum", "feature": "building", "sign": "Rodin Museum"}
+            {
+              "name": "the Rodin Museum",
+              "feature": "building",
+              "sign": "Rodin Museum"
+            }
           ]
         },
         {
@@ -797,8 +1250,14 @@
           ],
           "legs": [
             {
-              "at": [-1, 3],
-              "cells": [4, 1],
+              "at": [
+                -1,
+                3
+              ],
+              "cells": [
+                4,
+                1
+              ],
               "map": "philadelphia/routes/arch-street.json"
             }
           ],
@@ -806,7 +1265,11 @@
           "ruin_level": "near",
           "calm": false,
           "landmarks": [
-            {"name": "the Convention Center", "feature": "building", "sign": "Pennsylvania Convention Center"}
+            {
+              "name": "the Convention Center",
+              "feature": "building",
+              "sign": "Pennsylvania Convention Center"
+            }
           ]
         },
         {
@@ -818,8 +1281,14 @@
           ],
           "legs": [
             {
-              "at": [-7, 0],
-              "cells": [2, 1],
+              "at": [
+                -7,
+                0
+              ],
+              "cells": [
+                2,
+                1
+              ],
               "map": "philadelphia/routes/schuylkill-banks.json"
             }
           ],
@@ -827,7 +1296,11 @@
           "ruin_level": "mid",
           "calm": false,
           "landmarks": [
-            {"name": "the Market Street Bridge", "feature": "bridge", "sign": "Market Street Bridge"}
+            {
+              "name": "the Market Street Bridge",
+              "feature": "bridge",
+              "sign": "Market Street Bridge"
+            }
           ]
         },
         {
@@ -839,8 +1312,14 @@
           ],
           "legs": [
             {
-              "at": [-9, 1],
-              "cells": [1, 5],
+              "at": [
+                -9,
+                1
+              ],
+              "cells": [
+                1,
+                5
+              ],
               "map": "philadelphia/routes/schuylkill-river-trail.json"
             }
           ],
@@ -848,7 +1327,11 @@
           "ruin_level": "mid",
           "calm": false,
           "landmarks": [
-            {"name": "the Spring Garden Street Bridge", "feature": "bridge", "sign": "Spring Garden Street Bridge"}
+            {
+              "name": "the Spring Garden Street Bridge",
+              "feature": "bridge",
+              "sign": "Spring Garden Street Bridge"
+            }
           ]
         },
         {
@@ -860,8 +1343,14 @@
           ],
           "legs": [
             {
-              "at": [-8, 10],
-              "cells": [1, 8],
+              "at": [
+                -8,
+                10
+              ],
+              "cells": [
+                1,
+                8
+              ],
               "map": "philadelphia/routes/kelly-drive.json"
             }
           ],
@@ -869,7 +1358,11 @@
           "ruin_level": "far",
           "calm": false,
           "landmarks": [
-            {"name": "the Strawberry Mansion Bridge", "feature": "bridge", "sign": "Strawberry Mansion Bridge"}
+            {
+              "name": "the Strawberry Mansion Bridge",
+              "feature": "bridge",
+              "sign": "Strawberry Mansion Bridge"
+            }
           ]
         },
         {
@@ -881,8 +1374,14 @@
           ],
           "legs": [
             {
-              "at": [0, -7],
-              "cells": [1, 2],
+              "at": [
+                0,
+                -7
+              ],
+              "cells": [
+                1,
+                2
+              ],
               "map": "philadelphia/routes/passyunk-avenue.json"
             }
           ],
@@ -890,7 +1389,11 @@
           "ruin_level": "mid",
           "calm": false,
           "landmarks": [
-            {"name": "Columbus Square", "feature": "park", "sign": "Columbus Square"}
+            {
+              "name": "Columbus Square",
+              "feature": "park",
+              "sign": "Columbus Square"
+            }
           ]
         },
         {
@@ -902,13 +1405,25 @@
           ],
           "legs": [
             {
-              "at": [-8, -8],
-              "cells": [1, 5],
+              "at": [
+                -8,
+                -8
+              ],
+              "cells": [
+                1,
+                5
+              ],
               "map": "philadelphia/routes/grays-ferry-1.json"
             },
             {
-              "at": [-7, -8],
-              "cells": [3, 1],
+              "at": [
+                -7,
+                -8
+              ],
+              "cells": [
+                3,
+                1
+              ],
               "map": "philadelphia/routes/grays-ferry-2.json"
             }
           ],
@@ -916,7 +1431,11 @@
           "ruin_level": "mid",
           "calm": false,
           "landmarks": [
-            {"name": "the Grays Ferry Bridge", "feature": "bridge", "sign": "Grays Ferry Bridge"}
+            {
+              "name": "the Grays Ferry Bridge",
+              "feature": "bridge",
+              "sign": "Grays Ferry Bridge"
+            }
           ]
         }
       ]
@@ -929,8 +1448,14 @@
       "camp": {
         "id": "camp:pittsburgh",
         "name": "City-County Building Waypost",
-        "anchor": {"lat": 40.4385, "lon": -79.9972},
-        "cells": [2, 2],
+        "anchor": {
+          "lat": 40.4385,
+          "lon": -79.9972
+        },
+        "cells": [
+          2,
+          2
+        ],
         "ruin_level": "camp",
         "map": "pittsburgh/camp.json"
       },
@@ -939,9 +1464,18 @@
           "id": "hood:pittsburgh:the-point",
           "name": "The Point",
           "role": "gateway",
-          "anchor": {"lat": 40.4417, "lon": -80.0094},
-          "at": [-7, 0],
-          "cells": [5, 4],
+          "anchor": {
+            "lat": 40.4417,
+            "lon": -80.0094
+          },
+          "at": [
+            -7,
+            0
+          ],
+          "cells": [
+            5,
+            4
+          ],
           "zone": "parkland",
           "ruin_level": "near",
           "haunt_site": "",
@@ -951,8 +1485,14 @@
             "hood:pittsburgh:strip-district"
           ],
           "landmarks": [
-            {"name": "Point State Park Fountain", "stamp": "pit_point_fountain"},
-            {"name": "Fort Pitt Block House", "stamp": "pit_fort_pitt_blockhouse"}
+            {
+              "name": "Point State Park Fountain",
+              "stamp": "pit_point_fountain"
+            },
+            {
+              "name": "Fort Pitt Block House",
+              "stamp": "pit_fort_pitt_blockhouse"
+            }
           ],
           "main_quest": {
             "title": "Where the Rivers Meet",
@@ -967,9 +1507,18 @@
           "id": "hood:pittsburgh:north-shore",
           "name": "North Shore",
           "role": "gateway",
-          "anchor": {"lat": 40.4466, "lon": -80.0058},
-          "at": [-7, 6],
-          "cells": [4, 4],
+          "anchor": {
+            "lat": 40.4466,
+            "lon": -80.0058
+          },
+          "at": [
+            -7,
+            6
+          ],
+          "cells": [
+            4,
+            4
+          ],
           "zone": "waterfront",
           "ruin_level": "near",
           "haunt_site": "",
@@ -978,9 +1527,19 @@
             "hood:pittsburgh:strip-district"
           ],
           "landmarks": [
-            {"name": "The Andy Warhol Museum", "stamp": "pit_warhol_museum"},
-            {"name": "Carnegie Science Center", "stamp": "pit_science_center"},
-            {"name": "the riverfront", "feature": "riverfront", "sign": "North Shore Riverfront — six bridges' ends in a row, west to east."}
+            {
+              "name": "The Andy Warhol Museum",
+              "stamp": "pit_warhol_museum"
+            },
+            {
+              "name": "Carnegie Science Center",
+              "stamp": "pit_science_center"
+            },
+            {
+              "name": "the riverfront",
+              "feature": "riverfront",
+              "sign": "North Shore Riverfront — six bridges' ends in a row, west to east."
+            }
           ],
           "main_quest": {
             "title": "Every Bridge",
@@ -995,9 +1554,18 @@
           "id": "hood:pittsburgh:mount-washington",
           "name": "Mount Washington",
           "role": "gateway",
-          "anchor": {"lat": 40.436, "lon": -80.013},
-          "at": [-8, -6],
-          "cells": [5, 4],
+          "anchor": {
+            "lat": 40.436,
+            "lon": -80.013
+          },
+          "at": [
+            -8,
+            -6
+          ],
+          "cells": [
+            5,
+            4
+          ],
           "zone": "residential",
           "ruin_level": "near",
           "haunt_site": "",
@@ -1006,8 +1574,17 @@
             "hood:pittsburgh:south-side-flats"
           ],
           "landmarks": [
-            {"name": "Duquesne Incline", "stamp": "pit_duquesne_incline", "interior": "pittsburgh:duquesne-incline", "art": "pending"},
-            {"name": "the overlook", "feature": "overlook", "sign": "Grandview Avenue Overlook — the whole city below, from the rivers to the hills."}
+            {
+              "name": "Duquesne Incline",
+              "stamp": "pit_duquesne_incline",
+              "interior": "pittsburgh:duquesne-incline",
+              "art": "pending"
+            },
+            {
+              "name": "the overlook",
+              "feature": "overlook",
+              "sign": "Grandview Avenue Overlook — the whole city below, from the rivers to the hills."
+            }
           ],
           "main_quest": {
             "title": "The Incline",
@@ -1022,9 +1599,18 @@
           "id": "hood:pittsburgh:strip-district",
           "name": "Strip District",
           "role": "gateway",
-          "anchor": {"lat": 40.4517, "lon": -79.9856},
-          "at": [1, 3],
-          "cells": [4, 4],
+          "anchor": {
+            "lat": 40.4517,
+            "lon": -79.9856
+          },
+          "at": [
+            1,
+            3
+          ],
+          "cells": [
+            4,
+            4
+          ],
           "zone": "retail",
           "ruin_level": "near",
           "haunt_site": "",
@@ -1034,8 +1620,15 @@
             "hood:pittsburgh:oakland"
           ],
           "landmarks": [
-            {"name": "The Produce Terminal", "stamp": "pit_produce_terminal"},
-            {"name": "Penn Avenue's stalls", "feature": "stalls", "sign": "Penn Avenue Stalls — the wholesale row, trading at dawn every day of the Stillness."}
+            {
+              "name": "The Produce Terminal",
+              "stamp": "pit_produce_terminal"
+            },
+            {
+              "name": "Penn Avenue's stalls",
+              "feature": "stalls",
+              "sign": "Penn Avenue Stalls — the wholesale row, trading at dawn every day of the Stillness."
+            }
           ],
           "main_quest": {
             "title": "Dawn Auction",
@@ -1050,9 +1643,18 @@
           "id": "hood:pittsburgh:oakland",
           "name": "Oakland",
           "role": "inner",
-          "anchor": {"lat": 40.4443, "lon": -79.9532},
-          "at": [9, 0],
-          "cells": [5, 4],
+          "anchor": {
+            "lat": 40.4443,
+            "lon": -79.9532
+          },
+          "at": [
+            9,
+            0
+          ],
+          "cells": [
+            5,
+            4
+          ],
           "zone": "institutional",
           "ruin_level": "mid",
           "haunt_site": "hospital",
@@ -1062,8 +1664,15 @@
             "hood:pittsburgh:south-side-flats"
           ],
           "landmarks": [
-            {"name": "Cathedral of Learning", "stamp": "pit_cathedral_of_learning", "interior": "pittsburgh:cathedral-of-learning"},
-            {"name": "Carnegie Museum", "stamp": "pit_carnegie_museum"}
+            {
+              "name": "Cathedral of Learning",
+              "stamp": "pit_cathedral_of_learning",
+              "interior": "pittsburgh:cathedral-of-learning"
+            },
+            {
+              "name": "Carnegie Museum",
+              "stamp": "pit_carnegie_museum"
+            }
           ],
           "main_quest": {
             "title": "The Nationality Rooms",
@@ -1078,9 +1687,18 @@
           "id": "hood:pittsburgh:schenley-park",
           "name": "Schenley Park",
           "role": "inner",
-          "anchor": {"lat": 40.4362, "lon": -79.9475},
-          "at": [13, -7],
-          "cells": [4, 4],
+          "anchor": {
+            "lat": 40.4362,
+            "lon": -79.9475
+          },
+          "at": [
+            13,
+            -7
+          ],
+          "cells": [
+            4,
+            4
+          ],
           "zone": "parkland",
           "ruin_level": "mid",
           "haunt_site": "",
@@ -1090,8 +1708,15 @@
             "hood:pittsburgh:carrie-furnace"
           ],
           "landmarks": [
-            {"name": "Phipps Conservatory", "stamp": "pit_phipps_conservatory"},
-            {"name": "the lake", "feature": "lake", "sign": "Panther Hollow Lake"}
+            {
+              "name": "Phipps Conservatory",
+              "stamp": "pit_phipps_conservatory"
+            },
+            {
+              "name": "the lake",
+              "feature": "lake",
+              "sign": "Panther Hollow Lake"
+            }
           ],
           "main_quest": {
             "title": "The Glasshouse",
@@ -1106,9 +1731,18 @@
           "id": "hood:pittsburgh:carrie-furnace",
           "name": "Carrie Furnace",
           "role": "inner",
-          "anchor": {"lat": 40.4105, "lon": -79.8885},
-          "at": [21, -12],
-          "cells": [4, 4],
+          "anchor": {
+            "lat": 40.4105,
+            "lon": -79.8885
+          },
+          "at": [
+            21,
+            -12
+          ],
+          "cells": [
+            4,
+            4
+          ],
           "zone": "wilds",
           "ruin_level": "far",
           "haunt_site": "ruins",
@@ -1116,9 +1750,19 @@
             "hood:pittsburgh:schenley-park"
           ],
           "landmarks": [
-            {"name": "Carrie Blast Furnaces", "stamp": "pit_carrie_furnaces"},
-            {"name": "The Carrie Deer", "stamp": "pit_carrie_deer"},
-            {"name": "the meadow", "feature": "meadow", "sign": "The Iron Garden — wildflowers grown up through the slag, the only green in the furnace yard."}
+            {
+              "name": "Carrie Blast Furnaces",
+              "stamp": "pit_carrie_furnaces"
+            },
+            {
+              "name": "The Carrie Deer",
+              "stamp": "pit_carrie_deer"
+            },
+            {
+              "name": "the meadow",
+              "feature": "meadow",
+              "sign": "The Iron Garden — wildflowers grown up through the slag, the only green in the furnace yard."
+            }
           ],
           "main_quest": {
             "title": "The Cold Furnace",
@@ -1133,9 +1777,18 @@
           "id": "hood:pittsburgh:south-side-flats",
           "name": "South Side Flats",
           "role": "finale",
-          "anchor": {"lat": 40.4282, "lon": -79.97},
-          "at": [5, -7],
-          "cells": [5, 4],
+          "anchor": {
+            "lat": 40.4282,
+            "lon": -79.97
+          },
+          "at": [
+            5,
+            -7
+          ],
+          "cells": [
+            5,
+            4
+          ],
           "zone": "industrial",
           "ruin_level": "near",
           "haunt_site": "",
@@ -1145,8 +1798,16 @@
             "hood:pittsburgh:schenley-park"
           ],
           "landmarks": [
-            {"name": "Hot Metal Bridge", "stamp": "pit_hot_metal_bridge", "interior": "pittsburgh:hot-metal-bridge"},
-            {"name": "East Carson Street", "feature": "street", "sign": "East Carson Street — a mile of storefronts, lantern-lit every night of the Stillness."}
+            {
+              "name": "Hot Metal Bridge",
+              "stamp": "pit_hot_metal_bridge",
+              "interior": "pittsburgh:hot-metal-bridge"
+            },
+            {
+              "name": "East Carson Street",
+              "feature": "street",
+              "sign": "East Carson Street — a mile of storefronts, lantern-lit every night of the Stillness."
+            }
           ],
           "main_quest": {
             "title": "The Last Shift",
@@ -1168,8 +1829,14 @@
           ],
           "legs": [
             {
-              "at": [-6, 4],
-              "cells": [1, 2],
+              "at": [
+                -6,
+                4
+              ],
+              "cells": [
+                1,
+                2
+              ],
               "map": "pittsburgh/routes/fort-duquesne-bridge.json"
             }
           ],
@@ -1177,7 +1844,11 @@
           "ruin_level": "near",
           "calm": false,
           "landmarks": [
-            {"name": "the bridge", "feature": "bridge", "sign": "Fort Duquesne Bridge"}
+            {
+              "name": "the bridge",
+              "feature": "bridge",
+              "sign": "Fort Duquesne Bridge"
+            }
           ]
         },
         {
@@ -1189,8 +1860,14 @@
           ],
           "legs": [
             {
-              "at": [-6, -2],
-              "cells": [1, 2],
+              "at": [
+                -6,
+                -2
+              ],
+              "cells": [
+                1,
+                2
+              ],
               "map": "pittsburgh/routes/fort-pitt-bridge.json"
             }
           ],
@@ -1198,7 +1875,11 @@
           "ruin_level": "near",
           "calm": false,
           "landmarks": [
-            {"name": "the bridge", "feature": "bridge", "sign": "Fort Pitt Bridge"}
+            {
+              "name": "the bridge",
+              "feature": "bridge",
+              "sign": "Fort Pitt Bridge"
+            }
           ]
         },
         {
@@ -1210,8 +1891,14 @@
           ],
           "legs": [
             {
-              "at": [-2, 3],
-              "cells": [3, 1],
+              "at": [
+                -2,
+                3
+              ],
+              "cells": [
+                3,
+                1
+              ],
               "map": "pittsburgh/routes/penn-avenue.json"
             }
           ],
@@ -1219,7 +1906,11 @@
           "ruin_level": "near",
           "calm": true,
           "landmarks": [
-            {"name": "Heinz Hall", "feature": "building", "sign": "Heinz Hall"}
+            {
+              "name": "Heinz Hall",
+              "feature": "building",
+              "sign": "Heinz Hall"
+            }
           ]
         },
         {
@@ -1231,8 +1922,14 @@
           ],
           "legs": [
             {
-              "at": [-3, 6],
-              "cells": [4, 1],
+              "at": [
+                -3,
+                6
+              ],
+              "cells": [
+                4,
+                1
+              ],
               "map": "pittsburgh/routes/16th-street-bridge.json"
             }
           ],
@@ -1240,7 +1937,11 @@
           "ruin_level": "near",
           "calm": false,
           "landmarks": [
-            {"name": "the bridge", "feature": "bridge", "sign": "16th Street Bridge"}
+            {
+              "name": "the bridge",
+              "feature": "bridge",
+              "sign": "16th Street Bridge"
+            }
           ]
         },
         {
@@ -1252,8 +1953,14 @@
           ],
           "legs": [
             {
-              "at": [5, 3],
-              "cells": [4, 1],
+              "at": [
+                5,
+                3
+              ],
+              "cells": [
+                4,
+                1
+              ],
               "map": "pittsburgh/routes/bigelow-boulevard.json"
             }
           ],
@@ -1261,7 +1968,11 @@
           "ruin_level": "mid",
           "calm": false,
           "landmarks": [
-            {"name": "the city steps", "feature": "stairs", "sign": "Polish Hill City Steps"}
+            {
+              "name": "the city steps",
+              "feature": "stairs",
+              "sign": "Polish Hill City Steps"
+            }
           ]
         },
         {
@@ -1273,8 +1984,14 @@
           ],
           "legs": [
             {
-              "at": [13, -3],
-              "cells": [1, 3],
+              "at": [
+                13,
+                -3
+              ],
+              "cells": [
+                1,
+                3
+              ],
               "map": "pittsburgh/routes/forbes-avenue.json"
             }
           ],
@@ -1282,7 +1999,11 @@
           "ruin_level": "mid",
           "calm": true,
           "landmarks": [
-            {"name": "Hamerschlag Hall", "feature": "building", "sign": "Hamerschlag Hall"}
+            {
+              "name": "Hamerschlag Hall",
+              "feature": "building",
+              "sign": "Hamerschlag Hall"
+            }
           ]
         },
         {
@@ -1294,8 +2015,14 @@
           ],
           "legs": [
             {
-              "at": [9, -3],
-              "cells": [1, 3],
+              "at": [
+                9,
+                -3
+              ],
+              "cells": [
+                1,
+                3
+              ],
               "map": "pittsburgh/routes/birmingham-bridge.json"
             }
           ],
@@ -1303,7 +2030,11 @@
           "ruin_level": "mid",
           "calm": false,
           "landmarks": [
-            {"name": "the bridge", "feature": "bridge", "sign": "Birmingham Bridge"}
+            {
+              "name": "the bridge",
+              "feature": "bridge",
+              "sign": "Birmingham Bridge"
+            }
           ]
         },
         {
@@ -1315,8 +2046,14 @@
           ],
           "legs": [
             {
-              "at": [-3, -5],
-              "cells": [8, 1],
+              "at": [
+                -3,
+                -5
+              ],
+              "cells": [
+                8,
+                1
+              ],
               "map": "pittsburgh/routes/carson-street.json"
             }
           ],
@@ -1324,7 +2061,11 @@
           "ruin_level": "near",
           "calm": false,
           "landmarks": [
-            {"name": "the Monongahela Incline", "feature": "building", "sign": "Monongahela Incline"}
+            {
+              "name": "the Monongahela Incline",
+              "feature": "building",
+              "sign": "Monongahela Incline"
+            }
           ]
         },
         {
@@ -1336,8 +2077,14 @@
           ],
           "legs": [
             {
-              "at": [10, -5],
-              "cells": [3, 1],
+              "at": [
+                10,
+                -5
+              ],
+              "cells": [
+                3,
+                1
+              ],
               "map": "pittsburgh/routes/junction-hollow.json"
             }
           ],
@@ -1345,7 +2092,11 @@
           "ruin_level": "mid",
           "calm": false,
           "landmarks": [
-            {"name": "the Panther Hollow Bridge", "feature": "bridge", "sign": "Panther Hollow Bridge"}
+            {
+              "name": "the Panther Hollow Bridge",
+              "feature": "bridge",
+              "sign": "Panther Hollow Bridge"
+            }
           ]
         },
         {
@@ -1357,13 +2108,25 @@
           ],
           "legs": [
             {
-              "at": [15, -10],
-              "cells": [1, 3],
+              "at": [
+                15,
+                -10
+              ],
+              "cells": [
+                1,
+                3
+              ],
               "map": "pittsburgh/routes/second-avenue-1.json"
             },
             {
-              "at": [16, -10],
-              "cells": [5, 1],
+              "at": [
+                16,
+                -10
+              ],
+              "cells": [
+                5,
+                1
+              ],
               "map": "pittsburgh/routes/second-avenue-2.json"
             }
           ],
@@ -1371,7 +2134,746 @@
           "ruin_level": "far",
           "calm": false,
           "landmarks": [
-            {"name": "the Homestead Grays Bridge", "feature": "bridge", "sign": "Homestead Grays Bridge"}
+            {
+              "name": "the Homestead Grays Bridge",
+              "feature": "bridge",
+              "sign": "Homestead Grays Bridge"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "place_id": "city:new-york",
+      "ready": false,
+      "finale_open_line": "Five neighbourhoods stand firm — the Battery is open.",
+      "complete_line": "New York stands whole. Word will spread back at camp.",
+      "camp": {
+        "id": "camp:new-york",
+        "name": "City Hall Park Waypost",
+        "anchor": {
+          "lat": 40.7128,
+          "lon": -74.006
+        },
+        "cells": [
+          2,
+          2
+        ],
+        "ruin_level": "camp",
+        "map": "new-york/camp.json"
+      },
+      "neighbourhoods": [
+        {
+          "id": "hood:new-york:chinatown",
+          "name": "Chinatown",
+          "role": "gateway",
+          "anchor": {
+            "lat": 40.7158,
+            "lon": -73.997
+          },
+          "at": [
+            3,
+            0
+          ],
+          "cells": [
+            4,
+            3
+          ],
+          "zone": "retail",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:new-york:the-battery",
+            "hood:new-york:dumbo",
+            "hood:new-york:greenwich-village"
+          ],
+          "landmarks": [
+            {
+              "name": "Manhattan Bridge Arch",
+              "stamp": "nyc_manhattan_bridge_arch"
+            },
+            {
+              "name": "Mott Street",
+              "feature": "street",
+              "sign": "Mott Street — the oldest street in Chinatown, its shutters up every morning of the Stillness."
+            }
+          ],
+          "main_quest": {
+            "title": "The Lantern Exchange",
+            "pattern": "switches",
+            "source": "new",
+            "pays": "items",
+            "summary": "Light Mott Street's five paper lanterns in the order Ming-Yue, the last switchboard operator, calls the families."
+          },
+          "map": "new-york/chinatown.json"
+        },
+        {
+          "id": "hood:new-york:dumbo",
+          "name": "DUMBO",
+          "role": "gateway",
+          "anchor": {
+            "lat": 40.7033,
+            "lon": -73.9881
+          },
+          "at": [
+            3,
+            -6
+          ],
+          "cells": [
+            4,
+            3
+          ],
+          "zone": "waterfront",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:new-york:the-battery",
+            "hood:new-york:chinatown",
+            "hood:new-york:coney-island"
+          ],
+          "landmarks": [
+            {
+              "name": "Brooklyn Bridge",
+              "stamp": "nyc_brooklyn_bridge"
+            },
+            {
+              "name": "Jane's Carousel",
+              "stamp": "nyc_janes_carousel"
+            },
+            {
+              "name": "Washington Street",
+              "feature": "street",
+              "sign": "Washington Street — cobbles, and a bridge tower framed between the warehouses."
+            }
+          ],
+          "main_quest": {
+            "title": "The Carousel",
+            "pattern": "keeper",
+            "source": "new",
+            "pays": "items",
+            "summary": "Turn the carousel's three cranks north, east, then south so it turns, then beat Keeper Aurora beside it."
+          },
+          "map": "new-york/dumbo.json"
+        },
+        {
+          "id": "hood:new-york:greenwich-village",
+          "name": "Greenwich Village",
+          "role": "gateway",
+          "anchor": {
+            "lat": 40.7336,
+            "lon": -74.0027
+          },
+          "at": [
+            -1,
+            6
+          ],
+          "cells": [
+            5,
+            4
+          ],
+          "zone": "residential",
+          "ruin_level": "near",
+          "haunt_site": "hospital",
+          "borders": [
+            "hood:new-york:chinatown",
+            "hood:new-york:the-battery",
+            "hood:new-york:midtown"
+          ],
+          "landmarks": [
+            {
+              "name": "Jefferson Market Library",
+              "stamp": "nyc_jefferson_market"
+            },
+            {
+              "name": "The High Line",
+              "stamp": "nyc_high_line",
+              "art": "pending"
+            }
+          ],
+          "main_quest": {
+            "title": "The Night Ward",
+            "pattern": "haunting",
+            "source": "new",
+            "pays": "items",
+            "summary": "Clear the haunting in the empty hospital by ringing the ward bell and reaching its keystone pedestal for Nurse Marjorie."
+          },
+          "map": "new-york/greenwich-village.json"
+        },
+        {
+          "id": "hood:new-york:midtown",
+          "name": "Midtown",
+          "role": "gateway",
+          "anchor": {
+            "lat": 40.754,
+            "lon": -73.986
+          },
+          "at": [
+            -2,
+            14
+          ],
+          "cells": [
+            4,
+            3
+          ],
+          "zone": "downtown",
+          "ruin_level": "mid",
+          "haunt_site": "",
+          "borders": [
+            "hood:new-york:greenwich-village",
+            "hood:new-york:grand-central",
+            "hood:new-york:central-park-west"
+          ],
+          "landmarks": [
+            {
+              "name": "Times Square Subway Entrance",
+              "stamp": "nyc_subway_entrance",
+              "interior": "new-york:subway"
+            },
+            {
+              "name": "Empire State Building",
+              "stamp": "nyc_empire_state",
+              "interior": "new-york:empire-state-building"
+            },
+            {
+              "name": "Times Square",
+              "feature": "square",
+              "sign": "Times Square — every screen went dark at once, and the square has been quiet since."
+            }
+          ],
+          "main_quest": {
+            "title": "Platform Songs",
+            "pattern": "show",
+            "source": "roster",
+            "pays": "a Ghost TM",
+            "summary": "Show Priya Nandakumar a Ghost-type Pokémon on her subway mezzanine at night."
+          },
+          "map": "new-york/midtown.json"
+        },
+        {
+          "id": "hood:new-york:grand-central",
+          "name": "Grand Central",
+          "role": "inner",
+          "anchor": {
+            "lat": 40.7527,
+            "lon": -73.9772
+          },
+          "at": [
+            4,
+            12
+          ],
+          "cells": [
+            4,
+            3
+          ],
+          "zone": "downtown",
+          "ruin_level": "mid",
+          "haunt_site": "",
+          "borders": [
+            "hood:new-york:midtown",
+            "hood:new-york:central-park-west"
+          ],
+          "landmarks": [
+            {
+              "name": "Grand Central Terminal",
+              "stamp": "nyc_grand_central",
+              "interior": "new-york:grand-central"
+            },
+            {
+              "name": "Chrysler Building",
+              "stamp": "nyc_chrysler_building"
+            }
+          ],
+          "main_quest": {
+            "title": "The Whispering Gallery",
+            "pattern": "famous_building",
+            "source": "new",
+            "pays": "a gear",
+            "summary": "Speak at the whispering gallery's four corners in turn to reach Grand Central's booth and open its clock case."
+          },
+          "map": "new-york/grand-central.json"
+        },
+        {
+          "id": "hood:new-york:central-park-west",
+          "name": "Central Park West",
+          "role": "inner",
+          "anchor": {
+            "lat": 40.78,
+            "lon": -73.97
+          },
+          "at": [
+            2,
+            19
+          ],
+          "cells": [
+            4,
+            3
+          ],
+          "zone": "parkland",
+          "ruin_level": "mid",
+          "haunt_site": "",
+          "borders": [
+            "hood:new-york:grand-central",
+            "hood:new-york:midtown"
+          ],
+          "landmarks": [
+            {
+              "name": "American Museum of Natural History",
+              "stamp": "nyc_amnh",
+              "interior": "new-york:amnh"
+            },
+            {
+              "name": "Belvedere Castle",
+              "stamp": "nyc_belvedere_castle"
+            },
+            {
+              "name": "the lawn",
+              "feature": "lawn",
+              "sign": "The Great Lawn"
+            }
+          ],
+          "main_quest": {
+            "title": "The Stone Shell",
+            "pattern": "famous_building",
+            "source": "roster",
+            "pays": "a fossil Pokémon",
+            "summary": "Drain the flooded station beneath the museum, take the fossil from its case, and bring it to Dr. Hargreave's lab."
+          },
+          "map": "new-york/central-park-west.json"
+        },
+        {
+          "id": "hood:new-york:coney-island",
+          "name": "Coney Island",
+          "role": "inner",
+          "anchor": {
+            "lat": 40.5745,
+            "lon": -73.981
+          },
+          "at": [
+            0,
+            -17
+          ],
+          "cells": [
+            4,
+            3
+          ],
+          "zone": "wilds",
+          "ruin_level": "far",
+          "haunt_site": "ruins",
+          "borders": [
+            "hood:new-york:dumbo"
+          ],
+          "landmarks": [
+            {
+              "name": "Wonder Wheel",
+              "stamp": "nyc_wonder_wheel",
+              "interior": "new-york:coney-island"
+            },
+            {
+              "name": "Parachute Jump",
+              "stamp": "nyc_parachute_jump"
+            },
+            {
+              "name": "the boardwalk",
+              "feature": "boardwalk",
+              "sign": "Riegelmann Boardwalk — the old boards, walked every morning, salt on everything."
+            }
+          ],
+          "main_quest": {
+            "title": "Salt and Sand",
+            "pattern": "show",
+            "source": "new",
+            "pays": "items",
+            "summary": "Show Benedetta, the lifeguard on Coney Island's beach, a Pokémon you caught in the neighbourhood."
+          },
+          "map": "new-york/coney-island.json"
+        },
+        {
+          "id": "hood:new-york:the-battery",
+          "name": "The Battery",
+          "role": "finale",
+          "anchor": {
+            "lat": 40.7033,
+            "lon": -74.017
+          },
+          "at": [
+            -6,
+            -4
+          ],
+          "cells": [
+            4,
+            4
+          ],
+          "zone": "waterfront",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:new-york:chinatown",
+            "hood:new-york:dumbo",
+            "hood:new-york:greenwich-village"
+          ],
+          "landmarks": [
+            {
+              "name": "Castle Clinton",
+              "stamp": "nyc_castle_clinton"
+            },
+            {
+              "name": "Statue of Liberty",
+              "stamp": "nyc_statue_of_liberty",
+              "interior": "new-york:statue-of-liberty"
+            }
+          ],
+          "main_quest": {
+            "title": "The Torch",
+            "pattern": "famous_building",
+            "source": "new",
+            "pays": "items",
+            "summary": "Climb the Statue of Liberty landing by landing, opening each stair, and light the lamp in the crown's window."
+          },
+          "map": "new-york/the-battery.json"
+        }
+      ],
+      "routes": [
+        {
+          "id": "route:new-york:pearl-street",
+          "name": "Pearl Street",
+          "ends": [
+            "hood:new-york:the-battery",
+            "hood:new-york:chinatown"
+          ],
+          "legs": [
+            {
+              "at": [
+                -2,
+                -2
+              ],
+              "cells": [
+                6,
+                1
+              ],
+              "map": "new-york/routes/pearl-street-1.json"
+            },
+            {
+              "at": [
+                3,
+                -1
+              ],
+              "cells": [
+                1,
+                1
+              ],
+              "map": "new-york/routes/pearl-street-2.json"
+            }
+          ],
+          "zone": "downtown",
+          "ruin_level": "near",
+          "calm": false,
+          "landmarks": [
+            {
+              "name": "Schermerhorn Row",
+              "feature": "building",
+              "sign": "Schermerhorn Row"
+            }
+          ]
+        },
+        {
+          "id": "route:new-york:brooklyn-bridge",
+          "name": "Brooklyn Bridge",
+          "ends": [
+            "hood:new-york:the-battery",
+            "hood:new-york:dumbo"
+          ],
+          "legs": [
+            {
+              "at": [
+                -2,
+                -4
+              ],
+              "cells": [
+                5,
+                1
+              ],
+              "map": "new-york/routes/brooklyn-bridge.json"
+            }
+          ],
+          "zone": "waterfront",
+          "ruin_level": "near",
+          "calm": false,
+          "landmarks": [
+            {
+              "name": "the bridge's Manhattan tower",
+              "feature": "bridge",
+              "sign": "Brooklyn Bridge Promenade"
+            }
+          ]
+        },
+        {
+          "id": "route:new-york:manhattan-bridge",
+          "name": "Manhattan Bridge",
+          "ends": [
+            "hood:new-york:chinatown",
+            "hood:new-york:dumbo"
+          ],
+          "legs": [
+            {
+              "at": [
+                5,
+                -3
+              ],
+              "cells": [
+                1,
+                3
+              ],
+              "map": "new-york/routes/manhattan-bridge.json"
+            }
+          ],
+          "zone": "waterfront",
+          "ruin_level": "near",
+          "calm": false,
+          "landmarks": [
+            {
+              "name": "the bridge",
+              "feature": "bridge",
+              "sign": "Manhattan Bridge"
+            }
+          ]
+        },
+        {
+          "id": "route:new-york:the-bowery",
+          "name": "The Bowery",
+          "ends": [
+            "hood:new-york:chinatown",
+            "hood:new-york:greenwich-village"
+          ],
+          "legs": [
+            {
+              "at": [
+                3,
+                3
+              ],
+              "cells": [
+                1,
+                3
+              ],
+              "map": "new-york/routes/the-bowery.json"
+            }
+          ],
+          "zone": "retail",
+          "ruin_level": "near",
+          "calm": true,
+          "landmarks": [
+            {
+              "name": "the Cooper Union",
+              "feature": "building",
+              "sign": "Cooper Union Foundation Building"
+            }
+          ]
+        },
+        {
+          "id": "route:new-york:hudson-river-greenway",
+          "name": "Hudson River Greenway",
+          "ends": [
+            "hood:new-york:the-battery",
+            "hood:new-york:greenwich-village"
+          ],
+          "legs": [
+            {
+              "at": [
+                -3,
+                0
+              ],
+              "cells": [
+                1,
+                7
+              ],
+              "map": "new-york/routes/hudson-river-greenway-1.json"
+            },
+            {
+              "at": [
+                -2,
+                6
+              ],
+              "cells": [
+                1,
+                1
+              ],
+              "map": "new-york/routes/hudson-river-greenway-2.json"
+            }
+          ],
+          "zone": "waterfront",
+          "ruin_level": "near",
+          "calm": false,
+          "landmarks": [
+            {
+              "name": "the tunnel's ventilation building",
+              "feature": "building",
+              "sign": "Holland Tunnel Ventilation Building"
+            }
+          ]
+        },
+        {
+          "id": "route:new-york:seventh-avenue",
+          "name": "Seventh Avenue",
+          "ends": [
+            "hood:new-york:greenwich-village",
+            "hood:new-york:midtown"
+          ],
+          "legs": [
+            {
+              "at": [
+                -1,
+                10
+              ],
+              "cells": [
+                1,
+                4
+              ],
+              "map": "new-york/routes/seventh-avenue.json"
+            }
+          ],
+          "zone": "downtown",
+          "ruin_level": "mid",
+          "calm": false,
+          "landmarks": [
+            {
+              "name": "Madison Square Garden",
+              "feature": "building",
+              "sign": "Madison Square Garden"
+            }
+          ]
+        },
+        {
+          "id": "route:new-york:42nd-street",
+          "name": "42nd Street",
+          "ends": [
+            "hood:new-york:midtown",
+            "hood:new-york:grand-central"
+          ],
+          "legs": [
+            {
+              "at": [
+                2,
+                14
+              ],
+              "cells": [
+                2,
+                1
+              ],
+              "map": "new-york/routes/42nd-street.json"
+            }
+          ],
+          "zone": "downtown",
+          "ruin_level": "mid",
+          "calm": true,
+          "landmarks": [
+            {
+              "name": "the library",
+              "feature": "building",
+              "sign": "New York Public Library"
+            }
+          ]
+        },
+        {
+          "id": "route:new-york:fifth-avenue",
+          "name": "Fifth Avenue",
+          "ends": [
+            "hood:new-york:grand-central",
+            "hood:new-york:central-park-west"
+          ],
+          "legs": [
+            {
+              "at": [
+                5,
+                15
+              ],
+              "cells": [
+                1,
+                4
+              ],
+              "map": "new-york/routes/fifth-avenue.json"
+            }
+          ],
+          "zone": "parkland",
+          "ruin_level": "mid",
+          "calm": false,
+          "landmarks": [
+            {
+              "name": "Rockefeller Center",
+              "feature": "building",
+              "sign": "Rockefeller Center"
+            }
+          ]
+        },
+        {
+          "id": "route:new-york:broadway",
+          "name": "Broadway",
+          "ends": [
+            "hood:new-york:midtown",
+            "hood:new-york:central-park-west"
+          ],
+          "legs": [
+            {
+              "at": [
+                2,
+                16
+              ],
+              "cells": [
+                2,
+                1
+              ],
+              "map": "new-york/routes/broadway-1.json"
+            },
+            {
+              "at": [
+                3,
+                17
+              ],
+              "cells": [
+                1,
+                2
+              ],
+              "map": "new-york/routes/broadway-2.json"
+            }
+          ],
+          "zone": "downtown",
+          "ruin_level": "mid",
+          "calm": false,
+          "landmarks": [
+            {
+              "name": "Lincoln Center",
+              "feature": "building",
+              "sign": "Lincoln Center"
+            }
+          ]
+        },
+        {
+          "id": "route:new-york:ocean-parkway",
+          "name": "Ocean Parkway",
+          "ends": [
+            "hood:new-york:dumbo",
+            "hood:new-york:coney-island"
+          ],
+          "legs": [
+            {
+              "at": [
+                3,
+                -14
+              ],
+              "cells": [
+                1,
+                8
+              ],
+              "map": "new-york/routes/ocean-parkway.json"
+            }
+          ],
+          "zone": "wilds",
+          "ruin_level": "far",
+          "calm": false,
+          "landmarks": [
+            {
+              "name": "the boathouse",
+              "feature": "building",
+              "sign": "Prospect Park Boathouse"
+            }
           ]
         }
       ]

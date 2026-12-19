@@ -200,7 +200,7 @@ class TestCheckNeighbourhoods(unittest.TestCase):
         self.assertEqual(code, 0, f"Canonical file failed: {out}")
         self.assertEqual(
             out,
-            "[CHECK NEIGHBOURHOODS OK] 3 cities, 24 neighbourhoods, 3 camps, 30 routes, 34 legs.",
+            "[CHECK NEIGHBOURHOODS OK] 4 cities, 32 neighbourhoods, 4 camps, 40 routes, 47 legs.",
         )
 
     def test_routes_fixture_valid(self):
@@ -1050,6 +1050,10 @@ class TestCheckNeighbourhoodsL5L9(unittest.TestCase):
     def test_d_live_roster_and_ny_layout_b_pass(self):
         code_live, out_live = _run_checker(CANONICAL_CONFIG)
         self.assertEqual(code_live, 0, f"(d): live roster failed: {out_live}")
+        self.assertEqual(
+            out_live,
+            "[CHECK NEIGHBOURHOODS OK] 4 cities, 32 neighbourhoods, 4 camps, 40 routes, 47 legs.",
+        )
 
         code_ny, out_ny = self._run_fixture(copy.deepcopy(self.ny_layout_b_data))
         self.assertEqual(code_ny, 0, f"(d): NY Layout B fixture failed: {out_ny}")
@@ -1059,6 +1063,7 @@ class TestCheckNeighbourhoodsL5L9(unittest.TestCase):
         )
 
         combined = copy.deepcopy(self.canonical_data)
+        combined["cities"] = [c for c in combined["cities"] if c.get("place_id") != "city:new-york"]
         combined["cities"].append(_build_new_york_layout_b_fixture_city())
         code_all, out_all = self._run_fixture(combined)
         self.assertEqual(code_all, 0, f"(d): 4-city roster with NY Layout B failed: {out_all}")

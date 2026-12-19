@@ -1,0 +1,136 @@
+{
+  "interiors": [
+    {
+      "interior_id": "new-york:subway",
+      "kind": "famous",
+      "area_id": "hood:new-york:midtown",
+      "required_switches": [
+        "sw_line_1",
+        "sw_line_2",
+        "sw_line_3"
+      ],
+      "required_gates": [
+        "gate_line_2",
+        "gate_line_3",
+        "gate_control"
+      ],
+      "capstone_stamp_id": 122,
+      "capstone_floor": "B1",
+      "clear_line": "You've thrown the Subway's three breakers and reached its transit control desk."
+    },
+    {
+      "interior_id": "new-york:grand-central",
+      "kind": "famous",
+      "area_id": "hood:new-york:grand-central",
+      "required_switches": [
+        "sw_corner_1",
+        "sw_corner_2",
+        "sw_corner_3",
+        "sw_corner_4"
+      ],
+      "required_gates": [
+        "gate_corner_2",
+        "gate_corner_3",
+        "gate_corner_4",
+        "gate_booth"
+      ],
+      "capstone_stamp_id": 123,
+      "capstone_floor": "1F",
+      "clear_line": "You've whispered through the gallery's four corners and opened the information booth's clock case."
+    },
+    {
+      "interior_id": "new-york:empire-state-building",
+      "kind": "famous",
+      "area_id": "hood:new-york:midtown",
+      "required_switches": [
+        "sw_stair_1",
+        "sw_stair_2"
+      ],
+      "required_gates": [
+        "gate_stair_2",
+        "gate_deck"
+      ],
+      "capstone_stamp_id": 119,
+      "capstone_floor": "3F",
+      "clear_line": "You've unsealed the Empire State Building's stairwells and looked out from its deck."
+    },
+    {
+      "interior_id": "new-york:amnh",
+      "kind": "famous",
+      "area_id": "hood:new-york:central-park-west",
+      "required_switches": [
+        "sw_drain_1",
+        "sw_drain_2"
+      ],
+      "required_gates": [
+        "gate_concourse",
+        "gate_fossil"
+      ],
+      "capstone_stamp_id": 123,
+      "capstone_floor": "B1",
+      "clear_line": "You've drained the museum's flooded station and opened the fossil's case."
+    },
+    {
+      "interior_id": "new-york:statue-of-liberty",
+      "kind": "famous",
+      "area_id": "hood:new-york:the-battery",
+      "required_switches": [
+        "sw_landing_1",
+        "sw_landing_2",
+        "sw_landing_3"
+      ],
+      "required_gates": [
+        "gate_stair",
+        "gate_spiral",
+        "gate_crown"
+      ],
+      "capstone_stamp_id": 119,
+      "capstone_floor": "3F",
+      "clear_line": "You've climbed the Statue of Liberty landing by landing and lit the lamp in her crown."
+    },
+    {
+      "interior_id": "new-york:coney-island",
+      "kind": "famous",
+      "area_id": "hood:new-york:coney-island",
+      "required_switches": [
+        "sw_brake_1",
+        "sw_brake_2"
+      ],
+      "required_gates": [
+        "gate_hub",
+        "gate_wheel"
+      ],
+      "capstone_stamp_id": 131,
+      "capstone_floor": "1F",
+      "clear_line": "You've freed the Wonder Wheel's brakes and set its great hub turning."
+    },
+    {
+      "interior_id": "new-york:village-hospital",
+      "kind": "haunted",
+      "area_id": "hood:new-york:greenwich-village",
+      "required_switches": [
+        "sw_ward_bell"
+      ],
+      "required_gates": [
+        "gate_ward_keystone"
+      ],
+      "capstone_stamp_id": 132,
+      "capstone_floor": "1F",
+      "clear_line": "You've rung the ward bell and reached the empty hospital's keystone pedestal."
+    },
+    {
+      "interior_id": "new-york:coney-funhouse",
+      "kind": "haunted",
+      "area_id": "hood:new-york:coney-island",
+      "required_switches": [
+        "sw_funhouse_lights"
+      ],
+      "required_gates": [
+        "gate_funhouse_keystone"
+      ],
+      "capstone_stamp_id": 132,
+      "capstone_floor": "1F",
+      "clear_line": "You've thrown the funhouse lights and reached its keystone pedestal."
+    }
+  ]
+}

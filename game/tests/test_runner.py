@@ -374,6 +374,7 @@ def main():
 		"interior_dc_test",
 		"interior_doors_walk_test",
 		"interior_map_test",
+		"interior_new_york_test",
 		"interior_philadelphia_test",
 		"interior_pittsburgh_test",
 		"interior_puzzles_and_clear_test",

@@ -1,0 +1,299 @@
+{
+  "id": "new-york:line-2",
+  "area_id": "",
+  "title": "Christopher St — Times Sq (the 2)",
+  "atmosphere": "subdued",
+  "floors": [
+    {
+      "floor_id": "A",
+      "label": "A — Christopher St",
+      "theme": "stone",
+      "kit": "museum_tile",
+      "width": 16,
+      "height": 10,
+      "grid": [
+        "################",
+        "#==============#",
+        "#.......d......#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#######DD#######"
+      ],
+      "warps": [
+        {
+          "at": [
+            7,
+            9
+          ],
+          "exit_interior": true,
+          "exit_to": {
+            "area_id": "hood:new-york:greenwich-village",
+            "at": [
+              16,
+              16
+            ],
+            "route_id": "route:new-york:seventh-avenue"
+          }
+        },
+        {
+          "at": [
+            8,
+            9
+          ],
+          "exit_interior": true,
+          "exit_to": {
+            "area_id": "hood:new-york:greenwich-village",
+            "at": [
+              16,
+              16
+            ],
+            "route_id": "route:new-york:seventh-avenue"
+          }
+        }
+      ],
+      "stairs": [
+        {
+          "at": [
+            8,
+            2
+          ],
+          "to_floor": "T",
+          "to": [
+            5,
+            3
+          ],
+          "dir": "down"
+        }
+      ],
+      "switches": [],
+      "stamps": [],
+      "fixtures": [
+        {
+          "fixture": "em_trash_can_1x1",
+          "at": [
+            2,
+            8
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "nyc_ln_2",
+          "name": "Prudence",
+          "sprite": "lass",
+          "at": [
+            4,
+            5
+          ],
+          "facing": "S",
+          "role": "talk",
+          "text": [
+            "Wild Pokémon nest in the tunnels: things that eat rust, things that chew wire. They're hungry, not cruel.",
+            "Keep moving and they'll mostly leave you be. Stop in the dark and you'll have company."
+          ]
+        }
+      ],
+      "items": [],
+      "signs": []
+    },
+    {
+      "floor_id": "T",
+      "label": "the 2 — Tunnel",
+      "theme": "stone",
+      "kit": "stone_shrine",
+      "encounter_zone": "subway",
+      "patrol_at": [
+        [
+          5,
+          20
+        ],
+        [
+          5,
+          22
+        ],
+        [
+          5,
+          24
+        ],
+        [
+          5,
+          26
+        ],
+        [
+          5,
+          28
+        ]
+      ],
+      "width": 12,
+      "height": 48,
+      "grid": [
+        "   ######   ",
+        "   #====#   ",
+        "   #.U..#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #.d..#   ",
+        "   #....#   ",
+        "   ######   "
+      ],
+      "warps": [],
+      "stairs": [
+        {
+          "at": [
+            5,
+            2
+          ],
+          "to_floor": "A",
+          "to": [
+            8,
+            3
+          ],
+          "dir": "up"
+        },
+        {
+          "at": [
+            5,
+            45
+          ],
+          "to_floor": "B",
+          "to": [
+            8,
+            3
+          ],
+          "dir": "down"
+        }
+      ],
+      "switches": [],
+      "stamps": [],
+      "fixtures": [],
+      "npcs": [],
+      "items": [],
+      "signs": [],
+      "dark": true
+    },
+    {
+      "floor_id": "B",
+      "label": "B — Times Sq",
+      "theme": "stone",
+      "kit": "museum_tile",
+      "width": 16,
+      "height": 10,
+      "grid": [
+        "################",
+        "#==============#",
+        "#.......U......#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#######DD#######"
+      ],
+      "warps": [
+        {
+          "at": [
+            7,
+            9
+          ],
+          "exit_interior": true,
+          "exit_to": {
+            "area_id": "hood:new-york:midtown",
+            "at": [
+              16,
+              16
+            ],
+            "route_id": "route:new-york:seventh-avenue"
+          }
+        },
+        {
+          "at": [
+            8,
+            9
+          ],
+          "exit_interior": true,
+          "exit_to": {
+            "area_id": "hood:new-york:midtown",
+            "at": [
+              16,
+              16
+            ],
+            "route_id": "route:new-york:seventh-avenue"
+          }
+        }
+      ],
+      "stairs": [
+        {
+          "at": [
+            8,
+            2
+          ],
+          "to_floor": "T",
+          "to": [
+            5,
+            44
+          ],
+          "dir": "up"
+        }
+      ],
+      "switches": [],
+      "stamps": [],
+      "fixtures": [
+        {
+          "fixture": "em_trash_can_1x1",
+          "at": [
+            13,
+            8
+          ]
+        }
+      ],
+      "npcs": [],
+      "items": [],
+      "signs": []
+    }
+  ]
+}

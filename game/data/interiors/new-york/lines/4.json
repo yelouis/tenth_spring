@@ -1,0 +1,316 @@
+{
+  "id": "new-york:line-4",
+  "area_id": "",
+  "title": "South Ferry — York St (the 4)",
+  "atmosphere": "subdued",
+  "floors": [
+    {
+      "floor_id": "A",
+      "label": "A — South Ferry",
+      "theme": "stone",
+      "kit": "museum_tile",
+      "width": 16,
+      "height": 10,
+      "grid": [
+        "################",
+        "#==============#",
+        "#.......d......#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#######DD#######"
+      ],
+      "warps": [
+        {
+          "at": [
+            7,
+            9
+          ],
+          "exit_interior": true,
+          "exit_to": {
+            "area_id": "hood:new-york:the-battery",
+            "at": [
+              16,
+              16
+            ],
+            "route_id": "route:new-york:brooklyn-bridge"
+          }
+        },
+        {
+          "at": [
+            8,
+            9
+          ],
+          "exit_interior": true,
+          "exit_to": {
+            "area_id": "hood:new-york:the-battery",
+            "at": [
+              16,
+              16
+            ],
+            "route_id": "route:new-york:brooklyn-bridge"
+          }
+        }
+      ],
+      "stairs": [
+        {
+          "at": [
+            8,
+            2
+          ],
+          "to_floor": "T",
+          "to": [
+            5,
+            3
+          ],
+          "dir": "down"
+        }
+      ],
+      "switches": [],
+      "stamps": [],
+      "fixtures": [
+        {
+          "fixture": "em_trash_can_1x1",
+          "at": [
+            2,
+            8
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "nyc_ln_4",
+          "name": "Nikolai",
+          "sprite": "town_man",
+          "at": [
+            4,
+            5
+          ],
+          "facing": "S",
+          "role": "talk",
+          "text": [
+            "The 4 runs under the East River. When the grid went, the pumps stopped, but the tunnel never flooded.",
+            "There's an old train stopped halfway down the tunnel. Searchers say there's still something useful aboard."
+          ]
+        }
+      ],
+      "items": [],
+      "signs": []
+    },
+    {
+      "floor_id": "T",
+      "label": "the 4 — Tunnel",
+      "theme": "stone",
+      "kit": "stone_shrine",
+      "encounter_zone": "subway",
+      "patrol_at": [
+        [
+          5,
+          20
+        ],
+        [
+          5,
+          22
+        ],
+        [
+          5,
+          24
+        ],
+        [
+          5,
+          26
+        ],
+        [
+          5,
+          28
+        ]
+      ],
+      "width": 12,
+      "height": 48,
+      "grid": [
+        "   ######   ",
+        "   #====#   ",
+        "   #.U..#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #....#   ",
+        "   #.d..#   ",
+        "   #....#   ",
+        "   ######   "
+      ],
+      "warps": [],
+      "stairs": [
+        {
+          "at": [
+            5,
+            2
+          ],
+          "to_floor": "A",
+          "to": [
+            8,
+            3
+          ],
+          "dir": "up"
+        },
+        {
+          "at": [
+            5,
+            45
+          ],
+          "to_floor": "B",
+          "to": [
+            8,
+            3
+          ],
+          "dir": "down"
+        }
+      ],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_item_ball",
+          "at": [
+            6,
+            24
+          ]
+        }
+      ],
+      "fixtures": [],
+      "npcs": [],
+      "items": [
+        {
+          "id": "nyc_ln_4_item_1",
+          "at": [
+            6,
+            24
+          ],
+          "name": "{item:205}"
+        }
+      ],
+      "signs": [],
+      "dark": true
+    },
+    {
+      "floor_id": "B",
+      "label": "B — York St",
+      "theme": "stone",
+      "kit": "museum_tile",
+      "width": 16,
+      "height": 10,
+      "grid": [
+        "################",
+        "#==============#",
+        "#.......U......#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#..............#",
+        "#######DD#######"
+      ],
+      "warps": [
+        {
+          "at": [
+            7,
+            9
+          ],
+          "exit_interior": true,
+          "exit_to": {
+            "area_id": "hood:new-york:dumbo",
+            "at": [
+              16,
+              16
+            ],
+            "route_id": "route:new-york:brooklyn-bridge"
+          }
+        },
+        {
+          "at": [
+            8,
+            9
+          ],
+          "exit_interior": true,
+          "exit_to": {
+            "area_id": "hood:new-york:dumbo",
+            "at": [
+              16,
+              16
+            ],
+            "route_id": "route:new-york:brooklyn-bridge"
+          }
+        }
+      ],
+      "stairs": [
+        {
+          "at": [
+            8,
+            2
+          ],
+          "to_floor": "T",
+          "to": [
+            5,
+            44
+          ],
+          "dir": "up"
+        }
+      ],
+      "switches": [],
+      "stamps": [],
+      "fixtures": [
+        {
+          "fixture": "em_trash_can_1x1",
+          "at": [
+            13,
+            8
+          ]
+        }
+      ],
+      "npcs": [],
+      "items": [],
+      "signs": []
+    }
+  ]
+}

@@ -1,0 +1,165 @@
+{
+  "line_closed": "A chained gate blocks the stairs. The line beyond isn't open yet.",
+  "lines": [
+    {
+      "id": "r",
+      "name": "the R",
+      "interior": "new-york:line-r",
+      "route_id": "route:new-york:pearl-street",
+      "ends": [
+        "hood:new-york:the-battery",
+        "hood:new-york:chinatown"
+      ],
+      "station_a": "South Ferry",
+      "station_b": "Canal St",
+      "sign_a": "South Ferry: the R to Canal St.",
+      "sign_b": "Canal St: the R to South Ferry.",
+      "tunnel_dark": true,
+      "line_closed": "A chained gate blocks the stairs. The line beyond isn't open yet."
+    },
+    {
+      "id": "4",
+      "name": "the 4",
+      "interior": "new-york:line-4",
+      "route_id": "route:new-york:brooklyn-bridge",
+      "ends": [
+        "hood:new-york:the-battery",
+        "hood:new-york:dumbo"
+      ],
+      "station_a": "South Ferry",
+      "station_b": "York St",
+      "sign_a": "South Ferry: the 4 to York St.",
+      "sign_b": "York St: the 4 to South Ferry.",
+      "tunnel_dark": true,
+      "line_closed": "A chained gate blocks the stairs. The line beyond isn't open yet."
+    },
+    {
+      "id": "d",
+      "name": "the D",
+      "interior": "new-york:line-d",
+      "route_id": "route:new-york:manhattan-bridge",
+      "ends": [
+        "hood:new-york:chinatown",
+        "hood:new-york:dumbo"
+      ],
+      "station_a": "Canal St",
+      "station_b": "York St",
+      "sign_a": "Canal St: the D to York St.",
+      "sign_b": "York St: the D to Canal St.",
+      "tunnel_dark": false,
+      "line_closed": "A chained gate blocks the stairs. The line beyond isn't open yet."
+    },
+    {
+      "id": "6",
+      "name": "the 6",
+      "interior": "new-york:line-6",
+      "route_id": "route:new-york:the-bowery",
+      "ends": [
+        "hood:new-york:chinatown",
+        "hood:new-york:greenwich-village"
+      ],
+      "station_a": "Canal St",
+      "station_b": "Christopher St",
+      "sign_a": "Canal St: the 6 to Christopher St.",
+      "sign_b": "Christopher St: the 6 to Canal St.",
+      "tunnel_dark": true,
+      "line_closed": "A chained gate blocks the stairs. The line beyond isn't open yet."
+    },
+    {
+      "id": "1",
+      "name": "the 1",
+      "interior": "new-york:line-1",
+      "route_id": "route:new-york:hudson-river-greenway",
+      "ends": [
+        "hood:new-york:the-battery",
+        "hood:new-york:greenwich-village"
+      ],
+      "station_a": "South Ferry",
+      "station_b": "Christopher St",
+      "sign_a": "South Ferry: the 1 to Christopher St.",
+      "sign_b": "Christopher St: the 1 to South Ferry.",
+      "tunnel_dark": true,
+      "line_closed": "A chained gate blocks the stairs. The line beyond isn't open yet."
+    },
+    {
+      "id": "2",
+      "name": "the 2",
+      "interior": "new-york:line-2",
+      "route_id": "route:new-york:seventh-avenue",
+      "ends": [
+        "hood:new-york:greenwich-village",
+        "hood:new-york:midtown"
+      ],
+      "station_a": "Christopher St",
+      "station_b": "Times Sq",
+      "sign_a": "Christopher St: the 2 to Times Sq.",
+      "sign_b": "Times Sq: the 2 to Christopher St.",
+      "tunnel_dark": true,
+      "line_closed": "A chained gate blocks the stairs. The line beyond isn't open yet."
+    },
+    {
+      "id": "shuttle",
+      "name": "the Shuttle",
+      "interior": "new-york:line-shuttle",
+      "route_id": "route:new-york:42nd-street",
+      "ends": [
+        "hood:new-york:midtown",
+        "hood:new-york:grand-central"
+      ],
+      "station_a": "Times Sq",
+      "station_b": "Grand Central",
+      "sign_a": "Times Sq: the Shuttle to Grand Central.",
+      "sign_b": "Grand Central: the Shuttle to Times Sq.",
+      "tunnel_dark": true,
+      "line_closed": "A chained gate blocks the stairs. The line beyond isn't open yet."
+    },
+    {
+      "id": "c",
+      "name": "the C",
+      "interior": "new-york:line-c",
+      "route_id": "route:new-york:broadway",
+      "ends": [
+        "hood:new-york:midtown",
+        "hood:new-york:central-park-west"
+      ],
+      "station_a": "Times Sq",
+      "station_b": "81 St",
+      "sign_a": "Times Sq: the C to 81 St.",
+      "sign_b": "81 St: the C to Times Sq.",
+      "tunnel_dark": true,
+      "line_closed": "A chained gate blocks the stairs. The line beyond isn't open yet."
+    },
+    {
+      "id": "b",
+      "name": "the B",
+      "interior": "new-york:line-b",
+      "route_id": "route:new-york:fifth-avenue",
+      "ends": [
+        "hood:new-york:grand-central",
+        "hood:new-york:central-park-west"
+      ],
+      "station_a": "Grand Central",
+      "station_b": "81 St",
+      "sign_a": "Grand Central: the B to 81 St.",
+      "sign_b": "81 St: the B to Grand Central.",
+      "tunnel_dark": true,
+      "line_closed": "A chained gate blocks the stairs. The line beyond isn't open yet."
+    },
+    {
+      "id": "f",
+      "name": "the F",
+      "interior": "new-york:line-f",
+      "route_id": "route:new-york:ocean-parkway",
+      "ends": [
+        "hood:new-york:dumbo",
+        "hood:new-york:coney-island"
+      ],
+      "station_a": "York St",
+      "station_b": "Stillwell Av",
+      "sign_a": "York St: the F to Stillwell Av.",
+      "sign_b": "Stillwell Av: the F to York St.",
+      "tunnel_dark": false,
+      "line_closed": "A chained gate blocks the stairs. The line beyond isn't open yet."
+    }
+  ]
+}
