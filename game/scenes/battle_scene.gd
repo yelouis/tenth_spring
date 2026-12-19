@@ -57,6 +57,7 @@ const BG_FALLBACK_COLORS: Dictionary = {
 	"underwater": Color(0.28, 0.48, 0.72), "water": Color(0.56, 0.82, 0.94), "pond": Color(0.58, 0.86, 0.82),
 	"mountain": Color(0.84, 0.78, 0.68), "cave": Color(0.42, 0.38, 0.36), "building": Color(0.82, 0.84, 0.88),
 	"plain": Color(0.86, 0.88, 0.86), "stadium_ghost": Color(0.76, 0.70, 0.86),
+	"subway_station": Color(0.16, 0.22, 0.26),
 }
 const STATUS_FALLBACK_RGB: Dictionary = {
 	"PSN": Color8(198, 99, 198, 255), "TOX": Color8(198, 99, 198, 255), "PAR": Color8(189, 181, 24, 255),
@@ -610,17 +611,37 @@ func apply_background_id(bg_id: String, in_distortion: bool = false) -> void:
 	_current_bg_id = bg_id
 	if _ui_built:
 		bg_fallback.color = BG_FALLBACK_COLORS.get(bg_id, BG_FALLBACK_COLORS["plain"]) as Color
-		var sky_t := AssetDBRef.battle_ui_texture("bg/%s_sky.png" % bg_id, _cache_dir, _no_rom)
-		var po_t := AssetDBRef.battle_ui_texture("bg/%s_platform_opp.png" % bg_id, _cache_dir, _no_rom)
-		var pp_t := AssetDBRef.battle_ui_texture("bg/%s_platform_player.png" % bg_id, _cache_dir, _no_rom)
-		if sky_t != null and po_t != null and pp_t != null:
-			bg_sky.texture = sky_t; bg_sky_tail.texture = _build_sky_tail_texture(sky_t)
-			opp_platform.texture = po_t; player_platform.texture = _build_player_platform_texture(pp_t, po_t)
-			opp_platform.visible = true; player_platform.visible = true
+		var bg_doc := AssetDBRef.battle_background_table()
+		var orig_map: Dictionary = bg_doc.get("original", {}) if bg_doc.get("original") is Dictionary else {}
+		var orig_entry: Variant = orig_map.get(bg_id, null)
+		if orig_entry is Dictionary:
+			var oe: Dictionary = orig_entry
+			var bd_path := str(oe.get("backdrop", ""))
+			var pt_path := str(oe.get("patch", ""))
+			var bd_t: Texture2D = load(bd_path) as Texture2D if not bd_path.is_empty() else null
+			var pt_t: Texture2D = load(pt_path) as Texture2D if not pt_path.is_empty() else null
+			bg_sky.size = Vector2(240, 160)
+			bg_sky.texture = bd_t
+			bg_sky_tail.visible = false
+			bg_sky_tail.texture = null
+			opp_platform.texture = pt_t
+			player_platform.texture = _build_player_platform_texture(pt_t, pt_t)
+			opp_platform.visible = (pt_t != null)
+			player_platform.visible = (pt_t != null)
 		else:
-			var fb_bg := AssetDBRef.battle_ui_texture("bg/%s.png" % bg_id, _cache_dir, _no_rom)
-			bg_sky.texture = fb_bg; bg_sky_tail.texture = _build_sky_tail_texture(fb_bg)
-			opp_platform.visible = false; player_platform.visible = false
+			bg_sky.size = Vector2(240, 112)
+			bg_sky_tail.visible = true
+			var sky_t := AssetDBRef.battle_ui_texture("bg/%s_sky.png" % bg_id, _cache_dir, _no_rom)
+			var po_t := AssetDBRef.battle_ui_texture("bg/%s_platform_opp.png" % bg_id, _cache_dir, _no_rom)
+			var pp_t := AssetDBRef.battle_ui_texture("bg/%s_platform_player.png" % bg_id, _cache_dir, _no_rom)
+			if sky_t != null and po_t != null and pp_t != null:
+				bg_sky.texture = sky_t; bg_sky_tail.texture = _build_sky_tail_texture(sky_t)
+				opp_platform.texture = po_t; player_platform.texture = _build_player_platform_texture(pp_t, po_t)
+				opp_platform.visible = true; player_platform.visible = true
+			else:
+				var fb_bg := AssetDBRef.battle_ui_texture("bg/%s.png" % bg_id, _cache_dir, _no_rom)
+				bg_sky.texture = fb_bg; bg_sky_tail.texture = _build_sky_tail_texture(fb_bg)
+				opp_platform.visible = false; player_platform.visible = false
 	distortion_overlay.visible = in_distortion
 	distortion_overlay.color = DISTORTION_OVERLAY_COLOR
 

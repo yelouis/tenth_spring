@@ -2522,5 +2522,41 @@
     "missed": [],
     "approval": "pending: Decision 147 (Decision 139: filed, and the run goes on)",
     "note": "Decision 151: redrawn to pass under min_fill 0.25."
+  },
+  {
+    "asset": "subway_station_backdrop",
+    "tier": 2,
+    "source_file": "backdrop_s303.png",
+    "run_folder": "tenth_spring_art_219",
+    "round": 1,
+    "date": "2026-12-19T08:19:00+00:00",
+    "seed": 303,
+    "model": "Qwen-Image-Edit-2511 Q8_0 GGUF (unsloth) + Lightning 8-step LoRA V1.0 (lightx2v)",
+    "licence": "Apache-2.0 (https://huggingface.co/Qwen/Qwen-Image-Edit-2511); style key from Kenney RPG Urban Pack + isaiah658 Pixel Pack #2 (CC0 1.0)",
+    "style_sheet": "style_key_v2_city.png",
+    "style_sheet_sha256": "a5e89129a27f5c866b6be2fe3b64126095ad1f5b9a244913b0fe37f2a1ae78fe",
+    "prompt": "Picture 1 is a style sheet: city buildings and props drawn as crisp 16-bit handheld pixel art for a top-down role-playing game. Draw a NEW picture in exactly the same crisp flat-colour pixel-art style as Picture 1: flat hard-edged colour blocks with two or three tones per material, dark one-pixel outlines on edges, no painterly blur, no gradients, no photo texture, no dithering noise. Do not copy anything from Picture 1 and do not show Picture 1.\n\nCRITICAL VIEW RULE: draw it as a flat side view, like a stage set seen straight from the front: the back wall runs perfectly level from the left edge of the picture to the right edge, and the floor is one flat level band along the bottom of the picture. ZERO diagonal lines, ZERO three-quarter angle, ZERO isometric view, ZERO vanishing point.\n\nThe picture is the full backdrop of a turn-based battle screen in a handheld role-playing game, filling the whole picture edge to edge: the platform of an abandoned underground subway station at night. Only the top third of the picture is the back wall: small cream tiles with one dark green stripe band running level across, dark steel columns standing upright at even spacing, a few dim warm wall lamps, and on the right the black arched mouth of a tunnel. The bottom two thirds of the picture is the wide, empty platform floor of plain dark grey concrete, with the platform's edge running level along the very bottom of the picture.\n\nKeep it calm and low in detail, mostly dark blue-grey and teal tones with a little warm lamp light, with plain areas so the creatures drawn on top stand out. Nothing stands on the floor. No creatures, no people, no figures, no text, no letters, no numbers, no signs, no trains.",
+    "passed": "checks",
+    "missed": [],
+    "approval": "pending: Decision 147 (Decision 152: station battle backdrop)",
+    "note": "Exact guide \u00a73.6 recipe (1248x832, crop (250,205,1190,832), BOX 240x160, 13+2 palette, 15 distinct colours, mean floor rows 90..129 = (58,76,86)); raw sha256=5d293eab04028c4f vs reviewer a5eff0279a090965; converted sha256=2548cfa433124cba vs reviewer 91b05bdfddc1faa8."
+  },
+  {
+    "asset": "subway_station_patch",
+    "tier": 2,
+    "source_file": "patch_s101.png",
+    "run_folder": "tenth_spring_art_219",
+    "round": 1,
+    "date": "2026-12-19T08:21:00+00:00",
+    "seed": 101,
+    "model": "Qwen-Image-Edit-2511 Q8_0 GGUF (unsloth) + Lightning 8-step LoRA V1.0 (lightx2v)",
+    "licence": "Apache-2.0 (https://huggingface.co/Qwen/Qwen-Image-Edit-2511); style key from Kenney RPG Urban Pack + isaiah658 Pixel Pack #2 (CC0 1.0)",
+    "style_sheet": "style_key_v2_city.png",
+    "style_sheet_sha256": "a5e89129a27f5c866b6be2fe3b64126095ad1f5b9a244913b0fe37f2a1ae78fe",
+    "prompt": "Picture 1 is a style sheet: city buildings and props drawn as crisp 16-bit handheld pixel art for a top-down role-playing game. Draw ONE single object in exactly the same crisp flat-colour pixel-art style as Picture 1: flat hard-edged colour blocks with two or three tones, a dark one-pixel outline, no painterly blur, no gradients, no photo texture, no dithering noise. Do not copy anything from Picture 1 and do not show Picture 1: show ONLY this single object centered on one flat, solid, pure magenta (#FF00FF) background filling the entire picture out to every edge.\n\nThe object: one flat oval patch of ground seen from slightly above, so it looks like a wide flat ellipse four times as wide as it is tall, filling most of the picture's width: worn pale grey concrete with a few small cracks and darker grey speckles, a slightly darker grey rim along its lower edge, lit from the upper left. Nothing on it: no creatures, no people, no figures, no text.",
+    "passed": "checks",
+    "missed": [],
+    "approval": "pending: Decision 147 (Decision 152: station battle standing patch)",
+    "note": "Exact guide \u00a73.6 recipe (1664x416, bbox (331,34,1332,391), BOX 128x32 1-bit alpha, 8-col palette tinted toward floor, 6 distinct opaque colours); raw sha256=b53ba31a5ff04a7e vs reviewer b64d7c36c1109f90; tinted sha256=7083f9241efd2af2 vs reviewer 261a377bf27eac6a; composed=a8aea55086151ceb vs reviewer 92b0b8a1cf840479."
   }
 ]

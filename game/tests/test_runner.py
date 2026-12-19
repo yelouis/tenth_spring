@@ -317,6 +317,7 @@ def main():
 		"area_level_band_test",
 		"battle_abilities_test",
 		"battle_ai_scoring_test",
+		"battle_background_original_test",
 		"battle_catch_evo_test",
 		"battle_conditions_test",
 		"battle_data_overrides_test",

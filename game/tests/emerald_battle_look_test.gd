@@ -88,7 +88,7 @@ func _case_background_table_and_zone_mapping() -> String:
 	if bool(doc.get("night_tint_enabled", true)) or str(doc.get("haunted_interior_background", "")) != "building":
 		return "battle_backgrounds.json night_tint_enabled or haunted_interior_background mismatch"
 	var zones_map: Dictionary = doc.get("zones", {}) if doc.get("zones") is Dictionary else {}
-	if zones_map.size() != 11: return "expected 11 zone entries, got %d" % zones_map.size()
+	if zones_map.size() != 12: return "expected 12 zone entries, got %d" % zones_map.size()
 	var adb_scr: GDScript = AssetDBRef
 	for zid in EXPECTED_ZONE_BGS.keys():
 		var exp_bg := str(EXPECTED_ZONE_BGS[zid])

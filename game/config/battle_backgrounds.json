@@ -5,6 +5,12 @@
 	"haunted_interior_background": "building",
 	"night_tint_enabled": false,
 	"distortion_overlay_rgba": [0.28, 0.14, 0.36, 0.28],
+	"original": {
+		"subway_station": {
+			"backdrop": "res://assets/original/battle_bg/subway_station_backdrop.png",
+			"patch": "res://assets/original/battle_bg/subway_station_patch.png"
+		}
+	},
 	"zones": {
 		"parkland": "grass",
 		"wilds": "long_grass",
@@ -16,6 +22,7 @@
 		"institutional": "plain",
 		"cemetery": "stadium_ghost",
 		"ruins": "mountain",
-		"hospital": "building"
+		"hospital": "building",
+		"subway": "subway_station"
 	}
 }
