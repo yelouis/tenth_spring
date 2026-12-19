@@ -18,7 +18,8 @@ const GbaM4aRendererRef := preload("res://rom/gba_m4a_renderer.gd")
 const NdsSdatCriesRef := preload("res://rom/nds_sdat_cries.gd")
 
 const DEFAULT_CACHE_DIR := "user://rom_cache"
-const IMPORTER_VERSION := 14
+const IMPORTER_VERSION := 15
+const MIN_BW_ITEM_ICON_TABLE_ENTRIES := 600
 const ROM_IMPORT_MANIFEST_NAME := "rom_import.json"
 const ROM_SOURCES_CFG_PATH := "user://rom_sources.cfg"
 const EXPECTED_BW_SPECIES_COUNT := 649
@@ -204,6 +205,137 @@ static func import_gba_rom(
 		"field_effects_written": int(build_res.get("field_effects_written", 0)),
 	}
 
+## Locate the Black/White item-to-picture table across ARM9 + overlays using:
+## (a) the 9-ball signature (2,3)..(18,19) for BW item indices 1..9, and
+## (b) archive-bounds check (>= 600 consecutive entries whose pic and pal are < item_archive_file_count).
+static func locate_bw_item_icon_table(buffers: Array, item_archive_file_count: int) -> Dictionary:
+	if item_archive_file_count < 20:
+		return {
+			"ok": false,
+			"match_count": 0,
+			"signature_matches": 0,
+			"entries": [],
+			"error": "Item archive file count too small (%d)." % item_archive_file_count,
+		}
+	var valid_tables: Array = []
+	var sig_hits := 0
+	for buf_var in buffers:
+		var buf: PackedByteArray = buf_var if buf_var is PackedByteArray else PackedByteArray()
+		if buf.size() < 36:
+			continue
+		var limit := buf.size() - 36
+		var pos := 0
+		while pos <= limit:
+			if buf[pos] == 2 and buf[pos + 1] == 0 and buf[pos + 2] == 3 and buf[pos + 3] == 0:
+				var sig_ok := true
+				for b in range(1, 9):
+					var p := pos + b * 4
+					if buf[p] != 2 + b * 2 or buf[p + 1] != 0 or buf[p + 2] != 3 + b * 2 or buf[p + 3] != 0:
+						sig_ok = false
+						break
+				if sig_ok:
+					sig_hits += 1
+					var entries: Array[Vector2i] = []
+					var cursor := pos
+					while cursor + 4 <= buf.size():
+						var pic_id := int(buf.decode_u16(cursor))
+						var pal_id := int(buf.decode_u16(cursor + 2))
+						if pic_id >= item_archive_file_count or pal_id >= item_archive_file_count:
+							break
+						entries.append(Vector2i(pic_id, pal_id))
+						cursor += 4
+					if entries.size() >= MIN_BW_ITEM_ICON_TABLE_ENTRIES:
+						valid_tables.append(entries)
+			pos += 1
+	if valid_tables.size() != 1:
+		return {
+			"ok": false,
+			"match_count": valid_tables.size(),
+			"signature_matches": sig_hits,
+			"entries": [],
+			"error": "Expected exactly 1 BW item icon table after bounds check (got %d valid from %d signature matches)." % [valid_tables.size(), sig_hits],
+		}
+	return {
+		"ok": true,
+		"match_count": 1,
+		"signature_matches": sig_hits,
+		"entries": valid_tables[0],
+	}
+
+static func _load_bw_code_buffers(fh: FileAccess, hdr: Dictionary, fat: Array[Vector2i]) -> Dictionary:
+	var buffers: Array[PackedByteArray] = []
+	var arm9_raw := NdsFsRef.read_arm9(fh, hdr)
+	if not arm9_raw.is_empty():
+		var a9_res := NitroLzRef.decompress_arm9(arm9_raw, int(hdr.get("arm9_ram_address", 0)))
+		if not bool(a9_res.get("ok", false)):
+			return {"ok": false, "error": "Failed to decompress DS ARM9 binary."}
+		buffers.append(a9_res["data"] as PackedByteArray)
+	for ov in NdsFsRef.read_overlay_entries(fh, hdr):
+		var fid := int(ov.get("file_id", -1))
+		if fid < 0 or fid >= fat.size():
+			continue
+		var span: Vector2i = fat[fid]
+		if span.y <= span.x:
+			continue
+		fh.seek(span.x)
+		var ov_raw := fh.get_buffer(span.y - span.x)
+		if (int(ov.get("flags", 0)) & NitroLzRef.BLZ_OVERLAY_COMPRESSED_FLAG) != 0:
+			var ov_res := NitroLzRef.decompress_blz(ov_raw)
+			if not bool(ov_res.get("ok", false)):
+				return {"ok": false, "error": "Failed to decompress DS overlay."}
+			ov_raw = ov_res["data"] as PackedByteArray
+		buffers.append(ov_raw)
+	return {"ok": true, "buffers": buffers}
+
+static func _prepare_bw_item_icon_import(fh: FileAccess, hdr: Dictionary, fat: Array[Vector2i]) -> Dictionary:
+	var item_fid := NdsFsRef.resolve_archive_id(
+		fh, hdr, fat, NdsFsRef.ITEM_ICON_NARC_PATH, NdsFsRef.ITEM_ICON_NARC_FALLBACK_ID
+	)
+	if item_fid < 0 or item_fid >= fat.size():
+		return {"ok": false, "error": "Could not locate item icon archive in DS ROM."}
+	var item_span := fat[item_fid]
+	var item_narc := NarcArchiveRef.parse(fh, item_span.x, item_span.y)
+	if item_narc == null or item_narc.file_count() < 20:
+		return {"ok": false, "error": "Invalid or truncated item icon archive in DS ROM."}
+	var icon_ncer_lz := NitroLzRef.decompress(item_narc.read_subfile(fh, 1))
+	if not bool(icon_ncer_lz.get("ok", false)):
+		return {"ok": false, "error": "Failed to decompress shared item icon NCER."}
+	var icon_ncer := Gen5CellsRef.parse_ncer(icon_ncer_lz["data"])
+	if not bool(icon_ncer.get("ok", false)) or (icon_ncer["banks"] as Array).is_empty():
+		return {"ok": false, "error": "Invalid shared item icon NCER."}
+	var code_res := _load_bw_code_buffers(fh, hdr, fat)
+	if not bool(code_res.get("ok", false)):
+		return code_res
+	var table_res := locate_bw_item_icon_table(code_res["buffers"] as Array, item_narc.file_count())
+	if not bool(table_res.get("ok", false)):
+		return table_res
+	return {
+		"ok": true,
+		"item_narc": item_narc,
+		"item_oams": icon_ncer["banks"][0],
+		"entries": table_res["entries"],
+	}
+
+static func _decode_bw_item_icon_entry(
+	fh: FileAccess,
+	item_narc: Variant,
+	item_oams: Array,
+	pic_id: int,
+	pal_id: int
+) -> Image:
+	var nfiles := int(item_narc.file_count())
+	if pic_id < 0 or pal_id < 0 or pic_id >= nfiles or pal_id >= nfiles:
+		return null
+	var cg_lz := NitroLzRef.decompress(item_narc.read_subfile(fh, pic_id))
+	var cl_lz := NitroLzRef.decompress(item_narc.read_subfile(fh, pal_id))
+	if not bool(cg_lz.get("ok", false)) or not bool(cl_lz.get("ok", false)):
+		return null
+	var cg := NitroGfxRef.parse_ncgr(cg_lz["data"])
+	var cl := NitroGfxRef.parse_nclr(cl_lz["data"])
+	if not bool(cg.get("ok", false)) or cl.size() < 16:
+		return null
+	return Gen5CellsRef.assemble_sprite_image(cg["tile_bytes"], cl, item_oams, 32, 32)
+
 static func import_bw_rom(
 	rom_path: String,
 	cache_dir: String = DEFAULT_CACHE_DIR,
@@ -241,6 +373,11 @@ static func import_bw_rom(
 		fh.close()
 		return {"ok": false, "error": "Invalid shared NCER in /a/0/0/4."}
 	var shared_oams: Array = shared_ncer["banks"][0]
+
+	var item_prep := _prepare_bw_item_icon_import(fh, hdr, fat)
+	if not bool(item_prep.get("ok", false)):
+		fh.close()
+		return item_prep
 
 	var staging_dir := _prepare_staging_dir(cache_dir)
 	for sub in ["front", "back", "front_shiny", "back_shiny"]:
@@ -288,35 +425,24 @@ static func import_bw_rom(
 		front_decoded += 1
 		back_decoded += 1
 
-	# Extract item icons from /a/0/2/5 when present
+	# Extract item icons using the ROM's item-to-picture table -> icons/items/bw/<game_index>.png
 	var item_icons_decoded := 0
-	var item_fid := NdsFsRef.resolve_archive_id(
-		fh, hdr, fat, NdsFsRef.ITEM_ICON_NARC_PATH, NdsFsRef.ITEM_ICON_NARC_FALLBACK_ID
-	)
-	if item_fid >= 0:
-		var item_span := fat[item_fid]
-		var item_narc := NarcArchiveRef.parse(fh, item_span.x, item_span.y)
-		if item_narc != null and item_narc.file_count() >= 4:
-			var icon_ncer_lz := NitroLzRef.decompress(item_narc.read_subfile(fh, 1))
-			if bool(icon_ncer_lz.get("ok", false)):
-				var icon_ncer := Gen5CellsRef.parse_ncer(icon_ncer_lz["data"])
-				if bool(icon_ncer.get("ok", false)) and not (icon_ncer["banks"] as Array).is_empty():
-					var icon_oams: Array = icon_ncer["banks"][0]
-					var icons_dir := staging_dir.path_join("icons/items")
-					DirAccess.make_dir_recursive_absolute(icons_dir)
-					var pair_count := (item_narc.file_count() - 2) / 2
-					for k in range(pair_count):
-						var cg_lz := NitroLzRef.decompress(item_narc.read_subfile(fh, 2 + k * 2))
-						var cl_lz := NitroLzRef.decompress(item_narc.read_subfile(fh, 3 + k * 2))
-						if not bool(cg_lz.get("ok", false)) or not bool(cl_lz.get("ok", false)):
-							continue
-						var cg := NitroGfxRef.parse_ncgr(cg_lz["data"])
-						var cl := NitroGfxRef.parse_nclr(cl_lz["data"])
-						if not bool(cg.get("ok", false)) or cl.size() < 16:
-							continue
-						var icon_img := Gen5CellsRef.assemble_sprite_image(cg["tile_bytes"], cl, icon_oams, 32, 32)
-						icon_img.save_png(icons_dir.path_join("%d.png" % k))
-						item_icons_decoded += 1
+	var failed_item_game_indices: Array[int] = []
+	var item_narc: Variant = item_prep["item_narc"]
+	var item_oams: Array = item_prep["item_oams"]
+	var item_entries: Array = item_prep["entries"]
+	DataPackImporterRef._remove_dir_recursive(staging_dir.path_join("icons/items"))
+	var bw_icons_dir := staging_dir.path_join("icons/items/bw")
+	DirAccess.make_dir_recursive_absolute(bw_icons_dir)
+	for idx in range(item_entries.size()):
+		var game_index := idx + 1
+		var entry: Vector2i = item_entries[idx]
+		var icon_img := _decode_bw_item_icon_entry(fh, item_narc, item_oams, entry.x, entry.y)
+		if icon_img == null:
+			failed_item_game_indices.append(game_index)
+			continue
+		icon_img.save_png(bw_icons_dir.path_join("%d.png" % game_index))
+		item_icons_decoded += 1
 
 	var box_icons_decoded := 0
 	var box_fid := NdsFsRef.resolve_archive_id(
@@ -359,6 +485,7 @@ static func import_bw_rom(
 		"backSpritesDecoded": back_decoded,
 		"boxIconsDecoded": box_icons_decoded,
 		"itemIconsDecoded": item_icons_decoded,
+		"failedItemGameIndices": failed_item_game_indices,
 		"criesDecoded": cries_decoded,
 	}
 	if not DataPackImporterRef._write_json_file(staging_dir.path_join("manifest.json"), manifest):
@@ -379,6 +506,7 @@ static func import_bw_rom(
 		"back_sprites_decoded": back_decoded,
 		"box_icons_decoded": box_icons_decoded,
 		"item_icons_decoded": item_icons_decoded,
+		"failed_item_game_indices": failed_item_game_indices,
 	}
 
 static func import_data_pack(
@@ -479,8 +607,9 @@ static func validate_data_staging(staging_dir: String) -> Dictionary:
 	var mach_path := staging_dir.path_join("data/machines.json")
 	var bf_path := staging_dir.path_join("data/battle_forms.json")
 	var evo_path := staging_dir.path_join("data/evolutions.json")
+	var bw_num_path := staging_dir.path_join("data/item_bw_numbers.json")
 	var en_sp_path := staging_dir.path_join("text/en/species.json")
-	if not (FileAccess.file_exists(sp_path) and FileAccess.file_exists(mv_path) and FileAccess.file_exists(ls_path) and FileAccess.file_exists(tm_path) and FileAccess.file_exists(mach_path) and FileAccess.file_exists(bf_path) and FileAccess.file_exists(evo_path) and FileAccess.file_exists(en_sp_path)):
+	if not (FileAccess.file_exists(sp_path) and FileAccess.file_exists(mv_path) and FileAccess.file_exists(ls_path) and FileAccess.file_exists(tm_path) and FileAccess.file_exists(mach_path) and FileAccess.file_exists(bf_path) and FileAccess.file_exists(evo_path) and FileAccess.file_exists(bw_num_path) and FileAccess.file_exists(en_sp_path)):
 		return {"ok": false, "error": "Missing compiled data JSON files in staging.", "failed_check": "data_files_exist"}
 
 	var sp_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(sp_path))
@@ -490,8 +619,9 @@ static func validate_data_staging(staging_dir: String) -> Dictionary:
 	var mach_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(mach_path))
 	var bf_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(bf_path))
 	var evo_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(evo_path))
+	var bw_num_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(bw_num_path))
 	var en_sp_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(en_sp_path))
-	if not (sp_doc is Dictionary and mv_doc is Dictionary and ls_doc is Dictionary and tm_doc is Dictionary and mach_doc is Dictionary and bf_doc is Dictionary and evo_doc is Dictionary and en_sp_doc is Dictionary):
+	if not (sp_doc is Dictionary and mv_doc is Dictionary and ls_doc is Dictionary and tm_doc is Dictionary and mach_doc is Dictionary and bf_doc is Dictionary and evo_doc is Dictionary and bw_num_doc is Dictionary and en_sp_doc is Dictionary):
 		return {"ok": false, "error": "Malformed JSON in staging.", "failed_check": "data_json_parse"}
 
 	var species_map: Dictionary = sp_doc.get("species", {})
@@ -877,29 +1007,24 @@ static func begin_unified_import(gba_path: String, bw_path: String, cache_dir: S
 	var sdat_idx: Dictionary = NdsSdatCriesRef.parse_sdat_index_from_file(bw_fh, fat[sdat_fid].x, fat[sdat_fid].y - fat[sdat_fid].x) if (sdat_fid >= 0 and sdat_fid < fat.size()) else {}
 	if not bool(sdat_idx.get("ok", false)) or (sdat_idx.get("spans", {}) as Dictionary).size() < NdsSdatCriesRef.EXPECTED_CRY_COUNT:
 		gba_open["rom"].close(); bw_fh.close(); return {"ok": false, "done": true, "error": "Invalid or missing sound archive (/wb_sound_data.sdat) in DS ROM."}
-	var item_narc: Variant = null; var item_oams: Array = []; var item_pairs := 0
-	var item_fid := NdsFsRef.resolve_archive_id(bw_fh, bw_hdr, fat, NdsFsRef.ITEM_ICON_NARC_PATH, NdsFsRef.ITEM_ICON_NARC_FALLBACK_ID)
-	if item_fid >= 0:
-		var cn := NarcArchiveRef.parse(bw_fh, fat[item_fid].x, fat[item_fid].y)
-		if cn != null and cn.file_count() >= 4:
-			var ilz := NitroLzRef.decompress(cn.read_subfile(bw_fh, 1))
-			if bool(ilz.get("ok", false)):
-				var inc := Gen5CellsRef.parse_ncer(ilz["data"])
-				if bool(inc.get("ok", false)) and not (inc["banks"] as Array).is_empty():
-					item_narc = cn; item_oams = inc["banks"][0]; item_pairs = (cn.file_count() - 2) / 2
+	var item_prep := _prepare_bw_item_icon_import(bw_fh, bw_hdr, fat)
+	if not bool(item_prep.get("ok", false)):
+		gba_open["rom"].close(); bw_fh.close(); return {"ok": false, "done": true, "error": str(item_prep.get("error", "Failed to locate BW item icon table."))}
+	var item_narc: Variant = item_prep["item_narc"]; var item_oams: Array = item_prep["item_oams"]; var item_entries: Array = item_prep["entries"]
 	var staging_dir := _prepare_staging_dir(cache_dir)
 	for sub in ["front", "back", "front_shiny", "back_shiny"]: DirAccess.make_dir_recursive_absolute(staging_dir.path_join("sprites").path_join(sub))
 	DirAccess.make_dir_recursive_absolute(staging_dir.path_join("icons/pokemon_box"))
 	DirAccess.make_dir_recursive_absolute(staging_dir.path_join("audio/sfx"))
 	DirAccess.make_dir_recursive_absolute(staging_dir.path_join("audio/cries"))
-	if item_pairs > 0: DirAccess.make_dir_recursive_absolute(staging_dir.path_join("icons/items"))
+	DataPackImporterRef._remove_dir_recursive(staging_dir.path_join("icons/items"))
+	DirAccess.make_dir_recursive_absolute(staging_dir.path_join("icons/items/bw"))
 	return {
 		"ok": true, "done": false, "stage": "gba_tiles", "progress": 0.0, "stage_label": "Importing map tiles and field effects…",
 		"cache_dir": cache_dir, "staging_dir": staging_dir, "gba_rom": gba_open["rom"], "bw_fh": bw_fh,
 		"gba_meta": {"game_code": str(gba_open.get("game_code", "BPEE")), "sha1": str(gba_open.get("sha1", "")), "is_clean": bool(gba_open.get("is_clean", false))},
 		"bw_meta": {"game_code": str(bw_hdr.get("game_code", "")), "title": str(bw_hdr.get("title", "")), "sha1": str(bw_hdr.get("sha1", "")), "status": str(bw_hdr.get("status", "clean")), "notice": str(bw_hdr.get("notice", ""))},
 		"sp_narc": sp_narc, "box_narc": box_narc, "shared_oams": ncer["banks"][0], "box_palettes": box_pals, "sdat_index": sdat_idx,
-		"item_narc": item_narc, "item_oams": item_oams, "item_pair_count": item_pairs,
+		"item_narc": item_narc, "item_oams": item_oams, "item_table_entries": item_entries, "failed_item_game_indices": [] as Array[int],
 		"sprite_dex": 1, "box_dex": 1, "cry_dex": 1, "item_idx": 0, "bgm_idx": 0, "sfx_idx": 0,
 		"front_decoded": 0, "back_decoded": 0, "box_icons_decoded": 0, "item_icons_decoded": 0, "cries_decoded": 0,
 		"tile_res": {}, "battle_ui_res": {}, "bgm_entries": {}, "sfx_entries": {}, "audio_res": {},
@@ -1010,22 +1135,26 @@ static func step_unified_import(job: Dictionary, batch_size: int = 16) -> Dictio
 		job["cry_dex"] = end_dex + 1; job["progress"] = 80.0 + (float(end_dex) / float(NdsSdatCriesRef.EXPECTED_CRY_COUNT)) * 13.0
 		job["stage_label"] = "Importing creature cries (%d / %d)…" % [end_dex, NdsSdatCriesRef.EXPECTED_CRY_COUNT]
 		if end_dex >= NdsSdatCriesRef.EXPECTED_CRY_COUNT:
-			job["stage"] = "bw_item_icons" if (int(job["item_pair_count"]) > 0 and job["item_narc"] != null) else "finalize"
+			var table_entries: Array = job.get("item_table_entries", [])
+			job["stage"] = "bw_item_icons" if (not table_entries.is_empty() and job["item_narc"] != null) else "finalize"
 			job["stage_label"] = "Importing item icons…" if job["stage"] == "bw_item_icons" else "Verifying imported cache…"
 		return job
 	if stage == "bw_item_icons":
-		var fh: FileAccess = job["bw_fh"]; var item_narc: Variant = job["item_narc"]; var pair_count := int(job["item_pair_count"])
-		var icons_dir := staging_dir.path_join("icons/items")
-		var end_idx := mini(pair_count - 1, int(job["item_idx"]) + maxi(1, batch_size * 4) - 1)
-		for k in range(int(job["item_idx"]), end_idx + 1):
-			var cg_lz := NitroLzRef.decompress(item_narc.read_subfile(fh, 2 + k * 2)); var cl_lz := NitroLzRef.decompress(item_narc.read_subfile(fh, 3 + k * 2))
-			if not (bool(cg_lz.get("ok", false)) and bool(cl_lz.get("ok", false))): continue
-			var cg := NitroGfxRef.parse_ncgr(cg_lz["data"]); var cl := NitroGfxRef.parse_nclr(cl_lz["data"])
-			if not bool(cg.get("ok", false)) or cl.size() < 16: continue
-			Gen5CellsRef.assemble_sprite_image(cg["tile_bytes"], cl, job["item_oams"], 32, 32).save_png(icons_dir.path_join("%d.png" % k))
+		var fh: FileAccess = job["bw_fh"]; var item_narc: Variant = job["item_narc"]; var entries: Array = job["item_table_entries"]
+		var failed_list: Array[int] = job["failed_item_game_indices"]
+		var bw_icons_dir := staging_dir.path_join("icons/items/bw")
+		var end_idx := mini(entries.size() - 1, int(job["item_idx"]) + maxi(1, batch_size * 4) - 1)
+		for idx in range(int(job["item_idx"]), end_idx + 1):
+			var game_index := idx + 1
+			var entry: Vector2i = entries[idx]
+			var icon_img := _decode_bw_item_icon_entry(fh, item_narc, job["item_oams"], entry.x, entry.y)
+			if icon_img == null:
+				failed_list.append(game_index)
+				continue
+			icon_img.save_png(bw_icons_dir.path_join("%d.png" % game_index))
 			job["item_icons_decoded"] = int(job["item_icons_decoded"]) + 1
-		job["item_idx"] = end_idx + 1; job["progress"] = 93.0 + (float(end_idx + 1) / float(maxi(1, pair_count))) * 5.0
-		if end_idx + 1 >= pair_count: job["stage"] = "finalize"; job["stage_label"] = "Verifying imported cache…"
+		job["item_idx"] = end_idx + 1; job["progress"] = 93.0 + (float(end_idx + 1) / float(maxi(1, entries.size()))) * 5.0
+		if end_idx + 1 >= entries.size(): job["stage"] = "finalize"; job["stage_label"] = "Verifying imported cache…"
 		return job
 	if stage == "finalize":
 		_close_job_handles(job, false)
@@ -1039,7 +1168,7 @@ static func step_unified_import(job: Dictionary, batch_size: int = 16) -> Dictio
 		var manifest := _read_manifest_or_default(staging_dir)
 		if manifest.get("dataPack", null) == null: manifest["importerVersion"] = IMPORTER_VERSION
 		manifest["tiles"] = {"format": "emerald_v1", "gameCode": str(gm["game_code"]), "sha1": str(gm["sha1"]), "isClean": bool(gm["is_clean"]), "tilesWritten": int(tr.get("tiles_written", 0))}
-		manifest["rom"] = {"gameCode": str(bm["game_code"]), "title": str(bm["title"]), "sha1": str(bm["sha1"]), "status": str(bm["status"]), "notice": str(bm["notice"]), "importedAt": now_iso, "frontSpritesDecoded": int(job["front_decoded"]), "backSpritesDecoded": int(job["back_decoded"]), "boxIconsDecoded": int(job["box_icons_decoded"]), "itemIconsDecoded": int(job["item_icons_decoded"]), "criesDecoded": int(job.get("cries_decoded", 0))}
+		manifest["rom"] = {"gameCode": str(bm["game_code"]), "title": str(bm["title"]), "sha1": str(bm["sha1"]), "status": str(bm["status"]), "notice": str(bm["notice"]), "importedAt": now_iso, "frontSpritesDecoded": int(job["front_decoded"]), "backSpritesDecoded": int(job["back_decoded"]), "boxIconsDecoded": int(job["box_icons_decoded"]), "itemIconsDecoded": int(job["item_icons_decoded"]), "failedItemGameIndices": job.get("failed_item_game_indices", []), "criesDecoded": int(job.get("cries_decoded", 0))}
 		if not DataPackImporterRef._write_json_file(staging_dir.path_join("manifest.json"), manifest): return _fail_job(job, "Failed to write manifest.json.")
 		var rom_import_doc := {
 			"importer_version": IMPORTER_VERSION, "imported_at": now_iso,
@@ -1052,7 +1181,7 @@ static func step_unified_import(job: Dictionary, batch_size: int = 16) -> Dictio
 				"pokemon_sprites": {"count": int(job["front_decoded"]), "variants": EXPECTED_BW_SPRITE_VARIANTS, "files": int(job["front_decoded"]) * EXPECTED_BW_SPRITE_VARIANTS, "game_code": str(bm["game_code"])},
 				"pokemon_box_icons": {"count": int(job["box_icons_decoded"]), "game_code": str(bm["game_code"])},
 			},
-			"optional_categories": {"item_icons": {"count": int(job["item_icons_decoded"]), "game_code": str(bm["game_code"])}},
+			"optional_categories": {"item_icons": {"count": int(job["item_icons_decoded"]), "failed_game_indices": job.get("failed_item_game_indices", []), "game_code": str(bm["game_code"])}},
 		}
 		if not write_rom_import_manifest_atomic(staging_dir, rom_import_doc): return _fail_job(job, "Failed to write rom_import.json.")
 		if not _promote_staging_dir(staging_dir, str(job["cache_dir"])): return _fail_job(job, "Failed to promote imported ROM cache directory.")
@@ -1075,6 +1204,7 @@ static func import_all_roms(gba_path: String, bw_path: String, cache_dir: String
 		"ok": true, "cache_dir": cache_dir, "manifest": job.get("manifest", {}),
 		"front_sprites_decoded": int(job.get("front_decoded", 0)), "back_sprites_decoded": int(job.get("back_decoded", 0)),
 		"box_icons_decoded": int(job.get("box_icons_decoded", 0)), "item_icons_decoded": int(job.get("item_icons_decoded", 0)),
+		"failed_item_game_indices": job.get("failed_item_game_indices", []),
 		"tiles_written": int((job.get("tile_res", {}) as Dictionary).get("tiles_written", 0)),
 		"field_effects_written": int((job.get("tile_res", {}) as Dictionary).get("field_effects_written", 0)),
 		"audio_bgm_count": int((job.get("audio_res", {}) as Dictionary).get("bgm_count", 0)),

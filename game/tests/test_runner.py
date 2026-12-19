@@ -374,6 +374,7 @@ def main():
 		"interior_pittsburgh_test",
 		"interior_puzzles_and_clear_test",
 		"item_descriptions_test",
+		"item_pictures_test",
 		"journal_screen_test",
 		"field_bag_screen_test",
 		"garden_test",

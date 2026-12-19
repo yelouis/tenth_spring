@@ -243,6 +243,23 @@ static func _compile_item_flavor_text(csv_path: String) -> Dictionary:
 			out[str(iid_var)] = norm
 	return out
 
+## Item 200 (Decision 144/148): Black/White's own item numbers, numbers only.
+## {"<item_id>": <game_index>} from item_game_indices.csv rows with generation_id 5;
+## the first row per item wins (the pack lists item 203 twice for generation 5).
+static func _compile_item_bw_numbers(csv_path: String) -> Dictionary:
+	var out := {}
+	if not FileAccess.file_exists(csv_path):
+		return out
+	for r in _read_csv_dicts(csv_path):
+		if str(r.get("generation_id", "")).strip_edges() != "5":
+			continue
+		var iid := int(str(r.get("item_id", "0")).strip_edges())
+		var gi := int(str(r.get("game_index", "0")).strip_edges())
+		if iid <= 0 or gi <= 0 or out.has(str(iid)):
+			continue
+		out[str(iid)] = gi
+	return out
+
 static func _write_json_file(path: String, payload: Variant) -> bool:
 	var dir_path := path.get_base_dir()
 	if not DirAccess.dir_exists_absolute(dir_path):
@@ -1141,6 +1158,9 @@ static func _compile_verified_csvs(csv_dir: String, staging_dir: String, source_
 		return {"ok": false, "error": "Failed to write data/evolutions.json"}
 	if not _write_json_file(data_dir.path_join("items.json"), items_out):
 		return {"ok": false, "error": "Failed to write data/items.json"}
+	var item_bw_numbers := _compile_item_bw_numbers(csv_dir.path_join("item_game_indices.csv"))
+	if not _write_json_file(data_dir.path_join("item_bw_numbers.json"), item_bw_numbers):
+		return {"ok": false, "error": "Failed to write data/item_bw_numbers.json"}
 
 	if not _write_json_file(text_dir.path_join("species.json"), en_species):
 		return {"ok": false, "error": "Failed to write text/en/species.json"}
@@ -1167,6 +1187,7 @@ static func _compile_verified_csvs(csv_dir: String, staging_dir: String, source_
 		"gender_form_count": gender_forms_out.size(),
 		"move_count": moves_out.size(),
 		"item_text_count": en_item_text.size(),
+		"item_bw_number_count": item_bw_numbers.size(),
 		"tm_species_count": tm_species_count,
 		"machine_count": machines_by_item.size(),
 		"gen8_rollback": {

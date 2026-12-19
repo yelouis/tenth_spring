@@ -30,6 +30,7 @@ const REQUIRED_DATA_FILES_V2 := [
 	"data/moves.json",
 	"data/evolutions.json",
 	"data/items.json",
+	"data/item_bw_numbers.json",
 	"text/en/item_text.json",
 ]
 const TYPE_CHART_PATH := "res://config/type_chart.json"
@@ -63,7 +64,6 @@ static var _json_cache_by_dir: Dictionary = {}
 static var _texture_lru_map: Dictionary = {}
 static var _texture_lru_order: Array[String] = []
 static var _silhouette_cache: Dictionary = {}
-static var _item_placeholder_tex: ImageTexture = null
 static var _tile_atlas_cache: Dictionary = {}
 static var _battle_bg_table_cache: Dictionary = {}
 static var _battle_ui_tex_cache: Dictionary = {}
@@ -191,6 +191,9 @@ static func clear_memory_cache() -> void:
 	_battle_ui_tex_cache.clear()
 	_battle_ui_font_cache.clear()
 	_battle_audio_cache.clear()
+	var ii_script := load("res://ui/item_icons.gd") if ResourceLoader.exists("res://ui/item_icons.gd") else null
+	if ii_script != null:
+		ii_script.call("clear_cache")
 
 static func _norm_dir(cache_dir: String) -> String:
 	var s := cache_dir.strip_edges().trim_suffix("/")
@@ -729,22 +732,24 @@ static func sprite_back(
 ) -> Texture2D:
 	return _load_pokemon_sprite(dex, shiny, form, cache_dir, true, no_rom)
 
-static func item_icon(id: int, cache_dir: String = DEFAULT_CACHE_DIR) -> Texture2D:
+static func item_bw_number(item_id: int, cache_dir: String = DEFAULT_CACHE_DIR) -> int:
+	if item_id <= 0:
+		return -1
+	var doc := _load_cached_json(cache_dir, "data/item_bw_numbers.json")
+	var key := str(item_id)
+	return int(doc[key]) if doc.has(key) else -1
+
+static func bw_item_icon(game_index: int, cache_dir: String = DEFAULT_CACHE_DIR) -> Texture2D:
+	if game_index < 0:
+		return null
 	var cdir := _norm_dir(cache_dir)
-	var p := cdir.path_join("icons/items/%d.png" % id)
-	var tex := _load_or_cache_texture(p)
-	if tex != null:
-		return tex
-	if _item_placeholder_tex == null:
-		var img := Image.create(24, 24, false, Image.FORMAT_RGBA8)
-		img.fill(Color(0, 0, 0, 0))
-		for y in range(4, 20):
-			for x in range(4, 20):
-				var border := (x == 4 or x == 19 or y == 4 or y == 19)
-				img.set_pixel(x, y, Color8(48, 56, 72, 255) if border else Color8(186, 152, 98, 255))
-		_item_placeholder_tex = ImageTexture.create_from_image(img)
-		_item_placeholder_tex.set_meta("is_placeholder", true)
-	return _item_placeholder_tex
+	return _load_or_cache_texture(cdir.path_join("icons/items/bw/%d.png" % game_index))
+
+static func item_icon(id: int, cache_dir: String = DEFAULT_CACHE_DIR, no_rom: bool = false) -> Texture2D:
+	var ii_script := load("res://ui/item_icons.gd")
+	if ii_script != null:
+		return ii_script.call("icon_for", id, cache_dir, no_rom) as Texture2D
+	return null
 
 static func pokemon_box_icon(
 	dex: int,

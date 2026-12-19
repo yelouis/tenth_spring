@@ -10,11 +10,11 @@ const AssetDBRef := preload("res://rom/asset_db.gd")
 const EmeraldFontRef := preload("res://ui/emerald_font.gd")
 const TextTokensRef := preload("res://ui/text_tokens.gd")
 const BagActionsRef := preload("res://battle/bag_actions.gd")
+const ItemIconsRef := preload("res://ui/item_icons.gd")
 
 const INK_DARK := Color8(66, 66, 66, 255); const INK_DISABLED := Color8(148, 148, 156, 255); const INK_WHITE := Color8(255, 255, 255, 255)
 const SHADOW_LIGHT := Color8(214, 206, 214, 255); const SHADOW_PARTY := Color8(57, 74, 99, 255); const SHADOW_FAINT := Color8(99, 57, 41, 255)
 const PARTY_SLOT_RECTS: Array[Rect2] = [Rect2(8, 24, 80, 56), Rect2(96, 8, 144, 24), Rect2(96, 32, 144, 24), Rect2(96, 56, 144, 24), Rect2(96, 80, 144, 24), Rect2(96, 104, 144, 24)]
-const BW_MED_ICON_MAP := {17: 11, 18: 12, 20: 14, 27: 18}
 
 var _scene: Control; var _canvas: Control; var _cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR; var _no_rom: bool = false
 var party_screen: Control; var party_bg_tex: TextureRect; var party_slots: Array[Button] = []
@@ -290,27 +290,8 @@ static func describe_bag_item(it: Dictionary) -> String:
 	if BagActionsRef.PP_ITEMS.has(iid): return "Restores move PP in battle."
 	return "Escape safely from a wild battle." if BagActionsRef.ESCAPE_DOLL_ITEMS.has(iid) else "Boosts a stat during this battle."
 
-func _load_bag_item_icon(iid: int, is_balls: bool) -> Texture2D:
-	var icon_idx := (iid - 1) if (is_balls and iid >= 1 and iid <= 9) else int(BW_MED_ICON_MAP.get(iid, -1))
-	if icon_idx >= 0 and not _no_rom:
-		var raw_tex := AssetDBRef.item_icon(icon_idx, _cache_dir)
-		if raw_tex != null and not bool(raw_tex.get_meta("is_placeholder", false)):
-			var simg := raw_tex.get_image()
-			if simg != null and not simg.is_empty():
-				var r := simg.get_used_rect()
-				if r.size.x > 0 and r.size.y > 0: return ImageTexture.create_from_image(simg.get_region(r))
-			return raw_tex
-	var img := Image.create(24, 24, false, Image.FORMAT_RGBA8); img.fill(Color(0, 0, 0, 0)); var bdr := Color8(48, 48, 64, 255)
-	if is_balls:
-		for y in range(4, 20):
-			for x in range(4, 20):
-				var dx := float(x) - 11.5; var dy := float(y) - 11.5; var d2 := dx * dx + dy * dy
-				if d2 <= 56.0:
-					img.set_pixel(x, y, bdr if (d2 >= 38.0 or absf(dy) <= 1.0) else (Color8(248, 248, 248, 255) if (d2 <= 6.0 or dy >= 0.0) else Color8(224, 64, 56, 255)))
-	else:
-		for y in range(6, 20):
-			for x in range(7, 17): img.set_pixel(x, y, bdr if (x == 7 or x == 16 or y == 6 or y == 19) else (Color8(136, 96, 208, 255) if y >= 10 else Color8(232, 224, 240, 255)))
-	return ImageTexture.create_from_image(img)
+func _load_bag_item_icon(iid: int, _is_balls: bool = false) -> Texture2D:
+	return ItemIconsRef.icon_for(iid, _cache_dir, _no_rom)
 
 func render_bag(snap: Dictionary, keep_pocket: bool = false) -> void:
 	hide_all(); bag_screen.visible = true

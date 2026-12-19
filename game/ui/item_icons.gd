@@ -1,23 +1,19 @@
 class_name ItemIcons
 extends RefCounted
 
-## game/ui/item_icons.gd — Field Bag & Garden Item Icon Lookup (Item 190 / M252).
-## Reads game/config/item_icon_map.json and trims cached item icons via get_used_rect(),
-## matching emerald_party_bag_views.gd's trim & fallback stand-ins without altering battle bag.
+## game/ui/item_icons.gd — Field Bag, Battle Bag & Garden Item Icon Lookup (Item 190 / Item 200).
+## Resolves each item_id -> Gen-5 game_index via AssetDB.item_bw_number() and trims
+## icons/items/bw/<game_index>.png via get_used_rect(), falling back to stand-ins.
 
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const CatchRef := preload("res://battle/catch.gd")
 const FieldBagServiceRef := preload("res://inventory/field_bag_service.gd")
 
-const DEFAULT_MAP_PATH := "res://config/item_icon_map.json"
 const KEY_ITEM_ICON_PATHS := {
 	"field_kit": "res://assets/original/icons/key_field_kit.png",
 	"lift_gloves": "res://assets/original/icons/key_lift_gloves.png",
 }
 
-static var _map_path_override: String = ""
-static var _map_cache: Dictionary = {}
-static var _map_cache_path: String = ""
 static var _trimmed_cache: Dictionary = {}
 static var _fallback_ball_tex: ImageTexture = null
 static var _fallback_item_tex: ImageTexture = null
@@ -25,44 +21,8 @@ static var _fallback_pouch_balls_tex: ImageTexture = null
 static var _fallback_pouch_other_tex: ImageTexture = null
 
 
-static func set_map_path_for_tests(path: String) -> void:
-	_map_path_override = path.strip_edges()
-	_map_cache.clear()
-	_map_cache_path = ""
-
-
 static func clear_cache() -> void:
-	_map_cache.clear()
-	_map_cache_path = ""
 	_trimmed_cache.clear()
-
-
-static func map_path() -> String:
-	return _map_path_override if not _map_path_override.is_empty() else DEFAULT_MAP_PATH
-
-
-static func load_icon_map() -> Dictionary:
-	var p := map_path()
-	if _map_cache_path == p and not _map_cache.is_empty():
-		return _map_cache
-	_map_cache.clear()
-	_map_cache_path = p
-	if not FileAccess.file_exists(p):
-		return _map_cache
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
-	if parsed is Dictionary:
-		for k in (parsed as Dictionary).keys():
-			var ks := str(k).strip_edges()
-			if ks.is_valid_int():
-				_map_cache[ks.to_int()] = int((parsed as Dictionary)[k])
-	return _map_cache
-
-
-static func icon_index_for(item_id: int) -> int:
-	if item_id <= 0:
-		return -1
-	var m := load_icon_map()
-	return int(m[item_id]) if m.has(item_id) else -1
 
 
 static func _fallback_standin(is_ball: bool) -> Texture2D:
@@ -82,22 +42,31 @@ static func _fallback_standin(is_ball: bool) -> Texture2D:
 				if d2 <= 56.0:
 					img.set_pixel(x, y, bdr if (d2 >= 38.0 or absf(dy) <= 1.0) else (Color8(248, 248, 248, 255) if (d2 <= 6.0 or dy >= 0.0) else Color8(224, 64, 56, 255)))
 		_fallback_ball_tex = ImageTexture.create_from_image(img)
+		_fallback_ball_tex.set_meta("is_placeholder", true)
 		return _fallback_ball_tex
 	for y in range(6, 20):
 		for x in range(7, 17):
 			img.set_pixel(x, y, bdr if (x == 7 or x == 16 or y == 6 or y == 19) else (Color8(136, 96, 208, 255) if y >= 10 else Color8(232, 224, 240, 255)))
 	_fallback_item_tex = ImageTexture.create_from_image(img)
+	_fallback_item_tex.set_meta("is_placeholder", true)
 	return _fallback_item_tex
 
 
 static func _trim_from_image(img: Image, fallback_tex: Texture2D = null) -> Texture2D:
+	var out: Texture2D = null
 	if img != null and not img.is_empty():
 		var r := img.get_used_rect()
 		if r.size.x > 0 and r.size.y > 0:
-			return ImageTexture.create_from_image(img.get_region(r))
-		if fallback_tex == null:
-			return ImageTexture.create_from_image(img)
-	return fallback_tex
+			out = ImageTexture.create_from_image(img.get_region(r))
+		elif fallback_tex == null:
+			out = ImageTexture.create_from_image(img)
+		else:
+			out = fallback_tex
+	else:
+		out = fallback_tex
+	if out != null:
+		out.set_meta("is_placeholder", false)
+	return out
 
 
 static func icon_for_key_flag(flag: String) -> Texture2D:
@@ -123,16 +92,18 @@ static func icon_for_key_flag(flag: String) -> Texture2D:
 
 
 static func icon_for(item_id: int, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, no_rom: bool = false) -> Texture2D:
-	var icon_idx := icon_index_for(item_id)
-	if icon_idx >= 0 and not no_rom:
-		var ckey := "%s|%d" % [cache_dir, icon_idx]
-		if _trimmed_cache.has(ckey):
-			return _trimmed_cache[ckey] as Texture2D
-		var raw_tex := AssetDBRef.item_icon(icon_idx, cache_dir)
-		if raw_tex != null and not bool(raw_tex.get_meta("is_placeholder", false)):
-			var trimmed := _trim_from_image(raw_tex.get_image(), raw_tex)
-			_trimmed_cache[ckey] = trimmed
-			return trimmed
+	if not no_rom:
+		var bw_num := AssetDBRef.item_bw_number(item_id, cache_dir)
+		if bw_num >= 0:
+			var cdir := AssetDBRef._norm_dir(cache_dir)
+			var ckey := "%s|%d" % [cdir, bw_num]
+			if _trimmed_cache.has(ckey):
+				return _trimmed_cache[ckey] as Texture2D
+			var raw_tex := AssetDBRef.bw_item_icon(bw_num, cache_dir)
+			if raw_tex != null and not bool(raw_tex.get_meta("is_placeholder", false)):
+				var trimmed := _trim_from_image(raw_tex.get_image(), raw_tex)
+				_trimmed_cache[ckey] = trimmed
+				return trimmed
 	return _fallback_standin(CatchRef.is_ball_item(item_id))
 
 

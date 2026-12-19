@@ -1,7 +1,7 @@
 {
   "version": 1,
   "source_commit": "5cbeb3f3eb55a9b86da52c4869336f9d61fdd6d7",
-  "total_bytes": 18878789,
+  "total_bytes": 18953849,
   "files": {
     "ability_names.csv": {
       "size": 65239,
@@ -26,6 +26,10 @@
     "item_flavor_text.csv": {
       "size": 6281294,
       "sha256": "f85281c97e4a423fb6ae673a3d2cfab116ac2e7bb9fcdecfb43ac8b1e1fb8676"
+    },
+    "item_game_indices.csv": {
+      "size": 75060,
+      "sha256": "ad7576a23dea4e136ea887f5f04b680abc4f72131812fa011bdddeb54760c653"
     },
     "item_names.csv": {
       "size": 498452,

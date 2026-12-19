@@ -94,6 +94,11 @@ static func read_header(rom_path: String, compute_sha1: bool = true, allow_test_
 	var fnt_size := int(hdr.decode_u32(0x44))
 	var fat_offset := int(hdr.decode_u32(0x48))
 	var fat_size := int(hdr.decode_u32(0x4C))
+	var arm9_offset := int(hdr.decode_u32(0x20))
+	var arm9_ram_address := int(hdr.decode_u32(0x28))
+	var arm9_size := int(hdr.decode_u32(0x2C))
+	var arm9_overlay_offset := int(hdr.decode_u32(0x50))
+	var arm9_overlay_size := int(hdr.decode_u32(0x54))
 	var sha1 := compute_file_sha1(abs_path) if compute_sha1 else ""
 	var expected_sha1: String = str(CLEAN_SHA1.get(game_code, ""))
 	var is_clean := (sha1 != "" and sha1 == expected_sha1)
@@ -108,6 +113,11 @@ static func read_header(rom_path: String, compute_sha1: bool = true, allow_test_
 		"fnt_size": fnt_size,
 		"fat_offset": fat_offset,
 		"fat_size": fat_size,
+		"arm9_offset": arm9_offset,
+		"arm9_ram_address": arm9_ram_address,
+		"arm9_size": arm9_size,
+		"arm9_overlay_offset": arm9_overlay_offset,
+		"arm9_overlay_size": arm9_overlay_size,
 		"file_size": file_size,
 		"sha1": sha1,
 		"expected_clean_sha1": expected_sha1,
@@ -126,6 +136,32 @@ static func read_fat(fh: FileAccess, fat_offset: int, fat_size: int) -> Array[Ve
 		var e := int(raw.decode_u32(i * 8 + 4))
 		entries[i] = Vector2i(s, e)
 	return entries
+
+static func read_arm9(fh: FileAccess, header: Dictionary) -> PackedByteArray:
+	var off := int(header.get("arm9_offset", 0))
+	var sz := int(header.get("arm9_size", 0))
+	if off <= 0 or sz <= 0:
+		return PackedByteArray()
+	fh.seek(off)
+	return fh.get_buffer(sz)
+
+static func read_overlay_entries(fh: FileAccess, header: Dictionary) -> Array[Dictionary]:
+	var off := int(header.get("arm9_overlay_offset", 0))
+	var sz := int(header.get("arm9_overlay_size", 0))
+	var out: Array[Dictionary] = []
+	if off <= 0 or sz < 32:
+		return out
+	fh.seek(off)
+	var raw := fh.get_buffer(sz)
+	var count := raw.size() / 32
+	for i in range(count):
+		var base := i * 32
+		out.append({
+			"id": int(raw.decode_u32(base)),
+			"file_id": int(raw.decode_u32(base + 24)),
+			"flags": int(raw.decode_u32(base + 28)),
+		})
+	return out
 
 static func lookup_fnt_path(fh: FileAccess, fnt_offset: int, fnt_size: int, rel_path: String) -> int:
 	if fnt_size < 8:

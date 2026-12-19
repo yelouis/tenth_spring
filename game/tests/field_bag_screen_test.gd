@@ -20,7 +20,6 @@ const BAG_SCRIPT_PATH := "res://ui/field_bag_screen.gd"
 
 
 func _cleanup_db() -> void:
-	ItemIconsRef.set_map_path_for_tests("")
 	DB.close()
 	for p in [TEST_DB_PATH, TEST_DB_PATH + "-wal", TEST_DB_PATH + "-shm", TEST_TMP_PATH]:
 		if FileAccess.file_exists(p):
@@ -419,80 +418,7 @@ func _check_b_c_d_use_give_toss_and_key_items() -> String:
 	return ""
 
 
-func _collect_ids_from_variant(v: Variant, rx: RegEx, out_set: Dictionary) -> void:
-	if v is Dictionary:
-		var d := v as Dictionary
-		if d.has("item_id") and (d["item_id"] is int or d["item_id"] is float):
-			out_set[int(d["item_id"])] = true
-		for val in d.values():
-			_collect_ids_from_variant(val, rx, out_set)
-	elif v is Array:
-		for el in (v as Array):
-			_collect_ids_from_variant(el, rx, out_set)
-	elif v is String:
-		for m in rx.search_all(v as String):
-			out_set[m.get_string(1).to_int()] = true
-
-
-func _scan_json_dir_for_item_ids(dir_path: String, rx: RegEx, out_set: Dictionary) -> void:
-	var dir := DirAccess.open(dir_path)
-	if dir == null:
-		return
-	dir.list_dir_begin()
-	var fn := dir.get_next()
-	while not fn.is_empty():
-		if not fn.begins_with("."):
-			var full := dir_path.path_join(fn)
-			if dir.current_is_dir():
-				_scan_json_dir_for_item_ids(full, rx, out_set)
-			elif fn.ends_with(".json"):
-				var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(full))
-				if parsed != null:
-					_collect_ids_from_variant(parsed, rx, out_set)
-		fn = dir.get_next()
-	dir.list_dir_end()
-
-
-func _compute_holdable_item_ids() -> Dictionary:
-	var out: Dictionary = {427: true}
-	var rx := RegEx.new()
-	rx.compile("\\{item:(\\d+)\\}")
-	var tbl: Variant = JSON.parse_string(FileAccess.get_file_as_string("res://config/item_tables.json"))
-	if tbl != null:
-		_collect_ids_from_variant(tbl, rx, out)
-	_scan_json_dir_for_item_ids("res://data", rx, out)
-	return out
-
-
-func _check_e_item_icon_map_and_icons() -> String:
-	var map_path := ItemIconsRef.map_path()
-	if not FileAccess.file_exists(map_path):
-		return "(e): missing %s" % map_path
-	var raw_parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(map_path))
-	if not (raw_parsed is Dictionary):
-		return "(e): %s is not a JSON object" % map_path
-	var raw_dict := raw_parsed as Dictionary
-	if raw_dict.is_empty():
-		return "(e): %s is empty" % map_path
-	var holdable := _compute_holdable_item_ids()
-	for k in raw_dict.keys():
-		var ks := str(k).strip_edges()
-		if not ks.is_valid_int():
-			return "(e): non-integer item key '%s' in item_icon_map.json" % ks
-		var iid := ks.to_int()
-		if not holdable.has(iid):
-			return "(e): item %d in item_icon_map.json is not among the %d holdable items" % [iid, holdable.size()]
-		var val_v: Variant = raw_dict[k]
-		if not (val_v is int or val_v is float):
-			return "(e): item %d has non-numeric icon value '%s'" % [iid, str(val_v)]
-		var icon_n := int(val_v)
-		if icon_n < 0 or icon_n > 475:
-			return "(e): item %d icon number %d out of range 0..475" % [iid, icon_n]
-	# Check known battle-bag (holdable subset) and reviewer berries
-	var known := {2: 1, 3: 2, 4: 3, 6: 5, 7: 6, 8: 7, 9: 8, 17: 11, 18: 12, 20: 14, 27: 18, 126: 81, 127: 82, 128: 83, 129: 84, 132: 87, 134: 89, 135: 90}
-	for kid in known.keys():
-		if ItemIconsRef.icon_index_for(int(kid)) != int(known[kid]):
-			return "(e): known item %d expected icon %d, got %d" % [int(kid), int(known[kid]), ItemIconsRef.icon_index_for(int(kid))]
+func _check_e_key_item_icons_and_fallback() -> String:
 	# Verify ItemIcons.icon_for returns valid trimmed textures (both fallback and ROM if available)
 	for iid_chk in [2, 17, 132, 427]:
 		var fb_tex := ItemIconsRef.icon_for(iid_chk, AssetDBRef.DEFAULT_CACHE_DIR, true)
@@ -987,7 +913,7 @@ func run_test() -> bool:
 	for fn in [
 		Callable(self, "_check_a_open_pockets_close_indoor_and_home"),
 		Callable(self, "_check_b_c_d_use_give_toss_and_key_items"),
-		Callable(self, "_check_e_item_icon_map_and_icons"),
+		Callable(self, "_check_e_key_item_icons_and_fallback"),
 		Callable(self, "_check_f_pinned_bag_lines"),
 		Callable(self, "_check_g_which_move_picker"),
 		Callable(self, "_check_h_give_disabled_on_key_items_and_mode_hints"),
@@ -999,7 +925,5 @@ func run_test() -> bool:
 			_cleanup_db()
 			return false
 	_cleanup_db()
-	var hold_n := _compute_holdable_item_ids().size()
-	var map_n := ItemIconsRef.load_icon_map().size()
-	print("[FIELD BAG SCREEN TEST OK] a_open_pockets=PASS b_use_give_repel=PASS c_toss_rules=PASS d_key_items=PASS e_icon_map=%d/%d f_pinned_lines=PASS g_which_move=PASS h_bag_slips=PASS i_key_items_hint=PASS" % [map_n, hold_n])
+	print("[FIELD BAG SCREEN TEST OK] a_open_pockets=PASS b_use_give_repel=PASS c_toss_rules=PASS d_key_items=PASS e_key_icons=PASS f_pinned_lines=PASS g_which_move=PASS h_bag_slips=PASS i_key_items_hint=PASS")
 	return true
