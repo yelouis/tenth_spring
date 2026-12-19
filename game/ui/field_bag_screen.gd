@@ -36,6 +36,7 @@ const PARTY_ROW_H := 74; const PARTY_ROW_PITCH := 78; const PARTY_Y0 := 52
 const DETAIL_PAD_X := 12; const DETAIL_WRAP_W := 284
 
 const HINT_TEXT := "Left / Right  pocket        Up / Down  choose        Enter  use, give or toss        X  close"
+const HINT_KEY_ITEMS := "Left / Right  pocket        Up / Down  choose        Enter  use        X  close"
 const HINT_PARTY_USE := "Up / Down  choose        Enter  use        X  back"
 const HINT_PARTY_GIVE := "Up / Down  choose        Enter  give        X  back"
 const MENU_ACTIONS: Array[String] = ["USE", "GIVE", "TOSS"]
@@ -302,6 +303,7 @@ func is_menu_action_enabled(action_idx: int) -> bool:
 func get_hint_text() -> String:
 	if _mode == MODE_MOVE: return HINT_PARTY_USE
 	if _mode == MODE_PARTY: return HINT_PARTY_GIVE if _party_action == "GIVE" else HINT_PARTY_USE
+	if get_active_pocket_id() == FieldBagServiceRef.POCKET_KEY_ITEMS: return HINT_KEY_ITEMS
 	return HINT_TEXT
 
 func get_move_index() -> int: return _move_idx

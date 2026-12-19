@@ -103,15 +103,14 @@ func refresh_markers() -> void:
 		btn.custom_minimum_size = Vector2(28, 28)
 		btn.position = pos - Vector2(14, 14)
 
-		if is_lit and not Neighbourhoods.is_ready(pid):
-			btn.disabled = true
-			btn.text = "●"
-			btn.tooltip_text = "%s (%s)\nStatus: Not built yet\nWaypost: %s" % [pname, pkind.capitalize(), w_name]
-		elif is_lit:
+		if is_lit:
 			btn.disabled = false
-			if is_ringed:
+			if not Neighbourhoods.is_ready(pid):
+				btn.text = "●"
+				btn.tooltip_text = "%s (%s)\nStatus: Not built yet\nWaypost: %s" % [pname, pkind.capitalize(), w_name]
+			elif is_ringed:
 				btn.text = "◎"
-				var ringed_status := "City Complete" if Neighbourhoods.is_ready(pid) else "City Unlocked"
+				var ringed_status := "City Complete"
 				btn.tooltip_text = "%s (%s)\nStatus: %s\nWaypost: %s" % [pname, pkind.capitalize(), ringed_status, w_name]
 			else:
 				btn.text = "●"

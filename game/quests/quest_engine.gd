@@ -334,6 +334,15 @@ static func check_requires(db: Object, reqs: Array, ctx: Dictionary = {}) -> boo
 				if not bands.is_empty() and not bands.has(str(ctx.get("time_band", "day")).strip_edges().to_lower()): return false
 	return true
 
+## A quest is offered only once every city its steps reach is built (F187, Item 216;
+## design_interiors_and_quests.md §5.6): each step's place (step_place_id) must be ready.
+static func steps_reach_ready_places(def: Dictionary) -> bool:
+	for sv in (def.get("steps", []) if def.get("steps") is Array else []):
+		if not (sv is Dictionary): continue
+		var spid := step_place_id(sv as Dictionary)
+		if not spid.is_empty() and not NeighbourhoodsRef.is_ready(spid): return false
+	return true
+
 static func get_quest_status(db: Object, quest_id: String, ctx: Dictionary = {}) -> Dictionary:
 	var qd := get_quest_def(quest_id)
 	if qd.is_empty(): return {"exists": false, "quest_id": quest_id, "status": "locked", "step_index": 0, "progress": {}}
@@ -342,7 +351,7 @@ static func get_quest_status(db: Object, quest_id: String, ctx: Dictionary = {})
 	if status.is_empty() or status == "locked" or status == "available":
 		var qpid := str(qd.get("place_id", "")).strip_edges()
 		var rctx := _ctx_with_place(ctx, qpid) if (str(ctx.get("place_id", "")).strip_edges().is_empty() and not qpid.is_empty()) else ctx
-		status = "available" if check_requires(db, qd.get("requires", []) if qd.get("requires") is Array else [], rctx) else "locked"
+		status = "available" if (check_requires(db, qd.get("requires", []) if qd.get("requires") is Array else [], rctx) and steps_reach_ready_places(qd)) else "locked"
 	var p_raw := str(row.get("progress_json", "{}")).strip_edges()
 	var parsed: Variant = JSON.parse_string(p_raw) if not p_raw.is_empty() else {}
 	return {"exists": true, "quest_id": quest_id, "status": status, "step_index": int(row.get("step_index", 0)), "progress": parsed as Dictionary if parsed is Dictionary else {}, "accepted_game_day": int(row.get("accepted_game_day", 0)), "completed_game_day": int(row.get("completed_game_day", 0))}
@@ -748,8 +757,29 @@ static func on_talk_npc(db: Object, npc_id: String, ctx: Dictionary = {}) -> Dic
 			for ost_v in (qd.get("steps", []) if qd.get("steps") is Array else []):
 				if ost_v is Dictionary and str((ost_v as Dictionary).get("trigger", "")) == "trainer_battle" and str((ost_v as Dictionary).get("npc_id", "")) == npc_id:
 					return {"handled": true, "quest_id": qid, "speaker": str((ost_v as Dictionary).get("npc_name", "")), "lines": _str_lines((ost_v as Dictionary).get("after_win_lines", ["A fair fight."]))}
+	var after_res := _npc_after_lines_result(db, npc_id, eff_ctx)
+	if bool(after_res.get("handled", false)): return after_res
 	var ov := get_outdoor_npc_override_lines(db, npc_id, pid)
 	return {"handled": true, "camp_override": true, "lines": ov} if not ov.is_empty() else {"handled": false}
+
+## A talk_npc step's npc_after_lines replace its person's own lines for good once the step is done
+## (F188, Item 216; design_interiors_and_quests.md §5.6). Every quest is read with its own place,
+## since the step's person may stand in another city.
+static func _npc_after_lines_result(db: Object, npc_id: String, ctx: Dictionary) -> Dictionary:
+	for qd in list_quest_defs():
+		var steps: Array = qd.get("steps", []) if qd.get("steps") is Array else []
+		for si in range(steps.size()):
+			if not (steps[si] is Dictionary): continue
+			var sd: Dictionary = steps[si] as Dictionary
+			if str(sd.get("trigger", "")) != "talk_npc" or str(sd.get("npc_id", "")) != npc_id: continue
+			var after := _str_lines(sd.get("npc_after_lines", []))
+			if after.is_empty(): continue
+			var qid := str(qd["id"]); var qpid := str(qd.get("place_id", "")).strip_edges()
+			var st := get_quest_status(db, qid, _ctx_with_place(ctx, qpid) if not qpid.is_empty() else ctx)
+			var qst := str(st.get("status", ""))
+			if qst == "completed" or (qst == "active" and int(st.get("step_index", 0)) > si):
+				return {"handled": true, "quest_id": qid, "speaker": str(sd.get("speaker", qd.get("giver_name", ""))), "lines": after}
+	return {"handled": false}
 
 static func on_switch_toggled(db: Object, interior_id: String, switch_id: String, ctx: Dictionary = {}) -> Dictionary:
 	if not _db_open(db): return {"handled": false}

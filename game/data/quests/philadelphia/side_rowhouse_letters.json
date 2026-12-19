@@ -38,6 +38,10 @@
       "advance_lines": [
         "That's my father's hand. Forty of them. He kept writing, all this time.",
         "Wait. Take these back to him. Ten winters of my letters, never sent. There was no road."
+      ],
+      "npc_after_lines": [
+        "I read one of his letters every morning now. He writes about the bakery queue, the weather, the neighbours' dogs.",
+        "He's alive, and he never stopped writing. One day, when the roads hold that far, I'll walk east and knock on his door."
       ]
     },
     {

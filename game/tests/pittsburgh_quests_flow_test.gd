@@ -22,6 +22,7 @@ const MapConstantsRef := preload("res://world/map_constants.gd")
 
 const TEST_DB_PATH := "user://test/pittsburgh_quests_flow_test.db"
 const TEST_DB_TMP := "user://test/pittsburgh_quests_flow_test.db.tmp"
+const TEST_NH_PATH := "user://test/pittsburgh_quests_flow_nh.json"
 const BATCH_SEED := 202620701
 const BATCH_TRIALS := 1000
 const PIT_PLACE := "city:pittsburgh"
@@ -92,17 +93,41 @@ static func _fake_move(mid: int) -> Dictionary:
 
 
 func _cleanup_test_db() -> void:
+	NeighbourhoodsRef.set_config_path_for_tests("")
 	DB.close()
-	for p in [TEST_DB_PATH, TEST_DB_PATH + "-wal", TEST_DB_PATH + "-shm", TEST_DB_TMP]:
+	for p in [TEST_DB_PATH, TEST_DB_PATH + "-wal", TEST_DB_PATH + "-shm", TEST_DB_TMP, TEST_NH_PATH]:
 		var abs_p := ProjectSettings.globalize_path(p)
 		if FileAccess.file_exists(abs_p):
 			DirAccess.remove_absolute(abs_p)
 	DB.configure_paths(DB.DEFAULT_DB_PATH, DB.DEFAULT_DB_TMP_PATH)
 
 
+# Temporary ready=true test roster until Item 208 turns city:pittsburgh live (Item 216, §0.3 / §12:1329).
+func _enable_pit_ready_for_test() -> void:
+	NeighbourhoodsRef.set_config_path_for_tests("")
+	if NeighbourhoodsRef.is_ready(PIT_PLACE):
+		return
+	var doc := JSON.parse_string(FileAccess.get_file_as_string("res://config/neighbourhoods.json")) as Dictionary
+	var cities: Array = doc.get("cities", []) as Array
+	for i in range(cities.size()):
+		if cities[i] is Dictionary and str((cities[i] as Dictionary).get("place_id", "")) == PIT_PLACE:
+			var c: Dictionary = (cities[i] as Dictionary).duplicate(true)
+			c["ready"] = true
+			cities[i] = c
+	doc["cities"] = cities
+	var abs_p := ProjectSettings.globalize_path(TEST_NH_PATH)
+	DirAccess.make_dir_recursive_absolute(abs_p.get_base_dir())
+	var fh := FileAccess.open(abs_p, FileAccess.WRITE)
+	if fh != null:
+		fh.store_string(JSON.stringify(doc))
+		fh.close()
+	NeighbourhoodsRef.set_config_path_for_tests(TEST_NH_PATH)
+
+
 func _reset_db() -> void:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://test"))
 	_cleanup_test_db()
+	_enable_pit_ready_for_test()
 	DB.configure_paths(TEST_DB_PATH, TEST_DB_TMP)
 	DB.assert_test_safe()
 	DB.init_db()

@@ -193,30 +193,33 @@ func _check_c_catch_up() -> String:
 	return ""
 
 
-## (d, falsifying) On TownMap, city:pittsburgh (lit, not ready) is disabled with Status: Not built yet,
-## while DC (complete, ready) stays ◎ with Status: City Complete.
+## (d, falsifying) On TownMap, city:providence (lit, not ready) stays enabled ("●", Status: Not built yet)
+## and clicking it sets "Not built yet: Providence", while DC (complete, ready) stays ◎ with Status: City Complete.
 func _check_d_town_map_states() -> String:
 	_reset_db()
 	_seed_dc_five_finished()
 	DB.upsert_neighbourhood_state("hood:washington-dc:lincoln-memorial", "city:washington-dc", 3, "finale", 120)
-	DB.insert_distort_entry("city:pittsburgh", 121, "spread")
+	DB.insert_distort_entry("city:providence", 121, "spread")
 
 	var tm: Control = TownMapScene.instantiate() as Control
 	add_child(tm)
 	tm.call("load_places_from_config", "res://config/famous_places.json")
 
-	var pitt_btn: Button = tm.call("get_marker", "city:pittsburgh") as Button
+	var prov_btn: Button = tm.call("get_marker", "city:providence") as Button
 	var dc_btn: Button = tm.call("get_marker", "city:washington-dc") as Button
 	var errs: Array[String] = []
-	if pitt_btn == null:
-		errs.append("missing city:pittsburgh marker")
+	if prov_btn == null:
+		errs.append("missing city:providence marker")
 	else:
-		if not pitt_btn.disabled:
-			errs.append("city:pittsburgh button must be disabled")
-		if pitt_btn.text != "●":
-			errs.append("city:pittsburgh text='%s' expected '●'" % pitt_btn.text)
-		if not pitt_btn.tooltip_text.contains("Status: Not built yet"):
-			errs.append("city:pittsburgh tooltip missing 'Status: Not built yet': '%s'" % pitt_btn.tooltip_text)
+		if prov_btn.disabled:
+			errs.append("city:providence button must remain enabled (disabled=false)")
+		if prov_btn.text != "●":
+			errs.append("city:providence text='%s' expected '●'" % prov_btn.text)
+		if not prov_btn.tooltip_text.contains("Status: Not built yet"):
+			errs.append("city:providence tooltip missing 'Status: Not built yet': '%s'" % prov_btn.tooltip_text)
+		prov_btn.pressed.emit()
+		if tm.info_label == null or tm.info_label.text != "Not built yet: Providence":
+			errs.append("city:providence click info_label='%s' expected 'Not built yet: Providence'" % (tm.info_label.text if tm.info_label != null else "<null>"))
 	if dc_btn == null:
 		errs.append("missing city:washington-dc marker")
 	else:
@@ -232,36 +235,36 @@ func _check_d_town_map_states() -> String:
 	return ""
 
 
-## (e, falsifying) distort_to_place("city:pittsburgh") returns null & opens no map view;
-## select_place("city:pittsburgh") returns false, emits no place_selected, sets "Not built yet: Pittsburgh".
+## (e, falsifying) distort_to_place("city:providence") returns null & opens no map view;
+## select_place("city:providence") returns false, emits no place_selected, sets "Not built yet: Providence".
 func _check_e_unbuilt_refused() -> String:
 	_reset_db()
-	DB.insert_distort_entry("city:pittsburgh", 125, "spread")
+	DB.insert_distort_entry("city:providence", 125, "spread")
 	var main_node: Node = MainScript.new()
 	main_node.set_meta("skip_ready_boot", true)
 	add_child(main_node)
 	var before_children := main_node.get_child_count()
-	var mv: Node = main_node.distort_to_place("city:pittsburgh", true)
+	var mv: Node = main_node.distort_to_place("city:providence", true)
 	var after_children := main_node.get_child_count()
 	var errs: Array[String] = []
 	if mv != null:
-		errs.append("distort_to_place('city:pittsburgh') returned non-null node %s" % str(mv))
+		errs.append("distort_to_place('city:providence') returned non-null node %s" % str(mv))
 		_free_node(mv)
 	if after_children != before_children:
-		errs.append("distort_to_place('city:pittsburgh') changed child count (%d -> %d)" % [before_children, after_children])
+		errs.append("distort_to_place('city:providence') changed child count (%d -> %d)" % [before_children, after_children])
 
 	var tm: Control = TownMapScene.instantiate() as Control
 	main_node.add_child(tm)
 	tm.call("load_places_from_config", "res://config/famous_places.json")
 	var emitted := {"count": 0}
 	tm.connect("place_selected", func(_pid: String, _lat: float, _lon: float): emitted["count"] += 1)
-	var sel_ok: bool = bool(tm.call("select_place", "city:pittsburgh"))
+	var sel_ok: bool = bool(tm.call("select_place", "city:providence"))
 	if sel_ok:
-		errs.append("select_place('city:pittsburgh') returned true")
+		errs.append("select_place('city:providence') returned true")
 	if int(emitted["count"]) != 0:
-		errs.append("select_place('city:pittsburgh') emitted place_selected (%d)" % int(emitted["count"]))
-	if tm.info_label == null or tm.info_label.text != "Not built yet: Pittsburgh":
-		errs.append("info_label='%s' expected 'Not built yet: Pittsburgh'" % (tm.info_label.text if tm.info_label != null else "<null>"))
+		errs.append("select_place('city:providence') emitted place_selected (%d)" % int(emitted["count"]))
+	if tm.info_label == null or tm.info_label.text != "Not built yet: Providence":
+		errs.append("info_label='%s' expected 'Not built yet: Providence'" % (tm.info_label.text if tm.info_label != null else "<null>"))
 	_free_node(tm)
 	_free_node(main_node)
 	if not errs.is_empty():

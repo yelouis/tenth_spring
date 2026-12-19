@@ -849,13 +849,14 @@ func _check_h_give_disabled_on_key_items_and_mode_hints() -> String:
 	bs.call("open_for_db", DB, AssetDBRef.DEFAULT_CACHE_DIR, true)
 
 	var h_pocket := "Left / Right  pocket        Up / Down  choose        Enter  use, give or toss        X  close"
+	var h_key_items := "Left / Right  pocket        Up / Down  choose        Enter  use        X  close"
 	var h_use := "Up / Down  choose        Enter  use        X  back"
 	var h_give := "Up / Down  choose        Enter  give        X  back"
 
 	# (h:a, falsifying) Key Items disable both GIVE and TOSS, unreachable by Up/Down or click
 	bs.call("switch_pocket", 5)
-	if _rendered_hint(bs) != h_pocket:
-		return _fail_bs(bs, "(h:b): browse hint mismatch: '%s'" % _rendered_hint(bs))
+	if _rendered_hint(bs) != h_key_items:
+		return _fail_bs(bs, "(h:b): Key Items browse hint mismatch: '%s'" % _rendered_hint(bs))
 	var rows_k: Array = bs.call("get_pocket_rows", 5) as Array
 	var ki_427 := -1
 	var ki_fk := -1
@@ -870,8 +871,8 @@ func _check_h_give_disabled_on_key_items_and_mode_hints() -> String:
 	for row_idx in [ki_427, ki_fk]:
 		bs.call("select_row", row_idx)
 		_send_key_to(bs, KEY_ENTER)
-		if str(bs.call("get_mode")) != "menu" or _rendered_hint(bs) != h_pocket:
-			return _fail_bs(bs, "(h:b): menu mode or hint mismatch on Key Items")
+		if str(bs.call("get_mode")) != "menu" or _rendered_hint(bs) != h_key_items:
+			return _fail_bs(bs, "(h:b): Key Items menu mode or hint mismatch")
 		if bool(bs.call("is_menu_action_enabled", 1)) or bool(bs.call("is_menu_action_enabled", 2)):
 			return _fail_bs(bs, "(h:a): GIVE or TOSS enabled on Key Items row %d" % row_idx)
 		if str(bs.call("get_menu_action")) != "USE":
@@ -945,6 +946,43 @@ func _check_h_give_disabled_on_key_items_and_mode_hints() -> String:
 	return ""
 
 
+## (e, falsifying; Item 216) Key Items pocket shows "Enter  use", while the other five pockets keep h_pocket.
+func _check_i_key_items_hint() -> String:
+	_reset_db()
+	FieldBagServiceRef.grant_item(DB, 78, 1)
+	FieldBagServiceRef.grant_item(DB, 17, 1)
+	FieldBagServiceRef.grant_item(DB, 4, 1)
+	FieldBagServiceRef.grant_item(DB, 318, 1)
+	FieldBagServiceRef.grant_item(DB, 132, 1)
+	FieldBagServiceRef.grant_item(DB, 427, 1)
+	var b_scr := load(BAG_SCRIPT_PATH) as GDScript
+	var bs: Control = b_scr.new() as Control
+	add_child(bs)
+	bs.call("open_for_db", DB, AssetDBRef.DEFAULT_CACHE_DIR, true)
+
+	var h_pocket := "Left / Right  pocket        Up / Down  choose        Enter  use, give or toss        X  close"
+	var h_key_items := "Left / Right  pocket        Up / Down  choose        Enter  use        X  close"
+	for pi in range(6):
+		bs.call("switch_pocket", pi)
+		var pid := str(bs.call("get_active_pocket_id"))
+		var exp_h := h_key_items if pid == FieldBagServiceRef.POCKET_KEY_ITEMS else h_pocket
+		var got_h := _rendered_hint(bs)
+		if got_h != exp_h:
+			return _fail_bs(bs, "(e): pocket '%s' browse hint '%s' != '%s'" % [pid, got_h, exp_h])
+		bs.call("select_row", 0)
+		_send_key_to(bs, KEY_ENTER)
+		got_h = _rendered_hint(bs)
+		if got_h != exp_h:
+			return _fail_bs(bs, "(e): pocket '%s' menu hint '%s' != '%s'" % [pid, got_h, exp_h])
+		_send_key_to(bs, KEY_X)
+	var ovs: Array = bs.call("get_overflow_entries") as Array
+	if not ovs.is_empty():
+		return _fail_bs(bs, "(e): text overflow in FieldBagScreen: %s" % str(ovs[0]))
+	remove_child(bs)
+	bs.free()
+	return ""
+
+
 func run_test() -> bool:
 	for fn in [
 		Callable(self, "_check_a_open_pockets_close_indoor_and_home"),
@@ -953,6 +991,7 @@ func run_test() -> bool:
 		Callable(self, "_check_f_pinned_bag_lines"),
 		Callable(self, "_check_g_which_move_picker"),
 		Callable(self, "_check_h_give_disabled_on_key_items_and_mode_hints"),
+		Callable(self, "_check_i_key_items_hint"),
 	]:
 		var err: String = str(fn.call())
 		if not err.is_empty():
@@ -962,5 +1001,5 @@ func run_test() -> bool:
 	_cleanup_db()
 	var hold_n := _compute_holdable_item_ids().size()
 	var map_n := ItemIconsRef.load_icon_map().size()
-	print("[FIELD BAG SCREEN TEST OK] a_open_pockets=PASS b_use_give_repel=PASS c_toss_rules=PASS d_key_items=PASS e_icon_map=%d/%d f_pinned_lines=PASS g_which_move=PASS h_bag_slips=PASS" % [map_n, hold_n])
+	print("[FIELD BAG SCREEN TEST OK] a_open_pockets=PASS b_use_give_repel=PASS c_toss_rules=PASS d_key_items=PASS e_icon_map=%d/%d f_pinned_lines=PASS g_which_move=PASS h_bag_slips=PASS i_key_items_hint=PASS" % [map_n, hold_n])
 	return true

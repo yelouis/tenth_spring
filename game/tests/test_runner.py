@@ -397,6 +397,7 @@ def main():
 		"profile_paths_test",
 		"quest_engine_test",
 		"quest_gift_test",
+		"quest_ready_city_test",
 		"quest_trainer_yes_test",
 		"real_save_untouched",
 		"region_import_pause_test",
