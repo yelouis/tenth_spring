@@ -1825,6 +1825,52 @@ func _on_walker_step_blocked(blocked_tile: Vector2i, info: Dictionary) -> void:
 	elif reason == "boulder":
 		_try_start_outdoor_boulder_push(blocked_tile, info)
 
+func _lookup_subway_gate(place_id: String, interior_id: String, route_hint: String) -> Dictionary:
+	var route_id := route_hint.strip_edges()
+	var lore_doc: Dictionary = QuestEngineRef.load_lore_dict(place_id, "subway_lines.json")
+	var line_closed := str(lore_doc.get("line_closed", "")).strip_edges()
+	var line_slug := ""
+	var lpos := interior_id.find(":line-")
+	if lpos >= 0:
+		line_slug = interior_id.substr(lpos + ":line-".length()).strip_edges()
+	var matched: Dictionary = {}
+	var candidates: Array = []
+	var lines_v: Variant = lore_doc.get("lines", null)
+	if lines_v is Array:
+		candidates = lines_v as Array
+	elif lines_v is Dictionary:
+		for k in (lines_v as Dictionary).keys():
+			var ev: Variant = (lines_v as Dictionary)[k]
+			if ev is Dictionary:
+				var ed: Dictionary = (ev as Dictionary).duplicate()
+				if not ed.has("id"):
+					ed["id"] = str(k)
+				candidates.append(ed)
+	for k in lore_doc.keys():
+		if str(k) != "lines" and lore_doc[k] is Dictionary:
+			var ed2: Dictionary = (lore_doc[k] as Dictionary).duplicate()
+			if not ed2.has("id"):
+				ed2["id"] = str(k)
+			candidates.append(ed2)
+	for cv in candidates:
+		if not (cv is Dictionary):
+			continue
+		var cd: Dictionary = cv
+		var cid := str(cd.get("id", "")).strip_edges()
+		var cint := str(cd.get("interior", "")).strip_edges()
+		var crid := str(cd.get("route_id", "")).strip_edges()
+		if cint == interior_id or (not line_slug.is_empty() and (cid == line_slug or cid == "line-" + line_slug or cid == interior_id)) or (not route_id.is_empty() and crid == route_id):
+			matched = cd
+			break
+	if route_id.is_empty():
+		route_id = str(matched.get("route_id", "")).strip_edges()
+	var matched_closed := str(matched.get("line_closed", "")).strip_edges()
+	if not matched_closed.is_empty():
+		line_closed = matched_closed
+	if line_closed.is_empty() and not route_id.is_empty():
+		line_closed = "A chained gate blocks the stairs. The line beyond isn't open yet."
+	return {"route_id": route_id, "line_closed": line_closed}
+
 func _on_walker_door_stepped(door_info: Dictionary) -> void:
 	if not _walk_mode_active or _screenshot_mode:
 		return
@@ -1832,6 +1878,17 @@ func _on_walker_door_stepped(door_info: Dictionary) -> void:
 	var iid := str(d_entry.get("interior", ""))
 	if iid.is_empty():
 		return
+	if int(d_entry.get("stamp_id", 0)) == 172 or not str(d_entry.get("route_id", "")).strip_edges().is_empty() or not str(d_entry.get("interior_floor", "")).strip_edges().is_empty():
+		var gate := _lookup_subway_gate(_active_place_id, iid, str(d_entry.get("route_id", "")))
+		var gate_rid := str(gate.get("route_id", "")).strip_edges()
+		if not gate_rid.is_empty():
+			var db_gate = _get_db()
+			var gate_state := 0
+			if db_gate != null and db_gate.is_open():
+				gate_state = int((db_gate.get_neighbourhood_state(gate_rid) as Dictionary).get("state", 0))
+			if gate_state < 1:
+				open_dialogue([str(gate.get("line_closed", "A chained gate blocks the stairs. The line beyond isn't open yet."))])
+				return
 	var aid := str(door_info.get("area_id", _current_walk_area_id))
 	if bool(_follower.get("active")):
 		var fend: Dictionary = _follower.call("on_door_or_transition") as Dictionary
@@ -1854,6 +1911,9 @@ func _on_walker_door_stepped(door_info: Dictionary) -> void:
 		"return_global_y": ret_global.y,
 		"door_name": str(d_entry.get("name", "")),
 	}
+	var target_floor := str(d_entry.get("interior_floor", "")).strip_edges()
+	if not target_floor.is_empty():
+		return_info["interior_floor"] = target_floor
 	door_entered.emit(iid, return_info)
 	var main_node = get_parent()
 	if main_node != null and main_node.has_method("enter_interior_from_map"):
@@ -1865,6 +1925,30 @@ func set_overlays_visible(show: bool) -> void:
 	var attr_ui := get_node_or_null("AttributionUI") as CanvasLayer
 	if attr_ui != null:
 		attr_ui.visible = show
+
+func _apply_route_far_end_arrival(db, route_id: String, origin_area_id: String, to_area_id: String, use_bicycle: bool, already_charged_min: int) -> void:
+	if route_id.is_empty() or origin_area_id.is_empty() or to_area_id == origin_area_id:
+		return
+	var req_min := NeighbourhoodProgress.route_walk_minutes(route_id, use_bicycle)
+	if already_charged_min < req_min:
+		_world_clock.advance_minutes(req_min - already_charged_min)
+	var prev_state := 0
+	if db != null and db.is_open():
+		var prev_row: Dictionary = db.get_neighbourhood_state(to_area_id)
+		prev_state = int(prev_row.get("state", 0))
+	var wr := NeighbourhoodProgress.walk_route(db, route_id, origin_area_id)
+	if bool(wr.get("ok", false)):
+		invalidate_neighbourhood_state_cache()
+		_fog_dirty = true
+		_sync_fog_field()
+		_update_frustum_culling()
+		if not _distortion_field_manual:
+			refresh_city_distortion_field(false)
+		var hood_name := _area_name(to_area_id)
+		if prev_state < 2:
+			show_banner("Arrived in %s — lamp lit for fast travel." % hood_name)
+		else:
+			show_banner(hood_name)
 
 func resume_from_interior(return_info: Dictionary) -> void:
 	reset_pushed_boulders()
@@ -1881,8 +1965,22 @@ func resume_from_interior(return_info: Dictionary) -> void:
 	if _player_walker != null and db != null and db.is_open():
 		_player_walker.load_auto_run_from_db(db)
 	var ret_aid := str(return_info.get("return_area_id", _current_walk_area_id))
-	var ret_pos := Vector2i(int(return_info.get("return_x", -1)), int(return_info.get("return_y", -1)))
-	place_player_in_area(ret_aid, ret_pos, "S", false)
+	var dest_aid := ret_aid
+	var dest_pos := Vector2i(int(return_info.get("return_x", -1)), int(return_info.get("return_y", -1)))
+	var exit_to_v: Variant = return_info.get("exit_to", null)
+	var exit_route_id := ""
+	if exit_to_v is Dictionary:
+		var et: Dictionary = exit_to_v
+		var et_aid := str(et.get("area_id", "")).strip_edges()
+		var et_at: Variant = et.get("at", null)
+		if not et_aid.is_empty() and et_at is Array and (et_at as Array).size() == 2:
+			dest_aid = et_aid
+			dest_pos = Vector2i(int(et_at[0]), int(et_at[1]))
+			exit_route_id = str(et.get("route_id", "")).strip_edges()
+	var far_end := (not exit_route_id.is_empty() and not ret_aid.is_empty() and dest_aid != ret_aid)
+	if far_end:
+		_apply_route_far_end_arrival(db, exit_route_id, ret_aid, dest_aid, false, 0)
+	place_player_in_area(dest_aid, dest_pos, "S", false)
 	if _camera != null:
 		_camera.make_current()
 		_camera.call_deferred("make_current")
@@ -1934,27 +2032,7 @@ func _on_walker_step_completed(tile: Vector2i, info: Dictionary) -> void:
 		var route_id := _active_route_id if not _active_route_id.is_empty() else _area_route_id(from_aid)
 		if not route_id.is_empty() and not _route_origin_area_id.is_empty():
 			if to_aid != _route_origin_area_id:
-				# Crossed to the far end of the route: flush remaining route travel time & call walk_route
-				var req_min := NeighbourhoodProgress.route_walk_minutes(route_id, TravelItemsService.has_bicycle(db))
-				if _route_time_charged_min < req_min:
-					_world_clock.advance_minutes(req_min - _route_time_charged_min)
-				var prev_state := 0
-				if db != null and db.is_open():
-					var prev_row: Dictionary = db.get_neighbourhood_state(to_aid)
-					prev_state = int(prev_row.get("state", 0))
-				var wr := NeighbourhoodProgress.walk_route(db, route_id, _route_origin_area_id)
-				if bool(wr.get("ok", false)):
-					invalidate_neighbourhood_state_cache()
-					_fog_dirty = true
-					_sync_fog_field()
-					_update_frustum_culling()
-					if not _distortion_field_manual:
-						refresh_city_distortion_field(false)
-					var hood_name := _area_name(to_aid)
-					if prev_state < 2:
-						show_banner("Arrived in %s — lamp lit for fast travel." % hood_name)
-					else:
-						show_banner(hood_name)
+				_apply_route_far_end_arrival(db, route_id, _route_origin_area_id, to_aid, TravelItemsService.has_bicycle(db), _route_time_charged_min)
 			# Else: player turned back into origin neighbourhood — do NOT call walk_route
 		_route_origin_area_id = ""
 		_active_route_id = ""

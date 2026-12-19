@@ -169,7 +169,9 @@ func get_hud_canvas() -> CanvasLayer:
 func get_place_id() -> String:
 	var pid := str(_return_info.get("place_id", "")).strip_edges()
 	if not pid.is_empty(): return pid
-	var parent_aid := str(_compiled.get("area_id", _return_info.get("return_area_id", ""))).strip_edges()
+	var parent_aid := str(_compiled.get("area_id", "")).strip_edges()
+	if parent_aid.is_empty():
+		parent_aid = str(_return_info.get("return_area_id", "")).strip_edges()
 	pid = Neighbourhoods.place_id_from_area(parent_aid)
 	if not pid.is_empty(): return pid
 	pid = Neighbourhoods.place_id_from_interior(str(_compiled.get("id", "")))
@@ -453,7 +455,7 @@ func render_view_cell_32(cell: Vector2i) -> Image:
 			out.set_pixel(px, py, _sample_world_px_with_atlas(Vector2(ox + float(px) + 0.5, oy + float(py) + 0.5), atlas_img))
 	return out
 
-func load_interior(interior_key: String, floor_index: int = 0, cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, force_fallback: bool = false) -> bool:
+func load_interior(interior_key: String, floor_index: int = 0, cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, force_fallback: bool = false, floor_id: String = "") -> bool:
 	var path := InteriorMap.resolve_interior_path(interior_key)
 	if path.is_empty():
 		push_error("InteriorView: unknown interior '%s'" % interior_key)
@@ -462,16 +464,21 @@ func load_interior(interior_key: String, floor_index: int = 0, cache_dir: String
 	if doc.is_empty():
 		push_error("InteriorView: failed to parse interior JSON at %s" % path)
 		return false
-	return load_from_dict(doc, floor_index, cache_dir, force_fallback)
+	return load_from_dict(doc, floor_index, cache_dir, force_fallback, floor_id)
 
-func load_from_dict(doc: Dictionary, floor_index: int = 0, cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, force_fallback: bool = false) -> bool:
+func load_from_dict(doc: Dictionary, floor_index: int = 0, cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, force_fallback: bool = false, floor_id: String = "") -> bool:
 	var comp := InteriorMap.compile(doc)
 	var floors: Array = comp.get("floors", [])
-	if not bool(comp.get("ok", false)) or floor_index < 0 or floor_index >= floors.size():
-		push_error("InteriorView: invalid floor index %d for interior '%s'" % [floor_index, str(doc.get("id", ""))])
+	var resolved_floor := floor_index
+	var fid_clean := floor_id.strip_edges()
+	var fby: Dictionary = comp.get("floor_by_id", {})
+	if not fid_clean.is_empty() and fby.has(fid_clean):
+		resolved_floor = int(fby[fid_clean])
+	if not bool(comp.get("ok", false)) or resolved_floor < 0 or resolved_floor >= floors.size():
+		push_error("InteriorView: invalid floor index %d (floor_id='%s') for interior '%s'" % [resolved_floor, floor_id, str(doc.get("id", ""))])
 		return false
 	_compiled = comp
-	_floor_index = floor_index
+	_floor_index = resolved_floor
 	_cache_dir = cache_dir
 	_force_fallback = force_fallback
 	_open_gates.clear()
@@ -1074,6 +1081,22 @@ func _build_link_map() -> Array[Dictionary]:
 		link_map.append(ldict)
 	return link_map
 
+static func _find_exit_warp_at(fd: Dictionary, tile: Vector2i) -> Dictionary:
+	for wv in (fd.get("warps", []) as Array):
+		if wv is Dictionary and bool((wv as Dictionary).get("exit_interior", false)):
+			var wat: Variant = InteriorMap._parse_vec2i((wv as Dictionary).get("at", null))
+			if wat is Vector2i and (wat as Vector2i) == tile:
+				return wv as Dictionary
+	return {}
+
+static func _first_exit_warp_pos(fd: Dictionary) -> Vector2i:
+	for wv in (fd.get("warps", []) as Array):
+		if wv is Dictionary and bool((wv as Dictionary).get("exit_interior", false)):
+			var wat: Variant = InteriorMap._parse_vec2i((wv as Dictionary).get("at", null))
+			if wat is Vector2i:
+				return wat as Vector2i
+	return Vector2i(-1, -1)
+
 func enable_walking(spawn_tile: Vector2i = Vector2i(-1, -1), facing_str: String = "N", return_info: Dictionary = {}, clock_override = null, db_override = null) -> bool:
 	var floors: Array = _compiled.get("floors", [])
 	if _floor_index < 0 or _floor_index >= floors.size():
@@ -1107,8 +1130,13 @@ func enable_walking(spawn_tile: Vector2i = Vector2i(-1, -1), facing_str: String 
 	var resolved_facing := facing_str
 	if target_pos.x < 0 or target_pos.y < 0:
 		var dms: Array = fd.get("door_mats", [])
-		if not dms.is_empty():
+		var ew_pos := _first_exit_warp_pos(fd)
+		if _floor_index != 0 and ew_pos.x >= 0:
+			target_pos = ew_pos
+		elif not dms.is_empty():
 			target_pos = dms[0] as Vector2i
+		elif ew_pos.x >= 0:
+			target_pos = ew_pos
 		else:
 			target_pos = Vector2i(int(fd["w"]) / 2, int(fd["h"]) - 2)
 	else:
@@ -1276,11 +1304,12 @@ func _evaluate_interior_step(from_tile: Vector2i, dir: Vector2i) -> Dictionary:
 	var h := int(fd["h"])
 	var tiles: PackedByteArray = fd["tiles"]
 
-	# Stepping South off a floor-0 door_mat exits the interior cleanly
-	if _floor_index == 0 and dir == Vector2i(0, 1):
-		if from_tile.x >= 0 and from_tile.x < w and from_tile.y >= 0 and from_tile.y < h:
-			if int(tiles[from_tile.y * w + from_tile.x]) == InteriorTiles.TILE_INT_DOOR_MAT:
-				return {"action": "door", "exit_interior": true}
+	# Stepping South off a door_mat (floor 0) or an exit_interior warp (any floor) exits cleanly
+	if dir == Vector2i(0, 1) and from_tile.x >= 0 and from_tile.x < w and from_tile.y >= 0 and from_tile.y < h:
+		var exit_warp := _find_exit_warp_at(fd, from_tile)
+		var is_f0_mat := (_floor_index == 0 and int(tiles[from_tile.y * w + from_tile.x]) == InteriorTiles.TILE_INT_DOOR_MAT)
+		if is_f0_mat or not exit_warp.is_empty():
+			return {"action": "door", "exit_interior": true, "exit_warp": exit_warp}
 
 	var to := from_tile + dir
 	if _boulder_sprites_by_pos.has(to):
@@ -1393,6 +1422,13 @@ func reset_pushed_boulders() -> void:
 	_rebuild_block_mask()
 	_sync_modal_input_lock()
 
+func _build_door_exit_return_info(exit_warp: Dictionary = {}) -> Dictionary:
+	var ret := _return_info.duplicate(true)
+	var et_v: Variant = exit_warp.get("exit_to", null)
+	if et_v is Dictionary:
+		ret["exit_to"] = (et_v as Dictionary).duplicate(true)
+	return ret
+
 func _on_interior_door_stepped(door_info: Dictionary) -> void:
 	if bool(door_info.get("exit_interior", false)):
 		if _leave_prompt != null and is_instance_valid(_leave_prompt) and _leave_prompt.visible:
@@ -1406,7 +1442,10 @@ func _on_interior_door_stepped(door_info: Dictionary) -> void:
 			_open_leave_prompt()
 			return
 		reset_pushed_boulders()
-		exit_requested.emit(_return_info.duplicate(true))
+		if _world_clock != null and _world_clock.has_method("save_to_db"):
+			_world_clock.save_to_db()
+		var exit_warp: Dictionary = door_info.get("exit_warp", {}) if door_info.get("exit_warp") is Dictionary else {}
+		exit_requested.emit(_build_door_exit_return_info(exit_warp))
 
 func _on_interior_step_completed(tile: Vector2i, info: Dictionary) -> void:
 	var floors: Array = _compiled.get("floors", [])
@@ -1414,6 +1453,9 @@ func _on_interior_step_completed(tile: Vector2i, info: Dictionary) -> void:
 		return
 	var fd: Dictionary = floors[_floor_index]
 	var floor_by_id: Dictionary = _compiled.get("floor_by_id", {})
+	var w := int(fd["w"])
+	var h := int(fd["h"])
+	var tiles: PackedByteArray = fd["tiles"]
 
 	# 1. Stairs & warps
 	for tr_key in ["stairs", "warps"]:
@@ -1423,6 +1465,12 @@ func _on_interior_step_completed(tile: Vector2i, info: Dictionary) -> void:
 			var tr: Dictionary = tr_v
 			var at_v: Variant = InteriorMap._parse_vec2i(tr.get("at", null))
 			if at_v is Vector2i and (at_v as Vector2i) == tile:
+				if tr_key == "warps" and bool(tr.get("exit_interior", false)):
+					var on_mat_warp := (tile.x >= 0 and tile.x < w and tile.y >= 0 and tile.y < h and int(tiles[tile.y * w + tile.x]) == InteriorTiles.TILE_INT_DOOR_MAT)
+					if not on_mat_warp:
+						_on_interior_door_stepped({"exit_interior": true, "exit_warp": tr})
+						return
+					continue
 				var to_fid := str(tr.get("to_floor", ""))
 				var to_v: Variant = InteriorMap._parse_vec2i(tr.get("to", null))
 				if floor_by_id.has(to_fid) and to_v is Vector2i:
@@ -1431,9 +1479,6 @@ func _on_interior_step_completed(tile: Vector2i, info: Dictionary) -> void:
 					return
 
 	# 2. Gust arrows (Emerald 8 frames/tile = 7.5 tps)
-	var w := int(fd["w"])
-	var h := int(fd["h"])
-	var tiles: PackedByteArray = fd["tiles"]
 	if not bool(info.get("slide_end", false)) and tile.x >= 0 and tile.x < w and tile.y >= 0 and tile.y < h:
 		var cls := int(tiles[tile.y * w + tile.x])
 		if InteriorTiles.is_gust_arrow(cls):
@@ -1450,7 +1495,7 @@ func _on_interior_step_completed(tile: Vector2i, info: Dictionary) -> void:
 	persist_indoor_session()
 	if not _screenshot_active:
 		FamiliarityService.record_visit_day(_get_db(), get_place_id(), _world_clock.day_number() if _world_clock != null else 1)
-	var on_door_mat := (tile.x >= 0 and tile.x < w and tile.y >= 0 and tile.y < h and int(tiles[tile.y * w + tile.x]) == InteriorTiles.TILE_INT_DOOR_MAT)
+	var on_door_mat := (tile.x >= 0 and tile.x < w and tile.y >= 0 and tile.y < h and int(tiles[tile.y * w + tile.x]) == InteriorTiles.TILE_INT_DOOR_MAT) or not _find_exit_warp_at(fd, tile).is_empty()
 	if not _screenshot_active and not on_door_mat:
 		_evaluate_indoor_step_encounter(tile)
 
@@ -1589,9 +1634,13 @@ func _resolve_parent_door_global_tile(parent_aid: String) -> Vector2i:
 func _evaluate_indoor_step_encounter(tile: Vector2i) -> void:
 	var db = _get_db()
 	if db == null or not db.is_open(): _last_step_encounter_result = {}; return
+	var floors: Array = _compiled.get("floors", [])
+	var fd: Dictionary = floors[_floor_index] if (_floor_index >= 0 and _floor_index < floors.size()) else {}
 	var is_haunted := str(_compiled.get("atmosphere", "normal")).strip_edges().to_lower() == "haunted"
+	var enc_zone := str(fd.get("encounter_zone", "")).strip_edges().to_lower()
+	var has_encounters := is_haunted or not enc_zone.is_empty()
 	var bag := EmeraldYesNoPrompt.load_bag_counts(db); var party: Array = db.get_party()
-	if not is_haunted or party.is_empty() or PcBoxService.count_able_in_party(party) <= 0:
+	if not has_encounters or party.is_empty() or PcBoxService.count_able_in_party(party) <= 0:
 		if _repel.is_active():
 			var tick := _repel.on_step(bag); persist_repel_state()
 			_last_step_encounter_result = {"triggered": false, "repelled": false, "in_haunted_interior": is_haunted, "repel_steps_remaining": int(tick["steps_remaining"]), "repel_expired": bool(tick["expired"]), "prompt_reuse": bool(tick["prompt_reuse"]), "reuse_item_id": int(tick["reuse_item_id"]), "defer_repel_expiry": false}
@@ -1600,10 +1649,18 @@ func _evaluate_indoor_step_encounter(tile: Vector2i) -> void:
 			_last_step_encounter_result = {"triggered": false, "repelled": false, "in_haunted_interior": is_haunted}
 		return
 	var interior_id := str(_compiled.get("id", ""))
-	var parent_aid := str(_compiled.get("area_id", _return_info.get("return_area_id", ""))).strip_edges()
-	var parent_dict := Neighbourhoods.area(parent_aid)
-	var haunt_site := str(parent_dict.get("haunt_site", "")).strip_edges().to_lower()
-	if haunt_site.is_empty(): haunt_site = "ruins"
+	var parent_aid := str(_compiled.get("area_id", "")).strip_edges()
+	if parent_aid.is_empty():
+		parent_aid = str(_return_info.get("return_area_id", "")).strip_edges()
+	var effective_zone := ""
+	var tile_cls := TileSynth2.TILE_GRASS
+	if is_haunted:
+		var parent_dict := Neighbourhoods.area(parent_aid)
+		effective_zone = str(parent_dict.get("haunt_site", "")).strip_edges().to_lower()
+		if effective_zone.is_empty(): effective_zone = "ruins"
+	else:
+		effective_zone = enc_zone
+		tile_cls = TileSynth2.TILE_TALL_GRASS
 	var place_id := get_place_id()
 	if place_id.is_empty():
 		_last_step_encounter_result = {"triggered": false, "repelled": false, "in_haunted_interior": is_haunted}
@@ -1612,14 +1669,16 @@ func _evaluate_indoor_step_encounter(tile: Vector2i) -> void:
 	if starter_pid.is_empty(): starter_pid = place_id
 	var time_band := _world_clock.time_band() if _world_clock != null else "day"
 	var step_ctx: Dictionary = {
-		"tile_class": TileSynth2.TILE_GRASS, "in_haunted_interior": true, "in_home_porch": false, "intrusion_active": false,
-		"area_id": parent_aid, "starter_place_id": starter_pid, "zone": haunt_site, "trainer_level": LevelRule.trainer_level_for_db(db),
+		"tile_class": tile_cls, "in_haunted_interior": is_haunted, "in_home_porch": false, "intrusion_active": false,
+		"area_id": parent_aid, "starter_place_id": starter_pid, "zone": effective_zone, "trainer_level": LevelRule.trainer_level_for_db(db),
 		"biome": CellClassifier.place_baseline_biome(place_id),
 		"region": str(CellClassifier.resolve_region_and_place(0, 0, place_id).get("region", Neighbourhoods.place_region(place_id))),
 		"time_band": time_band, "haunt_stage": 0, "familiarity_tier": FamiliarityService.get_tier(db, place_id),
 		"in_distortion_field": false, "anchors_held": 0,
 		"lead_pokemon": party[0], "cache_dir": _cache_dir,
 	}
+	if not is_haunted:
+		step_ctx["encounter_zone"] = enc_zone
 	if _encounter_species_lookup.is_valid(): step_ctx["species_lookup"] = _encounter_species_lookup
 	if _encounter_move_lookup.is_valid(): step_ctx["move_lookup"] = _encounter_move_lookup
 	var res := _repel.step_with_encounter_roller(step_ctx, bag, _encounter_rng)
@@ -1631,15 +1690,21 @@ func _evaluate_indoor_step_encounter(tile: Vector2i) -> void:
 	var wild_inst: Object = res.get("wild_instance", null) as Object
 	if wild_inst == null: return
 	var door_g := _resolve_parent_door_global_tile(parent_aid)
-	wild_encounter_triggered.emit({
+	var caught_cat := ("haunted_interior:" + effective_zone) if is_haunted else effective_zone
+	var e_opts := {"encounter_zone": effective_zone, "zone": effective_zone, "place_field_id": effective_zone, "in_distortion_field": false, "is_night": time_band == "night", "is_haunted_interior": is_haunted, "is_water_encounter": false, "is_fishing": false, "cache_dir": _cache_dir}
+	var payload := {
 		"source": "interior", "place_id": place_id, "wild_instance": wild_inst,
-		"engine_opts": {"encounter_zone": haunt_site, "zone": haunt_site, "place_field_id": haunt_site, "in_distortion_field": false, "is_night": time_band == "night", "is_haunted_interior": true, "is_water_encounter": false, "is_fishing": false, "cache_dir": _cache_dir},
-		"commit_ctx": {"caught_area_id": interior_id, "caught_cell_x": door_g.x, "caught_cell_y": door_g.y, "caught_category": "haunted_interior:" + haunt_site, "caught_game_day": _world_clock.day_number() if _world_clock != null else 1},
-		"transition_opts": {"zone": haunt_site, "enemy_level": int(wild_inst.get("level")), "player_level": EmeraldYesNoPrompt.first_able_level(party), "is_water": false, "is_cave": haunt_site == "ruins", "is_flash": false, "cache_dir": _cache_dir, "no_rom": _force_fallback},
+		"engine_opts": e_opts,
+		"commit_ctx": {"caught_area_id": interior_id, "caught_cell_x": door_g.x, "caught_cell_y": door_g.y, "caught_category": caught_cat, "caught_game_day": _world_clock.day_number() if _world_clock != null else 1},
+		"transition_opts": {"zone": effective_zone, "enemy_level": int(wild_inst.get("level")), "player_level": EmeraldYesNoPrompt.first_able_level(party), "is_water": false, "is_cave": (effective_zone == "ruins" or effective_zone == "subway"), "is_flash": false, "cache_dir": _cache_dir, "no_rom": _force_fallback},
 		"deferred_repel_expiry": expiry if bool(res.get("defer_repel_expiry", false)) else {},
 		"street_key": "", "roll_result": res, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup, "no_rom": _force_fallback,
 		"return_snapshot": {"source": "interior", "area_id": parent_aid, "local_tile": tile, "global_tile": tile, "interior_id": interior_id, "floor_index": _floor_index, "floor_id": get_current_floor_id(), "facing": _player_walker.facing if _player_walker != null else "S", "clock_minutes": _world_clock.game_epoch_minutes if _world_clock != null else 0},
-	})
+	}
+	if interior_id.begins_with("new-york:line-"):
+		e_opts["battle_background"] = "subway_station"
+		payload["battle_background"] = "subway_station"
+	wild_encounter_triggered.emit(payload)
 
 func get_dialogue_box() -> Control:
 	if _dialogue_box == null or not is_instance_valid(_dialogue_box):
@@ -2316,12 +2381,15 @@ func _on_trainer_battle_prompt_decided(accepted: bool) -> void:
 		aid = str(_return_info.get("return_area_id", "")).strip_edges()
 	if aid.is_empty() and not pid.is_empty():
 		aid = Neighbourhoods.finale_area_id(pid)
-	trainer_battle_requested.emit(TrainerBattleServiceRef.build_battle_payload(_get_db(), pb.get("spec", {}) as Dictionary, {
+	var t_payload: Dictionary = TrainerBattleServiceRef.build_battle_payload(_get_db(), pb.get("spec", {}) as Dictionary, {
 		"source": "interior", "place_id": pid, "area_id": aid, "zone": "building",
 		"is_night": _world_clock != null and _world_clock.time_band() == "night", "game_day": _current_game_day(), "cache_dir": _cache_dir,
 		"no_rom": _force_fallback, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup,
 		"return_snapshot": {"area_id": aid, "interior_id": get_interior_id(), "floor_id": get_current_floor_id(), "local_tile": _player_walker.grid_pos if _player_walker != null else Vector2i.ZERO},
-	}))
+	})
+	if get_interior_id().begins_with("new-york:line-"):
+		t_payload["battle_background"] = "subway_station"
+	trainer_battle_requested.emit(t_payload)
 
 func on_quest_trainer_battle_won(battle_id: String, _quest_id: String = "") -> Dictionary:
 	var qres := QuestEngineRef.on_trainer_battle_won(_get_db(), battle_id, _quest_ctx())

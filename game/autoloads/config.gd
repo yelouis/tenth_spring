@@ -12,6 +12,7 @@ var corridor_reveal_meters: float = 60.0
 var base_access_meters: float = 500.0
 var grass_encounter_rate: float = 0.10
 var haunted_interior_encounter_rate: float = 0.12
+var subway_encounter_rate: float = 0.05
 var legendary_respawn_game_days: int = 30
 var party_size: int = 6
 var bag_cache_decay_game_days: int = 3
@@ -72,6 +73,7 @@ func load_tuning_config(path: String) -> void:
 		base_access_meters = json.get("baseAccessMeters", base_access_meters)
 		grass_encounter_rate = json.get("grassEncounterRate", grass_encounter_rate)
 		haunted_interior_encounter_rate = json.get("hauntedInteriorEncounterRate", haunted_interior_encounter_rate)
+		subway_encounter_rate = float(json.get("subwayEncounterRate", json.get("subway_encounter_rate", subway_encounter_rate)))
 		legendary_respawn_game_days = json.get("legendaryRespawnGameDays", legendary_respawn_game_days)
 		party_size = json.get("partySize", party_size)
 		bag_cache_decay_game_days = json.get("bagCacheDecayGameDays", bag_cache_decay_game_days)

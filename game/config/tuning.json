@@ -11,6 +11,7 @@
   "baseAccessMeters": 500.0,
   "grassEncounterRate": 0.10,
   "hauntedInteriorEncounterRate": 0.12,
+  "subwayEncounterRate": 0.05,
   "legendaryRespawnGameDays": 30,
   "partySize": 6,
   "bagCacheDecayGameDays": 3,

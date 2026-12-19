@@ -6,6 +6,7 @@ extends RefCounted
 
 const InteriorTiles := preload("res://world/interior/interior_tiles.gd")
 const InteriorMap := preload("res://world/interior/interior_map.gd")
+const SpawnDirectorRef := preload("res://encounters/spawn_director.gd")
 
 const DIRS: Array[Vector2i] = [
 	Vector2i(0, -1),
@@ -356,6 +357,19 @@ static func _can_interact_rect(reached: Dictionary, fi: int, at: Vector2i, w: in
 				return true
 	return false
 
+static func _is_exit_point(fd: Dictionary, fi: int, p: Vector2i) -> bool:
+	if fi == 0:
+		var tiles0: PackedByteArray = fd["tiles"]
+		var w0 := int(fd["w"])
+		if int(tiles0[p.y * w0 + p.x]) == InteriorTiles.TILE_INT_DOOR_MAT:
+			return true
+	for wv in (fd.get("warps", []) as Array):
+		if wv is Dictionary and bool((wv as Dictionary).get("exit_interior", false)):
+			var wat: Variant = InteriorMap._parse_vec2i((wv as Dictionary).get("at", null))
+			if wat is Vector2i and (wat as Vector2i) == p:
+				return true
+	return false
+
 static func _can_return_to_exit(floors: Array, block_masks: Array, link_map: Array, start_fi: int, start_p: Vector2i) -> bool:
 	var seen: Dictionary = {}
 	var q: Array[Dictionary] = [{"f": start_fi, "p": start_p}]
@@ -367,10 +381,8 @@ static func _can_return_to_exit(floors: Array, block_masks: Array, link_map: Arr
 		var fi := int(cur["f"])
 		var p: Vector2i = cur["p"]
 		var fd: Dictionary = floors[fi]
-		if fi == 0:
-			var tiles0: PackedByteArray = fd["tiles"]
-			if int(tiles0[p.y * int(fd["w"]) + p.x]) == InteriorTiles.TILE_INT_DOOR_MAT:
-				return true
+		if _is_exit_point(fd, fi, p):
+			return true
 		var bm: PackedByteArray = block_masks[fi]
 		for d in DIRS:
 			var np := p + d
@@ -434,6 +446,18 @@ static func check(compiled: Dictionary) -> Dictionary:
 			_check_pass_adjacency(fd, fd["stamps"] as Array, "stamp", "id", fid, w, h, bm_with_props, rule_errors)
 			_check_pass_adjacency(fd, fd.get("fixtures", []) as Array, "fixture", "fixture", fid, w, h, bm_with_props, rule_errors)
 
+			var ez := str(fd.get("encounter_zone", "")).strip_edges().to_lower()
+			if not ez.is_empty():
+				var zones_map: Dictionary = SpawnDirectorRef.get_spawn_tables().get("zones", {}) as Dictionary
+				if not zones_map.has(ez):
+					(rule_errors["I5"] as Array).append("floor %s unknown encounter_zone '%s'" % [fid, ez])
+
+			for p_v in (fd.get("patrol_at", []) as Array):
+				if p_v is Vector2i:
+					var pt: Vector2i = p_v
+					if not _is_tile_passable(fd, bm_with_props, pt.x, pt.y):
+						(rule_errors["I5"] as Array).append("floor %s patrol_at %s is blocked or out of bounds" % [fid, str(pt)])
+
 	# -------------------------------------------------------------
 	# I3: Valid walkable stair/warp endpoints
 	# -------------------------------------------------------------
@@ -464,6 +488,20 @@ static func check(compiled: Dictionary) -> Dictionary:
 					var src_cls := int(tiles[at_p.y * w + at_p.x])
 					if not InteriorTiles.is_walkable(src_cls):
 						(rule_errors["I3"] as Array).append("floor %s %s origin %s is non-walkable class %d" % [fid, kind_key, str(at_p), src_cls])
+					if kind_key == "warps" and bool(tr.get("exit_interior", false)):
+						if tr.has("exit_to"):
+							var exit_to_v: Variant = tr.get("exit_to", null)
+							if not (exit_to_v is Dictionary):
+								(rule_errors["I3"] as Array).append("floor %s warp exit_to must be a dictionary" % fid)
+							else:
+								var et: Dictionary = exit_to_v
+								if str(et.get("area_id", "")).strip_edges().is_empty():
+									(rule_errors["I3"] as Array).append("floor %s warp exit_to missing non-empty area_id" % fid)
+								if not (InteriorMap._parse_vec2i(et.get("at", null)) is Vector2i):
+									(rule_errors["I3"] as Array).append("floor %s warp exit_to missing valid 'at' [x, y]" % fid)
+								if et.has("route_id") and typeof(et["route_id"]) != TYPE_STRING:
+									(rule_errors["I3"] as Array).append("floor %s warp exit_to 'route_id' must be a string" % fid)
+						continue
 					if not floor_by_id.has(to_fid):
 						(rule_errors["I3"] as Array).append("floor %s %s references unknown target floor '%s'" % [fid, kind_key, to_fid])
 						continue
@@ -543,6 +581,13 @@ static func check(compiled: Dictionary) -> Dictionary:
 					var obj_at_v: Variant = InteriorMap._parse_vec2i((obj_v as Dictionary).get("at", null))
 					if obj_at_v is Vector2i and not _can_interact_point(reached, f_idx, obj_at_v as Vector2i):
 						(rule_errors["I4"] as Array).append("floor %s %s at %s is unreachable" % [fid, list_key, str(obj_at_v)])
+
+			# Patrol tiles
+			for p_v in (fd.get("patrol_at", []) as Array):
+				if p_v is Vector2i:
+					var p_pat: Vector2i = p_v
+					if not reached.has("%d:%d:%d" % [f_idx, p_pat.x, p_pat.y]):
+						(rule_errors["I4"] as Array).append("floor %s patrol_at %s is unreachable" % [fid, str(p_pat)])
 
 			# Capstone & item-ball stamps
 			for st_v in (fd["stamps"] as Array):

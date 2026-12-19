@@ -15,6 +15,7 @@ const AssetDBRef := preload("res://rom/asset_db.gd")
 
 const GRASS_ENCOUNTER_RATE: float = 0.10
 const HAUNTED_INTERIOR_ENCOUNTER_RATE: float = 0.12
+const SUBWAY_ENCOUNTER_RATE: float = 0.05
 const FISHING_DEFAULT_RATE: float = 0.50
 
 
@@ -37,6 +38,13 @@ static func get_haunted_interior_encounter_rate() -> float:
 	if cfg != null and "haunted_interior_encounter_rate" in cfg:
 		return float(cfg.get("haunted_interior_encounter_rate"))
 	return HAUNTED_INTERIOR_ENCOUNTER_RATE
+
+
+static func get_subway_encounter_rate() -> float:
+	var cfg := _get_config()
+	if cfg != null and "subway_encounter_rate" in cfg:
+		return float(cfg.get("subway_encounter_rate"))
+	return SUBWAY_ENCOUNTER_RATE
 
 
 static func familiarity_tier_from_days(explore_days: int) -> String:
@@ -234,10 +242,15 @@ static func on_player_step(step_ctx: Dictionary, rng: RandomNumberGenerator = nu
 	var in_haunted_interior: bool = bool(step_ctx.get("in_haunted_interior", false))
 	var is_fishing: bool = bool(step_ctx.get("is_fishing", false))
 	var tile_class: int = int(step_ctx.get("tile_class", TileSynth2.TILE_GRASS))
+	var encounter_zone: String = str(step_ctx.get("encounter_zone", "")).strip_edges().to_lower()
 
 	var base_rate: float = 0.0
 	if in_haunted_interior:
 		base_rate = get_haunted_interior_encounter_rate()
+	elif encounter_zone == "subway":
+		base_rate = get_subway_encounter_rate()
+	elif not encounter_zone.is_empty():
+		base_rate = get_grass_encounter_rate()
 	elif is_fishing:
 		base_rate = float(step_ctx.get("fishing_base_rate", FISHING_DEFAULT_RATE))
 	elif tile_class == TileSynth2.TILE_TALL_GRASS:

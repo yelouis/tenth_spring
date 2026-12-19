@@ -5,6 +5,7 @@
     "cemetery": 0.6,
     "ruins": 0.45,
     "hospital": 0.3,
+    "subway": 0.3,
     "institutional": 0.12,
     "retail": 0.08,
     "downtown": 0.08,
@@ -15195,6 +15196,143 @@
           "biomes": [
             "mountains",
             "desert"
+          ],
+          "regions": [
+            "all"
+          ]
+        }
+      ]
+    },
+    "subway": {
+      "base_ghost_share": 0.3,
+      "regular": [
+        {
+          "dex": 19,
+          "weight": 30,
+          "biomes": [
+            "all"
+          ],
+          "regions": [
+            "all"
+          ]
+        },
+        {
+          "dex": 41,
+          "weight": 25,
+          "biomes": [
+            "all"
+          ],
+          "regions": [
+            "all"
+          ]
+        },
+        {
+          "dex": 81,
+          "weight": 20,
+          "biomes": [
+            "all"
+          ],
+          "regions": [
+            "all"
+          ]
+        },
+        {
+          "dex": 100,
+          "weight": 15,
+          "biomes": [
+            "all"
+          ],
+          "regions": [
+            "all"
+          ]
+        },
+        {
+          "dex": 88,
+          "weight": 15,
+          "biomes": [
+            "all"
+          ],
+          "regions": [
+            "all"
+          ]
+        },
+        {
+          "dex": 109,
+          "weight": 10,
+          "biomes": [
+            "all"
+          ],
+          "regions": [
+            "all"
+          ]
+        },
+        {
+          "dex": 304,
+          "weight": 12,
+          "biomes": [
+            "all"
+          ],
+          "regions": [
+            "all"
+          ]
+        },
+        {
+          "dex": 599,
+          "weight": 10,
+          "biomes": [
+            "all"
+          ],
+          "regions": [
+            "all"
+          ]
+        },
+        {
+          "dex": 479,
+          "weight": 3,
+          "biomes": [
+            "all"
+          ],
+          "regions": [
+            "all"
+          ]
+        }
+      ],
+      "haunted": [
+        {
+          "dex": 92,
+          "weight": 35,
+          "biomes": [
+            "all"
+          ],
+          "regions": [
+            "all"
+          ]
+        },
+        {
+          "dex": 355,
+          "weight": 25,
+          "biomes": [
+            "all"
+          ],
+          "regions": [
+            "all"
+          ]
+        },
+        {
+          "dex": 353,
+          "weight": 25,
+          "biomes": [
+            "all"
+          ],
+          "regions": [
+            "all"
+          ]
+        },
+        {
+          "dex": 562,
+          "weight": 15,
+          "biomes": [
+            "all"
           ],
           "regions": [
             "all"

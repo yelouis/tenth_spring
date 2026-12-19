@@ -709,7 +709,7 @@ func open_rom_screen(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, cfg_path: St
 	if scr.has_method("open_gate"): scr.open_gate(cache_dir, cfg_path, allow_test_user_dir, gate_info)
 	return scr
 
-func enter_interior_from_map(map_view: Node, interior_id: String, return_info: Dictionary, floor_index: int = 0, spawn_tile: Vector2i = Vector2i(-1, -1), facing_str: String = "N", host_override: Node = null) -> InteriorView:
+func enter_interior_from_map(map_view: Node, interior_id: String, return_info: Dictionary, floor_index: int = 0, spawn_tile: Vector2i = Vector2i(-1, -1), facing_str: String = "N", host_override: Node = null, floor_id: String = "") -> InteriorView:
 	if map_view == null or interior_id.is_empty():
 		return null
 	var host: Node = host_override if host_override != null else (map_view.get_parent() if map_view.get_parent() != null else self)
@@ -723,7 +723,10 @@ func enter_interior_from_map(map_view: Node, interior_id: String, return_info: D
 	iv.name = "InteriorView"
 	host.add_child(iv)
 	var use_fallback := bool(map_view._force_no_rom) if ("_force_no_rom" in map_view) else false
-	if not iv.load_interior(interior_id, floor_index, AssetDB.DEFAULT_CACHE_DIR, use_fallback):
+	var target_fid := floor_id.strip_edges()
+	if target_fid.is_empty():
+		target_fid = str(return_info.get("interior_floor", "")).strip_edges()
+	if not iv.load_interior(interior_id, floor_index, AssetDB.DEFAULT_CACHE_DIR, use_fallback, target_fid):
 		if iv.get_parent() != null:
 			iv.get_parent().remove_child(iv)
 		iv.queue_free()
@@ -996,12 +999,17 @@ func start_walking_wild_battle(source_view: Node, payload: Dictionary, host_over
 			battle_pid = Neighbourhoods.place_id_from_area(str((snap_p as Dictionary).get("area_id", "")))
 	if battle_pid.is_empty():
 		printerr("[PLACE MISSING] Main.start_walking_wild_battle: missing place_id")
+	var commit_ctx: Dictionary = (payload.get("commit_ctx", {}) as Dictionary).duplicate(true)
+	var battle_bg := str(payload.get("battle_background", e_opts.get("battle_background", ""))).strip_edges()
+	if not battle_bg.is_empty() and not commit_ctx.has("battle_background"):
+		commit_ctx["battle_background"] = battle_bg
 	_active_battle_ctx = {
 		"source_view": source_view, "host": host, "is_interior": is_interior,
 		"place_id": battle_pid,
 		"is_trainer": is_trainer, "quest_id": str(payload.get("quest_id", "")), "battle_id": str(payload.get("battle_id", "")),
 		"wild_dex": wild_dex, "wild_inst": wild_inst, "enemy_instances": enemy_insts, "engine_opts": e_opts,
-		"commit_ctx": (payload.get("commit_ctx", {}) as Dictionary).duplicate(true),
+		"commit_ctx": commit_ctx,
+		"battle_background": battle_bg,
 		"deferred_repel_expiry": (payload.get("deferred_repel_expiry", {}) as Dictionary).duplicate(true),
 		"return_snapshot": (payload.get("return_snapshot", {}) as Dictionary).duplicate(true),
 		"street_key": str(payload.get("street_key", "")),

@@ -459,6 +459,10 @@ static func compile(area: Dictionary, map: Dictionary, world_seed: int = MapCons
 
 			if o.has("interior"):
 				rec["interior"] = str(o.get("interior", ""))
+			if o.has("interior_floor"):
+				rec["interior_floor"] = str(o.get("interior_floor", "")).strip_edges()
+			if o.has("route_id"):
+				rec["route_id"] = str(o.get("route_id", "")).strip_edges()
 			if o.has("name"):
 				rec["name"] = str(o.get("name", ""))
 			rec["w"] = ow
@@ -780,10 +784,14 @@ static func compile(area: Dictionary, map: Dictionary, world_seed: int = MapCons
 			if lm_name.is_empty():
 				lm_name = str(lm_meta.get("name", ""))
 			var is_ord_search := (s_kind == "house" or s_kind == "block") and lm_interior.is_empty()
+			var door_extra := {
+				"interior_floor": str(obj.get("interior_floor", lm_meta.get("interior_floor", ""))),
+				"route_id": str(obj.get("route_id", lm_meta.get("route_id", ""))),
+			}
 			_write_stamp(
 				s_num, s_def, x0, y0, origin, rows,
 				0, false, is_ord_search, lm_interior, lm_name,
-				cls_buf, var_buf, mask_buf, w, stamps_out, doors_out
+				cls_buf, var_buf, mask_buf, w, stamps_out, doors_out, door_extra
 			)
 			placed_objects.append({
 				"form": "stamp",
@@ -967,11 +975,15 @@ static func compile(area: Dictionary, map: Dictionary, world_seed: int = MapCons
 						chosen_sid = 40
 
 			var s_def: Dictionary = TileSynth2.STAMP_TABLE[chosen_sid]
+			var k_door_extra := {
+				"interior_floor": str(obj.get("interior_floor", "")),
+				"route_id": str(obj.get("route_id", "")),
+			}
 			_write_stamp(
 				chosen_sid, s_def, x0, y0, origin, rows,
 				door_color, is_ruined_flag, is_ordinary_searchable,
 				str(obj.get("interior", "")), str(obj.get("name", "")),
-				cls_buf, var_buf, mask_buf, w, stamps_out, doors_out
+				cls_buf, var_buf, mask_buf, w, stamps_out, doors_out, k_door_extra
 			)
 			placed_objects.append({
 				"form": "kind",
@@ -1297,6 +1309,31 @@ static func _append_sign_at(
 		"is_explicit": is_feature_candidate,
 	})
 
+static func _build_door_entry(
+	dx: int,
+	dy: int,
+	stamp_num: int,
+	lm_interior: String,
+	lm_name: String,
+	is_ordinary: bool,
+	door_extra: Dictionary = {}
+) -> Dictionary:
+	var entry := {
+		"x": dx,
+		"y": dy,
+		"stamp_id": stamp_num,
+		"interior": lm_interior,
+		"name": lm_name,
+		"is_ordinary": is_ordinary,
+	}
+	var ifloor := str(door_extra.get("interior_floor", "")).strip_edges()
+	if not ifloor.is_empty():
+		entry["interior_floor"] = ifloor
+	var rid := str(door_extra.get("route_id", "")).strip_edges()
+	if not rid.is_empty():
+		entry["route_id"] = rid
+	return entry
+
 static func _write_stamp(
 	stamp_num: int,
 	s_def: Dictionary,
@@ -1314,7 +1351,8 @@ static func _write_stamp(
 	mask_buf: PackedByteArray,
 	map_w: int,
 	stamps_out: Array[Dictionary],
-	doors_out: Array[Dictionary]
+	doors_out: Array[Dictionary],
+	door_extra: Dictionary = {}
 ) -> void:
 	var sw: int = int(s_def.get("w", 1))
 	var sh: int = int(s_def.get("h", 1))
@@ -1336,14 +1374,7 @@ static func _write_stamp(
 					cls_buf[idx] = TileSynth2.TILE_DOOR
 					var_buf[idx] = 32
 					mask_buf[idx] = stamp_num
-					doors_out.append({
-						"x": x0 + tx,
-						"y": y0 + ty,
-						"stamp_id": stamp_num,
-						"interior": lm_interior,
-						"name": lm_name,
-						"is_ordinary": false,
-					})
+					doors_out.append(_build_door_entry(x0 + tx, y0 + ty, stamp_num, lm_interior, lm_name, false, door_extra))
 				elif ch == "#":
 					cls_buf[idx] = TileSynth2.TILE_STAMP
 					var_buf[idx] = stamp_num
@@ -1378,14 +1409,7 @@ static func _write_stamp(
 					cls_buf[idx] = TileSynth2.TILE_DOOR
 					var_buf[idx] = d_var
 					mask_buf[idx] = stamp_num
-					doors_out.append({
-						"x": x0 + tx,
-						"y": y0 + ty,
-						"stamp_id": stamp_num,
-						"interior": lm_interior,
-						"name": lm_name,
-						"is_ordinary": is_ordinary_searchable,
-					})
+					doors_out.append(_build_door_entry(x0 + tx, y0 + ty, stamp_num, lm_interior, lm_name, is_ordinary_searchable, door_extra))
 				else:
 					cls_buf[idx] = TileSynth2.TILE_STAMP
 					var_buf[idx] = stamp_num

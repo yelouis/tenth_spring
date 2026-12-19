@@ -565,8 +565,9 @@ func _case_ec8_first_forms_in_no_zone_pool() -> String:
 		return "built-in falsifier expected ['industrial/regular/#328'], got %s" % str(fake_hits)
 
 	var zones_dict: Dictionary = tables.get("zones", {}) as Dictionary
-	if zones_dict.size() != 11:
-		return "expected 11 zones, got %d" % zones_dict.size()
+	# Item 221 (§3.8:581, §0.3): 11 outdoor zones + subway zone = 12 zones.
+	if zones_dict.size() != 12:
+		return "expected 12 zones, got %d" % zones_dict.size()
 
 	var field_pool: Array = tables.get("non_legendary_field_pool", []) as Array
 	if field_pool.size() != 397:

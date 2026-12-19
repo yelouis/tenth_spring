@@ -865,8 +865,13 @@ func _get_snapshot() -> Dictionary:
 
 func _apply_snapshot_background_and_cards(snap: Dictionary, cards: Dictionary, trigger_ghost_intro: bool, final_state: bool = true) -> void:
 	var fd: Dictionary = snap.get("field", {}) if snap.get("field") is Dictionary else {}
-	var zid := str(fd.get("zone", snap.get("zone", "cemetery")))
-	apply_zone_background(zid, bool(fd.get("in_distortion_field", snap.get("in_distortion_field", false))), bool(fd.get("is_haunted_interior", snap.get("is_haunted_interior", false))))
+	var in_dist := bool(fd.get("in_distortion_field", snap.get("in_distortion_field", false)))
+	var override_bg := str(_commit_ctx.get("battle_background", fd.get("battle_background", snap.get("battle_background", "")))).strip_edges()
+	if not override_bg.is_empty():
+		apply_background_id(override_bg, in_dist)
+	else:
+		var zid := str(fd.get("zone", snap.get("zone", "cemetery")))
+		apply_zone_background(zid, in_dist, bool(fd.get("is_haunted_interior", snap.get("is_haunted_interior", false))))
 	_apply_alpha_enemy_visuals(bool(snap.get("is_alpha_battle", false)))
 	var ec: Dictionary = cards.get("enemy", snap.get("enemy", {})) if cards.get("enemy") is Dictionary else (snap.get("enemy", {}) as Dictionary)
 	var pc: Dictionary = cards.get("player", snap.get("player", {})) if cards.get("player") is Dictionary else (snap.get("player", {}) as Dictionary)

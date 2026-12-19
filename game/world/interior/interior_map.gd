@@ -89,16 +89,10 @@ static func list_place_interior_paths(place_id: String) -> Array[String]:
 	return _list_json_files_in_dir(pdir)
 
 static func list_place_house_interior_paths(place_id: String) -> Array[String]:
-	var pdir := interior_dir_for_place(place_id)
-	if pdir.is_empty():
-		return []
-	return _list_json_files_in_dir(pdir.path_join("houses"))
+	return list_place_subdir_interior_paths(place_id, "houses")
 
 static func list_all_place_interior_paths(place_id: String) -> Array[String]:
-	var out := list_place_interior_paths(place_id)
-	for hp in list_place_house_interior_paths(place_id):
-		out.append(hp)
-	return out
+	return _collect_place_interior_paths(interior_dir_for_place(place_id))
 
 static func list_all_interior_paths() -> Array[String]:
 	var out: Array[String] = []
@@ -116,12 +110,18 @@ static func list_all_interior_paths() -> Array[String]:
 	da.list_dir_end()
 	subdirs.sort()
 	for sd in subdirs:
-		var pdir := root.path_join(sd)
-		for fp in _list_json_files_in_dir(pdir):
-			out.append(fp)
-		for hp in _list_json_files_in_dir(pdir.path_join("houses")):
-			out.append(hp)
+		for p in _collect_place_interior_paths(root.path_join(sd)):
+			out.append(p)
 	return out
+
+static func list_place_subdir_interior_paths(place_id: String, subdir: String) -> Array[String]:
+	var pdir := interior_dir_for_place(place_id)
+	if pdir.is_empty():
+		return []
+	return _list_json_files_in_dir(pdir.path_join(subdir))
+
+static func list_place_line_interior_paths(place_id: String) -> Array[String]:
+	return list_place_subdir_interior_paths(place_id, "lines")
 
 # Thin compatibility wrappers kept for existing DC tests and check_interior.gd (Item 179 §3.1 step 3).
 static func list_dc_interior_paths() -> Array[String]:
@@ -129,6 +129,13 @@ static func list_dc_interior_paths() -> Array[String]:
 
 static func list_all_dc_interior_paths() -> Array[String]:
 	return list_all_place_interior_paths("city:washington-dc")
+
+static func _collect_place_interior_paths(pdir: String) -> Array[String]:
+	var out := _list_json_files_in_dir(pdir)
+	for sub in ["houses", "lines"]:
+		for sp in _list_json_files_in_dir(pdir.path_join(sub)):
+			out.append(sp)
+	return out
 
 static func resolve_interior_path(interior_key: String) -> String:
 	var k := interior_key.strip_edges()
@@ -151,6 +158,13 @@ static func resolve_interior_path(interior_key: String) -> String:
 		var house_direct := pdir.path_join("houses").path_join(fname + ".json")
 		if FileAccess.file_exists(house_direct):
 			return house_direct
+		var line_stem := fname.trim_prefix("line-") if fname.begins_with("line-") else fname
+		var line_direct := pdir.path_join("lines").path_join(line_stem + ".json")
+		if FileAccess.file_exists(line_direct):
+			return line_direct
+		var line_exact := pdir.path_join("lines").path_join(fname + ".json")
+		if FileAccess.file_exists(line_exact):
+			return line_exact
 		if not pid.is_empty():
 			for p in list_all_place_interior_paths(pid):
 				var doc := load_json(p)
@@ -235,6 +249,25 @@ static func compile(doc: Dictionary) -> Dictionary:
 		var fid := str(fd.get("floor_id", str(f_idx)))
 		var label := str(fd.get("label", fid))
 		var theme := str(fd.get("theme", "stone"))
+		var encounter_zone := ""
+		if fd.has("encounter_zone"):
+			var ez_v: Variant = fd.get("encounter_zone", null)
+			if typeof(ez_v) != TYPE_STRING:
+				(rule_errors["I1"] as Array).append("floor %s 'encounter_zone' must be a string" % fid)
+			else:
+				encounter_zone = str(ez_v).strip_edges().to_lower()
+		var patrol_arr: Array[Vector2i] = []
+		if fd.has("patrol_at"):
+			var pat_v: Variant = fd.get("patrol_at", null)
+			if not (pat_v is Array):
+				(rule_errors["I1"] as Array).append("floor %s 'patrol_at' must be an array" % fid)
+			else:
+				for p_idx in range((pat_v as Array).size()):
+					var pv: Variant = _parse_vec2i((pat_v as Array)[p_idx])
+					if not (pv is Vector2i):
+						(rule_errors["I1"] as Array).append("floor %s patrol_at[%d] must be [x, y] integers" % [fid, p_idx])
+					else:
+						patrol_arr.append(pv as Vector2i)
 		var kit := str(fd.get("kit", "")).strip_edges()
 		if not kit.is_empty() and not InteriorTiles.has_kit(kit):
 			(rule_errors["I6"] as Array).append("floor %s unknown kit '%s'" % [fid, kit])
@@ -404,6 +437,8 @@ static func compile(doc: Dictionary) -> Dictionary:
 			"theme": theme,
 			"kit": kit,
 			"dark": is_dark,
+			"encounter_zone": encounter_zone,
+			"patrol_at": patrol_arr,
 			"w": w,
 			"h": h,
 			"grid_ok": grid_ok,

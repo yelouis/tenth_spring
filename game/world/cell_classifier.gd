@@ -60,6 +60,7 @@ const ZONE_BASE_GHOST_SHARE: Dictionary = {
 	"cemetery": 0.60,
 	"ruins": 0.45,
 	"hospital": 0.30,
+	"subway": 0.30,
 	"institutional": 0.12,
 	"retail": 0.08,
 	"downtown": 0.08,

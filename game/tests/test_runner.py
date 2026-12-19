@@ -417,6 +417,7 @@ def main():
 		"spread_test",
 		"starter_pick_test",
 		"street_pokemon_test",
+		"subway_line_test",
 		"tall_grass_rustle_test",
 		"tile_synth2_test",
 		"time_of_day_test",

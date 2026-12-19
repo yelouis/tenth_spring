@@ -125,8 +125,9 @@ func _test_ghost_share_and_statistical_pools() -> bool:
 func _test_region_and_biome_isolation_and_distortion_share() -> bool:
 	var tables: Dictionary = SpawnDirector.get_spawn_tables()
 	var zones_dict: Dictionary = tables.get("zones", {})
-	if zones_dict.size() != 11:
-		push_error("Expected 11 zones in spawn_tables.json, got %d" % zones_dict.size())
+	# Item 221 (§3.8:581, §0.3): 11 outdoor zones + subway zone = 12 zones.
+	if zones_dict.size() != 12:
+		push_error("Expected 12 zones in spawn_tables.json, got %d" % zones_dict.size())
 		return false
 
 	# Collect all species allowed in (zone="wilds", biome="forest", region="Pacific")
