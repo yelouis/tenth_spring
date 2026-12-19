@@ -35,6 +35,8 @@ const InteriorClearService := preload("res://explore/interior_clear_service.gd")
 const QuestEngineRef := preload("res://quests/quest_engine.gd")
 const FollowerControllerRef := preload("res://quests/follower_controller.gd")
 const TrainerBattleServiceRef := preload("res://quests/trainer_battle_service.gd")
+const AlphaPatrolRef := preload("res://world/alpha_patrol.gd")
+const BattleTextRef := preload("res://battle/battle_text.gd")
 
 const TILE_PX: int = 32
 const STAMP_SCALE: float = 2.0
@@ -115,6 +117,11 @@ var _trainer_battle_prompt: Control = null
 var _pending_trainer_prompt: Dictionary = {}
 var _last_walk_tile: Vector2i = Vector2i(-1, -1)
 var _last_quest_result: Dictionary = {}
+var _patrol_active_on_line: bool = false
+var _alpha_stair_notice_shown: bool = false
+var _alpha_rolled_this_visit: bool = false
+var _alpha_patrol_armed: bool = false
+var _alpha_roll_rng: RandomNumberGenerator = null
 
 var _backdrop: ColorRect = null
 var _tile_layer: TileMapLayer = null
@@ -155,7 +162,11 @@ func get_current_floor_id() -> String:
 
 func is_current_floor_dark() -> bool:
 	var floors: Array = _compiled.get("floors", [])
-	return _floor_index >= 0 and _floor_index < floors.size() and bool((floors[_floor_index] as Dictionary).get("dark", false))
+	if _floor_index < 0 or _floor_index >= floors.size():
+		return false
+	if bool((floors[_floor_index] as Dictionary).get("dark", false)):
+		return true
+	return _patrol_active_on_line
 
 func get_darkness_canvas() -> CanvasLayer:
 	return _darkness_canvas
@@ -481,6 +492,10 @@ func load_from_dict(doc: Dictionary, floor_index: int = 0, cache_dir: String = A
 	_floor_index = resolved_floor
 	_cache_dir = cache_dir
 	_force_fallback = force_fallback
+	_patrol_active_on_line = false
+	_alpha_stair_notice_shown = false
+	_alpha_rolled_this_visit = false
+	_alpha_patrol_armed = false
 	_open_gates.clear()
 	_load_opened_gates()
 	_rebuild_scene(cache_dir, force_fallback)
@@ -1171,6 +1186,8 @@ func enable_walking(spawn_tile: Vector2i = Vector2i(-1, -1), facing_str: String 
 	_spawn_or_place_walker(target_pos, resolved_facing)
 	reload_repel_from_db()
 	sync_bag_cache_state()
+	refresh_alpha_patrol_state()
+	_roll_alpha_patrol_on_floor_entry()
 	if _camera != null:
 		_camera.zoom = Vector2(_zoom_step, _zoom_step)
 		_camera.position = _player_walker.get_camera_target()
@@ -1179,6 +1196,9 @@ func enable_walking(spawn_tile: Vector2i = Vector2i(-1, -1), facing_str: String 
 	_update_darkness_overlay()
 	set_process(true)
 	persist_indoor_session()
+	if not _screenshot_active and _patrol_active_on_line and not _alpha_stair_notice_shown:
+		_alpha_stair_notice_shown = true
+		open_dialogue([BattleTextRef.alpha_line("alpha_stair_notice", 0)])
 	return true
 
 func _spawn_or_place_walker(tile: Vector2i, facing_str: String) -> void:
@@ -1252,6 +1272,8 @@ func switch_floor(new_floor_index: int, spawn_tile: Vector2i, facing_str: String
 		_rebuild_block_mask()
 		_spawn_or_place_walker(spawn_tile, facing_str)
 		sync_bag_cache_state()
+		refresh_alpha_patrol_state()
+		_roll_alpha_patrol_on_floor_entry()
 		if _camera != null:
 			_camera.zoom = Vector2(_zoom_step, _zoom_step)
 			_camera.position = _player_walker.get_camera_target()
@@ -1497,6 +1519,8 @@ func _on_interior_step_completed(tile: Vector2i, info: Dictionary) -> void:
 		FamiliarityService.record_visit_day(_get_db(), get_place_id(), _world_clock.day_number() if _world_clock != null else 1)
 	var on_door_mat := (tile.x >= 0 and tile.x < w and tile.y >= 0 and tile.y < h and int(tiles[tile.y * w + tile.x]) == InteriorTiles.TILE_INT_DOOR_MAT) or not _find_exit_warp_at(fd, tile).is_empty()
 	if not _screenshot_active and not on_door_mat:
+		if _try_trigger_alpha_patrol_meeting(fd, tile):
+			return
 		_evaluate_indoor_step_encounter(tile)
 
 func set_overlays_visible(show: bool) -> void:
@@ -1514,6 +1538,83 @@ func set_ui_audio(audio_node: Node) -> void:
 		_leave_prompt.call("set_battle_audio", audio_node)
 	if _field_kit_prompt != null and is_instance_valid(_field_kit_prompt) and _field_kit_prompt.has_method("set_battle_audio"):
 		_field_kit_prompt.call("set_battle_audio", audio_node)
+
+func set_alpha_roll_rng_for_test(rng_override: RandomNumberGenerator) -> void:
+	_alpha_roll_rng = rng_override
+
+func refresh_alpha_patrol_state() -> Dictionary:
+	var db = _get_db()
+	var patrol := AlphaPatrolRef.today(db, _world_clock)
+	_patrol_active_on_line = AlphaPatrolRef.is_line_patrolled(patrol, get_interior_id())
+	if not _patrol_active_on_line:
+		_alpha_patrol_armed = false
+	_update_darkness_overlay()
+	return patrol
+
+func _roll_alpha_patrol_on_floor_entry() -> void:
+	var floors: Array = _compiled.get("floors", [])
+	var fd: Dictionary = floors[_floor_index] if (_floor_index >= 0 and _floor_index < floors.size()) else {}
+	var patrol_tiles: Array = fd.get("patrol_at", []) as Array
+	if patrol_tiles.is_empty():
+		_alpha_rolled_this_visit = false
+		_alpha_patrol_armed = false
+		return
+	if _screenshot_active or not _patrol_active_on_line or _alpha_rolled_this_visit:
+		return
+	_alpha_rolled_this_visit = true
+	var rng := _alpha_roll_rng
+	if rng == null:
+		rng = RandomNumberGenerator.new()
+		rng.randomize()
+	if rng.randf() < AlphaPatrolRef.meet_chance():
+		_alpha_patrol_armed = true
+
+func _try_trigger_alpha_patrol_meeting(fd: Dictionary, tile: Vector2i) -> bool:
+	if not _patrol_active_on_line or not _alpha_patrol_armed:
+		return false
+	var patrol_tiles: Array = fd.get("patrol_at", []) as Array
+	if not patrol_tiles.has(tile):
+		return false
+	var db = _get_db()
+	if db == null or not db.is_open():
+		return false
+	var patrol := AlphaPatrolRef.today(db, _world_clock)
+	if not AlphaPatrolRef.is_line_patrolled(patrol, get_interior_id()):
+		_patrol_active_on_line = false
+		_alpha_patrol_armed = false
+		return false
+	var party: Array = db.get_party()
+	if party.is_empty() or PcBoxService.count_able_in_party(party) <= 0:
+		return false
+	_alpha_patrol_armed = false
+	var alpha_inst := AlphaPatrolRef.build_alpha_instance(db, patrol, _cache_dir, _encounter_species_lookup, _encounter_move_lookup)
+	if alpha_inst == null:
+		return false
+	var alpha_dex := int(patrol.get("dex", 0))
+	var interior_id := get_interior_id()
+	var parent_aid := str(_compiled.get("area_id", "")).strip_edges()
+	if parent_aid.is_empty():
+		parent_aid = str(_return_info.get("return_area_id", "")).strip_edges()
+	var place_id := get_place_id()
+	var time_band := _world_clock.time_band() if _world_clock != null else "day"
+	var door_g := _resolve_parent_door_global_tile(parent_aid)
+	var e_opts := {"alpha": true, "encounter_zone": "subway", "zone": "subway", "place_field_id": "subway", "battle_background": "subway_station", "in_distortion_field": false, "is_night": time_band == "night", "is_haunted_interior": false, "is_water_encounter": false, "is_fishing": false, "cache_dir": _cache_dir}
+	var payload := {
+		"source": "interior", "place_id": place_id, "wild_instance": alpha_inst,
+		"is_alpha_patrol": true, "alpha_dex": alpha_dex, "battle_background": "subway_station",
+		"engine_opts": e_opts,
+		"commit_ctx": {"battle_background": "subway_station", "caught_area_id": interior_id, "caught_cell_x": door_g.x, "caught_cell_y": door_g.y, "caught_category": "subway", "caught_game_day": _world_clock.day_number() if _world_clock != null else 1},
+		"transition_opts": {"zone": "subway", "enemy_level": int(alpha_inst.get("level")), "player_level": EmeraldYesNoPrompt.first_able_level(party), "is_water": false, "is_cave": true, "is_flash": false, "cache_dir": _cache_dir, "no_rom": _force_fallback},
+		"deferred_repel_expiry": {}, "street_key": "", "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup, "no_rom": _force_fallback,
+		"return_snapshot": {"source": "interior", "area_id": parent_aid, "local_tile": tile, "global_tile": tile, "interior_id": interior_id, "floor_index": _floor_index, "floor_id": get_current_floor_id(), "facing": _player_walker.facing if _player_walker != null else "S", "clock_minutes": _world_clock.game_epoch_minutes if _world_clock != null else 0},
+	}
+	var meet_line := BattleTextRef.alpha_line("alpha_meet", alpha_dex)
+	var dlg := open_dialogue([meet_line])
+	if dlg != null and dlg.has_signal("closed"):
+		dlg.closed.connect(func(): wild_encounter_triggered.emit(payload), CONNECT_ONE_SHOT)
+	else:
+		wild_encounter_triggered.emit(payload)
+	return true
 
 func set_encounter_rng_for_test(rng: RandomNumberGenerator, species_lookup: Callable = Callable(), move_lookup: Callable = Callable()) -> void:
 	_encounter_rng = rng; _encounter_species_lookup = species_lookup; _encounter_move_lookup = move_lookup
@@ -1882,6 +1983,14 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 				return true
 		if nlines.is_empty():
 			nlines = [_indoor_role_line(str(npc.get("role", "talk")), nname)]
+		if _patrol_active_on_line and not bool(npc_fk.get("override", false)):
+			var warn_line := BattleTextRef.alpha_line("alpha_station_warning", 0)
+			var wlines := nlines.duplicate()
+			if wlines.size() >= 2:
+				wlines[1] = warn_line
+			else:
+				wlines.append(warn_line)
+			nlines = wlines
 		var dlg := open_dialogue(nlines, nname)
 		if bool(npc.get("camp_bed", false)):
 			_camp_bed_speaker_name = nname

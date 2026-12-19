@@ -20,6 +20,8 @@ const BattleTransitionRef := preload("res://scenes/battle_transition.gd")
 const PokemonInstanceRef := preload("res://creatures/pokemon.gd")
 const DistortionFieldsRef := preload("res://world/distortion_fields.gd")
 const FieldBagService := preload("res://inventory/field_bag_service.gd")
+const AlphaPatrolRef := preload("res://world/alpha_patrol.gd")
+const BattleTextRef := preload("res://battle/battle_text.gd")
 
 signal walking_battle_completed(summary: Dictionary)
 
@@ -1010,6 +1012,8 @@ func start_walking_wild_battle(source_view: Node, payload: Dictionary, host_over
 		"wild_dex": wild_dex, "wild_inst": wild_inst, "enemy_instances": enemy_insts, "engine_opts": e_opts,
 		"commit_ctx": commit_ctx,
 		"battle_background": battle_bg,
+		"is_alpha_patrol": bool(payload.get("is_alpha_patrol", false)),
+		"alpha_dex": int(payload.get("alpha_dex", 0)),
 		"deferred_repel_expiry": (payload.get("deferred_repel_expiry", {}) as Dictionary).duplicate(true),
 		"return_snapshot": (payload.get("return_snapshot", {}) as Dictionary).duplicate(true),
 		"street_key": str(payload.get("street_key", "")),
@@ -1216,6 +1220,13 @@ func _on_walking_battle_finished(outcome: Dictionary) -> void:
 		summary["returned_facing"] = ""
 		_last_battle_summary = summary; walking_battle_completed.emit(summary); return
 
+	if bool(ctx.get("is_alpha_patrol", false)) and not blacked_out:
+		var adex := int(ctx.get("alpha_dex", 0))
+		if end_reason == "caught":
+			AlphaPatrolRef.record_outcome(DB, clk, adex, "caught")
+		elif end_reason == "ko" and winner == 0:
+			AlphaPatrolRef.record_outcome(DB, clk, adex, "ko")
+			ctx["alpha_post_line"] = BattleTextRef.alpha_line("alpha_knocked_out", adex)
 	var has_pb: bool = (outcome.get("pending_move_learns", []) is Array and not (outcome.get("pending_move_learns", []) as Array).is_empty()) or (outcome.get("pending_evolutions", []) is Array and not (outcome.get("pending_evolutions", []) as Array).is_empty())
 	if has_pb:
 		var commit_d: Dictionary = ctx.get("commit_ctx", {}) as Dictionary
@@ -1250,15 +1261,22 @@ func _finish_walking_battle_resume(ctx: Dictionary, summary: Dictionary, pb_summ
 			summary["returned_tile"] = w.grid_pos; summary["returned_facing"] = w.facing
 		if clk != null and clk.has_method("set_running"): clk.set_running(was_clk_running)
 		if source_view.has_method("reload_repel_from_db"): source_view.call("reload_repel_from_db")
+		if source_view.has_method("refresh_alpha_patrol_state"): source_view.call("refresh_alpha_patrol_state")
 		if source_view.has_method("_sync_modal_input_lock"): source_view.call("_sync_modal_input_lock")
 		var catch_msg := ""; var cp: Dictionary = summary["caught_placement"]
 		if end_reason == "caught" and bool(cp.get("ok", false)):
 			var wd := int(ctx.get("wild_dex", 0))
 			catch_msg = ("{species:%d} was sent to Box %d!" % [wd, int(cp.get("box_index", 0)) + 1]) if str(cp.get("location", "party")) == "pc_box" else ("{species:%d} joined your party!" % wd)
 			summary["catch_message"] = catch_msg
+		var post_lines: Array = []
+		if not catch_msg.is_empty():
+			post_lines.append(catch_msg)
+		var alpha_post := str(ctx.get("alpha_post_line", "")).strip_edges()
+		if not alpha_post.is_empty():
+			post_lines.append(alpha_post)
 		var def_repel: Dictionary = ctx.get("deferred_repel_expiry", {}) as Dictionary
-		if not catch_msg.is_empty() and source_view.has_method("open_dialogue"):
-			var dlg: Control = source_view.call("open_dialogue", [catch_msg]) as Control
+		if not post_lines.is_empty() and source_view.has_method("open_dialogue"):
+			var dlg: Control = source_view.call("open_dialogue", post_lines) as Control
 			if bool(def_repel.get("expired", false)) and dlg != null and dlg.has_signal("closed"):
 				dlg.closed.connect(func():
 					if is_instance_valid(source_view) and source_view.has_method("show_repel_expiry_prompt"):

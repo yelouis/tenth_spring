@@ -1,4 +1,41 @@
 {
+  "stat_mult": 4,
+  "meet_chance": 0.2,
+  "away_days": 3,
+  "species": [
+    {
+      "dex": 635,
+      "nature": 10,
+      "evs": [4, 0, 0, 252, 0, 252],
+      "item": 211,
+      "moves": [399, 434, 53, 414],
+      "catch_rate": 45
+    },
+    {
+      "dex": 248,
+      "nature": 3,
+      "evs": [252, 252, 0, 0, 4, 0],
+      "item": 211,
+      "moves": [444, 242, 89, 8],
+      "catch_rate": 45
+    },
+    {
+      "dex": 887,
+      "nature": 13,
+      "evs": [4, 252, 0, 0, 0, 252],
+      "item": 247,
+      "moves": [751, 566, 389, 369],
+      "catch_rate": 45
+    },
+    {
+      "dex": 376,
+      "nature": 13,
+      "evs": [4, 252, 0, 0, 0, 252],
+      "item": 247,
+      "moves": [309, 428, 89, 418],
+      "catch_rate": 3
+    }
+  ],
   "lines": {
     "alpha_meet": "The rails shake. An alpha {species:N} blocks the tunnel!",
     "alpha_no_run": "The alpha {species:N} won't let you get away!",
