@@ -128,11 +128,12 @@ static func _roll_dexnav_encounter(
 	var zone := str(step_ctx.get("zone", "wilds"))
 	var time_band := str(step_ctx.get("time_band", "day"))
 	var haunt_stage := int(step_ctx.get("haunt_stage", 0))
-	var trainer_lv := LevelRule.resolve_ctx_trainer_level(step_ctx, "EncounterRoller._roll_dexnav_encounter")
-	var band := LevelRule.wild_band(trainer_lv, false, time_band, haunt_stage)
+	var is_faction := not str(step_ctx.get("faction", "")).strip_edges().is_empty()
+	var band := LevelRule.resolve_ctx_wild_band(step_ctx, false, time_band, haunt_stage, "EncounterRoller._roll_dexnav_encounter")
 	var base_lv := band.x + floori(rng.randf() * float(band.y - band.x + 1))
 	var lv_boost := mini(10, int(chain / 5))
-	var level := clampi(base_lv + lv_boost, 1, mini(100, band.y + lv_boost))
+	var lv_cap := LevelRule.faction_level_cap() if is_faction else 100
+	var level := clampi(base_lv + lv_boost, 1, mini(lv_cap, band.y + lv_boost))
 
 	var base_31 := 3 if search_level >= 50 else (2 if search_level >= 25 else (1 if search_level >= 5 else 0))
 	var chain_31 := 1 if (chain > 0 and (chain % 5) == 0) else 0
@@ -185,8 +186,7 @@ static func build_street_pokemon_encounter(dex: int, step_ctx: Dictionary, rng: 
 	var time_band := str(step_ctx.get("time_band", "day"))
 	var haunt_stage := int(step_ctx.get("haunt_stage", 0))
 	var is_haunted_pool := bool(step_ctx.get("is_haunted_pool", false))
-	var trainer_lv := LevelRule.resolve_ctx_trainer_level(step_ctx, "EncounterRoller.build_street_pokemon_encounter")
-	var band := LevelRule.wild_band(trainer_lv, is_haunted_pool, time_band, haunt_stage)
+	var band := LevelRule.resolve_ctx_wild_band(step_ctx, is_haunted_pool, time_band, haunt_stage, "EncounterRoller.build_street_pokemon_encounter")
 	var level := clampi(band.x + floori(r.randf() * float(band.y - band.x + 1)), band.x, band.y)
 	var lead_ctx := OverworldAbilitiesRef.extract_lead_context(step_ctx)
 	var wild_inst := _build_wild_instance(target_dex, level, lead_ctx, step_ctx, r)

@@ -364,6 +364,7 @@ def main():
 		"emerald_move_effects_test",
 		"emerald_party_bag_starter_test",
 		"expedition_recovery_test",
+		"faction_street_test",
 		"familiarity_test",
 		"field_bag_test",
 		"grid_test",

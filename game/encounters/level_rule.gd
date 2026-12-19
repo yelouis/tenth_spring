@@ -17,6 +17,9 @@ const DEFAULT_TRAINER_LEVEL_STEPS: Array = [
 const DEFAULT_TRAINER_LEVEL_FLOOR: int = 5
 const DEFAULT_WILD_LEVEL_SPREAD: int = 10
 const DEFAULT_EMPTY_PARTY_LEVEL: int = 5
+const DEFAULT_FACTION_LEVEL_BONUS: int = 10
+const DEFAULT_FACTION_LEVEL_CAP: int = 74
+const FACTION_WILD_SPREAD: int = 2
 
 
 static func _get_config() -> Node:
@@ -120,8 +123,58 @@ static func trainer_level_for_db(db) -> int:
 	return trainer_level(party_top_level(party), cities_complete(db))
 
 
+static func faction_level_bonus() -> int:
+	var cfg := _get_config()
+	if cfg != null and cfg.get("faction_level_bonus") != null:
+		return int(cfg.get("faction_level_bonus"))
+	return DEFAULT_FACTION_LEVEL_BONUS
+
+
+static func faction_level_cap() -> int:
+	var cfg := _get_config()
+	if cfg != null and cfg.get("faction_level_cap") != null:
+		return clampi(int(cfg.get("faction_level_cap")), trainer_level_floor(), 100)
+	return DEFAULT_FACTION_LEVEL_CAP
+
+
+static func faction_level(top: int) -> int:
+	return clampi(top + faction_level_bonus(), trainer_level_floor(), faction_level_cap())
+
+
+static func faction_wild_band(top: int) -> Vector2i:
+	var f: int = faction_level(top)
+	return Vector2i(maxi(2, f - FACTION_WILD_SPREAD), f)
+
+
+static func faction_level_for_db(db) -> int:
+	if db == null or not db.has_method("is_open") or not bool(db.call("is_open")):
+		return faction_level(empty_party_level())
+	var party: Array = db.call("get_party") as Array if db.has_method("get_party") else []
+	return faction_level(party_top_level(party))
+
+
 static func resolve_ctx_trainer_level(ctx: Dictionary, caller_name: String) -> int:
 	if ctx.has("trainer_level"):
 		return clampi(int(ctx["trainer_level"]), trainer_level_floor(), 100)
 	printerr("[LEVEL MISSING] %s" % caller_name)
 	return trainer_level(empty_party_level(), 0)
+
+
+static func resolve_ctx_wild_band(
+	ctx: Dictionary,
+	is_haunted_pool: bool,
+	time_band: String,
+	haunt_stage: int,
+	caller_name: String
+) -> Vector2i:
+	if not str(ctx.get("faction", "")).strip_edges().is_empty():
+		var top: int = empty_party_level()
+		if ctx.has("party_top_level"):
+			top = int(ctx["party_top_level"])
+		else:
+			var lead_v: Variant = ctx.get("lead_pokemon", null)
+			if lead_v is Dictionary or lead_v is Object:
+				top = party_top_level([lead_v])
+		return faction_wild_band(top)
+	var trainer_lv: int = resolve_ctx_trainer_level(ctx, caller_name)
+	return wild_band(trainer_lv, is_haunted_pool, time_band, haunt_stage)

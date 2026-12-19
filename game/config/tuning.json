@@ -42,6 +42,8 @@
   "trainerLevelFloor": 5,
   "wildLevelSpread": 10,
   "emptyPartyLevel": 5,
+  "factionLevelBonus": 10,
+  "factionLevelCap": 74,
   "staminaMax": 100,
   "staminaBattleCost": 4,
   "staminaFaintCost": 10,

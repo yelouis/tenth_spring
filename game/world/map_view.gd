@@ -1408,7 +1408,7 @@ func refresh_time_of_day_and_hud() -> void:
 			var area_title := _area_name(_current_walk_area_id)
 			var hud_line := "%s · %s · %s" % [clock_str, _band_display_name(band_str), area_title]
 			if _area_kind(_current_walk_area_id) != "camp" and not _current_walk_area_id.is_empty():
-				var band_vec: Vector2i = LevelRule.wild_band(LevelRule.trainer_level_for_db(_get_db()), false, band_str, 0)
+				var band_vec: Vector2i = _hud_wild_band(band_str)
 				hud_line += " · Wild Lv. %d–%d" % [band_vec.x, band_vec.y]
 			_walk_hud_label.text = hud_line
 	if _is_caricature_place and not _distortion_field_manual:
@@ -2173,7 +2173,7 @@ func load_place(place_id: String, center_waypost: bool = true) -> bool:
 				camp_wm = Grid.latlon_to_wm(float(c_anch.get("lat", 0.0)), float(c_anch.get("lon", 0.0)))
 			var map_path := CaricatureMap.resolve_map_path(str(a.get("map", "")))
 			var must_exist := require_all or (aid == _forced_caricature_area_id)
-			if not FileAccess.file_exists(map_path):
+			if not CaricatureMap.has_test_map_override(map_path) and not FileAccess.file_exists(map_path):
 				if must_exist:
 					printerr("[FAIL] caricature %s: missing map" % aid)
 					if _screenshot_mode:
@@ -2227,6 +2227,7 @@ func load_place(place_id: String, center_waypost: bool = true) -> bool:
 
 		_is_caricature_place = true
 		_caricature_cells = new_cells
+		_apply_beaten_faction_guards(new_compiled)
 		_caricature_compiled_by_area = new_compiled
 		_caricature_camp_id = camp_id
 		# Item 75 (F88, F89): Local render origin at top-left screen-cell of this place so all drawn
@@ -2811,6 +2812,9 @@ func _dispatch_walker_interact_inner(facing_tile: Vector2i, standing_tile: Vecto
 				var pe: Dictionary = pe_v
 				_turn_outdoor_person(facing_tile, pe, opposite_facing(facing_dir))
 				var pname := str(pe.get("name", "Survivor"))
+				if pe.get("guard", null) is Dictionary:
+					_interact_faction_guard(aid, pe, pname)
+					return true
 				var qres := QuestEngineRef.on_talk_npc(_get_db(), str(pe.get("id", "")), _quest_ctx({"area_id": aid}))
 				if bool(qres.get("handled", false)):
 					_apply_quest_result(qres, pname)
@@ -5523,7 +5527,7 @@ func _evaluate_outdoor_step_encounter(tile: Vector2i, to_aid: String, info: Dict
 	var step_ctx: Dictionary = {
 		"tile_class": int(info.get("to_class", _query_walker_tile_class(tile))),
 		"in_haunted_interior": false, "in_home_porch": false, "intrusion_active": false,
-		"area_id": to_aid, "starter_place_id": starter_pid, "zone": zone, "trainer_level": LevelRule.trainer_level_for_db(db),
+		"area_id": to_aid, "starter_place_id": starter_pid, "zone": zone, "faction": _area_faction(to_aid), "party_top_level": LevelRule.party_top_level(party), "trainer_level": LevelRule.trainer_level_for_db(db),
 		"biome": CellClassifier.place_baseline_biome(_active_place_id),
 		"region": str(CellClassifier.resolve_region_and_place(0, 0, _active_place_id).get("region", "South Atlantic")),
 		"time_band": time_band, "haunt_stage": 0, "familiarity_tier": FamiliarityService.get_tier(db, _active_place_id),
@@ -5632,7 +5636,7 @@ func _launch_street_pokemon_encounter(area_id: String, sp: Dictionary, standing_
 	var in_dist := DistortionFields.is_area_in_city_field(_active_distortion_field, area_id)
 	var party: Array = db.get_party()
 	var step_ctx: Dictionary = {
-		"area_id": area_id, "starter_place_id": starter_pid, "zone": zone, "trainer_level": LevelRule.trainer_level_for_db(db),
+		"area_id": area_id, "starter_place_id": starter_pid, "zone": zone, "faction": _area_faction(area_id), "party_top_level": LevelRule.party_top_level(party), "trainer_level": LevelRule.trainer_level_for_db(db),
 		"time_band": time_band, "haunt_stage": 0, "is_haunted_pool": false,
 		"cache_dir": _data_cache_dir,
 	}
@@ -5700,7 +5704,9 @@ func _build_dexnav_area_ctx(area_id: String) -> Dictionary:
 		printerr("[PLACE MISSING] MapView._build_dexnav_area_ctx: cannot resolve place_id for area_id='%s'" % area_id)
 	var reg := str(CellClassifier.resolve_region_and_place(0, 0, pid).get("region", Neighbourhoods.place_region(pid)))
 	var tb := _world_clock.time_band() if _time_of_day_override_min < 0.0 else WorldClock.time_band_for_minute(int(round(_time_of_day_override_min)))
-	return {"area_id": area_id, "area_kind": _area_kind(area_id), "zone": str(meta.get("zone", "")), "biome": CellClassifier.place_baseline_biome(pid), "region": reg, "time_band": tb, "haunt_stage": 0, "in_haunted_interior": false, "starter_place_id": pid}
+	var db_dx = _get_db()
+	var dx_party: Array = db_dx.get_party() if (db_dx != null and db_dx.is_open()) else []
+	return {"area_id": area_id, "area_kind": _area_kind(area_id), "zone": str(meta.get("zone", "")), "faction": _area_faction(area_id), "party_top_level": LevelRule.party_top_level(dx_party), "biome": CellClassifier.place_baseline_biome(pid), "region": reg, "time_band": tb, "haunt_stage": 0, "in_haunted_interior": false, "starter_place_id": pid}
 
 func _sync_dexnav_bar_state() -> void:
 	if _dexnav_bar != null and is_instance_valid(_dexnav_bar):
@@ -6059,10 +6065,147 @@ func _on_trainer_battle_prompt_decided(accepted: bool) -> void:
 		"no_rom": _force_no_rom, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup, "return_snapshot": {"area_id": aid, "local_tile": loc_t},
 	}))
 
+func _area_faction(area_id: String) -> String:
+	if _caricature_compiled_by_area.has(area_id):
+		var c: Dictionary = _caricature_compiled_by_area[area_id] as Dictionary
+		var f := str(c.get("faction", "")).strip_edges().to_lower()
+		if not f.is_empty():
+			return f
+	return str(_area_meta(area_id).get("faction", "")).strip_edges().to_lower()
+
+func _hud_wild_band(band_str: String) -> Vector2i:
+	var db_hud = _get_db()
+	if not _area_faction(_current_walk_area_id).is_empty():
+		var h_party: Array = db_hud.get_party() if (db_hud != null and db_hud.is_open()) else []
+		return LevelRule.faction_wild_band(LevelRule.party_top_level(h_party))
+	return LevelRule.wild_band(LevelRule.trainer_level_for_db(db_hud), false, band_str, 0)
+
+func _relocate_person_in_compiled(comp: Dictionary, pe: Dictionary, new_x: int, new_y: int) -> Dictionary:
+	var w := int(comp.get("w", 0))
+	var h := int(comp.get("h", 0))
+	var old_x := int(pe.get("x", -1))
+	var old_y := int(pe.get("y", -1))
+	var old_g := CaricatureWalkerGrid.local_to_global(comp, old_x, old_y) if (old_x >= 0 and old_y >= 0) else Vector2i(-1, -1)
+	var new_g := CaricatureWalkerGrid.local_to_global(comp, new_x, new_y)
+	var sm: PackedByteArray = comp.get("solid_mask", PackedByteArray())
+	if w > 0 and h > 0 and sm.size() == w * h:
+		if old_x >= 0 and old_x < w and old_y >= 0 and old_y < h:
+			sm[old_y * w + old_x] = 0
+		if new_x >= 0 and new_x < w and new_y >= 0 and new_y < h:
+			sm[new_y * w + new_x] = 1
+		comp["solid_mask"] = sm
+	pe["x"] = new_x
+	pe["y"] = new_y
+	pe["anchor_gx"] = new_g.x
+	pe["anchor_gy"] = new_g.y - 1
+	return {"old_x": old_x, "old_y": old_y, "old_foot": old_g, "new_foot": new_g}
+
+func _apply_beaten_faction_guards(compiled_map: Dictionary) -> void:
+	var beaten := TrainerBattleServiceRef.load_beaten_faction_guards(_get_db())
+	if beaten.is_empty():
+		return
+	for aid_v in compiled_map.keys():
+		var comp: Dictionary = compiled_map[aid_v] as Dictionary
+		for pe_v in comp.get("people", []):
+			if not (pe_v is Dictionary):
+				continue
+			var pe: Dictionary = pe_v as Dictionary
+			if not (pe.get("guard", null) is Dictionary):
+				continue
+			var gid := str(pe.get("id", ""))
+			if not beaten.has(gid):
+				continue
+			var g: Dictionary = pe["guard"] as Dictionary
+			var aside_v: Variant = g.get("aside_at", null)
+			if aside_v is Array and (aside_v as Array).size() == 2:
+				_relocate_person_in_compiled(comp, pe, int(aside_v[0]), int(aside_v[1]))
+
+func _string_lines_from(raw: Variant, fallback: Array = []) -> Array:
+	if raw is Array and not (raw as Array).is_empty():
+		return (raw as Array).duplicate()
+	if typeof(raw) == TYPE_STRING and not str(raw).is_empty():
+		return [str(raw)]
+	return fallback
+
+func _interact_faction_guard(aid: String, pe: Dictionary, pname: String) -> void:
+	var g: Dictionary = pe["guard"] as Dictionary
+	var gid := str(pe.get("id", ""))
+	if TrainerBattleServiceRef.is_faction_guard_beaten(_get_db(), gid):
+		var alines := _string_lines_from(g.get("after_lines", g.get("after_line", "")), ["Move along."])
+		open_dialogue(alines, pname)
+		return
+	var ilines := _string_lines_from(g.get("intro_lines", pe.get("lines", [])), ["Hold it!"])
+	var dlines := _string_lines_from(g.get("decline_lines", g.get("decline_line", "")), ["Come back when you're ready."])
+	var pb := {
+		"prompt_text": str(g.get("prompt_text", "Battle %s?" % pname)),
+		"decline_lines": dlines,
+		"spec": {
+			"faction": true,
+			"battle_id": str(g.get("battle_id", gid)),
+			"npc_id": gid,
+			"npc_name": pname,
+			"sprite": str(pe.get("sprite", "")),
+			"role": str(pe.get("role", "trainer")),
+			"trainer_pic": int(g.get("trainer_pic", -1)),
+			"team": g.get("team", []) if g.get("team", null) is Array else [],
+			"area_id": aid,
+		},
+	}
+	var dlg := open_dialogue(ilines, pname)
+	if dlg != null and dlg.has_signal("closed"):
+		dlg.closed.connect(_open_trainer_battle_prompt.bind(pb), CONNECT_ONE_SHOT)
+	else:
+		_open_trainer_battle_prompt(pb)
+
+func _move_guard_sprite(old_foot: Vector2i, new_foot: Vector2i, old_x: int, old_y: int, new_x: int, new_y: int) -> void:
+	if _person_facing_overrides.has(old_foot):
+		var f_str := str(_person_facing_overrides[old_foot])
+		_person_facing_overrides.erase(old_foot)
+		_person_facing_overrides[new_foot] = f_str
+	if not _person_sprites_by_global.has(old_foot):
+		return
+	var entries: Array = _person_sprites_by_global[old_foot] as Array
+	_person_sprites_by_global.erase(old_foot)
+	var dx_px := float((new_x - old_x) * TILE_SIZE_PX)
+	var dy_px := float((new_y - old_y) * TILE_SIZE_PX)
+	for ev in entries:
+		if ev is Dictionary:
+			var sp = (ev as Dictionary).get("sprite", null)
+			if sp != null and is_instance_valid(sp):
+				(sp as Sprite2D).position += Vector2(dx_px, dy_px)
+	_person_sprites_by_global[new_foot] = entries
+
+func _on_faction_guard_battle_won(battle_id: String) -> Dictionary:
+	for aid_v in _caricature_compiled_by_area.keys():
+		var comp: Dictionary = _caricature_compiled_by_area[aid_v] as Dictionary
+		for pe_v in comp.get("people", []):
+			if not (pe_v is Dictionary):
+				continue
+			var pe: Dictionary = pe_v as Dictionary
+			if not (pe.get("guard", null) is Dictionary):
+				continue
+			var g: Dictionary = pe["guard"] as Dictionary
+			var gid := str(pe.get("id", ""))
+			if str(g.get("battle_id", gid)) != battle_id and gid != battle_id:
+				continue
+			TrainerBattleServiceRef.mark_faction_guard_beaten(_get_db(), gid)
+			var aside_v: Variant = g.get("aside_at", null)
+			if aside_v is Array and (aside_v as Array).size() == 2:
+				var ax := int(aside_v[0])
+				var ay := int(aside_v[1])
+				var moved := _relocate_person_in_compiled(comp, pe, ax, ay)
+				_move_guard_sprite(moved["old_foot"] as Vector2i, moved["new_foot"] as Vector2i, int(moved["old_x"]), int(moved["old_y"]), ax, ay)
+			var wlines := _string_lines_from(g.get("win_lines", g.get("win_line", "")), ["Step on through."])
+			open_dialogue(wlines, str(pe.get("name", "")))
+			return {"handled": true, "ok": true, "faction_guard_beaten": gid}
+	return {"handled": false}
+
 func on_quest_trainer_battle_won(battle_id: String, _quest_id: String = "") -> Dictionary:
 	var qres := QuestEngineRef.on_trainer_battle_won(_get_db(), battle_id, _quest_ctx())
-	if bool(qres.get("handled", false)): _apply_quest_result(qres)
-	return qres
+	if bool(qres.get("handled", false)):
+		_apply_quest_result(qres)
+		return qres
+	return _on_faction_guard_battle_won(battle_id)
 
 func _apply_quest_result(qres: Dictionary, default_speaker: String = "", prepend_lines: Array = []) -> void:
 	_last_quest_result = qres.duplicate(true)

@@ -67,7 +67,23 @@ const VALID_FATES: Dictionary = {
 	"gone": true,
 }
 
+const VALID_FACTIONS: Dictionary = {
+	"seawall": true,
+	"tollkeepers": true,
+	"marquee": true,
+}
+
 static var _stamp_num_by_id: Dictionary = {}
+static var _test_map_overrides: Dictionary = {}
+
+static func set_test_map_override(path: String, map_dict: Dictionary) -> void:
+	_test_map_overrides[path] = map_dict.duplicate(true)
+
+static func clear_test_map_overrides() -> void:
+	_test_map_overrides.clear()
+
+static func has_test_map_override(path: String) -> bool:
+	return _test_map_overrides.has(path)
 
 static func _ensure_stamp_cache() -> void:
 	# Rebuild whenever STAMP_TABLE size differs so Item 52 additions are picked up automatically
@@ -86,6 +102,8 @@ static func resolve_map_path(map_field: String) -> String:
 	return "res://data/caricature/" + map_field
 
 static func load_map(path: String) -> Dictionary:
+	if _test_map_overrides.has(path):
+		return (_test_map_overrides[path] as Dictionary).duplicate(true)
 	if not FileAccess.file_exists(path):
 		push_error("CaricatureMap: map file not found at %s" % path)
 		return {}
@@ -206,6 +224,10 @@ static func compile(area: Dictionary, map: Dictionary, world_seed: int = MapCons
 		var map_id := str(map_id_v)
 		if Neighbourhoods.area(map_id).is_empty() or (area.has("id") and map_id != str(area.get("id", ""))):
 			errors.append("M1: id '%s' is not in the roster or does not match area" % map_id)
+
+	var faction_str := str(map.get("faction", "")).strip_edges().to_lower()
+	if not faction_str.is_empty() and not VALID_FACTIONS.has(faction_str):
+		errors.append("M3: invalid faction '%s'" % faction_str)
 
 	var rows_v: Variant = map.get("rows", null)
 	if not (rows_v is Array) or (rows_v as Array).size() != h:
@@ -645,7 +667,7 @@ static func compile(area: Dictionary, map: Dictionary, world_seed: int = MapCons
 		if px < BORDER or py < BORDER or px >= w - BORDER or py >= h - BORDER:
 			errors.append("M3: person at (%d, %d) violates BORDER=%d" % [px, py, BORDER])
 			continue
-		people_out.append({
+		var person_entry := {
 			"id": str(pd.get("id", "")),
 			"name": str(pd.get("name", "")),
 			"x": px,
@@ -656,7 +678,20 @@ static func compile(area: Dictionary, map: Dictionary, world_seed: int = MapCons
 			"lines": pd.get("lines", []) if pd.get("lines", []) is Array else [],
 			"anchor_gx": _global_col(origin, px),
 			"anchor_gy": _screen_row(origin, rows, py - 1),
-		})
+		}
+		if pd.get("guard", null) is Dictionary:
+			var gd: Dictionary = (pd["guard"] as Dictionary).duplicate(true)
+			var aside_v: Variant = gd.get("aside_at", null)
+			if aside_v is Array:
+				if (aside_v as Array).size() != 2 or not _is_integral(aside_v[0]) or not _is_integral(aside_v[1]):
+					errors.append("M3: guard missing valid 'aside_at' [x, y]")
+				else:
+					var ax := int(aside_v[0])
+					var ay := int(aside_v[1])
+					if ax < BORDER or ay < BORDER or ax >= w - BORDER or ay >= h - BORDER:
+						errors.append("M3: guard aside_at (%d, %d) violates BORDER=%d" % [ax, ay, BORDER])
+			person_entry["guard"] = gd
+		people_out.append(person_entry)
 
 	var street_pokemon_out: Array[Dictionary] = []
 	for kv in (map.get("street_pokemon", []) as Array if map.get("street_pokemon", []) is Array else []):
@@ -1271,6 +1306,7 @@ static func compile(area: Dictionary, map: Dictionary, world_seed: int = MapCons
 		"lamp": lamp_pos,
 		"arrival": arrival_pos,
 		"art_pending": art_pending,
+		"faction": faction_str,
 		"world_seed": world_seed,
 	}
 

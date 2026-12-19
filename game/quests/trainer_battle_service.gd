@@ -9,6 +9,35 @@ const AssetDBRef := preload("res://rom/asset_db.gd")
 const PcBoxServiceRef := preload("res://home/pc_box_service.gd")
 const EmeraldYesNoPromptRef := preload("res://ui/emerald_yes_no_prompt.gd")
 const NeighbourhoodsRef := preload("res://world/neighbourhoods.gd")
+const FACTION_GUARDS_META_KEY := "faction_guards_beaten"
+
+static func load_beaten_faction_guards(db: Object) -> Array[String]:
+	var out: Array[String] = []
+	if db == null or not db.has_method("is_open") or not bool(db.call("is_open")):
+		return out
+	var raw := str(db.call("get_db_meta", FACTION_GUARDS_META_KEY, "")).strip_edges()
+	if raw.is_empty():
+		return out
+	var parsed: Variant = JSON.parse_string(raw)
+	if parsed is Array:
+		for v in (parsed as Array):
+			var gid := str(v).strip_edges()
+			if not gid.is_empty() and not out.has(gid):
+				out.append(gid)
+	return out
+
+static func is_faction_guard_beaten(db: Object, guard_id: String) -> bool:
+	var gid := guard_id.strip_edges()
+	return not gid.is_empty() and load_beaten_faction_guards(db).has(gid)
+
+static func mark_faction_guard_beaten(db: Object, guard_id: String) -> Array[String]:
+	var beaten := load_beaten_faction_guards(db)
+	var gid := guard_id.strip_edges()
+	if not gid.is_empty() and not beaten.has(gid):
+		beaten.append(gid)
+		if db != null and db.has_method("is_open") and bool(db.call("is_open")):
+			db.call("set_db_meta", FACTION_GUARDS_META_KEY, JSON.stringify(beaten))
+	return beaten
 
 static func select_party_for_limit(party: Array, party_limit: int = 0) -> Array:
 	if party_limit <= 0: return party.duplicate()
@@ -62,7 +91,8 @@ static func build_battle_payload(db: Object, spec: Dictionary, ctx: Dictionary =
 	var db_ok := db != null and db.has_method("is_open") and bool(db.call("is_open"))
 	var cdir := str(ctx.get("cache_dir", AssetDBRef.DEFAULT_CACHE_DIR)); var sp_l: Callable = ctx.get("species_lookup", Callable()); var mv_l: Callable = ctx.get("move_lookup", Callable())
 	var bid := str(spec.get("battle_id", "quest_trainer")); var seed_val := int(ctx.get("team_seed", absi(bid.hash()) + 16500))
-	var trainer_lv := LevelRuleRef.trainer_level_for_db(db)
+	var is_faction := bool(spec.get("faction", ctx.get("faction", false)))
+	var trainer_lv := LevelRuleRef.faction_level_for_db(db) if is_faction else LevelRuleRef.trainer_level_for_db(db)
 	var enemies := build_trainer_team(spec.get("team", []) if spec.get("team") is Array else [], trainer_lv, seed_val, cdir, sp_l, mv_l)
 	var zone := str(ctx.get("zone", "residential")); var plim := maxi(0, int(spec.get("party_limit", 0)))
 	var party: Array = db.call("get_party") as Array if db_ok else []

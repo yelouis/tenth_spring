@@ -155,6 +155,8 @@ const MAX_ITEM_SHARE_ROUTE: float = 0.5
 const MAX_DOOR_SHARE_ROUTE: float = 1.0 / 3.0
 const MAX_OPEN_GROUND_ROUTE: float = 0.13
 const MAX_REPEAT_8X8_ROUTE: int = 5
+const MIN_TALL_GRASS_FACTION_ROUTE: float = 0.05
+const MAX_TALL_GRASS_FACTION_ROUTE: float = 0.10
 
 const DIRS: Array[Vector2i] = [
 	Vector2i(0, -1),
@@ -690,7 +692,10 @@ static func measure(compiled: Dictionary, area: Dictionary) -> Dictionary:
 		if tall_grass_reached != 0 or tall_grass_share != TALL_GRASS_CAMP:
 			failed_rules.append("P5")
 	elif is_route:
-		if tall_grass_share < MIN_TALL_GRASS_ROUTE or tall_grass_share > MAX_TALL_GRASS_ROUTE:
+		var has_faction := not str(compiled.get("faction", "")).strip_edges().is_empty()
+		var min_tg: float = MIN_TALL_GRASS_FACTION_ROUTE if has_faction else MIN_TALL_GRASS_ROUTE
+		var max_tg: float = MAX_TALL_GRASS_FACTION_ROUTE if has_faction else MAX_TALL_GRASS_ROUTE
+		if tall_grass_share < min_tg or tall_grass_share > max_tg:
 			failed_rules.append("P5")
 	else:
 		if tall_grass_share < MIN_TALL_GRASS_HOOD or tall_grass_share > MAX_TALL_GRASS_HOOD:

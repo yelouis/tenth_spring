@@ -104,7 +104,6 @@ static func roll_encounter(ctx: Dictionary, rng: RandomNumberGenerator = null) -
 	var in_distortion_field: bool = bool(ctx.get("in_distortion_field", false))
 	var anchors_held: int = int(ctx.get("anchors_held", 0))
 	var ub_gate_cleared: bool = bool(ctx.get("ub_gate_cleared", false))
-	var trainer_lv: int = LevelRule.resolve_ctx_trainer_level(ctx, "SpawnDirector.roll_encounter")
 
 	var lead_ability_id: int = OverworldAbilitiesRef.extract_lead_ability_id(ctx)
 	var lure_type: String = OverworldAbilitiesRef.type_lure_for_ability(lead_ability_id)
@@ -125,7 +124,7 @@ static func roll_encounter(ctx: Dictionary, rng: RandomNumberGenerator = null) -
 				var ub_pool: Array = tables.get("ultra_beast_pool", [793])
 				var ub_idx: int = clampi(floori(u_pick * float(ub_pool.size())), 0, ub_pool.size() - 1)
 				var ub_dex: int = int(ub_pool[ub_idx])
-				var ub_band: Vector2i = LevelRule.wild_band(trainer_lv, false, time_band, haunt_stage)
+				var ub_band: Vector2i = LevelRule.resolve_ctx_wild_band(ctx, false, time_band, haunt_stage, "SpawnDirector.roll_encounter")
 				var ub_lv: int = ub_band.x + floori(u_lv * float(ub_band.y - ub_band.x + 1))
 				return {
 					"dex": ub_dex,
@@ -153,7 +152,7 @@ static func roll_encounter(ctx: Dictionary, rng: RandomNumberGenerator = null) -
 						field_lure_applied = true
 				var f_idx: int = clampi(floori(u_pick * float(active_field_pool.size())), 0, active_field_pool.size() - 1)
 				var f_dex: int = int(active_field_pool[f_idx])
-				var f_band: Vector2i = LevelRule.wild_band(trainer_lv, false, time_band, haunt_stage)
+				var f_band: Vector2i = LevelRule.resolve_ctx_wild_band(ctx, false, time_band, haunt_stage, "SpawnDirector.roll_encounter")
 				var f_lv: int = f_band.x + floori(u_lv * float(f_band.y - f_band.x + 1))
 				return {
 					"dex": f_dex,
@@ -192,7 +191,7 @@ static func roll_encounter(ctx: Dictionary, rng: RandomNumberGenerator = null) -
 	var u_species: float = rng.randf()
 	var u_level: float = rng.randf()
 	var chosen_dex: int = _weighted_pick(active_candidates, u_species)
-	var band: Vector2i = LevelRule.wild_band(trainer_lv, is_haunted, time_band, haunt_stage)
+	var band: Vector2i = LevelRule.resolve_ctx_wild_band(ctx, is_haunted, time_band, haunt_stage, "SpawnDirector.roll_encounter")
 	var level: int = band.x + floori(u_level * float(band.y - band.x + 1))
 
 	return {

@@ -39,6 +39,8 @@ var trainer_level_steps: Array = [
 var trainer_level_floor: int = 5
 var wild_level_spread: int = 10
 var empty_party_level: int = 5
+var faction_level_bonus: int = 10
+var faction_level_cap: int = 74
 var stamina_max: int = 100
 var stamina_battle_cost: int = 4
 var stamina_faint_cost: int = 10
@@ -96,6 +98,8 @@ func load_tuning_config(path: String) -> void:
 		trainer_level_floor = int(json.get("trainerLevelFloor", trainer_level_floor))
 		wild_level_spread = int(json.get("wildLevelSpread", wild_level_spread))
 		empty_party_level = int(json.get("emptyPartyLevel", empty_party_level))
+		faction_level_bonus = int(json.get("factionLevelBonus", json.get("faction_level_bonus", faction_level_bonus)))
+		faction_level_cap = int(json.get("factionLevelCap", json.get("faction_level_cap", faction_level_cap)))
 		stamina_max = int(json.get("staminaMax", stamina_max))
 		stamina_battle_cost = int(json.get("staminaBattleCost", stamina_battle_cost))
 		stamina_faint_cost = int(json.get("staminaFaintCost", stamina_faint_cost))
