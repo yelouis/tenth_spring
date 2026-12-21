@@ -481,6 +481,35 @@ func _case_c_stamp172_and_line_closed_gate() -> bool:
 		return _fail("(c) End 2 door did not enforce line_closed gate while route state < 1")
 	dbox.close()
 
+	# Top-level line_closed alone (no entry line_closed) gates closed line with top-level text
+	const TOP_CLOSED_TEXT := "Top-level gate closed message."
+	_write_json(TEST_LORE_DIR + "/washington-dc/subway_lines.json", {
+		"line_closed": TOP_CLOSED_TEXT,
+		"lines": [{"id": "r", "interior": "new-york:line-r", "route_id": ROUTE_MALL_BASIN}],
+	})
+	mv._on_walker_door_stepped({
+		"door": {"x": mall_arr.x, "y": mall_arr.y - 1, "stamp_id": 172, "interior": "new-york:line-r", "interior_floor": "A", "name": "Station A"},
+		"area_id": AREA_MALL,
+		"door_local": Vector2i(mall_arr.x, mall_arr.y - 1),
+	})
+	if m.get_node_or_null("InteriorView") != null or not dbox.visible or str(dbox.current_text()) != TOP_CLOSED_TEXT:
+		_cleanup([m])
+		return _fail("(c) top-level line_closed did not gate closed line")
+	dbox.close()
+
+	# Missing line_closed in both entry and top-level keeps gate shut and says nothing
+	_write_json(TEST_LORE_DIR + "/washington-dc/subway_lines.json", {
+		"lines": [{"id": "r", "interior": "new-york:line-r", "route_id": ROUTE_MALL_BASIN}],
+	})
+	mv._on_walker_door_stepped({
+		"door": {"x": mall_arr.x, "y": mall_arr.y - 1, "stamp_id": 172, "interior": "new-york:line-r", "interior_floor": "A", "name": "Station A"},
+		"area_id": AREA_MALL,
+		"door_local": Vector2i(mall_arr.x, mall_arr.y - 1),
+	})
+	if m.get_node_or_null("InteriorView") != null or dbox.visible:
+		_cleanup([m])
+		return _fail("(c) missing line_closed must stay shut without opening dialogue")
+
 	# Open route -> state >= 1 -> End 2 enters cleanly on Floor B
 	DB.upsert_neighbourhood_state(ROUTE_MALL_BASIN, "city:washington-dc", 1, "route", 100)
 	mv._on_walker_door_stepped({

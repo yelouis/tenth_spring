@@ -1867,8 +1867,6 @@ func _lookup_subway_gate(place_id: String, interior_id: String, route_hint: Stri
 	var matched_closed := str(matched.get("line_closed", "")).strip_edges()
 	if not matched_closed.is_empty():
 		line_closed = matched_closed
-	if line_closed.is_empty() and not route_id.is_empty():
-		line_closed = "A chained gate blocks the stairs. The line beyond isn't open yet."
 	return {"route_id": route_id, "line_closed": line_closed}
 
 func _on_walker_door_stepped(door_info: Dictionary) -> void:
@@ -1887,7 +1885,11 @@ func _on_walker_door_stepped(door_info: Dictionary) -> void:
 			if db_gate != null and db_gate.is_open():
 				gate_state = int((db_gate.get_neighbourhood_state(gate_rid) as Dictionary).get("state", 0))
 			if gate_state < 1:
-				open_dialogue([str(gate.get("line_closed", "A chained gate blocks the stairs. The line beyond isn't open yet."))])
+				var closed_line := str(gate.get("line_closed", "")).strip_edges()
+				if closed_line.is_empty():
+					push_error("Subway gate '%s' (route '%s') lacks line_closed" % [iid, gate_rid])
+				else:
+					open_dialogue([closed_line])
 				return
 	var aid := str(door_info.get("area_id", _current_walk_area_id))
 	if bool(_follower.get("active")):
@@ -6047,15 +6049,20 @@ func _try_interact_outdoor_quest_stamp(aid: String, comp: Dictionary, f_local: V
 	return false
 
 func _open_trainer_battle_prompt(pb: Dictionary) -> void:
+	var ptext := QuestEngineRef.prompt_battle_text(pb)
+	if ptext.is_empty():
+		return
 	_pending_trainer_prompt = pb.duplicate(true)
 	var pr := get_trainer_battle_prompt()
 	pr.call("set_battle_ui_cache", _data_cache_dir, _force_no_rom)
-	pr.call("open_prompt", str(pb.get("prompt_text", "Accept the challenge?")), true); _sync_modal_input_lock()
+	pr.call("open_prompt", ptext, true); _sync_modal_input_lock()
 
 func _on_trainer_battle_prompt_decided(accepted: bool) -> void:
 	var pb := _pending_trainer_prompt.duplicate(true); _pending_trainer_prompt.clear()
 	if not accepted:
-		open_dialogue(pb.get("decline_lines", ["Come back when you're ready."]) as Array, str((pb.get("spec", {}) as Dictionary).get("npc_name", "")))
+		var dlines := QuestEngineRef.prompt_battle_decline_lines(pb)
+		if not dlines.is_empty():
+			open_dialogue(dlines, str((pb.get("spec", {}) as Dictionary).get("npc_name", "")))
 		_sync_modal_input_lock(); return
 	var aid := _current_walk_area_id
 	var loc_t := CaricatureWalkerGrid.global_to_local(_caricature_compiled_by_area[aid] as Dictionary, _player_walker.grid_pos.x, _player_walker.grid_pos.y) if (_player_walker != null and _caricature_compiled_by_area.has(aid)) else Vector2i.ZERO
@@ -6120,24 +6127,28 @@ func _apply_beaten_faction_guards(compiled_map: Dictionary) -> void:
 			if aside_v is Array and (aside_v as Array).size() == 2:
 				_relocate_person_in_compiled(comp, pe, int(aside_v[0]), int(aside_v[1]))
 
-func _string_lines_from(raw: Variant, fallback: Array = []) -> Array:
-	if raw is Array and not (raw as Array).is_empty():
-		return (raw as Array).duplicate()
-	if typeof(raw) == TYPE_STRING and not str(raw).is_empty():
-		return [str(raw)]
-	return fallback
-
 func _interact_faction_guard(aid: String, pe: Dictionary, pname: String) -> void:
 	var g: Dictionary = pe["guard"] as Dictionary
 	var gid := str(pe.get("id", ""))
 	if TrainerBattleServiceRef.is_faction_guard_beaten(_get_db(), gid):
-		var alines := _string_lines_from(g.get("after_lines", g.get("after_line", "")), ["Move along."])
+		var alines := QuestEngineRef.string_lines(g.get("after_lines", g.get("after_line", "")))
+		if alines.is_empty():
+			push_error("Guard '%s' lacks after_line" % gid)
+			return
 		open_dialogue(alines, pname)
 		return
-	var ilines := _string_lines_from(g.get("intro_lines", pe.get("lines", [])), ["Hold it!"])
-	var dlines := _string_lines_from(g.get("decline_lines", g.get("decline_line", "")), ["Come back when you're ready."])
+	var ilines := QuestEngineRef.string_lines(g.get("intro_lines", []))
+	if ilines.is_empty():
+		push_error("Guard '%s' lacks intro_lines" % gid)
+		return
+	var dlines := QuestEngineRef.string_lines(g.get("decline_lines", g.get("decline_line", "")))
+	if dlines.is_empty():
+		push_error("Guard '%s' lacks decline_lines" % gid)
+	var ptext := str(g.get("prompt_text", "")).strip_edges()
+	if ptext.is_empty():
+		push_error("Guard '%s' lacks prompt_text" % gid)
 	var pb := {
-		"prompt_text": str(g.get("prompt_text", "Battle %s?" % pname)),
+		"prompt_text": ptext,
 		"decline_lines": dlines,
 		"spec": {
 			"faction": true,
@@ -6195,8 +6206,11 @@ func _on_faction_guard_battle_won(battle_id: String) -> Dictionary:
 				var ay := int(aside_v[1])
 				var moved := _relocate_person_in_compiled(comp, pe, ax, ay)
 				_move_guard_sprite(moved["old_foot"] as Vector2i, moved["new_foot"] as Vector2i, int(moved["old_x"]), int(moved["old_y"]), ax, ay)
-			var wlines := _string_lines_from(g.get("win_lines", g.get("win_line", "")), ["Step on through."])
-			open_dialogue(wlines, str(pe.get("name", "")))
+			var wlines := QuestEngineRef.string_lines(g.get("win_lines", g.get("win_line", "")))
+			if wlines.is_empty():
+				push_error("Guard '%s' lacks win_lines" % gid)
+			else:
+				open_dialogue(wlines, str(pe.get("name", "")))
 			return {"handled": true, "ok": true, "faction_guard_beaten": gid}
 	return {"handled": false}
 

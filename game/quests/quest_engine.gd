@@ -688,9 +688,33 @@ static func _follower_spec(qd: Dictionary, step: Dictionary) -> Dictionary:
 	if not fd.has("allowed_time_bands") and step.get("time_bands") is Array: fd["allowed_time_bands"] = (step["time_bands"] as Array).duplicate()
 	return fd
 
+static func string_lines(v: Variant) -> Array[String]: return _str_lines(v)
+
+static func prompt_battle_text(pb: Dictionary) -> String:
+	var ptext := str(pb.get("prompt_text", "")).strip_edges()
+	if ptext.is_empty():
+		var spec_d: Dictionary = pb.get("spec", {}) if pb.get("spec") is Dictionary else {}
+		push_error("Trainer battle missing prompt_text (id='%s', quest='%s')" % [str(spec_d.get("npc_id", "")), str(spec_d.get("quest_id", ""))])
+	return ptext
+
+static func prompt_battle_decline_lines(pb: Dictionary) -> Array[String]:
+	var dlines := _str_lines(pb.get("decline_lines", []))
+	if dlines.is_empty():
+		var spec_d: Dictionary = pb.get("spec", {}) if pb.get("spec") is Dictionary else {}
+		push_error("Trainer battle missing decline_lines (id='%s', quest='%s')" % [str(spec_d.get("npc_id", "")), str(spec_d.get("quest_id", ""))])
+	return dlines
+
 static func _battle_prompt(qid: String, step: Dictionary) -> Dictionary:
+	var sid := str(step.get("id", step.get("npc_id", "")))
+	var ptext := str(step.get("prompt_text", "")).strip_edges()
+	if ptext.is_empty():
+		push_error("Quest '%s' step '%s' lacks prompt_text" % [qid, sid])
+		return {}
+	var dlines := _str_lines(step.get("decline_lines", []))
+	if dlines.is_empty():
+		push_error("Quest '%s' step '%s' lacks decline_lines" % [qid, sid])
 	var bspec: Dictionary = step.duplicate(true); bspec["quest_id"] = qid
-	return {"prompt_text": str(step.get("prompt_text", "Accept the challenge?")), "decline_lines": _str_lines(step.get("decline_lines", ["Come back when you're ready."])), "spec": bspec}
+	return {"prompt_text": ptext, "decline_lines": dlines, "spec": bspec}
 
 static func on_talk_npc(db: Object, npc_id: String, ctx: Dictionary = {}) -> Dictionary:
 	if not _db_open(db) or npc_id.is_empty(): return {"handled": false}
@@ -718,7 +742,13 @@ static func on_talk_npc(db: Object, npc_id: String, ctx: Dictionary = {}) -> Dic
 			var chk := _check_party_condition(db, step, eff_ctx)
 			return _advance_step(db, qd, st, eff_ctx, _str_lines(step.get("pass_lines", [])), str(qd.get("giver_name", ""))) if bool(chk.get("ok", false)) else {"handled": true, "quest_id": qid, "party_check": chk, "lines": _str_lines(step.get("fail_lines", [])), "speaker": str(qd.get("giver_name", ""))}
 		if trig == "trainer_battle" and str(step.get("npc_id", "")) == npc_id:
-			return {"handled": true, "quest_id": qid, "speaker": str(step.get("npc_name", qd.get("giver_name", ""))), "lines": _str_lines(step.get("intro_lines", [])), "prompt_battle": _battle_prompt(qid, step)}
+			var ilines := _str_lines(step.get("intro_lines", []))
+			if ilines.is_empty():
+				push_error("Quest '%s' step '%s' lacks intro_lines" % [qid, str(step.get("id", npc_id))])
+			var pb := _battle_prompt(qid, step)
+			var out_tb := {"handled": true, "quest_id": qid, "speaker": str(step.get("npc_name", qd.get("giver_name", ""))), "lines": ilines}
+			if not pb.is_empty(): out_tb["prompt_battle"] = pb
+			return out_tb
 		if (trig == "ordered_spots" or trig == "follower_reach_spot") and str(qd.get("giver_npc", "")) == npc_id:
 			if not _time_band_allowed(step, "time_bands", tb): return {"handled": true, "quest_id": qid, "lines": _str_lines(qd.get("start_wrong_time_lines", [])), "speaker": str(qd.get("giver_name", ""))}
 			reset_active_step_progress(db, qid)
@@ -737,7 +767,10 @@ static func on_talk_npc(db: Object, npc_id: String, ctx: Dictionary = {}) -> Dic
 		var act_st := _activate_quest(db, qd, eff_ctx); var step0 := _current_step(qd, int(act_st.get("step_index", 0)))
 		var slines := _str_lines(qd.get("start_lines", [])); var trig0 := str(step0.get("trigger", ""))
 		if trig0 == "trainer_battle" and str(step0.get("npc_id", "")) == npc_id:
-			return {"handled": true, "quest_id": qid, "started": true, "speaker": str(qd.get("giver_name", "")), "lines": slines, "prompt_battle": _battle_prompt(qid, step0)}
+			var pb0 := _battle_prompt(qid, step0)
+			var out_tb0 := {"handled": true, "quest_id": qid, "started": true, "speaker": str(qd.get("giver_name", "")), "lines": slines}
+			if not pb0.is_empty(): out_tb0["prompt_battle"] = pb0
+			return out_tb0
 		if trig0 == "party_check" and str(step0.get("npc_id", "")) == npc_id and bool(_check_party_condition(db, step0, eff_ctx).get("ok", false)):
 			var merged := slines.duplicate(); merged.append_array(_str_lines(step0.get("pass_lines", [])))
 			return _advance_step(db, qd, act_st, eff_ctx, merged, str(qd.get("giver_name", "")))
@@ -927,7 +960,10 @@ static func on_trainer_battle_won(db: Object, battle_id: String, ctx: Dictionary
 	for e in _active_entries(db, eff_ctx):
 		var s: Dictionary = e["step"]
 		if str(s.get("trigger", "")) == "trainer_battle" and str(s.get("battle_id", "")) == battle_id:
-			return _advance_step(db, e["qd"], e["st"], eff_ctx, _str_lines(s.get("win_lines", [])), str(s.get("npc_name", (e["qd"] as Dictionary).get("giver_name", ""))))
+			var wlines := _str_lines(s.get("win_lines", []))
+			if wlines.is_empty():
+				push_error("Quest '%s' step '%s' lacks win_lines" % [str((e["qd"] as Dictionary).get("id", "")), str(s.get("id", s.get("npc_id", "")))])
+			return _advance_step(db, e["qd"], e["st"], eff_ctx, wlines, str(s.get("npc_name", (e["qd"] as Dictionary).get("giver_name", ""))))
 	return {"handled": false}
 static func on_doorway_searched(db: Object, site_key: String, ctx: Dictionary = {}) -> Dictionary:
 	if not _db_open(db) or site_key.is_empty(): return {"handled": false}

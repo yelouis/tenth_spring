@@ -27,6 +27,7 @@ const GUARD_ID := "ny_guard_seawall_test"
 const GUARD_BATTLE_ID := "ny_guard_seawall_battle_test"
 const GUARD_NAME := "Bridge Guard"
 const GUARD_PROMPT := "Battle Bridge Guard?"
+const GUARD_PERSON_LINES := ["The stone parapet overlooks the river bend."]
 const GUARD_INTRO := ["Seawall controls this crossing.", "Step back or settle it."]
 const GUARD_DECLINE := ["Then stay off the span."]
 const GUARD_WIN := ["Fair enough. Cross when you want."]
@@ -170,7 +171,7 @@ func _make_fixture_faction_route() -> Dictionary:
 		"facing": "S",
 		"sprite": "npc_hiker",
 		"role": "trainer",
-		"lines": GUARD_INTRO,
+		"lines": GUARD_PERSON_LINES,
 		"guard": {
 			"faction": "seawall",
 			"battle_id": GUARD_BATTLE_ID,
@@ -346,7 +347,7 @@ func _case_c_and_d_guard_flow_and_team() -> String:
 			break
 		seen_intro.append(str(dlg.call("current_text")))
 		_tap_key(KEY_ENTER)
-	if seen_intro.size() < 2 or seen_intro[0] != GUARD_INTRO[0] or seen_intro[1] != GUARD_INTRO[1]:
+	if seen_intro.size() != 2 or seen_intro[0] != GUARD_INTRO[0] or seen_intro[1] != GUARD_INTRO[1] or seen_intro.has(GUARD_PERSON_LINES[0]):
 		_cleanup_all([mv])
 		return "(c): intro lines mismatch got=%s" % str(seen_intro)
 	var pr: Control = mv.call("get_trainer_battle_prompt") as Control
@@ -499,6 +500,64 @@ func _case_c_and_d_guard_flow_and_team() -> String:
 	return ""
 
 
+func _case_f_missing_guard_talk_fields_open_nothing() -> String:
+	var cm: Script = CaricatureMapRef
+	if not cm.has_method("set_test_map_override"):
+		return "(f): missing CaricatureMap.set_test_map_override"
+
+	# 1. Defeated guard without after_line/after_lines opens no dialogue (never says "Move along.").
+	_init_test_db(true)
+	_seed_party([20])
+	TrainerBattleServiceRef.mark_faction_guard_beaten(DB, GUARD_ID)
+	var no_after := _make_fixture_faction_route()
+	var g_after: Dictionary = ((no_after["people"] as Array)[0] as Dictionary)["guard"] as Dictionary
+	g_after.erase("after_line")
+	g_after.erase("after_lines")
+	cm.call("set_test_map_override", ROUTE_MAP_PATH, no_after)
+	var mv_after: Node = MapViewPacked.instantiate()
+	add_child(mv_after)
+	mv_after.call("load_place", "city:washington-dc", true)
+	mv_after.call("enable_walk_mode", ROUTE_LEG_ID, Vector2i(15, 11), "W")
+	_tap_key(KEY_ENTER)
+	var dlg_after: Control = mv_after.call("get_dialogue_box") as Control
+	if dlg_after != null and bool(dlg_after.call("is_open")):
+		var got_txt := str(dlg_after.call("current_text"))
+		_cleanup_all([mv_after])
+		return "(f): beaten guard without after_line opened dialogue '%s'" % got_txt
+	_cleanup_all([mv_after])
+
+	# 2. Guard without prompt_text opens no prompt and emits no battle payload.
+	_init_test_db(true)
+	_seed_party([20])
+	var no_prompt := _make_fixture_faction_route()
+	var g_prompt: Dictionary = ((no_prompt["people"] as Array)[0] as Dictionary)["guard"] as Dictionary
+	g_prompt.erase("prompt_text")
+	cm.call("set_test_map_override", ROUTE_MAP_PATH, no_prompt)
+	var mv_prompt: Node = MapViewPacked.instantiate()
+	add_child(mv_prompt)
+	mv_prompt.call("load_place", "city:washington-dc", true)
+	mv_prompt.call("enable_walk_mode", ROUTE_LEG_ID, Vector2i(15, 11), "N")
+	var payloads: Array[Dictionary] = []
+	mv_prompt.connect("trainer_battle_requested", func(p: Dictionary) -> void:
+		payloads.append(p.duplicate(true))
+	)
+	_tap_key(KEY_ENTER)
+	var dlg_p: Control = mv_prompt.call("get_dialogue_box") as Control
+	for _i in range(8):
+		if dlg_p == null or not bool(dlg_p.call("is_open")):
+			break
+		_tap_key(KEY_ENTER)
+	var pr_p: Control = mv_prompt.call("get_trainer_battle_prompt") as Control
+	if pr_p != null and bool(pr_p.call("is_open")):
+		_cleanup_all([mv_prompt])
+		return "(f): guard without prompt_text opened battle prompt"
+	if not payloads.is_empty():
+		_cleanup_all([mv_prompt])
+		return "(f): guard without prompt_text emitted battle payload"
+	_cleanup_all([mv_prompt])
+	return ""
+
+
 func _build_grass_variant_rows(base_rows: Array, grass_count: int) -> Array:
 	var stripped: Array[String] = []
 	var candidates: Array[Vector2i] = []
@@ -560,6 +619,7 @@ func run_test() -> bool:
 		_case_b_faction_wild_band(),
 		_case_c_and_d_guard_flow_and_team(),
 		_case_e_p5_tall_grass(),
+		_case_f_missing_guard_talk_fields_open_nothing(),
 	]:
 		if not str(msg).is_empty():
 			errs.append(str(msg))
@@ -567,5 +627,5 @@ func run_test() -> bool:
 		for e in errs:
 			push_error("FAIL [faction_street_test]: %s" % e)
 		return false
-	print("[FACTION STREET TEST OK] a_faction_level=PASS b_faction_wild_band=PASS c_guard_block_prompt_save=PASS d_guard_six_team=PASS e_p5_grass_share=PASS")
+	print("[FACTION STREET TEST OK] a_faction_level=PASS b_faction_wild_band=PASS c_guard_block_prompt_save=PASS d_guard_six_team=PASS e_p5_grass_share=PASS f_missing_fields_open_nothing=PASS")
 	return true

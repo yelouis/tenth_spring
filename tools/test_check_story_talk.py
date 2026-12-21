@@ -63,6 +63,23 @@ def _build_valid_fixture(root: str):
                     "sprite": "elder_man",
                     "lines": ["These cobblestones stay swept.", "Walk before dusk."],
                 },
+                {
+                    "id": "p_guard_one",
+                    "name": "Lockstep Sentry",
+                    "sprite": "hiker",
+                    "role": "trainer",
+                    "lines": ["Keep your boots off the wet curb."],
+                    "guard": {
+                        "faction": "seawall",
+                        "battle_id": "fix_guard_battle_1",
+                        "trainer_pic": 4,
+                        "intro_lines": ["This span is sealed tonight.", "Turn back or prove your team."],
+                        "prompt_text": "Challenge Lockstep Sentry?",
+                        "decline_lines": ["Then stay behind the chalk line."],
+                        "win_lines": ["Fair enough. The span is open to you."],
+                        "after_line": "The gate stays unlocked from here.",
+                    },
+                },
             ]
         },
     )
@@ -97,7 +114,10 @@ def _build_valid_fixture(root: str):
                     "npc_name": "Keeper Torven",
                     "at": [4, 4],
                     "sprite": "ranger",
+                    "prompt_text": "Battle Keeper Torven?",
                     "intro_lines": ["Show me steady footwork."],
+                    "decline_lines": ["Come back once your party is ready."],
+                    "win_lines": ["Steady hands. Keep moving north."],
                 },
                 {
                     # Existing map person referenced in a quest must not be double-counted.
@@ -135,6 +155,13 @@ def _build_valid_fixture(root: str):
             ],
         },
     )
+    _write_json(
+        os.path.join(data_dir, "lore", "washington-dc", "subway_lines.json"),
+        {
+            "line_closed": "A chained gate blocks the stairs. The line beyond isn't open yet.",
+            "lines": [],
+        },
+    )
     with open(os.path.join(tests_dir, "sample_test.gd"), "w", encoding="utf-8") as tf:
         tf.write("# Clean test file mentioning Orderly Kestrel only.\n")
     return data_dir, tests_dir
@@ -169,7 +196,7 @@ class TestCheckStoryTalk(unittest.TestCase):
             data_dir, tests_dir = _build_valid_fixture(tmp)
             fails, counts = _run_fixture_check(data_dir, tests_dir)
             self.assertEqual(fails, [])
-            self.assertEqual(counts, {"washington-dc": {"people": 6, "quests": 1, "stage_lines": 1}})
+            self.assertEqual(counts, {"washington-dc": {"people": 7, "quests": 1, "stage_lines": 1}})
 
     def test_t_names_unique_duplicate_and_one_edit(self):
         with tempfile.TemporaryDirectory() as tmp:
@@ -300,6 +327,100 @@ class TestCheckStoryTalk(unittest.TestCase):
         self.assertTrue(lines[0].startswith("[STORY TALK OK] city:washington-dc "))
         for ln in lines:
             self.assertTrue(ln.startswith("[STORY TALK OK] city:"))
+
+    def test_t_battle_lines_guard_fields(self):
+        # Singular alternatives decline_line / win_line / after_lines also pass,
+        # and missing each required guard field fails T-battle-lines.
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir, tests_dir = _build_valid_fixture(tmp)
+            camp = os.path.join(data_dir, "caricature", "washington-dc", "camp.json")
+            base_doc = _read_json(camp)
+            base_doc["people"][3]["guard"] = {
+                "faction": "seawall",
+                "intro_lines": ["Line one.", "Line two."],
+                "prompt_text": "Challenge Sentry?",
+                "decline_line": "Step back then.",
+                "win_line": "Well fought.",
+                "after_lines": ["Road stays clear."],
+            }
+            _write_json(camp, base_doc)
+            fails_alt, _ = _run_fixture_check(data_dir, tests_dir)
+            self.assertEqual(fails_alt, [], msg=f"singular/plural guard fields should pass: {fails_alt}")
+
+        cases = [
+            ("intro_lines_missing", lambda g: g.pop("intro_lines", None), "intro_lines"),
+            ("intro_lines_one", lambda g: g.__setitem__("intro_lines", ["Only one."]), "intro_lines"),
+            ("intro_lines_three", lambda g: g.__setitem__("intro_lines", ["One.", "Two.", "Three."]), "intro_lines"),
+            ("prompt_text_missing", lambda g: g.pop("prompt_text", None), "prompt_text"),
+            ("decline_lines_missing", lambda g: g.pop("decline_lines", None), "decline_lines"),
+            ("win_lines_missing", lambda g: g.pop("win_lines", None), "win_lines"),
+            ("after_line_missing", lambda g: g.pop("after_line", None), "after_line"),
+        ]
+        for label, mutator, expected_field in cases:
+            with self.subTest(case=label):
+                with tempfile.TemporaryDirectory() as tmp:
+                    data_dir, tests_dir = _build_valid_fixture(tmp)
+                    camp = os.path.join(data_dir, "caricature", "washington-dc", "camp.json")
+                    doc = _read_json(camp)
+                    mutator(doc["people"][3]["guard"])
+                    _write_json(camp, doc)
+                    fails, _ = _run_fixture_check(data_dir, tests_dir)
+                    self.assertTrue(
+                        any("T-battle-lines" in f and "p_guard_one" in f and expected_field in f for f in fails),
+                        msg=f"{label} did not fail T-battle-lines for {expected_field}: {fails}",
+                    )
+
+        # Indoor NPC with a guard block is also checked.
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir, tests_dir = _build_valid_fixture(tmp)
+            hall = os.path.join(data_dir, "interiors", "washington-dc", "hall.json")
+            hdoc = _read_json(hall)
+            hdoc["floors"][0]["npcs"][0]["guard"] = {
+                "intro_lines": ["Only one indoor line."],
+                "prompt_text": "Fight?",
+                "decline_lines": ["Leave."],
+                "win_lines": ["Pass."],
+                "after_line": "Clear.",
+            }
+            _write_json(hall, hdoc)
+            fails_in, _ = _run_fixture_check(data_dir, tests_dir)
+            self.assertTrue(
+                any("T-battle-lines" in f and "hall.json" in f and "intro_lines" in f for f in fails_in),
+                msg=f"indoor guard missing 2nd intro line did not fail: {fails_in}",
+            )
+
+    def test_t_battle_lines_quest_step_fields(self):
+        for field in ("prompt_text", "intro_lines", "decline_lines", "win_lines"):
+            with self.subTest(field=field):
+                with tempfile.TemporaryDirectory() as tmp:
+                    data_dir, tests_dir = _build_valid_fixture(tmp)
+                    qpath = os.path.join(data_dir, "quests", "washington-dc", "main_alpha.json")
+                    qdoc = _read_json(qpath)
+                    qdoc["steps"][0].pop(field, None)
+                    _write_json(qpath, qdoc)
+                    fails, _ = _run_fixture_check(data_dir, tests_dir)
+                    self.assertTrue(
+                        any("T-battle-lines" in f and "main_alpha.json" in f and field in f for f in fails),
+                        msg=f"quest trainer_battle missing {field} did not fail: {fails}",
+                    )
+
+    def test_t_battle_lines_subway_lines_top_level_line_closed(self):
+        for bad_val in (None, "", "   "):
+            with self.subTest(bad_val=bad_val):
+                with tempfile.TemporaryDirectory() as tmp:
+                    data_dir, tests_dir = _build_valid_fixture(tmp)
+                    spath = os.path.join(data_dir, "lore", "washington-dc", "subway_lines.json")
+                    sdoc = _read_json(spath)
+                    if bad_val is None:
+                        sdoc.pop("line_closed", None)
+                    else:
+                        sdoc["line_closed"] = bad_val
+                    _write_json(spath, sdoc)
+                    fails, _ = _run_fixture_check(data_dir, tests_dir)
+                    self.assertTrue(
+                        any("T-battle-lines" in f and "subway_lines.json" in f and "line_closed" in f for f in fails),
+                        msg=f"subway_lines.json missing/blank line_closed did not fail: {fails}",
+                    )
 
 
 def _build_two_city_fixture(root: str, *, include_dc_marcus: bool = True):

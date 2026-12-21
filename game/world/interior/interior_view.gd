@@ -2474,15 +2474,20 @@ func _tick_indoor_follower_step(from_tile: Vector2i, to_tile: Vector2i) -> void:
 	if bool(qstep.get("handled", false)): _apply_quest_result(qstep)
 
 func _open_trainer_battle_prompt(pb: Dictionary) -> void:
+	var ptext := QuestEngineRef.prompt_battle_text(pb)
+	if ptext.is_empty():
+		return
 	_pending_trainer_prompt = pb.duplicate(true)
 	var pr := get_trainer_battle_prompt()
 	pr.call("set_battle_ui_cache", _cache_dir, _force_fallback)
-	pr.call("open_prompt", str(pb.get("prompt_text", "Accept the challenge?")), true); _sync_modal_input_lock()
+	pr.call("open_prompt", ptext, true); _sync_modal_input_lock()
 
 func _on_trainer_battle_prompt_decided(accepted: bool) -> void:
 	var pb := _pending_trainer_prompt.duplicate(true); _pending_trainer_prompt.clear()
 	if not accepted:
-		open_dialogue(pb.get("decline_lines", ["Come back when you're ready."]) as Array, str((pb.get("spec", {}) as Dictionary).get("npc_name", "")))
+		var dlines := QuestEngineRef.prompt_battle_decline_lines(pb)
+		if not dlines.is_empty():
+			open_dialogue(dlines, str((pb.get("spec", {}) as Dictionary).get("npc_name", "")))
 		_sync_modal_input_lock(); return
 	var pid := get_place_id()
 	var aid := str(_compiled.get("area_id", "")).strip_edges()

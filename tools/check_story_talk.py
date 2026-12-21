@@ -423,6 +423,65 @@ def _coerce_renamed_by_city(renamed_people) -> dict[str, tuple]:
     return {"washington-dc": tuple(renamed_people)}
 
 
+def _has_nonempty_str(obj: dict, key: str) -> bool:
+    val = obj.get(key)
+    return isinstance(val, str) and bool(val.strip())
+
+
+def _has_nonempty_lines(obj: dict, *keys: str) -> bool:
+    for key in keys:
+        val = obj.get(key)
+        if isinstance(val, str) and val.strip():
+            return True
+        if isinstance(val, list) and val and all(isinstance(x, str) and bool(x.strip()) for x in val):
+            return True
+    return False
+
+
+def _check_guard_battle_lines(person: dict, rel: str, fallback_who: str, failures: list[str]) -> None:
+    guard = person.get("guard")
+    if not isinstance(guard, dict):
+        return
+    who = str(person.get("id") or person.get("name") or fallback_who).strip()
+    intro = guard.get("intro_lines")
+    if not (
+        isinstance(intro, list)
+        and len(intro) == 2
+        and all(isinstance(ln, str) and bool(ln.strip()) for ln in intro)
+    ):
+        failures.append(f"[STORY TALK FAIL] T-battle-lines {rel}: {who} lacks intro_lines")
+    if not _has_nonempty_str(guard, "prompt_text"):
+        failures.append(f"[STORY TALK FAIL] T-battle-lines {rel}: {who} lacks prompt_text")
+    if not _has_nonempty_lines(guard, "decline_lines", "decline_line"):
+        failures.append(f"[STORY TALK FAIL] T-battle-lines {rel}: {who} lacks decline_lines")
+    if not _has_nonempty_lines(guard, "win_lines", "win_line"):
+        failures.append(f"[STORY TALK FAIL] T-battle-lines {rel}: {who} lacks win_lines")
+    if not _has_nonempty_lines(guard, "after_line", "after_lines"):
+        failures.append(f"[STORY TALK FAIL] T-battle-lines {rel}: {who} lacks after_line")
+
+
+def _check_quest_battle_lines(doc, rel: str, failures: list[str]) -> None:
+    if not isinstance(doc, dict):
+        return
+    qid = str(doc.get("id") or rel).strip()
+    steps = doc.get("steps")
+    if not isinstance(steps, list):
+        return
+    for sidx, step in enumerate(steps):
+        if not isinstance(step, dict) or str(step.get("trigger", "")).strip() != "trainer_battle":
+            continue
+        sid = str(step.get("id") or step.get("npc_id") or f"steps[{sidx}]").strip()
+        who = f"{qid}:{sid}"
+        if not _has_nonempty_str(step, "prompt_text"):
+            failures.append(f"[STORY TALK FAIL] T-battle-lines {rel}: {who} lacks prompt_text")
+        if not _has_nonempty_lines(step, "intro_lines"):
+            failures.append(f"[STORY TALK FAIL] T-battle-lines {rel}: {who} lacks intro_lines")
+        if not _has_nonempty_lines(step, "decline_lines"):
+            failures.append(f"[STORY TALK FAIL] T-battle-lines {rel}: {who} lacks decline_lines")
+        if not _has_nonempty_lines(step, "win_lines"):
+            failures.append(f"[STORY TALK FAIL] T-battle-lines {rel}: {who} lacks win_lines")
+
+
 def check_story_talk(
     data_dir: str,
     tests_dir: str | None = None,
@@ -436,8 +495,9 @@ def check_story_talk(
     reveal_phrases=None,
     max_line_length: int = MAX_LINE_LENGTH,
 ):
-    """Run all 7 story-talk checks across every city present. Returns (failures_list, counts_by_city)."""
+    """Run all 8 story-talk checks across every city present. Returns (failures_list, counts_by_city)."""
     failures = []
+    battle_line_failures = []
     if roster_path is None:
         roster_path = os.path.join(
             os.path.dirname(os.path.abspath(data_dir)), "config", "neighbourhoods.json"
@@ -489,6 +549,7 @@ def check_story_talk(
                         failures.append(
                             f"[STORY TALK FAIL] T-length: {src}.lines[{lidx}] len={len(ln)} > {max_line_length}: {ln!r}"
                         )
+                _check_guard_battle_lines(pe, rel, f"people[{idx}]", battle_line_failures)
 
         # 2. Indoor interior files
         for fp in _iter_json_files(int_dir):
@@ -524,6 +585,7 @@ def check_story_talk(
                         failures.append(
                             f"[STORY TALK FAIL] T-length: {src}.tool_line len={len(tline)} > {max_line_length}: {tline!r}"
                         )
+                    _check_guard_battle_lines(npc, rel, f"floors[{fidx}].npcs[{nidx}]", battle_line_failures)
 
         # 3. Quest & camp-growth files
         quest_count = 0
@@ -555,14 +617,20 @@ def check_story_talk(
                     failures.append(
                         f"[STORY TALK FAIL] T-length: {rel}:{fld} len={len(ln)} > {max_line_length}: {ln!r}"
                     )
+            _check_quest_battle_lines(doc, rel, battle_line_failures)
 
-        # 4. Lore files (scanned for T-accent and T-old-names)
+        # 4. Lore files (scanned for T-accent, T-old-names, and T-battle-lines subway_lines.json)
         for fp in _iter_json_files(lore_dir):
             rel = os.path.relpath(fp, data_dir).replace(os.sep, "/")
             with open(fp, "r", encoding="utf-8") as f:
                 raw = f.read()
             doc = json.loads(raw)
             all_json_docs.append((rel, doc, raw))
+            if os.path.basename(fp) == "subway_lines.json":
+                if not isinstance(doc, dict) or not _has_nonempty_str(doc, "line_closed"):
+                    battle_line_failures.append(
+                        f"[STORY TALK FAIL] T-battle-lines {rel}: top-level lacks line_closed"
+                    )
 
         people_by_id_by_city[slug] = people_by_id
         quest_docs_by_city[slug] = quest_docs_by_name
@@ -682,6 +750,9 @@ def check_story_talk(
                             failures.append(
                                 f"[STORY TALK FAIL] T-old-names: old name {old_mw!r} found in game/tests/{rel_t}:{ln_no}"
                             )
+
+    # --- Check 8: T-battle-lines ---
+    failures.extend(battle_line_failures)
 
     return failures, counts_by_city
 
