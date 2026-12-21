@@ -271,9 +271,9 @@ func _check_pit_survivors_and_houses_from_files(pit_compiled_by_id: Dictionary) 
 
 
 func _check_pit_house_and_landmark_contracts(compiled_by_id: Dictionary) -> bool:
-	# City stays ready=false while Item 206 lands before Item 208
-	if Neighbourhoods.is_ready("city:pittsburgh"):
-		push_error("caricature_pittsburgh_test: city:pittsburgh must remain ready=false until Item 208")
+	# City is ready=true from Item 208 onward
+	if not Neighbourhoods.is_ready("city:pittsburgh"):
+		push_error("caricature_pittsburgh_test: city:pittsburgh must be ready=true from Item 208 onward")
 		return false
 
 	# Dr. Abernathy camp_bed & Ferdinand field_kit_lines/tool_line

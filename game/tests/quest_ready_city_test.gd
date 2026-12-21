@@ -23,7 +23,7 @@ const InteriorViewScript := preload("res://world/interior/interior_view.gd")
 const TEST_ROOT := "user://test/quest_ready_city_test"
 const TEST_DB_PATH := "user://test/quest_ready_city_test/test.db"
 const TEST_DB_TMP := "user://test/quest_ready_city_test/test.db.tmp"
-const TEST_NH_PATH := "user://test/quest_ready_city_test/neighbourhoods_pit_ready.json"
+const TEST_NH_PATH := "user://test/quest_ready_city_test/neighbourhoods_pit_unready.json"
 
 const KAZIMIERZ_OWN_LINES: Array[String] = [
 	"I came here for a job at the terminal the week before the grid went. I never got home to Philadelphia.",
@@ -60,13 +60,13 @@ func _reset_db() -> void:
 	DB.upsert_neighbourhood_state("hood:philadelphia:south-philadelphia", "city:philadelphia", 2, "pick", 1)
 
 
-func _write_pit_ready_roster() -> String:
+func _write_pit_unready_roster() -> String:
 	var doc := JSON.parse_string(FileAccess.get_file_as_string("res://config/neighbourhoods.json")) as Dictionary
 	var cities: Array = doc.get("cities", []) as Array
 	for i in range(cities.size()):
 		if cities[i] is Dictionary and str((cities[i] as Dictionary).get("place_id", "")) == "city:pittsburgh":
 			var c: Dictionary = (cities[i] as Dictionary).duplicate(true)
-			c["ready"] = true
+			c["ready"] = false
 			cities[i] = c
 	doc["cities"] = cities
 	var abs_p := ProjectSettings.globalize_path(TEST_NH_PATH)
@@ -118,9 +118,10 @@ func _dialog_lines_str(dlg_lines: Array) -> Array[String]:
 func _check_a_ready_city_gating() -> String:
 	_reset_db()
 	NeighbourhoodsRef.set_config_path_for_tests("")
-	if NeighbourhoodsRef.is_ready("city:pittsburgh"):
-		return "(a): precondition expected city:pittsburgh ready=false in default roster"
+	if not NeighbourhoodsRef.is_ready("city:pittsburgh"):
+		return "(a): precondition expected city:pittsburgh ready=true in default roster"
 
+	NeighbourhoodsRef.set_config_path_for_tests(_write_pit_unready_roster())
 	var st_locked := str(QuestEngineRef.get_quest_status(DB, "phl_side_rowhouse_letters", {"place_id": "city:philadelphia"}).get("status", ""))
 	if st_locked != "locked":
 		return "(a): Rowhouse Letters status='%s' expected 'locked' while Pittsburgh ready=false" % st_locked
@@ -139,7 +140,7 @@ func _check_a_ready_city_gating() -> String:
 	if bool(qe_scr.call("steps_reach_ready_places", rl_def)):
 		return "(a): steps_reach_ready_places returned true while Pittsburgh ready=false"
 
-	NeighbourhoodsRef.set_config_path_for_tests(_write_pit_ready_roster())
+	NeighbourhoodsRef.set_config_path_for_tests("")
 	if not bool(qe_scr.call("steps_reach_ready_places", rl_def)):
 		return "(a): steps_reach_ready_places returned false when Pittsburgh ready=true"
 	var st_avail := str(QuestEngineRef.get_quest_status(DB, "phl_side_rowhouse_letters", {"place_id": "city:philadelphia"}).get("status", ""))
@@ -157,14 +158,14 @@ func _check_a_ready_city_gating() -> String:
 
 func _check_b_active_quest_continues_if_unready() -> String:
 	_reset_db()
-	NeighbourhoodsRef.set_config_path_for_tests(_write_pit_ready_roster())
+	NeighbourhoodsRef.set_config_path_for_tests("")
 	var st := QuestEngineRef.on_talk_npc(DB, "phl_sp_letter_writer", {"place_id": "city:philadelphia", "game_day": 1})
 	if not bool(st.get("started", false)):
 		return "(b): failed to start Rowhouse Letters with Pittsburgh ready=true"
 
-	NeighbourhoodsRef.set_config_path_for_tests("")
+	NeighbourhoodsRef.set_config_path_for_tests(_write_pit_unready_roster())
 	if NeighbourhoodsRef.is_ready("city:pittsburgh"):
-		return "(b): failed to restore city:pittsburgh ready=false"
+		return "(b): failed to override city:pittsburgh ready=false"
 	var st_act := str(QuestEngineRef.get_quest_status(DB, "phl_side_rowhouse_letters", {"place_id": "city:philadelphia"}).get("status", ""))
 	if st_act != "active":
 		return "(b): started quest lost active status when Pittsburgh became unready: '%s'" % st_act
@@ -173,6 +174,7 @@ func _check_b_active_quest_continues_if_unready() -> String:
 	NeighbourhoodProgressRef.ensure_camp(DB, "city:pittsburgh")
 	DB.upsert_neighbourhood_state("hood:pittsburgh:strip-district", "city:pittsburgh", 2, "pick", 1)
 	var adv := QuestEngineRef.on_talk_npc(DB, "pit_sd_bogdan_son", {"place_id": "city:pittsburgh", "game_day": 2})
+	NeighbourhoodsRef.set_config_path_for_tests("")
 	if not bool(adv.get("handled", false)) or int(adv.get("step_index", -1)) != 1 or bool(adv.get("completed", true)):
 		return "(b): active quest step deliver_letters failed to advance when Pittsburgh ready=false: %s" % str(adv)
 	return ""
@@ -180,7 +182,7 @@ func _check_b_active_quest_continues_if_unready() -> String:
 
 func _check_c_kazimierz_after_lines() -> String:
 	_reset_db()
-	NeighbourhoodsRef.set_config_path_for_tests(_write_pit_ready_roster())
+	NeighbourhoodsRef.set_config_path_for_tests("")
 	DB.insert_distort_entry("city:pittsburgh", 120, "spread")
 	NeighbourhoodProgressRef.ensure_camp(DB, "city:pittsburgh")
 	DB.upsert_neighbourhood_state("hood:pittsburgh:strip-district", "city:pittsburgh", 2, "pick", 1)

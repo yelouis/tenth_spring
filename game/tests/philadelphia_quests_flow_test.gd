@@ -21,7 +21,6 @@ const InteriorViewScript := preload("res://world/interior/interior_view.gd")
 
 const TEST_DB_PATH := "user://test/philadelphia_quests_flow_test.db"
 const TEST_DB_TMP := "user://test/philadelphia_quests_flow_test.db.tmp"
-const TEST_NH_PATH := "user://test/philadelphia_quests_flow_nh.json"
 const BATCH_SEED := 202618501
 const BATCH_TRIALS := 1000
 const PHL_PLACE := "city:philadelphia"
@@ -86,33 +85,11 @@ static func _fake_move(mid: int) -> Dictionary:
 func _cleanup_test_db() -> void:
 	NeighbourhoodsRef.set_config_path_for_tests("")
 	DB.close()
-	for p in [TEST_DB_PATH, TEST_DB_PATH + "-wal", TEST_DB_PATH + "-shm", TEST_DB_TMP, TEST_NH_PATH]:
+	for p in [TEST_DB_PATH, TEST_DB_PATH + "-wal", TEST_DB_PATH + "-shm", TEST_DB_TMP]:
 		var abs_p := ProjectSettings.globalize_path(p)
 		if FileAccess.file_exists(abs_p):
 			DirAccess.remove_absolute(abs_p)
 	DB.configure_paths(DB.DEFAULT_DB_PATH, DB.DEFAULT_DB_TMP_PATH)
-
-
-# Temporary ready=true test roster for Rowhouse Letters until Item 208 turns city:pittsburgh live (Item 216, §0.3 / §12:1329).
-func _enable_pit_ready_for_test() -> void:
-	NeighbourhoodsRef.set_config_path_for_tests("")
-	if NeighbourhoodsRef.is_ready("city:pittsburgh"):
-		return
-	var doc := JSON.parse_string(FileAccess.get_file_as_string("res://config/neighbourhoods.json")) as Dictionary
-	var cities: Array = doc.get("cities", []) as Array
-	for i in range(cities.size()):
-		if cities[i] is Dictionary and str((cities[i] as Dictionary).get("place_id", "")) == "city:pittsburgh":
-			var c: Dictionary = (cities[i] as Dictionary).duplicate(true)
-			c["ready"] = true
-			cities[i] = c
-	doc["cities"] = cities
-	var abs_p := ProjectSettings.globalize_path(TEST_NH_PATH)
-	DirAccess.make_dir_recursive_absolute(abs_p.get_base_dir())
-	var fh := FileAccess.open(abs_p, FileAccess.WRITE)
-	if fh != null:
-		fh.store_string(JSON.stringify(doc))
-		fh.close()
-	NeighbourhoodsRef.set_config_path_for_tests(TEST_NH_PATH)
 
 
 func _reset_db() -> void:
@@ -628,7 +605,6 @@ func _check_philadelphia_side_quests() -> String:
 	# 2. Rowhouse Letters (Bogdan -> Kazimierz in Pittsburgh -> Bogdan; cross-city order independent)
 	for visit_pit_first in [false, true]:
 		_reset_db()
-		_enable_pit_ready_for_test()
 		_open_hoods(["hood:philadelphia:south-philadelphia"])
 		if visit_pit_first:
 			DB.insert_distort_entry("city:pittsburgh", 105, "pick")

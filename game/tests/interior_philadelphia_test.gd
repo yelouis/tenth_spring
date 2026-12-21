@@ -63,6 +63,7 @@ func _rm_tree(path: String) -> void:
 	DirAccess.remove_absolute(g)
 
 func _cleanup() -> void:
+	Neighbourhoods.set_config_path_for_tests("")
 	AssetDB.clear_tile_atlas_cache()
 	DB.close()
 	_rm_tree(TEST_ROOT)
@@ -187,7 +188,26 @@ func _check_roster_and_ready_on() -> String:
 	var routes := Neighbourhoods.routes_of("city:philadelphia")
 	if routes.size() != 10:
 		return "Expected 10 Philadelphia routes, got %d" % routes.size()
+	var nh_doc := JSON.parse_string(FileAccess.get_file_as_string("res://config/neighbourhoods.json")) as Dictionary
+	var nh_cities: Array = nh_doc.get("cities", []) as Array
+	for ci in range(nh_cities.size()):
+		if nh_cities[ci] is Dictionary and str((nh_cities[ci] as Dictionary).get("place_id", "")) == "city:pittsburgh":
+			var c_copy: Dictionary = (nh_cities[ci] as Dictionary).duplicate(true)
+			c_copy["ready"] = false
+			nh_cities[ci] = c_copy
+	nh_doc["cities"] = nh_cities
+	var unready_path := TEST_ROOT + "/pit_unready_nh.json"
+	var abs_unready := ProjectSettings.globalize_path(unready_path)
+	DirAccess.make_dir_recursive_absolute(abs_unready.get_base_dir())
+	var ufh := FileAccess.open(abs_unready, FileAccess.WRITE)
+	if ufh == null:
+		return "Failed to write temp unready roster"
+	ufh.store_string(JSON.stringify(nh_doc))
+	ufh.close()
+	Neighbourhoods.set_config_path_for_tests(unready_path)
 	var df := DistortionFields.get_active_city_field(12345, 480, "city:pittsburgh", ["hood:pittsburgh:downtown"], 0)
+	Neighbourhoods.set_config_path_for_tests("")
+	DirAccess.remove_absolute(abs_unready)
 	if bool(df.get("active", false)):
 		return "DistortionFields.get_active_city_field returned active=true for unready city:pittsburgh"
 	return ""

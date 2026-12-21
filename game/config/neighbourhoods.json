@@ -1442,7 +1442,7 @@
     },
     {
       "place_id": "city:pittsburgh",
-      "ready": false,
+      "ready": true,
       "finale_open_line": "Five neighbourhoods stand firm — South Side Flats is open.",
       "complete_line": "Pittsburgh stands whole. Word will spread back at camp.",
       "camp": {

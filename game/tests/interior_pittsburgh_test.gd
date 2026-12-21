@@ -1,7 +1,7 @@
 extends Node
 
-## game/tests/interior_pittsburgh_test.gd — Item 205 (M267)
-## Verifies city:pittsburgh roster (ready=false), all 5 signature/haunted interiors
+## game/tests/interior_pittsburgh_test.gd — Item 205 (M267) / Item 208 (M298)
+## Verifies city:pittsburgh roster (ready=true), all 5 signature/haunted interiors
 ## (I1-I10 + pinned SHA-256s + floor counts + falsifier), haunted dark surround/tint,
 ## interiors_meta.json rules, closed-gate refusal, and live headless InteriorView clears.
 
@@ -76,6 +76,7 @@ func _rm_tree(dir_path: String) -> void:
 
 
 func _cleanup(nodes: Array = []) -> void:
+	Neighbourhoods.set_config_path_for_tests("")
 	for n in nodes:
 		if n != null and is_instance_valid(n):
 			if n.get_parent() != null:
@@ -225,8 +226,8 @@ func _interact_and_lines(iv: InteriorView, stand: Vector2i, face: String, label:
 func _check_roster() -> String:
 	if not Neighbourhoods.has_city("city:pittsburgh"):
 		return "Neighbourhoods missing city:pittsburgh"
-	if Neighbourhoods.is_ready("city:pittsburgh"):
-		return "city:pittsburgh must start ready=false in Item 205"
+	if not Neighbourhoods.is_ready("city:pittsburgh"):
+		return "city:pittsburgh must be ready=true from Item 208 onward"
 	var areas := Neighbourhoods.areas_of("city:pittsburgh")
 	if areas.size() != 20:
 		return "expected 20 Pittsburgh areas (camp + 8 hoods + 11 legs), got %d" % areas.size()
@@ -237,7 +238,26 @@ func _check_roster() -> String:
 	var hoods: Array = pit.get("neighbourhoods", [])
 	if hoods.size() != 8:
 		return "expected 8 Pittsburgh neighbourhoods, got %d" % hoods.size()
+	var nh_doc := JSON.parse_string(FileAccess.get_file_as_string("res://config/neighbourhoods.json")) as Dictionary
+	var nh_cities: Array = nh_doc.get("cities", []) as Array
+	for ci in range(nh_cities.size()):
+		if nh_cities[ci] is Dictionary and str((nh_cities[ci] as Dictionary).get("place_id", "")) == "city:pittsburgh":
+			var c_copy: Dictionary = (nh_cities[ci] as Dictionary).duplicate(true)
+			c_copy["ready"] = false
+			nh_cities[ci] = c_copy
+	nh_doc["cities"] = nh_cities
+	var unready_path := "user://test/interior_pittsburgh_test/pit_unready_nh.json"
+	var abs_unready := ProjectSettings.globalize_path(unready_path)
+	DirAccess.make_dir_recursive_absolute(abs_unready.get_base_dir())
+	var ufh := FileAccess.open(abs_unready, FileAccess.WRITE)
+	if ufh == null:
+		return "failed to write temp unready roster"
+	ufh.store_string(JSON.stringify(nh_doc))
+	ufh.close()
+	Neighbourhoods.set_config_path_for_tests(unready_path)
 	var field := DistortionFields.get_active_city_field(12345, 480, "city:pittsburgh", ["hood:pittsburgh:the-point"], 0)
+	Neighbourhoods.set_config_path_for_tests("")
+	DirAccess.remove_absolute(abs_unready)
 	if bool(field.get("active", true)):
 		return "DistortionFields active on ready=false city:pittsburgh"
 	return ""
@@ -556,5 +576,5 @@ func run_test() -> bool:
 			return _fail(err)
 
 	_cleanup()
-	print("[INTERIOR PITTSBURGH OK] roster=ready:false interiors=5 floors=8 haunted=2 live_clear=5")
+	print("[INTERIOR PITTSBURGH OK] roster=ready:true interiors=5 floors=8 haunted=2 live_clear=5")
 	return true
