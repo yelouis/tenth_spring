@@ -46,15 +46,15 @@
     "TTT..TTTTT,TT,..TT.TT.TTTTTTTT..........TT...,TTTTTT..-TT.TT.TT.TTTT.TT######ssss########...........TTTT.-..,TTTTT...TTT..T.TTTTT.TT....TT..,,TT.TT,TT.TT.TT.TTT",
     "TTT..T...........,,TT....T,,TT..........TTTT..TTTTTT..-...TT.TT.TT.....##################...........T....-..,T...,,TT....TT..,TTT......,TTT.*.T.*.......T.TT.TTT",
     "TTT.TT..........TTTTT.TTTTT,TT..............T*T,,.T,..-TT.TT.......T.TT##################...........T....-..,T,.T...T.TT.TT.TT,TTTTTTTTTTT..TTTTTTT,TTTTT.TT.TTT",
-    "TTT.TT.............TT...*.,,TT..........T.T...TT,T,T..-TT############TT##################................-...TT,,T,TT,TT.TT.TT,T,T.TTT..TT..T.TTT.T.TTTTT.TT.TTT",
-    "TTT.TT..........,TT,..TT.TTT..................T,,,.T..-TT############TT##################.TT..TTT.TT.....-...TT,TT,..,,,....T..,,,,...T..T..,,,........,,,TT.TTT",
-    "TTT.*T..........T,,TT.TTTTTTT...........TTTT,TTT.TTT..-..############TT.TTTTTTT---............TT..TT.....-...TTTTTTT.TTTTTT.T.TTTTT.,TT.TTTTTTTT..TTTT.T.TTT.TTT",
-    "TTT.TT.........*...TT.TTTTTT......,.----------------..-TT############T...TTTTTT---...............TTT.TTT.-..,TTTTTTTTTTTTTT,T,..,TTT,T,.TTTTTTT,TTTTTT.TT....TTT",
-    "TTT.TT............,TT,,,,..TT*.,,,,,,.......,,,....,..-TT############......TTTT---.......................-..,,,.TTTT..TTT,,,,,.TTT.*,TT..,,TTTT......*.TTTT,.TTT",
-    "TTT.TT..........,,,TT,,,.TTTTT..,,TT,TTTTTTTTTTTTTT,..-..############TT....TTTT---.......................-..,TT*TTTT.TT...TTTT.TTTT..TT.TTTTTTT,,TTTT..TTTTT.TTT",
-    "TTT.TT..........,,,TT.TT,,TT.TTTTTTT.TTTTTTT,,T,TTTT..-TT############TT........--!.......................-...TT...T..TT.TTTTT..TT:....T.....T....TT....TTTT..TTT",
-    "TTT........---!-------------------------------------..-TT############.......TT.---.......................-...TT..T.,,,TTTT...:....TTT.T.....T....T,,TT,,TTTT.TTT",
-    "TTT.TTTTTT.....,,,,,,,,.,,,,,,,.:........*..*...,,,*..-..#####-######.......TTT---.......................-...T,,TT,,TTTTTTT,.T.TTTTTTTT.....T....TTTTTTTT.TT.TTT",
+    "TTT.TT.............TT...*.,,TT..........T.T...TT,T,T..-TT............TT##################................-...TT,,T,TT,TT.TT.TT,T,T.TTT..TT..T.TTT.T.TTTTT.TT.TTT",
+    "TTT.TT..........,TT,..TT.TTT..................T,,,.T..-TT............TT##################.TT..TTT.TT.....-...TT,TT,..,,,....T..,,,,...T..T..,,,........,,,TT.TTT",
+    "TTT.*T..........T,,TT.TTTTTTT...........TTTT,TTT.TTT..-..............TT.TTTTTTT---............TT..TT.....-...TTTTTTT.TTTTTT.T.TTTTT.,TT.TTTTTTTT..TTTT.T.TTT.TTT",
+    "TTT.TT.........*...TT.TTTTTT......,.----------------..-TT............T...TTTTTT---...............TTT.TTT.-..,TTTTTTTTTTTTTT,T,..,TTT,T,.TTTTTTT,TTTTTT.TT....TTT",
+    "TTT.TT............,TT,,,,..TT*.,,,,,,.......,,,....,..-TT..................TTTT---.......................-..,,,.TTTT..TTT,,,,,.TTT.*,TT..,,TTTT......*.TTTT,.TTT",
+    "TTT.TT..........,,,TT,,,.TTTTT..,,TT,TTTTTTTTTTTTTT,..-..............TT....TTTT---.......................-..,TT*TTTT.TT...TTTT.TTTT..TT.TTTTTTT,,TTTT..TTTTT.TTT",
+    "TTT.TT..........,,,TT.TT,,TT.TTTTTTT.TTTTTTT,,T,TTTT..-TT............TT........--!.......................-...TT...T..TT.TTTTT..TT:....T.....T....TT....TTTT..TTT",
+    "TTT........---!-------------------------------------..-TT...................TT.---.......................-...TT..T.,,,TTTT...:....TTT.T.....T....T,,TT,,TTTT.TTT",
+    "TTT.TTTTTT.....,,,,,,,,.,,,,,,,.:........*..*...,,,*..-.......-.............TTT---.......................-...T,,TT,,TTTTTTT,.T.TTTTTTTT.....T....TTTTTTTT.TT.TTT",
     "TTT.TTTTTTTTTT..T,TT.TTTT,T,TTTT..TTTT.T.T.TTT.,,TT...-.....TT......T..TTT.....---.......................-...TTTTT:T,TTT,TTTTT.T,,TTTTT.....!....T,TT,TTT.TT.TTT",
     "TTT....TTTTTTT..TTTTTT,,,.T,,TT..,TTTTTTTT.....,,TT...-.T.TTTT.............TTTT---.......................-..-----------------------------.-----....TT....,.,.TTT",
     "TTT.T.....TTTT..TT.TT..TT.T.TTTTTTTT.TTTTT.TT.TT,T....-T...................TTTT---.......................!...........:.,,.........,.........,,...TTTTTTTTTTT.TTT",
@@ -149,17 +149,13 @@
   ],
   "objects": [
     {
-      "pending": "pit_duquesne_incline",
-      "size": [
-        10,
-        8
-      ],
+      "stamp": "pit_duquesne_incline",
       "at": [
-        58,
+        59,
         44
       ],
-      "name": "Duquesne Incline",
-      "door_col": 4
+      "interior": "pittsburgh:duquesne-incline",
+      "name": "Duquesne Incline"
     },
     {
       "stamp": "standing_house_s_door1",

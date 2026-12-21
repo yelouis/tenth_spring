@@ -575,6 +575,94 @@ class StyleTests(unittest.TestCase):
         self.assertIn("FAIL   row_unwaived.png", out)
         self.assertIn("style:sat_mean", out)
 
+    def test_check_waivers_background_clear_only_and_marked_waived(self):
+        import contextlib
+        import csv
+        import io
+        import json
+        import sys
+        # A sprite touching the edge fails background_clear without a waiver, and passes marked waived with it
+        # while still recording the measured border/margin value.
+        raw = ai_like(synthetic_house(), margin=48)
+        cut = raw.crop(48, 0, raw.w, raw.h)
+        sprite, rep = al.convert(cut, 64, 64, aspect_tolerance=0.5)
+        self.assertEqual(rep["subject_margin"], 0.0)
+
+        unwaived = checks_by_name(sprite, spec(), rep)["background_clear"]
+        self.assertFalse(unwaived["ok"])
+        self.assertNotIn("waived", unwaived)
+
+        waived = checks_by_name(sprite, spec(check_waivers=["background_clear"]), rep)["background_clear"]
+        self.assertTrue(waived["ok"])
+        self.assertTrue(waived["waived"])
+        self.assertIn("0.000 gap", waived["value"])
+
+        # Waiving any technical check other than background_clear raises ValueError.
+        with self.assertRaises(ValueError):
+            al.technical_checks(sprite, spec(check_waivers=["fill"]), rep)
+
+        # End-to-end validate_art --work counts only the waived row as passing and marks it waived in checks.csv.
+        with tempfile.TemporaryDirectory() as work:
+            final_dir = os.path.join(work, "final")
+            os.makedirs(final_dir)
+            al.write_png(os.path.join(final_dir, "row_waived__v1_s1__free.png"), sprite)
+            al.write_png(os.path.join(final_dir, "row_unwaived__v1_s1__free.png"), sprite)
+            for aid in ("row_waived", "row_unwaived"):
+                al.save_json(os.path.join(final_dir, aid + "__v1_s1.json"), {"outputs": {"free": {"report": rep}}})
+            cat_doc = {
+                "limits": {"2": {"images": 40, "rounds": 10}},
+                "prompt_changes": {},
+                "guide_sentence": "",
+                "style_reference_sentence": "",
+                "assets": [
+                    {"id": "row_waived", "tier": 2, "group": "monuments", "name": "Waived Row",
+                     "size_tiles": [4, 4], "size_px": [64, 64], "ref_group": "structures",
+                     "outline": True, "light_check": False, "door": [1, 3], "min_fill": 0.5,
+                     "key_colour": "#FF00FF", "guide": "g.png", "prompt": "p", "earlier_prompts": [],
+                     "repeatable": {}, "must_read_as": "waived test structure",
+                     "check_waivers": ["background_clear"]},
+                    {"id": "row_unwaived", "tier": 2, "group": "monuments", "name": "Unwaived Row",
+                     "size_tiles": [4, 4], "size_px": [64, 64], "ref_group": "structures",
+                     "outline": True, "light_check": False, "door": [1, 3], "min_fill": 0.5,
+                     "key_colour": "#FF00FF", "guide": "g.png", "prompt": "p", "earlier_prompts": [],
+                     "repeatable": {}, "must_read_as": "unwaived test structure"},
+                ],
+            }
+            cat_path = os.path.join(work, "catalogue.json")
+            ref_path = os.path.join(work, "ref.json")
+            al.save_json(cat_path, cat_doc)
+            al.save_json(ref_path, {"groups": {"structures": self._ref_without()}, "patterns": []})
+            al.save_json(os.path.join(work, "review.json"), {
+                "row_waived__v1_s1": {"shows": "A small red-roofed house centered squarely inside the box.", "must_show": {}, "must_not_show": {}},
+                "row_unwaived__v1_s1": {"shows": "A small red-roofed house centered squarely inside the box.", "must_show": {}, "must_not_show": {}},
+            })
+            al.save_json(os.path.join(work, "provenance.json"), [])
+            old_argv = sys.argv
+            buf = io.StringIO()
+            try:
+                sys.argv = ["validate_art.py", "--catalogue", cat_path, "--work", work, "--reference", ref_path]
+                with contextlib.redirect_stdout(buf):
+                    rc = va.main()
+            finally:
+                sys.argv = old_argv
+            self.assertEqual(rc, 1)
+            out = buf.getvalue()
+            self.assertIn("PASS   row_waived__v1_s1__free.png", out)
+            self.assertIn("FAIL   row_unwaived__v1_s1__free.png", out)
+            with open(os.path.join(work, "checks.json")) as f:
+                checks_doc = json.load(f)
+            by_asset = {r["asset"]: r for r in checks_doc["results"]}
+            self.assertEqual(by_asset["row_waived"]["verdict"], "PASS")
+            bg_w = next(c for c in by_asset["row_waived"]["technical"] if c["name"] == "background_clear")
+            self.assertTrue(bg_w["ok"])
+            self.assertTrue(bg_w["waived"])
+            self.assertIn("0.000 gap", str(bg_w["value"]))
+            self.assertEqual(by_asset["row_unwaived"]["verdict"], "FAIL")
+            with open(os.path.join(work, "checks.csv")) as f:
+                csv_rows = {r["asset"]: r for r in csv.DictReader(f)}
+            self.assertTrue(csv_rows["row_waived"]["background_clear (value | target)"].startswith("WAIVED "))
+            self.assertTrue(csv_rows["row_unwaived"]["background_clear (value | target)"].startswith("FAIL "))
+
 
 class OriginalityTests(unittest.TestCase):
     def setUp(self):

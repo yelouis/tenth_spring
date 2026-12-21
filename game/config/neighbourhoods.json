@@ -1577,8 +1577,7 @@
             {
               "name": "Duquesne Incline",
               "stamp": "pit_duquesne_incline",
-              "interior": "pittsburgh:duquesne-incline",
-              "art": "pending"
+              "interior": "pittsburgh:duquesne-incline"
             },
             {
               "name": "the overlook",
@@ -2286,8 +2285,7 @@
             },
             {
               "name": "The High Line",
-              "stamp": "nyc_high_line",
-              "art": "pending"
+              "stamp": "nyc_high_line"
             }
           ],
           "main_quest": {

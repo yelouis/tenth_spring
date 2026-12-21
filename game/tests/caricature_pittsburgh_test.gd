@@ -11,17 +11,15 @@ const InteriorCheck := preload("res://world/interior/interior_check.gd")
 const MapConstants := preload("res://world/map_constants.gd")
 const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
 
-# Item 218a S5: 159 pit_duquesne_incline stays pending on Mount Washington; 161/163/165 promoted to stamps.
-const EXPECTED_PENDING_AREAS: Dictionary = {
-	"hood:pittsburgh:mount-washington": 1,
-}
+# Item 218b: 159 pit_duquesne_incline promoted to stamp; zero pending areas remain.
+const EXPECTED_PENDING_AREAS: Dictionary = {}
 
 # Populate from first Godot run after Item 204 stamps merge onto main.
 const PINNED_SHA256: Dictionary = {
 	"camp:pittsburgh": "f15eef250ac9d0f3d94d50346a9dd7d09cd32d4469cee0e36d59c59204092c1f",
 	"hood:pittsburgh:the-point": "7c7ee225cc2b39f5681b3df54915ffa5995fc5a639d15e738501905050d9497f",
 	"hood:pittsburgh:north-shore": "2284c1e5ba9f8e7a880f64a5152b41301f05ef7e403f29a710b41acdc95075a1",
-	"hood:pittsburgh:mount-washington": "d4752d9e9d0ba8dbe5f43979ba54da5f20d1714e687e070b8e70a11a59fcea32",
+	"hood:pittsburgh:mount-washington": "c41319016fdb9cc076d44e40881c0f9ebe73251b8d9349caac1dcf7af6d76e7c",
 	"hood:pittsburgh:strip-district": "448d0f3695b8f787141e53c31e5837cde615119593bbaa5050b68c8e5ebe4e4b",
 	"hood:pittsburgh:oakland": "68774fb283087904e50614c60ae910d73d995b1fcd28a4314c9b9daee82ed89d",
 	"hood:pittsburgh:schenley-park": "dca9a669a19ab93ecc0c8f285a5c97a9aee7134a5d5afb70392f07d27c85939b",

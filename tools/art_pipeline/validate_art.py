@@ -482,7 +482,11 @@ def main():
             by = {c["name"]: c for c in r["technical"]}
             row = [r["asset"], r["file"], r["mode"], r["verdict"]]
             for c in cols:
-                row.append("%s%s | %s" % ("" if by.get(c, {}).get("ok", True) else "FAIL ", by[c]["value"], by[c]["target"]) if c in by else "")
+                if c not in by:
+                    row.append("")
+                else:
+                    prefix = "WAIVED " if by[c].get("waived") else ("" if by[c].get("ok", True) else "FAIL ")
+                    row.append("%s%s | %s" % (prefix, by[c]["value"], by[c]["target"]))
             st = r.get("style")
             row += [st["ok"] if st else "not checked", r.get("style_distance", ""),
                     ";".join("%s=%s (band %s)" % (mm["name"], mm["median"], mm["band"]) for mm in st["metrics"] if not mm["ok"]) if st else "",

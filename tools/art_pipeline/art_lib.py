@@ -963,8 +963,15 @@ def door_like(c):
     return v <= 0.38 or (20 <= h * 360 <= 50 and s >= 0.3 and v <= 0.7)
 
 
+WAIVABLE_CHECKS = ("background_clear",)
+
+
 def technical_checks(img, spec, report=None):
     """The rules every sprite must meet, from the catalogue entry `spec`."""
+    check_waivers = set(spec.get("check_waivers") or ())
+    bad_waivers = sorted(w for w in check_waivers if w not in WAIVABLE_CHECKS)
+    if bad_waivers:
+        raise ValueError("check_waivers may only name %s, got: %s" % (", ".join(WAIVABLE_CHECKS), ", ".join(bad_waivers)))
     w, h = spec["size_px"]
     out = [_check("size", (img.w, img.h) == (w, h), "%dx%d" % (img.w, img.h), "%dx%d" % (w, h))]
     semi = sum(1 for i in range(3, len(img.px), 4) if 0 < img.px[i] < 255)
@@ -1032,9 +1039,14 @@ def technical_checks(img, spec, report=None):
         out.append(_check("drawn_at_pixel_scale", bp >= need, bp, ">= %.2f block purity" % need))
         # Measured on the generated image by the converter; missing from records older than these checks.
         border, margin = report.get("border_background"), report.get("subject_margin")
-        out.append(_check("background_clear", border is not None and border >= 0.95 and margin >= 0.01,
+        bg_ok = border is not None and border >= 0.95 and margin >= 0.01
+        bg_waived = "background_clear" in check_waivers
+        bg_entry = _check("background_clear", bg_ok or bg_waived,
                           "not measured" if border is None else "%.3f edge, %.3f gap" % (border, margin),
-                          ">= 0.95 of the picture's edge is background, and the object stays >= 0.01 from every edge"))
+                          ">= 0.95 of the picture's edge is background, and the object stays >= 0.01 from every edge")
+        if bg_waived:
+            bg_entry["waived"] = True
+        out.append(bg_entry)
         limit = spec.get("pale_edge_max", 0.4)
         if limit is not None:
             pe = report.get("pale_edge_share")
