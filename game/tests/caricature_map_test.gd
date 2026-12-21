@@ -508,5 +508,50 @@ func run_test() -> bool:
 		push_error("caricature_map_test: neighbourhood with lamp=null did not fail M5: %s" % str(res_m5_hood["errors"]))
 		return false
 
+	# -------------------------------------------------------------
+	# 7. Item 228: Walk-behind (+) tiles over water/blocked ground are SOLID; over grass stay walkable OVERHANG
+	# -------------------------------------------------------------
+	Neighbourhoods.set_config_path_for_tests(FIXTURE_ROSTER)
+	var wb_map := map_dict.duplicate(true)
+	var wb_rows: Array = wb_map["rows"]
+	# Place parthenon (w=7, h=5, base_rows=3, row 1 is '+++++++') at [20, 18] (inside cell (6, 7)):
+	# clear rows 18..22 cols 19..27 to grass '.', then paint row 19 cols 20..23 water '~' (left half of walk-behind row)
+	for wy in range(18, 23):
+		var wr := str(wb_rows[wy])
+		wb_rows[wy] = wr.substr(0, 19) + "........." + wr.substr(28)
+	var wr19 := str(wb_rows[19])
+	wb_rows[19] = wr19.substr(0, 20) + "~~~~..." + wr19.substr(27)
+	var wb_objs: Array = []
+	for vo in wb_map["objects"]:
+		var od: Dictionary = vo
+		var os := str(od.get("stamp", ""))
+		if os == "decal_boulder" or os == "decal_rubble" or os == "decal_weeds":
+			continue
+		if os == "parthenon":
+			od["at"] = [20, 18]
+		wb_objs.append(od)
+	wb_map["objects"] = wb_objs
+	var wb_comp := CaricatureMap.compile(area, wb_map, seed_val)
+	if not bool(wb_comp.get("ok", false)):
+		_cleanup()
+		push_error("caricature_map_test: Item 228 walk-behind fixture compile failed: %s" % str(wb_comp.get("errors", [])))
+		return false
+	var cr_wb := CaricatureMap.cell_result(wb_comp, Vector2i(6, 7), area)
+	var wb_tiles: PackedByteArray = cr_wb["tiles"]
+	for wx in range(20, 24):
+		var wb_w := _tile_bytes_in_cell(wb_tiles, wx, 19)
+		var exp_solid_over := [TileSynth2.TILE_STAMP, 14, TileSynth2.STAMP_FLAG_OVERHANG | TileSynth2.STAMP_FLAG_SOLID]
+		if wb_w != exp_solid_over or TileSynth2.is_walkable(wb_w[0], wb_w[1], wb_w[2]):
+			_cleanup()
+			push_error("caricature_map_test: Item 228 walk-behind '+' over water at (%d, 19) expected %s (solid), got %s" % [wx, str(exp_solid_over), str(wb_w)])
+			return false
+	for gx_wb in range(24, 27):
+		var wb_g := _tile_bytes_in_cell(wb_tiles, gx_wb, 19)
+		var exp_over := [TileSynth2.TILE_STAMP, 14, TileSynth2.STAMP_FLAG_OVERHANG]
+		if wb_g != exp_over or not TileSynth2.is_walkable(wb_g[0], wb_g[1], wb_g[2]):
+			_cleanup()
+			push_error("caricature_map_test: Item 228 walk-behind '+' over grass at (%d, 19) expected %s (walkable), got %s" % [gx_wb, str(exp_over), str(wb_g)])
+			return false
+
 	_cleanup()
 	return true

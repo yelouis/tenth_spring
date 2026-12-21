@@ -19,14 +19,14 @@ const EXPECTED_PENDING_AREAS: Dictionary = {
 # Populate from first Godot run after Item 204 stamps merge onto main.
 const PINNED_SHA256: Dictionary = {
 	"camp:pittsburgh": "f15eef250ac9d0f3d94d50346a9dd7d09cd32d4469cee0e36d59c59204092c1f",
-	"hood:pittsburgh:the-point": "787022ea1765b6fb5510786549309f478484be2ef1f3ae6fac5522973f6679c3",
+	"hood:pittsburgh:the-point": "7c7ee225cc2b39f5681b3df54915ffa5995fc5a639d15e738501905050d9497f",
 	"hood:pittsburgh:north-shore": "2284c1e5ba9f8e7a880f64a5152b41301f05ef7e403f29a710b41acdc95075a1",
 	"hood:pittsburgh:mount-washington": "d4752d9e9d0ba8dbe5f43979ba54da5f20d1714e687e070b8e70a11a59fcea32",
 	"hood:pittsburgh:strip-district": "448d0f3695b8f787141e53c31e5837cde615119593bbaa5050b68c8e5ebe4e4b",
 	"hood:pittsburgh:oakland": "68774fb283087904e50614c60ae910d73d995b1fcd28a4314c9b9daee82ed89d",
 	"hood:pittsburgh:schenley-park": "dca9a669a19ab93ecc0c8f285a5c97a9aee7134a5d5afb70392f07d27c85939b",
 	"hood:pittsburgh:carrie-furnace": "732f92fa2997d67e8b5a2993bceb452ee0b0d31fabdf33a3625686ddb1c11324",
-	"hood:pittsburgh:south-side-flats": "49090c165766bf6e9d0862920cbf8a589f5047f06c479d2d1d6635908146bc2f",
+	"hood:pittsburgh:south-side-flats": "debf5f8367148a21f85f7148c6dc8b48b3a06a6b21b17e34fa4a11f7e85487f7",
 	"route:pittsburgh:fort-duquesne-bridge#1": "da4cfe194c8aed73819474dc9083048d0a9708e9f35ac2e30cd1ce3d4dc02f29",
 	"route:pittsburgh:fort-pitt-bridge#1": "d50e4a537f6888582e482942e67221c563f678a4c10d79336e91545899fc22c5",
 	"route:pittsburgh:penn-avenue#1": "5869b99b8038dcadb57af735c367e77a18c9778387f98ecc6256f1404edc8233",

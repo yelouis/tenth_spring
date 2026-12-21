@@ -880,13 +880,21 @@ func get_atlas_coords(cls: int, variant: int, mask: int) -> Vector2i:
 	var col := (mask & 7) if cls == TileSynth2.TILE_TREE else (mask if _masked_classes.get(cls, false) else 0)
 	return Vector2i(col, row)
 
-## S2 (Decision 76): Draw landmark and prop cells over the map file's own ground tile
-## (e.g. plaza under the Capitol) rather than plain grass; leave houses/blocks outside DC untouched.
-func get_tile_atlas_coords(tile_buf: PackedByteArray, under_buf: PackedByteArray, idx: int) -> Vector2i:
+## S2 (Decision 76, Item 228): Draw every tile inside a landmark or prop box (including
+## transparent `.` gaps) over the map file's own ground tile rather than rimmed edges or
+## plain grass; leave tiles outside every box untouched.
+func get_tile_atlas_coords(tile_buf: PackedByteArray, under_buf: PackedByteArray, idx: int, under_box_mask: PackedByteArray = PackedByteArray()) -> Vector2i:
 	var cls: int = tile_buf[idx]
 	var v: int = tile_buf[idx + 1]
 	var mask: int = tile_buf[idx + 2]
-	if (cls == TileSynth2.TILE_STAMP or (cls == TileSynth2.TILE_DOOR and mask > 0)) and under_buf.size() == tile_buf.size():
+	var tile_idx: int = floori(float(idx) / 3.0)
+	if under_box_mask.size() == 1024:
+		if under_box_mask[tile_idx] != 0:
+			if under_buf.size() != tile_buf.size():
+				push_error("S1: landmark/prop box tile lacks under_tiles (idx=%d, under=%d, tile=%d)" % [idx, under_buf.size(), tile_buf.size()])
+				return get_atlas_coords(cls, v, mask)
+			return get_atlas_coords(under_buf[idx], under_buf[idx + 1], under_buf[idx + 2])
+	elif under_buf.size() == tile_buf.size() and (cls == TileSynth2.TILE_STAMP or (cls == TileSynth2.TILE_DOOR and mask > 0)):
 		var sid: int = v if cls == TileSynth2.TILE_STAMP else mask
 		var skind := str(TileSynth2.get_stamp_def(sid).get("kind", ""))
 		if skind == "landmark" or skind == "prop":
@@ -2956,6 +2964,7 @@ func _focus_most_buildings() -> void:
 			var item := {
 				"buf": res["tiles"],
 				"under_buf": res.get("under_tiles", PackedByteArray()),
+				"under_box_mask": res.get("under_box_mask", PackedByteArray()),
 				"signs": res["signs"],
 				"stamps": res.get("stamps", []),
 				"has_data": res["has_data"],
@@ -3047,6 +3056,7 @@ func _focus_far_buildings() -> void:
 			var item := {
 				"buf": res["tiles"],
 				"under_buf": res.get("under_tiles", PackedByteArray()),
+				"under_box_mask": res.get("under_box_mask", PackedByteArray()),
 				"signs": res["signs"],
 				"stamps": res.get("stamps", []),
 				"has_data": res["has_data"],
@@ -3605,6 +3615,7 @@ func _drain_worker_results() -> void:
 		_synth_cache.put(cell, {
 			"buf": res["tiles"],
 			"under_buf": res.get("under_tiles", PackedByteArray()),
+			"under_box_mask": res.get("under_box_mask", PackedByteArray()),
 			"signs": res["signs"],
 			"stamps": res.get("stamps", []),
 			"fixtures": res.get("fixtures", []),
@@ -3780,6 +3791,7 @@ func _blit_cell(cx: int, cy: int, item: Dictionary) -> void:
 	var cell := Vector2i(cx, cy)
 	var tile_buf: PackedByteArray = item.get("buf", PackedByteArray())
 	var under_buf: PackedByteArray = item.get("under_buf", PackedByteArray())
+	var under_box_mask: PackedByteArray = item.get("under_box_mask", PackedByteArray())
 	var reveal_state: int = item.get("reveal_state", 1)
 	var has_map_data: bool = item.get("has_data", false)
 	var is_overview := _is_overview_zoom()
@@ -3801,7 +3813,7 @@ func _blit_cell(cx: int, cy: int, item: Dictionary) -> void:
 					var cls: int = tile_buf[idx]
 					var st := _screen_tile(cx, cy, tx, ty)
 					var gst := _global_screen_tile(cx, cy, tx, ty)
-					var base_coord := get_tile_atlas_coords(tile_buf, under_buf, idx)
+					var base_coord := get_tile_atlas_coords(tile_buf, under_buf, idx, under_box_mask)
 					if _is_caricature_place and (cls == TileSynth2.TILE_ITEM_BALL or cls == TileSynth2.TILE_SIGN):
 						var gnd := _ground_under_object(cx, cy, tx, ty, tile_buf)
 						base_coord = get_atlas_coords(gnd.x, 0, gnd.y)
@@ -3992,6 +4004,7 @@ func _render_cell(cx: int, cy: int, _budget_exceeded: bool = false) -> bool:
 		item = {
 			"buf": res["tiles"],
 			"under_buf": res.get("under_tiles", PackedByteArray()),
+			"under_box_mask": res.get("under_box_mask", PackedByteArray()),
 			"signs": res["signs"],
 			"stamps": res.get("stamps", []),
 			"fixtures": res.get("fixtures", []),
@@ -4010,11 +4023,13 @@ func _render_cell(cx: int, cy: int, _budget_exceeded: bool = false) -> bool:
 			cell,
 			c_entry.get("area", {})
 		)
+		var c_stamps: Array = c_res.get("stamps", [])
 		item = {
 			"buf": c_res.get("tiles", PackedByteArray()),
 			"under_buf": c_res.get("under_tiles", PackedByteArray()),
+			"under_box_mask": CaricatureMap.build_stamp_box_mask(cell, c_stamps),
 			"signs": c_res.get("signs", []),
-			"stamps": c_res.get("stamps", []),
+			"stamps": c_stamps,
 			"fixtures": c_res.get("fixtures", []),
 			"people": c_res.get("people", []),
 			"street_pokemon": c_res.get("street_pokemon", []),

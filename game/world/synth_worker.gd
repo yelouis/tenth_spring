@@ -375,6 +375,7 @@ func _process_request(req: Dictionary) -> Dictionary:
 
 	var tile_buf: PackedByteArray
 	var under_buf: PackedByteArray = PackedByteArray()
+	var under_box_mask: PackedByteArray = PackedByteArray()
 	var signs_list: Array = []
 	var stamps_list: Array = []
 	var fixtures_list: Array = []
@@ -401,6 +402,7 @@ func _process_request(req: Dictionary) -> Dictionary:
 		under_buf = c_res.get("under_tiles", PackedByteArray())
 		signs_list = c_res.get("signs", [])
 		stamps_list = c_res.get("stamps", [])
+		under_box_mask = CaricatureMap.build_stamp_box_mask(cell, stamps_list)
 		fixtures_list = c_res.get("fixtures", [])
 		people_list = c_res.get("people", [])
 		street_pokemon_list = c_res.get("street_pokemon", [])
@@ -464,6 +466,7 @@ func _process_request(req: Dictionary) -> Dictionary:
 		"cell": cell,
 		"tiles": tile_buf,
 		"under_tiles": under_buf,
+		"under_box_mask": under_box_mask,
 		"signs": signs_list,
 		"stamps": stamps_list,
 		"fixtures": fixtures_list,

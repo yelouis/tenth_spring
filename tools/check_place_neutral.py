@@ -30,7 +30,7 @@ ROSTER_REL_PATH = "game/config/neighbourhoods.json"
 ALLOWLIST = {
     # Developer-only demo/benchmark paths (--walk-bench, --walk-shot, demo videos).
     "game/scenes/main.gd": [(1365, None)],
-    "game/world/map_view.gd": [(1642, 1642)],
+    "game/world/map_view.gd": [(1650, 1650)],
     "game/scenes/measure_synth.gd": [(1, None)],
     # DC's grandfathered caricature baselines.
     "game/world/caricature/caricature_check.gd": [

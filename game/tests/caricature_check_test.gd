@@ -136,7 +136,7 @@ func run_test() -> bool:
 	var g_corr := _blank_32_grid("T")
 	# Lamp at [15, 5] (post solid '#', lantern [15, 4] walkable behind it — Decision 81 F90);
 	# arrival at [15, 6]; side bypass [16, 4..6] reaches lantern; 1-wide corridor from y=6 down to y=21 (15 steps south)
-	g_corr[4][15] = "T"
+	g_corr[4][15] = "." # lantern [15, 4] sits on clear ground, not a tree (Item 228: '+' over blocked ground is solid)
 	g_corr[5][15] = "." # lamp tile must be walkable before lamp stamp is placed
 	g_corr[4][16] = "."
 	g_corr[5][16] = "."

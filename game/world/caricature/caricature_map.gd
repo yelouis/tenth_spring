@@ -1416,9 +1416,10 @@ static func _write_stamp(
 					var_buf[idx] = stamp_num
 					mask_buf[idx] = TileSynth2.STAMP_FLAG_SOLID
 				elif ch == "+":
+					var ground_walkable := TileSynth2.is_walkable(cls_buf[idx], var_buf[idx], mask_buf[idx])
 					cls_buf[idx] = TileSynth2.TILE_STAMP
 					var_buf[idx] = stamp_num
-					mask_buf[idx] = 0 if ty >= sh - base_rows else TileSynth2.STAMP_FLAG_OVERHANG
+					mask_buf[idx] = (0 if ty >= sh - base_rows else TileSynth2.STAMP_FLAG_OVERHANG) | (0 if ground_walkable else TileSynth2.STAMP_FLAG_SOLID)
 				# "." leaves terrain drawn underneath untouched
 	elif s_kind == "decal":
 		var d_mask: int = TileSynth2.STAMP_FLAG_SOLID if (stamp_num == 47 or stamp_num == 57) else 0
@@ -1647,3 +1648,38 @@ static func cell_result(compiled: Dictionary, cell: Vector2i, area: Dictionary) 
 			"ordinary_gone": 0,
 		},
 	}
+
+## Build a 32x32 byte mask (1024 bytes: 1 if inside any landmark or prop stamp box, else 0)
+## from a cell's `stamps` array. Returns empty if no landmark or prop touches `cell`.
+static func build_stamp_box_mask(cell: Vector2i, stamps: Array) -> PackedByteArray:
+	if stamps.is_empty():
+		return PackedByteArray()
+	var cell_c0: int = cell.x * 32
+	var cell_r0: int = (-cell.y - 1) * 32
+	var mask := PackedByteArray()
+	var any_marked := false
+	for s_var in stamps:
+		var s: Dictionary = s_var
+		var sid: int = int(s.get("stamp_id", 0))
+		var skind := str(TileSynth2.get_stamp_def(sid).get("kind", ""))
+		if skind != "landmark" and skind != "prop":
+			continue
+		var agx: int = int(s.get("anchor_gx", 0))
+		var agy: int = int(s.get("anchor_gy", 0))
+		var sw: int = int(s.get("w", 0))
+		var sh: int = int(s.get("h", 0))
+		var x_start: int = maxi(0, agx - cell_c0)
+		var x_end: int = mini(32, agx + sw - cell_c0)
+		var y_start: int = maxi(0, agy - cell_r0)
+		var y_end: int = mini(32, agy + sh - cell_r0)
+		if x_start >= x_end or y_start >= y_end:
+			continue
+		if not any_marked:
+			mask.resize(32 * 32)
+			mask.fill(0)
+			any_marked = true
+		for ty in range(y_start, y_end):
+			var row_base: int = ty * 32
+			for tx in range(x_start, x_end):
+				mask[row_base + tx] = 1
+	return mask

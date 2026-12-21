@@ -1170,6 +1170,90 @@ func run_test() -> bool:
 			_cleanup(map_view, test_db_path, test_store_path, test_f43_store_path)
 			return false
 
+	# 19. Item 228: See-through '.' cells inside a landmark box over water draw clean under_tiles water (no shore rims);
+	# tiles outside every box stay untouched.
+	var box_fixture_roster := "res://tests/fixtures/neighbourhoods_fixture.json"
+	var box_fixture_map := "res://tests/fixtures/caricature_fixture_map.json"
+	var box_raw := CaricatureMap.load_map(box_fixture_map)
+	if box_raw.is_empty():
+		push_error("(228) Failed to load fixture map for Item 228 check")
+		_cleanup(map_view, test_db_path, test_store_path, test_f43_store_path)
+		return false
+	var box_rows: Array = box_raw["rows"]
+	var water_17 := "~~~~~~~~~~~~~~~~~"
+	for by in range(14, 23):
+		var br := str(box_rows[by])
+		box_rows[by] = br.substr(0, 15) + water_17 + br.substr(32)
+	var box_objs: Array = []
+	for vo in box_raw["objects"]:
+		var od: Dictionary = vo
+		var os := str(od.get("stamp", ""))
+		if os == "decal_boulder" or os == "decal_rubble" or os == "decal_weeds":
+			continue
+		if os == "parthenon":
+			od["at"] = [20, 18]
+		box_objs.append(od)
+	box_raw["objects"] = box_objs
+	Neighbourhoods.set_config_path_for_tests(box_fixture_roster)
+	CaricatureMap.set_test_map_override(box_fixture_map, box_raw)
+	DB.upsert_neighbourhood_state("hood:fixture-city:north-end", "city:fixture-city", 2, "hood", 3001)
+	map_view.force_caricature_area("hood:fixture-city:north-end")
+	if not map_view.load_place("city:fixture-city", false):
+		CaricatureMap.clear_test_map_overrides()
+		Neighbourhoods.set_config_path_for_tests("")
+		push_error("(228) load_place failed for Item 228 fixture map")
+		_cleanup(map_view, test_db_path, test_store_path, test_f43_store_path)
+		return false
+	map_view._render_cell(6, 7)
+	var box_item: Dictionary = map_view.get_lru_cache().get_item(Vector2i(6, 7))
+	var box_t_buf: PackedByteArray = box_item.get("buf", PackedByteArray())
+	var box_u_buf: PackedByteArray = box_item.get("under_buf", PackedByteArray())
+	var box_mask: PackedByteArray = box_item.get("under_box_mask", PackedByteArray())
+	var plain_water_idx := (16 * 32 + 17) * 3
+	var plain_water_coord: Vector2i = map_view.get_tile_atlas_coords(box_t_buf, box_u_buf, plain_water_idx)
+	var gap_idx := (18 * 32 + 20) * 3
+	var gap_coord: Vector2i = map_view.get_tile_atlas_coords(box_t_buf, box_u_buf, gap_idx, box_mask) if box_item.has("under_box_mask") else map_view.get_tile_atlas_coords(box_t_buf, box_u_buf, gap_idx)
+	if gap_coord != plain_water_coord:
+		CaricatureMap.clear_test_map_overrides()
+		Neighbourhoods.set_config_path_for_tests("")
+		push_error("(228) See-through '.' cell inside landmark box over water expected plain water %s, got %s" % [str(plain_water_coord), str(gap_coord)])
+		_cleanup(map_view, test_db_path, test_store_path, test_f43_store_path)
+		return false
+	var gap_st: Vector2i = map_view._screen_tile(6, 7, 20, 18)
+	var gap_rendered: Vector2i = world_cleared.get_cell_atlas_coords(gap_st)
+	if gap_rendered != plain_water_coord:
+		CaricatureMap.clear_test_map_overrides()
+		Neighbourhoods.set_config_path_for_tests("")
+		push_error("(228) Rendered '.' cell inside landmark box expected plain water %s, got %s" % [str(plain_water_coord), str(gap_rendered)])
+		_cleanup(map_view, test_db_path, test_store_path, test_f43_store_path)
+		return false
+	var out_idx := (14 * 32 + 15) * 3
+	var out_raw: Vector2i = map_view.get_atlas_coords(box_t_buf[out_idx], box_t_buf[out_idx + 1], box_t_buf[out_idx + 2])
+	var out_coord: Vector2i = map_view.get_tile_atlas_coords(box_t_buf, box_u_buf, out_idx, box_mask) if box_item.has("under_box_mask") else map_view.get_tile_atlas_coords(box_t_buf, box_u_buf, out_idx)
+	var out_rendered: Vector2i = world_cleared.get_cell_atlas_coords(map_view._screen_tile(6, 7, 15, 14))
+	if out_coord == plain_water_coord or out_coord != out_raw or out_rendered != out_raw:
+		CaricatureMap.clear_test_map_overrides()
+		Neighbourhoods.set_config_path_for_tests("")
+		push_error("(228) Water shore tile outside box changed: plain=%s raw=%s got=%s rendered=%s" % [str(plain_water_coord), str(out_raw), str(out_coord), str(out_rendered)])
+		_cleanup(map_view, test_db_path, test_store_path, test_f43_store_path)
+		return false
+	if box_mask.size() != 1024 or box_u_buf.size() != 3072:
+		CaricatureMap.clear_test_map_overrides()
+		Neighbourhoods.set_config_path_for_tests("")
+		push_error("(228) Expected 1024-byte under_box_mask and 3072-byte under_buf, got %d / %d" % [box_mask.size(), box_u_buf.size()])
+		_cleanup(map_view, test_db_path, test_store_path, test_f43_store_path)
+		return false
+	if map_view.get_synth_worker() != null and map_view.get_synth_worker().is_running():
+		var sw_box: Dictionary = map_view.get_synth_worker().request_cell_sync(Vector2i(6, 7), false, 2, false)
+		if sw_box.get("under_box_mask", PackedByteArray()) != box_mask:
+			CaricatureMap.clear_test_map_overrides()
+			Neighbourhoods.set_config_path_for_tests("")
+			push_error("(228) SynthWorker.request_cell_sync under_box_mask mismatch")
+			_cleanup(map_view, test_db_path, test_store_path, test_f43_store_path)
+			return false
+	CaricatureMap.clear_test_map_overrides()
+	Neighbourhoods.set_config_path_for_tests("")
+
 	_cleanup(map_view, test_db_path, test_store_path, test_f43_store_path)
 	print("PASS: map_view_test (Renderer v2, layers, shaders, Decision 72 drifting fog & route mist, overview 1/16, LRU 1024, preview-cleared, F43 North-Up, landmark atlas & tooltips, steady timeout, stamp layers verified)")
 	return true
