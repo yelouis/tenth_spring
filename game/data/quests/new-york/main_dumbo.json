@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "id": "nyc_main_dumbo",
+  "kind": "main",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:dumbo",
+  "title": "The Carousel",
+  "summary": "Turn Jane's Carousel's three cranks, north, east, then south, then beat Keeper Aurora at its doors.",
+  "giver_npc": "nyc_du_mechanic",
+  "giver_name": "Fabian",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:dumbo"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "The carousel's motor died with the grid, but it was built to turn by hand. Three cranks, round its base.",
+    "Turn the north crank, then the east, then the south. Then show Keeper Aurora you can keep it turning."
+  ],
+  "reminder_lines": [
+    "North crank, east crank, south crank. Then Keeper Aurora."
+  ],
+  "completed_lines": [
+    "Forty-eight horses going round, turned by hand, the way carousels went before anybody had a plug.",
+    "The trains over the bridges went dark, but a carousel turned by hand never needed them."
+  ],
+  "steps": [
+    {
+      "id": "turn_cranks",
+      "trigger": "ordered_signs",
+      "area_id": "hood:new-york:dumbo",
+      "sequence": [
+        {
+          "id": "crank_north",
+          "at": [
+            58,
+            38
+          ]
+        },
+        {
+          "id": "crank_east",
+          "at": [
+            63,
+            42
+          ]
+        },
+        {
+          "id": "crank_south",
+          "at": [
+            60,
+            46
+          ]
+        }
+      ],
+      "ok_line": "The crank turns, and the horses rock forward on their poles (%d of %d cranks turned).",
+      "wrong_line": "The crank won't budge. The north crank has to go first. Start again there.",
+      "complete_line": "All three cranks turned. Inside the glass, the carousel begins to go round, slow and steady.",
+      "objective": "Turn the carousel's three cranks: north, then east, then south.",
+      "reminder_lines": [
+        "North crank, east crank, south crank."
+      ]
+    },
+    {
+      "id": "beat_aurora",
+      "trigger": "trainer_battle",
+      "battle_id": "nyc_dumbo_aurora",
+      "npc_id": "nyc_du_keeper",
+      "npc_name": "Keeper Aurora",
+      "sprite": "ranger",
+      "trainer_pic": 20,
+      "role": "talk",
+      "party_limit": 0,
+      "team": [
+        {
+          "dex": 77
+        },
+        {
+          "dex": 585
+        },
+        {
+          "dex": 427
+        }
+      ],
+      "objective": "Beat Keeper Aurora at the carousel's doors.",
+      "prompt_text": "Battle Keeper Aurora at the carousel's doors?",
+      "intro_lines": [
+        "It's turning. Now let's see if you can keep it turning."
+      ],
+      "decline_lines": [
+        "The horses will go round without us a while. Come back."
+      ],
+      "win_lines": [
+        "The carousel's yours. Give it a turn every morning."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 2,
+        "qty": 2
+      },
+      {
+        "item_id": 17,
+        "qty": 3
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "Take these. Riders used to leave tips in the ticket box. It's waited ten years for somebody."
+    ]
+  }
+}

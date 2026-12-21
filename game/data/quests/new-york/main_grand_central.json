@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "id": "nyc_main_grand_central",
+  "kind": "main",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:grand-central",
+  "title": "The Whispering Gallery",
+  "summary": "Whisper into the whispering gallery's four corners in turn, then open the clock case in Grand Central's information booth.",
+  "giver_npc": "nyc_gt_booth",
+  "giver_name": "Clothilde",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:grand-central"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Whisper into a corner of the gallery downstairs and it carries to the far one. No wires. Just the arch.",
+    "Speak into each corner in turn and the way up to my booth opens. Inside the clock case is something for you."
+  ],
+  "reminder_lines": [
+    "The four corners of the gallery, one after another. Then the clock case in my booth."
+  ],
+  "completed_lines": [
+    "Sound needs no current. The concourse still carries a whisper from corner to corner, as it always did.",
+    "That's why this hall never thinned. Somebody's always been in it, talking."
+  ],
+  "steps": [
+    {
+      "id": "corner_one",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:grand-central",
+      "switch_id": "sw_corner_1",
+      "gate_id": "gate_corner_2",
+      "objective": "Whisper into the gallery's first corner.",
+      "advance_lines": [
+        "Your whisper runs along the tiles, and the second corner's gate swings open."
+      ]
+    },
+    {
+      "id": "corner_two",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:grand-central",
+      "switch_id": "sw_corner_2",
+      "gate_id": "gate_corner_3",
+      "objective": "Whisper into the second corner.",
+      "advance_lines": [
+        "The whisper crosses the arch, and the third corner's gate opens."
+      ]
+    },
+    {
+      "id": "corner_three",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:grand-central",
+      "switch_id": "sw_corner_3",
+      "gate_id": "gate_corner_4",
+      "objective": "Whisper into the third corner.",
+      "advance_lines": [
+        "The tiles carry it over, and the last corner's gate unlocks."
+      ]
+    },
+    {
+      "id": "corner_four",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:grand-central",
+      "switch_id": "sw_corner_4",
+      "gate_id": "gate_booth",
+      "objective": "Whisper into the fourth corner.",
+      "advance_lines": [
+        "Up on the concourse, the information booth's little door clicks open."
+      ]
+    },
+    {
+      "id": "open_clock",
+      "trigger": "interact_capstone",
+      "interior_id": "new-york:grand-central",
+      "stamp_id": 123,
+      "require_gate_open": "gate_booth",
+      "objective": "Open the clock case in the information booth.",
+      "advance_lines": [
+        "Inside the case, behind the clock's works, a heavy brass gear sits wrapped in a cloth."
+      ]
+    },
+    {
+      "id": "tell_clothilde",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_gt_booth",
+      "speaker": "Clothilde",
+      "location_id": "new-york:grand-central",
+      "objective": "Tell Clothilde what was in the clock case.",
+      "advance_lines": [
+        "So it was still there. Dr. Calder asked me to keep it in the clock, years back. She said you'd come."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [],
+    "key_item_flags": [
+      {
+        "flag": "nyc_gear_2",
+        "value": 1
+      }
+    ],
+    "journal_logs": [],
+    "reward_lines": [
+      "Take the gear. Dr. Calder said there were four of them, scattered round these parts, and that they belong together."
+    ]
+  }
+}

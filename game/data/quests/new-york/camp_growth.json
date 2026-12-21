@@ -1,0 +1,225 @@
+{
+  "place_id": "city:new-york",
+  "stages": [
+    {
+      "stage": 1,
+      "required_finished": 2,
+      "claim_flag": "nyc_camp_stage_1_claimed",
+      "cache_items": [
+        {
+          "item_id": 26,
+          "qty": 3
+        },
+        {
+          "item_id": 3,
+          "qty": 3
+        },
+        {
+          "item_id": 27,
+          "qty": 1
+        }
+      ],
+      "npc": {
+        "id": "nyc_camp_stage1_walker",
+        "name": "Tallulah",
+        "interior_id": "new-york:camp-trading-post",
+        "floor_id": "1F",
+        "at": [
+          8,
+          7
+        ],
+        "facing": "S",
+        "sprite": "lass",
+        "role": "talk",
+        "first_lines": [
+          "Two neighbourhoods held, and word got up to the Bronx. I walked down the whole island to see it.",
+          "Hyun-woo set a pack aside for whoever's been doing the walking. He says that's you."
+        ],
+        "after_lines": [
+          "New faces at the gate every week now. The city's starting to sound like itself."
+        ]
+      }
+    },
+    {
+      "stage": 2,
+      "required_finished": 5,
+      "npc": {
+        "id": "nyc_camp_stage2_elder",
+        "name": "Elder Osvaldo",
+        "interior_id": "new-york:camp-east-cottage",
+        "floor_id": "1F",
+        "at": [
+          7,
+          8
+        ],
+        "facing": "N",
+        "sprite": "elder_man",
+        "role": "elder",
+        "lines": [
+          "Five neighbourhoods. I crossed the bridge from Queens the day I heard. These old legs haven't forgiven me.",
+          "The Battery's open now, and tonight the camp lights every lamp along Broadway. Stay for it."
+        ]
+      }
+    },
+    {
+      "stage": 3,
+      "requires_city_complete": true,
+      "ribbon_flag": "nyc_complete_ribbon",
+      "npc": {
+        "id": "nyc_camp_stage3_walker",
+        "name": "Wilfred",
+        "interior_id": "new-york:camp-west-cottage",
+        "floor_id": "1F",
+        "at": [
+          7,
+          8
+        ],
+        "facing": "N",
+        "sprite": "gentleman",
+        "role": "talk",
+        "lines": [
+          "New York stands whole. I rowed over from Staten Island the morning the news crossed the harbour.",
+          "Every road off this island is open again. Walk any of them. They'll hold, now you've walked here."
+        ]
+      }
+    }
+  ],
+  "npc_overrides": [
+    {
+      "npc_id": "nyc_camp_gate_guard",
+      "min_stage": 1,
+      "lines": [
+        "Two neighbourhoods back, and the grey's gone off Park Row. First time in ten winters I can see the river.",
+        "Keep at it. And keep inside the lamps after dark. Some rules don't change."
+      ]
+    },
+    {
+      "npc_id": "nyc_camp_gate_guard",
+      "min_stage": 2,
+      "lines": [
+        "Five neighbourhoods firm, and the chain's off the pier walk at the Battery. The island's open.",
+        "Guide Evangeline keeps the statue. She says the lamp in its crown has waited ten years for someone."
+      ]
+    },
+    {
+      "npc_id": "nyc_camp_gate_guard",
+      "min_stage": 3,
+      "lines": [
+        "New York stands whole. This morning a milk cart came down Broadway, pulled by a horse. A horse!",
+        "Go where you like. Whatever road you take, this gate's open behind you."
+      ]
+    },
+    {
+      "npc_id": "nyc_camp_archivist",
+      "min_stage": 1,
+      "lines": [
+        "Dr. Calder's notes keep naming two places here: the subway's control room and the statue's crown.",
+        "The control room's under Midtown. The statue's at the Battery, and the Battery opens last."
+      ]
+    },
+    {
+      "npc_id": "nyc_camp_archivist",
+      "min_stage": 2,
+      "lines": [
+        "Five neighbourhoods. Every street you finish, the grates go cold. Dr. Calder said they would.",
+        "She wrote that the fog follows the current down. Where nothing runs, it lets go."
+      ]
+    },
+    {
+      "npc_id": "nyc_camp_archivist",
+      "min_stage": 3,
+      "lines": [
+        "I've closed New York's record. Dr. Calder rode every line in this city, the winter before it went dark.",
+        "Her trail runs on from here, through Philadelphia and south. Somebody should write that down. I just did."
+      ]
+    },
+    {
+      "npc_id": "nyc_camp_kid",
+      "min_stage": 1,
+      "lines": [
+        "It was on the City Hall roof again last night. When I sat down on the steps, it sat down too.",
+        "I'm not scared. I'm keeping count. That's five nights."
+      ]
+    },
+    {
+      "npc_id": "nyc_camp_kid",
+      "min_stage": 3,
+      "lines": [
+        "The roof's been empty all week. I even took Grandpa's opera glasses up to look.",
+        "Maybe it's gone wherever you're going. It always seems to be a little ahead of you."
+      ]
+    },
+    {
+      "npc_id": "nyc_camp_scout",
+      "min_stage": 1,
+      "lines": [
+        "Somebody's been sitting on the bridge benches before dawn. Gone when I get there, but the bench is warm.",
+        "Always the bench you sat on the day before. Always."
+      ]
+    },
+    {
+      "npc_id": "nyc_camp_scout",
+      "min_stage": 3,
+      "lines": [
+        "A ferry crew says someone your size walked the Jersey shore at dawn, heading away from the city.",
+        "If it's going somewhere, a Warden will have seen it. Dex Ocampo is right here, under Grand Central."
+      ]
+    },
+    {
+      "npc_id": "nyc_camp_elder",
+      "min_stage": 1,
+      "lines": [
+        "The grate on Chambers Street stopped breathing this week. I held a feather over it all morning. Nothing.",
+        "A street that's walked stays a street. Took me ten years to believe it. You proved it in a month."
+      ]
+    },
+    {
+      "npc_id": "nyc_camp_elder",
+      "min_stage": 3,
+      "lines": [
+        "Every grate from the Battery to the park is cold now. My grandson checked them all with a feather.",
+        "It came up out of the tunnels, and it's gone back down. We'll keep walking, so it stays there."
+      ]
+    },
+    {
+      "npc_id": "nyc_camp_quartermaster",
+      "min_stage": 2,
+      "lines": [
+        "Searchers came back from Harlem with three full carts. Ten years we never went past 59th Street.",
+        "Rope, tinned peaches, lamp oil, even a box of chalk for the kids. The city's handing it all back."
+      ]
+    },
+    {
+      "npc_id": "nyc_camp_lamplighter",
+      "min_stage": 3,
+      "lines": [
+        "I lit the last lamp on Broadway tonight. From the Battery to the park, every wick is burning.",
+        "On the road, keep your oil topped up. A lamp that runs dry in a tunnel is no lamp at all."
+      ]
+    },
+    {
+      "npc_id": "nyc_camp_storekeeper",
+      "min_stage": 1,
+      "lines": [
+        "Eleven new names in my book this week, come over the bridges from Brooklyn and Queens.",
+        "We're short of everything, and it's wonderful. Short means people. People means the city's back."
+      ]
+    },
+    {
+      "npc_id": "nyc_gv_nurse",
+      "min_stage": 3,
+      "lines": [
+        "The hospital's quiet every night now. We've opened its ground floor as a clinic, by lamplight.",
+        "First patient was a boy with a splinter. I've never been so glad to see a splinter."
+      ]
+    },
+    {
+      "npc_id": "nyc_sw_priya",
+      "min_stage": 3,
+      "lines": [
+        "The platform ghosts don't wait for night any more. They come up whenever I tune my violin.",
+        "Wherever you walk, hum something. It keeps the quiet company."
+      ]
+    }
+  ]
+}

@@ -1,0 +1,88 @@
+{
+  "schema": 1,
+  "id": "nyc_truth_night_grid_failed",
+  "kind": "truth",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:midtown",
+  "giver_npc": "",
+  "giver_name": "",
+  "title": "The Night the Grid Failed",
+  "summary": "Follow the transit control log and Dr. Ruth Calder's first readings from New York's Subway to Pittsburgh and Philadelphia, and hear her field log.",
+  "requires": [
+    {
+      "type": "quest_completed",
+      "quest_id": "nyc_side_power_to_the_line"
+    }
+  ],
+  "start_trigger": "interact_capstone",
+  "start_target": {
+    "interior_id": "new-york:subway",
+    "floor_id": "B1",
+    "stamp_id": 122,
+    "require_gate_open": "gate_control"
+  },
+  "start_lines": [
+    "The transit control log lies open on the desk. Its last entries run down the page in a single column of times.",
+    "\"2:13, Pittsburgh's river lines out. 2:14, Philadelphia out. 2:14, every line here out. Current drawn, not cut.\"",
+    "Clipped inside the cover is a card: \"R. Calder, Cathedral of Learning, top floor. Call me if the readings move.\""
+  ],
+  "reminder_lines": [
+    "Dr. Calder's card points to the Cathedral of Learning's top floor, in Pittsburgh."
+  ],
+  "steps": [
+    {
+      "id": "calder_first_readings",
+      "trigger": "interact_capstone",
+      "interior_id": "pittsburgh:cathedral-of-learning",
+      "floor_id": "3F",
+      "stamp_id": 127,
+      "objective": "Climb the Cathedral of Learning in Pittsburgh to Dr. Calder's desk on its top floor.",
+      "reminder_lines": [
+        "Dr. Calder's desk is on the Cathedral of Learning's top floor, in Pittsburgh's Oakland."
+      ],
+      "advance_lines": [
+        "In the desk's drawer lie her first readings, from years before the Stillness: maps of streets nobody walked.",
+        "Every page is in a shorthand you can't read. A slip on top says: \"Copies, and the key, with Severin. Philadelphia.\""
+      ]
+    },
+    {
+      "id": "severin_reads",
+      "trigger": "talk_npc",
+      "npc_id": "phl_camp_archivist",
+      "speaker": "Archivist Severin",
+      "area_id": "camp:philadelphia",
+      "objective": "Take Dr. Calder's readings to Archivist Severin at Philadelphia's camp.",
+      "reminder_lines": [
+        "Archivist Severin keeps the record table at Philadelphia's camp. He has the key to her shorthand."
+      ],
+      "advance_lines": [
+        "Her shorthand. She taught it to me the winter she stayed, so somebody could read her if she didn't come back.",
+        "Sit down. This is her field log for the whole region. I'll read it to you, all of it."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [],
+    "key_item_flags": [
+      {
+        "flag": "night_grid_failed_done",
+        "value": 1
+      }
+    ],
+    "journal_logs": [
+      {
+        "entry_id": "calder_what_runs_through_it",
+        "kind": "calder_log",
+        "place_id": "city:new-york"
+      }
+    ],
+    "reward_lines": [
+      "Dr. Ruth Calder — Middle Atlantic Field Log: What Runs Through It.",
+      "The tunnels under the rivers went quiet first. The fog pooled there, and rose a manhole at a time.",
+      "It drinks whatever runs through it: power, signals, water. It started underground and climbed.",
+      "Where current runs alone, it drinks. Where people walk beside a line, a lamp or a stair, it can't take hold.",
+      "Recorded 'What Runs Through It' in your journal. Her trail runs on through Philadelphia, south to Washington."
+    ]
+  }
+}

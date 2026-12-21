@@ -1,0 +1,113 @@
+{
+  "schema": 1,
+  "id": "nyc_main_the_battery",
+  "kind": "main",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:the-battery",
+  "title": "The Torch",
+  "summary": "Climb the Statue of Liberty landing by landing, opening each stair, and light the lamp in the crown's window.",
+  "giver_npc": "nyc_sl_guide",
+  "giver_name": "Guide Evangeline",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:the-battery"
+    },
+    {
+      "type": "hoods_finished_gte",
+      "place_id": "city:new-york",
+      "count": 5
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Five neighbourhoods stand with the camp, so the statue's stairs open for you. Mind your footing.",
+    "Each landing has a switch for the next stair. Climb to the crown and light the lamp in its window."
+  ],
+  "reminder_lines": [
+    "One switch a landing, all the way up. Then the lamp in the crown."
+  ],
+  "completed_lines": [
+    "No tunnel ever reached this island. The fog came up through the harbour's tunnels, and she stood clear longest.",
+    "Nothing ran through her but the stair. When the city went dark, hers was the last light to go out."
+  ],
+  "steps": [
+    {
+      "id": "landing_one",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:statue-of-liberty",
+      "switch_id": "sw_landing_1",
+      "gate_id": "gate_stair",
+      "objective": "Throw the switch on the pedestal's landing.",
+      "advance_lines": [
+        "The stair gate swings open, and the climb into the statue begins."
+      ]
+    },
+    {
+      "id": "landing_two",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:statue-of-liberty",
+      "switch_id": "sw_landing_2",
+      "gate_id": "gate_spiral",
+      "objective": "Throw the switch on the second landing.",
+      "advance_lines": [
+        "The spiral stair opens above, narrow and steep, winding up through the copper."
+      ]
+    },
+    {
+      "id": "landing_three",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:statue-of-liberty",
+      "switch_id": "sw_landing_3",
+      "gate_id": "gate_crown",
+      "objective": "Throw the switch at the top of the spiral.",
+      "advance_lines": [
+        "The last gate opens onto the crown, and its windows look out over the harbour."
+      ]
+    },
+    {
+      "id": "light_lamp",
+      "trigger": "interact_capstone",
+      "interior_id": "new-york:statue-of-liberty",
+      "stamp_id": 119,
+      "require_gate_open": "gate_crown",
+      "objective": "Light the lamp in the crown's window.",
+      "advance_lines": [
+        "The wick takes the flame. Across the harbour, the camp's lamps answer, one after another."
+      ]
+    },
+    {
+      "id": "tell_evangeline",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_sl_guide",
+      "speaker": "Guide Evangeline",
+      "location_id": "new-york:statue-of-liberty",
+      "objective": "Tell Guide Evangeline the lamp is lit.",
+      "advance_lines": [
+        "I saw it from the pedestal. The whole harbour saw it. Ten years that window's been dark."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 29,
+        "qty": 1
+      },
+      {
+        "item_id": 2,
+        "qty": 2
+      },
+      {
+        "item_id": 50,
+        "qty": 1
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "Take the city's ribbon, and these from the guides' lockers. Wherever the road takes you, walk it in the light."
+    ]
+  }
+}

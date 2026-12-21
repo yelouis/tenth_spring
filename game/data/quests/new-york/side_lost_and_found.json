@@ -1,0 +1,135 @@
+{
+  "schema": 1,
+  "id": "nyc_side_lost_and_found",
+  "kind": "side",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:grand-central",
+  "title": "Lost and Found",
+  "summary": "Return six things from Grand Central's lost and found to their owners, in the order of their tags.",
+  "giver_npc": "nyc_gt_clerk",
+  "giver_name": "Alphonse",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:chinatown"
+    },
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:dumbo"
+    },
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:greenwich-village"
+    },
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:midtown"
+    },
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:grand-central"
+    },
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:central-park-west"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Lost and found, thirty-one years. I've kept six things aside whose owners I know by name.",
+    "They're spread all over the city. Take them back for me, in the order the tags say."
+  ],
+  "reminder_lines": [
+    "Six tags, in order: Chinatown, DUMBO, the Village, Midtown, out front here, then Central Park West."
+  ],
+  "completed_lines": [
+    "All six home. Thirty-one years, and that's the best day this window's had.",
+    "Funny. Half of what people left on the trains that last night were tickets, for trips nobody took."
+  ],
+  "steps": [
+    {
+      "id": "glasses_to_kwok",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_ct_herbalist",
+      "speaker": "Old Kwok",
+      "area_id": "hood:new-york:chinatown",
+      "objective": "Return Old Kwok's reading glasses, in Chinatown.",
+      "advance_lines": [
+        "My reading glasses! Ten years I've been guessing at the labels on my own jars."
+      ]
+    },
+    {
+      "id": "sketchbook_to_sigrid",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_du_sketcher",
+      "speaker": "Sigrid",
+      "area_id": "hood:new-york:dumbo",
+      "objective": "Return Sigrid's sketchbook, in DUMBO.",
+      "advance_lines": [
+        "My old sketchbook! The bridge, a hundred times over. I left it on a train, the very last day."
+      ]
+    },
+    {
+      "id": "key_to_thelma",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_gv_neighbour",
+      "speaker": "Thelma",
+      "location_id": "new-york:gv-brownstone",
+      "objective": "Return Thelma's door key, in Greenwich Village.",
+      "advance_lines": [
+        "The key to my late husband's studio. I've not been in there since. Perhaps now I will."
+      ]
+    },
+    {
+      "id": "watch_to_irving",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_mt_usher",
+      "speaker": "Irving",
+      "area_id": "hood:new-york:midtown",
+      "objective": "Return Irving's pocket watch, in Midtown.",
+      "advance_lines": [
+        "My curtain watch! It's run down, of course. No matter. I know what time the show starts."
+      ]
+    },
+    {
+      "id": "ticket_to_marcelline",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_gc_commuter",
+      "speaker": "Marcelline",
+      "area_id": "hood:new-york:grand-central",
+      "objective": "Return Marcelline's season ticket, outside Grand Central.",
+      "advance_lines": [
+        "My season ticket. It ran out ten years ago. I'll frame it."
+      ]
+    },
+    {
+      "id": "music_to_seymour",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_cp_pianist",
+      "speaker": "Seymour",
+      "location_id": "new-york:cp-west-flat",
+      "objective": "Return Seymour's sheet music, on Central Park West.",
+      "advance_lines": [
+        "My nocturnes! Ten years I've played them from memory, and got half the notes wrong."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 345,
+        "qty": 1
+      },
+      {
+        "item_id": 9,
+        "qty": 2
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "Unclaimed ten years, so it's yours by the rules: {item:345}. And these two, off the shelf with the umbrellas."
+    ]
+  }
+}

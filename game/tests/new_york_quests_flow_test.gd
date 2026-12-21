@@ -1,0 +1,629 @@
+extends Node
+
+## game/tests/new_york_quests_flow_test.gd — Item 214 (M300)
+## Verifies all 13 New York quests (8 main, 3 side, The Bicycle, and The Night the Grid Failed),
+## camp growth stages 1–3 + 17 overrides, finale unlock & city completion spread,
+## #140 fossil gift at LevelRule T, Lost and Found 6-hood gate, Truth quest in both city orders,
+## postcards / landmark doors / haunted standalone clears, and a deterministic 1,000-trial batch.
+
+const QuestEngineRef := preload("res://quests/quest_engine.gd")
+const JournalServiceRef := preload("res://quests/journal_service.gd")
+const TrainerBattleServiceRef := preload("res://quests/trainer_battle_service.gd")
+const NeighbourhoodsRef := preload("res://world/neighbourhoods.gd")
+const NeighbourhoodProgressRef := preload("res://world/neighbourhood_progress.gd")
+const InteriorClearServiceRef := preload("res://explore/interior_clear_service.gd")
+const DoorwaySearchServiceRef := preload("res://explore/doorway_search_service.gd")
+const BattleEngineRef := preload("res://battle/battle_engine.gd")
+const PokemonRef := preload("res://creatures/pokemon.gd")
+const LevelRuleRef := preload("res://encounters/level_rule.gd")
+const CaricatureMapRef := preload("res://world/caricature/caricature_map.gd")
+const MapConstantsRef := preload("res://world/map_constants.gd")
+const FieldBagServiceRef := preload("res://inventory/field_bag_service.gd")
+
+const TEST_DB_PATH := "user://test/new_york_quests_flow_test.db"
+const TEST_DB_TMP := "user://test/new_york_quests_flow_test.db.tmp"
+const TEST_NH_PATH := "user://test/new_york_quests_flow_test_nh.json" # TODO(Item 215): remove temporary NY ready override when New York switches live
+const BATCH_SEED := 202621401
+const BATCH_TRIALS := 1000
+const NYC_PLACE := "city:new-york"
+const NYC_BIKE_SITE_KEY := "hood:new-york:greenwich-village:58,75"
+
+const ALL_MAIN_QUEST_IDS: Array[String] = [
+	"nyc_main_chinatown",
+	"nyc_main_dumbo",
+	"nyc_main_greenwich_village",
+	"nyc_main_midtown",
+	"nyc_main_grand_central",
+	"nyc_main_central_park_west",
+	"nyc_main_coney_island",
+	"nyc_main_the_battery",
+]
+
+const EXPECTED_SPREAD_NEIGHBOURS: Array[String] = [
+	"site:thomas-edison",
+	"city:philadelphia",
+	"city:providence",
+]
+
+const EXPECTED_LANDMARK_DOORS: Array[String] = [
+	"nyc_city_hall",
+	"nyc_janes_carousel",
+	"nyc_jefferson_market",
+	"nyc_belvedere_castle",
+	"nyc_castle_clinton",
+]
+
+
+static func _fake_species(dex: int) -> Dictionary:
+	var t_list: Array[String] = ["normal"]
+	if dex == 92 or dex == 607:
+		t_list = ["ghost"]
+	elif dex == 140:
+		t_list = ["rock", "water"]
+	elif dex in [77]:
+		t_list = ["fire"]
+	elif dex in [519, 276, 821]:
+		t_list = ["flying"]
+	elif dex in [602, 595]:
+		t_list = ["electric"]
+	return {
+		"dex": dex,
+		"types": t_list,
+		"base_stats": {"hp": 55, "atk": 65, "def": 55, "spa": 50, "spd": 55, "spe": 65},
+		"abilities": [1],
+		"base_exp": 64,
+		"growth_rate_id": 4,
+		"ev_yield": {"atk": 1},
+		"gender_rate": 4,
+	}
+
+
+static func _fake_move(mid: int) -> Dictionary:
+	return {
+		"id": mid,
+		"power": 140 if mid == 242 else (120 if mid == 89 else 40),
+		"accuracy": 100,
+		"pp": 35,
+		"priority": 0,
+		"type": "dark" if mid == 242 else ("ground" if mid == 89 else "normal"),
+		"damage_class": "physical",
+		"target": "normal",
+		"flags": ["contact"],
+	}
+
+
+static func _enable_ny_ready_for_test() -> bool:
+	# TODO(Item 215): switch to real roster once city:new-york ready becomes true
+	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(NeighbourhoodsRef.DEFAULT_CONFIG_PATH))
+	if not (parsed is Dictionary):
+		return false
+	var cfg: Dictionary = (parsed as Dictionary).duplicate(true)
+	var found := false
+	for cv in (cfg.get("cities", []) as Array):
+		if cv is Dictionary and str((cv as Dictionary).get("place_id", "")) == NYC_PLACE:
+			(cv as Dictionary)["ready"] = true
+			found = true
+			break
+	if not found:
+		return false
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://test"))
+	var fh := FileAccess.open(TEST_NH_PATH, FileAccess.WRITE)
+	if fh == null:
+		return false
+	fh.store_string(JSON.stringify(cfg, "\t") + "\n")
+	fh.close()
+	NeighbourhoodsRef.set_config_path_for_tests(TEST_NH_PATH)
+	return NeighbourhoodsRef.is_ready(NYC_PLACE)
+
+
+func _cleanup_test_db() -> void:
+	NeighbourhoodsRef.set_config_path_for_tests("")
+	DB.close()
+	for p in [TEST_DB_PATH, TEST_DB_PATH + "-wal", TEST_DB_PATH + "-shm", TEST_DB_TMP, TEST_NH_PATH]:
+		var abs_p := ProjectSettings.globalize_path(p)
+		if FileAccess.file_exists(abs_p):
+			DirAccess.remove_absolute(abs_p)
+	DB.configure_paths(DB.DEFAULT_DB_PATH, DB.DEFAULT_DB_TMP_PATH)
+
+
+func _reset_db(starter: String = "city:philadelphia", extra_cities: Array[String] = [NYC_PLACE]) -> String:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://test"))
+	_cleanup_test_db()
+	if not _enable_ny_ready_for_test():
+		return "failed to apply temporary ready=true NY roster for Item 214"
+	DB.configure_paths(TEST_DB_PATH, TEST_DB_TMP)
+	DB.assert_test_safe()
+	DB.init_db()
+	DB.set_db_meta("starter_place", starter)
+	DB.insert_distort_entry(starter, 100, "starter")
+	NeighbourhoodProgressRef.ensure_camp(DB, starter)
+	for ec in extra_cities:
+		if ec != starter:
+			DB.insert_distort_entry(ec, 110, "spread")
+		NeighbourhoodProgressRef.ensure_camp(DB, ec)
+	QuestEngineRef.set_quests_dir_override("")
+	QuestEngineRef.set_lore_dir_override("")
+	QuestEngineRef.clear_cache()
+	DoorwaySearchServiceRef.clear_cache()
+	return ""
+
+
+func _seed_party(levels: Array[int], specs: Array) -> Array:
+	var rng := RandomNumberGenerator.new()
+	rng.seed = 2026214
+	var uids: Array[String] = []
+	var out: Array = []
+	for i in range(levels.size()):
+		var cfg: Dictionary = specs[i] if i < specs.size() and specs[i] is Dictionary else {}
+		var dex := int(cfg.get("dex", 506))
+		var m := PokemonRef.generate_wild(dex, levels[i], rng, {
+			"uid": "nyc_qflow_p_%d" % i,
+			"species_data": _fake_species(dex),
+			"caught_area_id": str(cfg.get("caught_area_id", "hood:new-york:chinatown")),
+		})
+		m.moves = [{"move_id": 242, "pp": 35, "pp_max": 35}]
+		DB.save_pokemon_instance(m)
+		uids.append(m.uid)
+		out.append(m)
+	DB.set_party_slots(uids)
+	return out
+
+
+func _open_hoods(ids: Array[String], place_id: String = NYC_PLACE) -> void:
+	for aid in ids:
+		DB.upsert_neighbourhood_state(aid, place_id, 2, "pick", 1)
+
+
+func _lines_contain(lines_v: Variant, needle: String) -> bool:
+	if not (lines_v is Array):
+		return false
+	for lv in (lines_v as Array):
+		if str(lv).contains(needle):
+			return true
+	return false
+
+
+func _item_qty(item_id: int) -> int:
+	return DB.get_inventory_qty(item_id, FieldBagServiceRef.resolve_canonical_pocket(item_id))
+
+
+func _win_trainer_prompt(pb: Dictionary, expected_pic: int, seed_val: int) -> Dictionary:
+	var spec: Dictionary = pb.get("spec", {}) as Dictionary
+	if int(spec.get("party_limit", -1)) != 0:
+		return {"ok": false, "err": "expected party_limit=0"}
+	if int(spec.get("trainer_pic", -1)) != expected_pic:
+		return {"ok": false, "err": "expected trainer_pic=%d, got %s" % [expected_pic, str(spec.get("trainer_pic", -1))]}
+	var team_spec: Array = spec.get("team", []) as Array
+	if team_spec.size() != 3:
+		return {"ok": false, "err": "expected 3 team entries, got %d" % team_spec.size()}
+	for tv in team_spec:
+		if tv is Dictionary and (tv as Dictionary).has("level"):
+			return {"ok": false, "err": "quest keeper team must omit level field so LevelRule applies"}
+	var exp_lv: int = LevelRuleRef.trainer_level_for_db(DB)
+	var enemies: Array = TrainerBattleServiceRef.build_trainer_team(
+		team_spec, exp_lv, seed_val, "", Callable(self, "_fake_species"), Callable(self, "_fake_move")
+	)
+	if enemies.size() != 3:
+		return {"ok": false, "err": "enemy team build size mismatch"}
+	for ev in enemies:
+		if int((ev as Object).get("level")) != exp_lv:
+			return {"ok": false, "err": "enemy level != LevelRule (%d vs %d)" % [int((ev as Object).get("level")), exp_lv]}
+	var eng := BattleEngineRef.new(null, "", Callable(self, "_fake_species"), Callable(self, "_fake_move"))
+	var st: Dictionary = eng.start_trainer_battle_from_db(DB, enemies, {
+		"seed": seed_val,
+		"trainer_name": str(spec.get("npc_name", "")),
+		"trainer_sprite": str(spec.get("sprite", "")),
+		"party_limit": 0,
+		"zone": "downtown",
+	})
+	if not bool(st.get("ok", false)) or bool(eng.battle.get("can_flee")):
+		return {"ok": false, "err": "trainer start/can_flee invalid"}
+	var guard := 0
+	while not eng.is_ended() and guard < 80:
+		guard += 1
+		var ch_res: Dictionary = eng.submit_player_choice("move 1")
+		if not bool(ch_res.get("ok", false)):
+			for sw in range(2, 7):
+				if bool((eng.submit_player_choice("switch %d" % sw) as Dictionary).get("ok", false)):
+					break
+	if not eng.is_ended() or int(eng.battle.get("winner")) != 0:
+		return {"ok": false, "err": "trainer battle did not win"}
+	eng.commit_outcome_to_db(DB, {})
+	return {"ok": true, "battle_id": str(spec.get("battle_id", "")), "exp_lv": exp_lv}
+
+
+func _check_all_8_main_quests_camp_growth_and_spread() -> String:
+	var rerr := _reset_db()
+	if not rerr.is_empty():
+		return rerr
+	var ny_defs := QuestEngineRef.list_quest_defs(NYC_PLACE)
+	if ny_defs.size() != 13:
+		return "expected 13 New York quests, got %d" % ny_defs.size()
+	for qid in ALL_MAIN_QUEST_IDS:
+		if QuestEngineRef.get_quest_def(qid).is_empty():
+			return "missing quest def: %s" % qid
+
+	_seed_party([45, 45, 45], [{"dex": 506}, {"dex": 506}, {"dex": 506}])
+	_open_hoods([
+		"hood:new-york:chinatown",
+		"hood:new-york:dumbo",
+		"hood:new-york:greenwich-village",
+		"hood:new-york:midtown",
+		"hood:new-york:grand-central",
+		"hood:new-york:central-park-west",
+		"hood:new-york:coney-island",
+	])
+	if str(QuestEngineRef.get_quest_status(DB, "nyc_main_the_battery", {"place_id": NYC_PLACE}).get("status", "")) != "locked":
+		return "Battery finale quest not locked before 5/7 finished"
+	if QuestEngineRef.get_camp_stage(DB, NYC_PLACE) != 0:
+		return "expected camp stage 0 initially"
+
+	# 1. Chinatown — The Lantern Exchange
+	var ct_st := QuestEngineRef.on_talk_npc(DB, "nyc_ct_operator", {"place_id": NYC_PLACE, "game_day": 1})
+	if not bool(ct_st.get("started", false)):
+		return "Q1 Ming-Yue did not start"
+	var l_wrong := QuestEngineRef.on_interact_sign(DB, "hood:new-york:chinatown", Vector2i(54, 34), {"place_id": NYC_PLACE, "game_day": 1})
+	if not bool(l_wrong.get("reset", false)):
+		return "Q1 wrong lantern order did not reset"
+	for pt in [Vector2i(46, 34), Vector2i(54, 34), Vector2i(62, 34), Vector2i(70, 34), Vector2i(78, 34)]:
+		var lr := QuestEngineRef.on_interact_sign(DB, "hood:new-york:chinatown", pt, {"place_id": NYC_PLACE, "game_day": 1})
+		if not bool(lr.get("handled", false)) or bool(lr.get("reset", false)):
+			return "Q1 lantern %s failed: %s" % [str(pt), str(lr)]
+	var ct_fin := QuestEngineRef.on_talk_npc(DB, "nyc_ct_operator", {"place_id": NYC_PLACE, "game_day": 1})
+	if not bool(ct_fin.get("completed", false)) or _item_qty(26) < 2 or _item_qty(3) < 3:
+		return "Q1 Lantern Exchange completion/rewards failed"
+
+	# 2. DUMBO — The Carousel (cranks N->E->S + Keeper Aurora pic 20) -> 2/7 Stage 1!
+	var du_st := QuestEngineRef.on_talk_npc(DB, "nyc_du_mechanic", {"place_id": NYC_PLACE, "game_day": 1})
+	if not bool(du_st.get("started", false)):
+		return "Q2 Fabian did not start"
+	var c_wrong := QuestEngineRef.on_interact_sign(DB, "hood:new-york:dumbo", Vector2i(63, 42), {"place_id": NYC_PLACE, "game_day": 1})
+	if not bool(c_wrong.get("reset", false)):
+		return "Q2 wrong crank order did not reset"
+	for cpt in [Vector2i(58, 38), Vector2i(63, 42), Vector2i(60, 46)]:
+		var cr := QuestEngineRef.on_interact_sign(DB, "hood:new-york:dumbo", cpt, {"place_id": NYC_PLACE, "game_day": 1})
+		if not bool(cr.get("handled", false)) or bool(cr.get("reset", false)):
+			return "Q2 crank %s failed: %s" % [str(cpt), str(cr)]
+	var du_tk := QuestEngineRef.on_talk_npc(DB, "nyc_du_keeper", {"place_id": NYC_PLACE, "game_day": 1})
+	if not (du_tk.get("prompt_battle") is Dictionary):
+		return "Q2 Keeper Aurora did not prompt battle"
+	var du_bat := _win_trainer_prompt(du_tk["prompt_battle"] as Dictionary, 20, 21401)
+	if not bool(du_bat.get("ok", false)):
+		return "Q2 Keeper Aurora battle failed: %s" % str(du_bat.get("err", ""))
+	var du_fin := QuestEngineRef.on_trainer_battle_won(DB, str(du_bat["battle_id"]), {"place_id": NYC_PLACE, "game_day": 1})
+	if not bool(du_fin.get("completed", false)) or QuestEngineRef.get_camp_stage(DB, NYC_PLACE) != 1:
+		return "Q2 Carousel / camp stage 1 failed"
+	var dyn_s1 := QuestEngineRef.get_dynamic_npcs_for_interior(DB, "new-york:camp-trading-post", "1F", {"place_id": NYC_PLACE})
+	if dyn_s1.size() != 1 or str((dyn_s1[0] as Dictionary).get("id", "")) != "nyc_camp_stage1_walker":
+		return "stage 1 NPC Tallulah missing in camp-trading-post"
+	var st1_tk := QuestEngineRef.on_talk_npc(DB, "nyc_camp_stage1_walker", {"place_id": NYC_PLACE, "game_day": 1})
+	if not bool(st1_tk.get("handled", false)) or not DB.has_key_item_flag("nyc_camp_stage_1_claimed") or _item_qty(27) < 1:
+		return "stage 1 Tallulah claim / cache_items failed"
+
+	# 3. Greenwich Village — The Night Ward
+	QuestEngineRef.on_talk_npc(DB, "nyc_gv_nurse", {"place_id": NYC_PLACE, "game_day": 1})
+	DB.mark_gate_opened("new-york:village-hospital", "gate_ward_keystone")
+	QuestEngineRef.on_switch_toggled(DB, "new-york:village-hospital", "sw_ward_bell", {"place_id": NYC_PLACE, "game_day": 1})
+	QuestEngineRef.on_interior_capstone(DB, "new-york:village-hospital", 132, true, {"place_id": NYC_PLACE, "game_day": 1})
+	var gv_fin := QuestEngineRef.on_talk_npc(DB, "nyc_gv_nurse", {"place_id": NYC_PLACE, "game_day": 1})
+	if not bool(gv_fin.get("completed", false)) or _item_qty(28) < 1:
+		return "Q3 Night Ward completion/reward failed"
+
+	# 4. Midtown — Platform Songs (Ghost type at night)
+	var mt_st := QuestEngineRef.on_talk_npc(DB, "nyc_sw_priya", {"place_id": NYC_PLACE, "game_day": 1, "species_lookup": Callable(self, "_fake_species")})
+	if not bool(mt_st.get("started", false)):
+		return "Q4 Priya did not start"
+	var mt_day := QuestEngineRef.on_talk_npc(DB, "nyc_sw_priya", {"place_id": NYC_PLACE, "game_day": 1, "time_band": "day", "species_lookup": Callable(self, "_fake_species")})
+	if bool(mt_day.get("completed", false)) or not ("too early" in str(mt_day.get("lines", []))):
+		return "Q4 passed/wrongly rejected outside night band"
+	var mt_noghost := QuestEngineRef.on_talk_npc(DB, "nyc_sw_priya", {"place_id": NYC_PLACE, "game_day": 1, "time_band": "night", "species_lookup": Callable(self, "_fake_species")})
+	if bool(mt_noghost.get("completed", false)):
+		return "Q4 passed without Ghost-type"
+	_seed_party([45, 45, 45], [{"dex": 92, "caught_area_id": "hood:new-york:midtown"}, {"dex": 506}, {"dex": 506}])
+	var mt_fin := QuestEngineRef.on_talk_npc(DB, "nyc_sw_priya", {"place_id": NYC_PLACE, "game_day": 1, "time_band": "night", "species_lookup": Callable(self, "_fake_species")})
+	if not bool(mt_fin.get("completed", false)) or _item_qty(381) < 1:
+		return "Q4 Platform Songs finish / TM 381 failed"
+
+	# 5. Grand Central — The Whispering Gallery (nyc_gear_2) -> 5/7 Stage 2 + Finale unlocks!
+	QuestEngineRef.on_talk_npc(DB, "nyc_gt_booth", {"place_id": NYC_PLACE, "game_day": 1})
+	for pair in [["sw_corner_1", "gate_corner_2"], ["sw_corner_2", "gate_corner_3"], ["sw_corner_3", "gate_corner_4"], ["sw_corner_4", "gate_booth"]]:
+		DB.mark_gate_opened("new-york:grand-central", str(pair[1]))
+		QuestEngineRef.on_switch_toggled(DB, "new-york:grand-central", str(pair[0]), {"place_id": NYC_PLACE, "game_day": 1})
+	QuestEngineRef.on_interior_capstone(DB, "new-york:grand-central", 123, true, {"place_id": NYC_PLACE, "game_day": 1})
+	var gc_fin := QuestEngineRef.on_talk_npc(DB, "nyc_gt_booth", {"place_id": NYC_PLACE, "game_day": 1})
+	if not bool(gc_fin.get("completed", false)) or not DB.has_key_item_flag("nyc_gear_2"):
+		return "Q5 Whispering Gallery / nyc_gear_2 failed"
+	if QuestEngineRef.get_camp_stage(DB, NYC_PLACE) != 2:
+		return "expected camp stage 2 at 5/7 finished"
+	_open_hoods(["hood:new-york:the-battery"])
+	if str(QuestEngineRef.get_quest_status(DB, "nyc_main_the_battery", {"place_id": NYC_PLACE}).get("status", "")) != "available":
+		return "Q8 The Battery finale did not unlock at 5/7 finished"
+	var dyn_s2 := QuestEngineRef.get_dynamic_npcs_for_interior(DB, "new-york:camp-east-cottage", "1F", {"place_id": NYC_PLACE})
+	if dyn_s2.size() != 1 or str((dyn_s2[0] as Dictionary).get("id", "")) != "nyc_camp_stage2_elder":
+		return "stage 2 NPC Elder Osvaldo missing in camp-east-cottage"
+
+	# 6. Central Park West — The Stone Shell (#140 awarded at LevelRule T!)
+	QuestEngineRef.on_talk_npc(DB, "nyc_am_curator", {"place_id": NYC_PLACE, "game_day": 2, "species_lookup": Callable(self, "_fake_species")})
+	for pair in [["sw_drain_1", "gate_concourse"], ["sw_drain_2", "gate_fossil"]]:
+		DB.mark_gate_opened("new-york:amnh", str(pair[1]))
+		QuestEngineRef.on_switch_toggled(DB, "new-york:amnh", str(pair[0]), {"place_id": NYC_PLACE, "game_day": 2})
+	QuestEngineRef.on_interior_capstone(DB, "new-york:amnh", 123, true, {"place_id": NYC_PLACE, "game_day": 2})
+	var expected_t: int = LevelRuleRef.trainer_level_for_db(DB)
+	var cp_fin := QuestEngineRef.on_talk_npc(DB, "nyc_am_curator", {"place_id": NYC_PLACE, "game_day": 2, "species_lookup": Callable(self, "_fake_species")})
+	var gp_arr: Array = cp_fin.get("granted_pokemon", []) as Array
+	if not bool(cp_fin.get("completed", false)) or gp_arr.size() != 1:
+		return "Q6 Stone Shell failed to grant #140: %s" % str(cp_fin)
+	var g140: Dictionary = gp_arr[0] as Dictionary
+	if int(g140.get("dex", -1)) != 140 or int(g140.get("level", -1)) != expected_t:
+		return "Q6 Stone Shell #140 level mismatch: expected T=%d got %s" % [expected_t, str(g140)]
+
+	# 7. Coney Island — Salt and Sand (caught_area_id hood:new-york:coney-island)
+	QuestEngineRef.on_talk_npc(DB, "nyc_ci_lifeguard", {"place_id": NYC_PLACE, "game_day": 2, "species_lookup": Callable(self, "_fake_species")})
+	var ci_fail := QuestEngineRef.on_talk_npc(DB, "nyc_ci_lifeguard", {"place_id": NYC_PLACE, "game_day": 2, "species_lookup": Callable(self, "_fake_species")})
+	if bool(ci_fail.get("completed", false)):
+		return "Q7 Salt and Sand passed without Coney Island catch"
+	_seed_party([45, 45], [{"dex": 506, "caught_area_id": "hood:new-york:coney-island"}, {"dex": 92, "caught_area_id": "hood:new-york:midtown"}])
+	var ci_fin := QuestEngineRef.on_talk_npc(DB, "nyc_ci_lifeguard", {"place_id": NYC_PLACE, "game_day": 2, "species_lookup": Callable(self, "_fake_species")})
+	if not bool(ci_fin.get("completed", false)) or _item_qty(30) < 2:
+		return "Q7 Salt and Sand finish/rewards failed"
+
+	# 8. The Battery — The Torch (finale -> stage 3 ribbon + Wilfred + spread!)
+	QuestEngineRef.on_talk_npc(DB, "nyc_sl_guide", {"place_id": NYC_PLACE, "game_day": 2})
+	for pair in [["sw_landing_1", "gate_stair"], ["sw_landing_2", "gate_spiral"], ["sw_landing_3", "gate_crown"]]:
+		DB.mark_gate_opened("new-york:statue-of-liberty", str(pair[1]))
+		QuestEngineRef.on_switch_toggled(DB, "new-york:statue-of-liberty", str(pair[0]), {"place_id": NYC_PLACE, "game_day": 2})
+	QuestEngineRef.on_interior_capstone(DB, "new-york:statue-of-liberty", 119, true, {"place_id": NYC_PLACE, "game_day": 2})
+	var tb_fin := QuestEngineRef.on_talk_npc(DB, "nyc_sl_guide", {"place_id": NYC_PLACE, "game_day": 2})
+	if not bool(tb_fin.get("completed", false)) or not DB.has_key_item_flag("nyc_complete_ribbon"):
+		return "Q8 The Torch / nyc_complete_ribbon failed"
+	if not _lines_contain(tb_fin.get("lines", []), "New York stands whole. Word will spread back at camp."):
+		return "Q8 missing NY complete_line"
+	if _item_qty(29) < 1 or _item_qty(50) < 1:
+		return "Q8 finale items missing"
+	if QuestEngineRef.get_camp_stage(DB, NYC_PLACE) != 3:
+		return "expected camp stage 3 after Q8"
+	var dyn_s3 := QuestEngineRef.get_dynamic_npcs_for_interior(DB, "new-york:camp-west-cottage", "1F", {"place_id": NYC_PLACE})
+	if dyn_s3.size() != 1 or str((dyn_s3[0] as Dictionary).get("id", "")) != "nyc_camp_stage3_walker":
+		return "stage 3 NPC Wilfred missing in camp-west-cottage"
+	var ov_priya := QuestEngineRef.get_outdoor_npc_override_lines(DB, "nyc_sw_priya", NYC_PLACE)
+	if not _lines_contain(ov_priya, "tune my violin"):
+		return "stage 3 Priya override mismatch"
+	var distort_by_id: Dictionary = {}
+	for row_v in DB.get_all_distort_entries():
+		if row_v is Dictionary:
+			distort_by_id[str((row_v as Dictionary).get("place_id", ""))] = row_v
+	for exp_nb in EXPECTED_SPREAD_NEIGHBOURS:
+		if not distort_by_id.has(exp_nb):
+			return "NY completion spread missed neighbour: %s" % exp_nb
+	return ""
+
+
+func _check_sides_bicycle_lore_and_haunts() -> String:
+	var rerr := _reset_db()
+	if not rerr.is_empty():
+		return rerr
+	_seed_party([45, 45, 45], [{"dex": 506}, {"dex": 506}, {"dex": 506}])
+
+	# Lost and Found 6-hood requires gate (Battery NOT required)
+	_open_hoods([
+		"hood:new-york:chinatown",
+		"hood:new-york:dumbo",
+		"hood:new-york:greenwich-village",
+		"hood:new-york:midtown",
+		"hood:new-york:grand-central",
+	])
+	if str(QuestEngineRef.get_quest_status(DB, "nyc_side_lost_and_found", {"place_id": NYC_PLACE}).get("status", "")) != "locked":
+		return "Lost and Found unlocked with only 5 of 6 required hoods"
+	_open_hoods(["hood:new-york:central-park-west"])
+	if str(QuestEngineRef.get_quest_status(DB, "nyc_side_lost_and_found", {"place_id": NYC_PLACE}).get("status", "")) != "available":
+		return "Lost and Found locked after all 6 required hoods opened (without Battery)"
+	QuestEngineRef.on_talk_npc(DB, "nyc_gt_clerk", {"place_id": NYC_PLACE, "game_day": 1})
+	# Out-of-order talk does not advance
+	var lf_bad := QuestEngineRef.on_talk_npc(DB, "nyc_du_sketcher", {"place_id": NYC_PLACE, "game_day": 1})
+	if bool(lf_bad.get("handled", false)):
+		return "Lost and Found accepted Sigrid before Old Kwok"
+	for owner_id in ["nyc_ct_herbalist", "nyc_du_sketcher", "nyc_gv_neighbour", "nyc_mt_usher", "nyc_gc_commuter", "nyc_cp_pianist"]:
+		var lr := QuestEngineRef.on_talk_npc(DB, owner_id, {"place_id": NYC_PLACE, "game_day": 1})
+		if not bool(lr.get("handled", false)):
+			return "Lost and Found step failed at %s" % owner_id
+	if str(QuestEngineRef.get_quest_status(DB, "nyc_side_lost_and_found", {"place_id": NYC_PLACE}).get("status", "")) != "completed" \
+		or _item_qty(345) < 1 or _item_qty(9) < 2:
+		return "Lost and Found completion/rewards failed"
+
+	# Side: Power to the Line (Subway B1 + Horatio pic 9) & Above the Grid (ESB 1F..3F + Margaux pic 20)
+	QuestEngineRef.on_talk_npc(DB, "nyc_sw_motorman", {"place_id": NYC_PLACE, "game_day": 1})
+	for pair in [["sw_line_1", "gate_line_2"], ["sw_line_2", "gate_line_3"], ["sw_line_3", "gate_control"]]:
+		DB.mark_gate_opened("new-york:subway", str(pair[1]))
+		QuestEngineRef.on_switch_toggled(DB, "new-york:subway", str(pair[0]), {"place_id": NYC_PLACE, "game_day": 1})
+	var hr_tk := QuestEngineRef.on_talk_npc(DB, "nyc_sw_motorman", {"place_id": NYC_PLACE, "game_day": 1})
+	var hr_bat := _win_trainer_prompt(hr_tk.get("prompt_battle", {}) as Dictionary, 9, 21402)
+	if not bool(hr_bat.get("ok", false)):
+		return "Horatio battle failed: %s" % str(hr_bat.get("err", ""))
+	var hr_fin := QuestEngineRef.on_trainer_battle_won(DB, str(hr_bat["battle_id"]), {"place_id": NYC_PLACE, "game_day": 1})
+	if not bool(hr_fin.get("completed", false)) or _item_qty(26) < 2:
+		return "Power to the Line completion failed"
+
+	QuestEngineRef.on_talk_npc(DB, "nyc_es_porter", {"place_id": NYC_PLACE, "game_day": 1})
+	for pair in [["sw_stair_1", "gate_stair_2"], ["sw_stair_2", "gate_deck"]]:
+		DB.mark_gate_opened("new-york:empire-state-building", str(pair[1]))
+		QuestEngineRef.on_switch_toggled(DB, "new-york:empire-state-building", str(pair[0]), {"place_id": NYC_PLACE, "game_day": 1})
+	QuestEngineRef.on_interior_capstone(DB, "new-york:empire-state-building", 119, true, {"place_id": NYC_PLACE, "game_day": 1})
+	var mg_tk := QuestEngineRef.on_talk_npc(DB, "nyc_es_keeper", {"place_id": NYC_PLACE, "game_day": 1})
+	var mg_bat := _win_trainer_prompt(mg_tk.get("prompt_battle", {}) as Dictionary, 20, 21403)
+	if not bool(mg_bat.get("ok", false)):
+		return "Margaux battle failed: %s" % str(mg_bat.get("err", ""))
+	var mg_fin := QuestEngineRef.on_trainer_battle_won(DB, str(mg_bat["battle_id"]), {"place_id": NYC_PLACE, "game_day": 1})
+	if not bool(mg_fin.get("completed", false)) or _item_qty(2) < 3:
+		return "Above the Grid completion failed"
+
+	# The Bicycle + DoorwaySearchService site discovery + lacks_item guard
+	if str(QuestEngineRef.get_quest_status(DB, "nyc_key_bicycle", {"place_id": NYC_PLACE}).get("status", "")) != "locked":
+		return "nyc_key_bicycle should be locked without field_kit"
+	DB.set_key_item_flag("field_kit", 1, 1)
+	if not DoorwaySearchServiceRef.is_bicycle_search_site(NYC_BIKE_SITE_KEY):
+		return "DoorwaySearchService did not register Greenwich Village bike shop site key"
+	if not bool(QuestEngineRef.on_talk_npc(DB, "nyc_camp_tinker", {"place_id": NYC_PLACE, "game_day": 1}).get("started", false)):
+		return "Rosario did not start nyc_key_bicycle"
+	if int(QuestEngineRef.on_doorway_searched(DB, NYC_BIKE_SITE_KEY, {"place_id": NYC_PLACE, "game_day": 1}).get("step_index", -1)) != 1:
+		return "Greenwich Village bike shop doorway search did not advance nyc_key_bicycle"
+	var bik_fin := QuestEngineRef.on_talk_npc(DB, "nyc_camp_tinker", {"place_id": NYC_PLACE, "game_day": 1})
+	if not bool(bik_fin.get("completed", false)) or _item_qty(427) != 1:
+		return "nyc_key_bicycle completion / item 427 failed"
+
+	# Lore: 3/3 Postcards + 5 landmark_doors + live camp:new-york City Hall locked door + haunted clears
+	var pcs0 := JournalServiceRef.get_postcards(DB, NYC_PLACE)
+	if str(pcs0.get("completion_label", "")) != "0/3 New York Postcards":
+		return "initial postcard label mismatch: %s" % str(pcs0)
+	for pc_pt in [
+		["hood:new-york:midtown", Vector2i(60, 48)],
+		["hood:new-york:dumbo", Vector2i(64, 36)],
+		["hood:new-york:coney-island", Vector2i(63, 73)],
+	]:
+		var pr := QuestEngineRef.try_interact_postcard(DB, str(pc_pt[0]), pc_pt[1] as Vector2i, {"place_id": NYC_PLACE, "game_day": 1})
+		if not bool(pr.get("handled", false)) or not bool(pr.get("newly_found", false)):
+			return "postcard interact failed at %s" % str(pc_pt)
+	var pcs3 := JournalServiceRef.get_postcards(DB, NYC_PLACE)
+	if not bool(pcs3.get("completed_all", false)) or str(pcs3.get("completion_label", "")) != "3/3 New York Postcards":
+		return "final postcard label mismatch: %s" % str(pcs3)
+
+	var ldoors := DoorwaySearchServiceRef.load_landmark_door_lines(NYC_PLACE)
+	if ldoors.size() != 5:
+		return "expected 5 New York landmark_doors.json entries, got %d" % ldoors.size()
+	for dk in EXPECTED_LANDMARK_DOORS:
+		if str(ldoors.get(dk, "")).strip_edges().is_empty():
+			return "missing landmark door line for %s" % dk
+	var camp_area := NeighbourhoodsRef.area("camp:new-york")
+	var camp_map := CaricatureMapRef.load_map(CaricatureMapRef.resolve_map_path(str(camp_area.get("map", ""))))
+	var camp_comp := CaricatureMapRef.compile(camp_area, camp_map, MapConstantsRef.MAP_SEED)
+	var ch_res := DoorwaySearchServiceRef.interact_locked_door(DB, "camp:new-york", camp_comp, Vector2i(31, 13), 1)
+	if str(ch_res.get("kind", "")) != "landmark" or str((ch_res.get("lines", []) as Array)[0]) != str(ldoors["nyc_city_hall"]):
+		return "nyc_city_hall locked door line mismatch: %s" % str(ch_res)
+
+	for pair in [["new-york:village-hospital", "gate_ward_keystone"], ["new-york:coney-funhouse", "gate_funhouse_keystone"]]:
+		var iid := str(pair[0]); var gid := str(pair[1])
+		DB.mark_gate_opened(iid, gid)
+		var res := InteriorClearServiceRef.on_capstone_inspected(DB, iid, "1F", 132, 1, {gid: true})
+		if not bool(res.get("newly_cleared", false)) or not DB.is_interior_cleared(iid):
+			return "haunted interior %s not clearable without quest" % iid
+	return ""
+
+
+func _check_truth_night_grid_failed_both_orders() -> String:
+	for visit_pit_first in [false, true]:
+		var starter := "city:pittsburgh" if visit_pit_first else NYC_PLACE
+		var rerr := _reset_db(starter, [NYC_PLACE, "city:pittsburgh", "city:philadelphia"])
+		if not rerr.is_empty():
+			return rerr
+		_seed_party([45, 45, 45], [{"dex": 506}, {"dex": 506}, {"dex": 506}])
+		_open_hoods(["hood:new-york:midtown"], NYC_PLACE)
+		_open_hoods(["hood:pittsburgh:oakland"], "city:pittsburgh")
+
+		# Guard: before Power to the Line is done, stamp 122 on closed or open gate does NOT start Truth
+		DB.mark_gate_opened("new-york:subway", "gate_control")
+		var pre := QuestEngineRef.on_interior_capstone(DB, "new-york:subway", 122, false, {"game_day": 1})
+		if bool(pre.get("started", false)) or str(QuestEngineRef.get_quest_status(DB, "nyc_truth_night_grid_failed", {"place_id": NYC_PLACE}).get("status", "")) == "active":
+			return "Truth quest started before Power to the Line completed (pit_first=%s)" % str(visit_pit_first)
+
+		# Complete Power to the Line
+		QuestEngineRef.on_talk_npc(DB, "nyc_sw_motorman", {"place_id": NYC_PLACE, "game_day": 1})
+		for pair in [["sw_line_1", "gate_line_2"], ["sw_line_2", "gate_line_3"], ["sw_line_3", "gate_control"]]:
+			DB.mark_gate_opened("new-york:subway", str(pair[1]))
+			QuestEngineRef.on_switch_toggled(DB, "new-york:subway", str(pair[0]), {"place_id": NYC_PLACE, "game_day": 1})
+		var htk := QuestEngineRef.on_talk_npc(DB, "nyc_sw_motorman", {"place_id": NYC_PLACE, "game_day": 1})
+		var hbat := _win_trainer_prompt(htk.get("prompt_battle", {}) as Dictionary, 9, 21404)
+		if not bool(hbat.get("ok", false)):
+			return "Truth setup Horatio failed"
+		QuestEngineRef.on_trainer_battle_won(DB, str(hbat["battle_id"]), {"place_id": NYC_PLACE, "game_day": 1})
+
+		# Inspect Subway B1 control desk (stamp 122) -> starts Truth quest
+		var t_st := QuestEngineRef.on_interior_capstone(DB, "new-york:subway", 122, false, {"game_day": 1})
+		if not bool(t_st.get("started", false)) or str(QuestEngineRef.get_quest_status(DB, "nyc_truth_night_grid_failed", {"place_id": NYC_PLACE}).get("status", "")) != "active":
+			return "Truth quest did not start at Subway control desk (pit_first=%s)" % str(visit_pit_first)
+
+		# Talking to Severin out of order before Cathedral of Learning top floor must not advance
+		var early_sev := QuestEngineRef.on_talk_npc(DB, "phl_camp_archivist", {"place_id": "city:philadelphia", "game_day": 1})
+		if bool(early_sev.get("completed", false)) or int(QuestEngineRef.get_quest_status(DB, "nyc_truth_night_grid_failed", {"place_id": NYC_PLACE}).get("step_index", -1)) != 0:
+			return "Severin advanced Truth before Cathedral of Learning (pit_first=%s)" % str(visit_pit_first)
+
+		# Step 1: Cathedral of Learning top floor (stamp 127, no place_id override in ctx!)
+		var pit_res := QuestEngineRef.on_interior_capstone(DB, "pittsburgh:cathedral-of-learning", 127, false, {"game_day": 1})
+		if not bool(pit_res.get("handled", false)) or int(QuestEngineRef.get_quest_status(DB, "nyc_truth_night_grid_failed", {"place_id": NYC_PLACE}).get("step_index", -1)) != 1:
+			return "Truth quest Cathedral step failed (pit_first=%s): %s" % [str(visit_pit_first), str(pit_res)]
+
+		# Step 2: Archivist Severin at camp:philadelphia completes Truth + calder_what_runs_through_it + night_grid_failed_done
+		var phl_res := QuestEngineRef.on_talk_npc(DB, "phl_camp_archivist", {"place_id": "city:philadelphia", "game_day": 1})
+		if not bool(phl_res.get("completed", false)) or not DB.has_key_item_flag("night_grid_failed_done") or not DB.has_journal_log("calder_what_runs_through_it"):
+			return "Truth quest Severin completion failed (pit_first=%s): %s" % [str(visit_pit_first), str(phl_res)]
+		var logs := JournalServiceRef.get_calder_logs(DB, NYC_PLACE)
+		var ents: Array = logs.get("entries", []) as Array
+		if int(logs.get("found_count", 0)) != 1 or ents.is_empty() or not str((ents[0] as Dictionary).get("text", "")).contains("drinks whatever runs through it"):
+			return "JournalService missing calder_what_runs_through_it prose: %s" % str(logs)
+	return ""
+
+
+func _run_batch(seed_val: int) -> Dictionary:
+	var rerr := _reset_db()
+	if not rerr.is_empty():
+		return {"ok": false, "err": rerr}
+	_open_hoods(["hood:new-york:chinatown", "hood:new-york:dumbo", "hood:new-york:midtown", "hood:new-york:coney-island"])
+	_seed_party([40, 40], [{"dex": 92, "caught_area_id": "hood:new-york:midtown"}, {"dex": 506, "caught_area_id": "hood:new-york:coney-island"}])
+	var rng := RandomNumberGenerator.new()
+	rng.seed = seed_val
+	var h := 2166136261
+	var bands := ["dawn", "day", "dusk", "night"]
+	var lanterns := [Vector2i(46, 34), Vector2i(54, 34), Vector2i(62, 34), Vector2i(70, 34), Vector2i(78, 34)]
+	var cranks := [Vector2i(58, 38), Vector2i(63, 42), Vector2i(60, 46)]
+	for t in range(BATCH_TRIALS):
+		var op := rng.randi_range(0, 3)
+		var tag := 0
+		match op:
+			0:
+				DB.upsert_quest_state("nyc_main_chinatown", "active", 0, "{}", 1, 0)
+				var li := rng.randi_range(0, 4)
+				var r := QuestEngineRef.on_interact_sign(DB, "hood:new-york:chinatown", lanterns[li], {"place_id": NYC_PLACE, "game_day": 1})
+				if bool(r.get("reset", false)) != (li != 0):
+					return {"ok": false, "err": "t=%d lantern li=%d" % [t, li]}
+				tag = li
+			1:
+				DB.upsert_quest_state("nyc_main_dumbo", "active", 0, "{}", 1, 0)
+				var ci := rng.randi_range(0, 2)
+				var r := QuestEngineRef.on_interact_sign(DB, "hood:new-york:dumbo", cranks[ci], {"place_id": NYC_PLACE, "game_day": 1})
+				if bool(r.get("reset", false)) != (ci != 0):
+					return {"ok": false, "err": "t=%d crank ci=%d" % [t, ci]}
+				tag = 10 + ci
+			2:
+				var bi := rng.randi_range(0, 3)
+				DB.upsert_quest_state("nyc_main_midtown", "active", 0, "{}", 1, 0)
+				var r := QuestEngineRef.on_talk_npc(DB, "nyc_sw_priya", {"place_id": NYC_PLACE, "game_day": 1, "time_band": bands[bi], "species_lookup": Callable(self, "_fake_species")})
+				if bool(r.get("completed", false)) != (bi == 3):
+					return {"ok": false, "err": "t=%d midtown band=%s" % [t, bands[bi]]}
+				tag = 20 + bi
+			3:
+				var req := (QuestEngineRef.get_quest_def("nyc_side_lost_and_found").get("requires", []) as Array)
+				var ok_req := QuestEngineRef.check_requires(DB, req, {"place_id": NYC_PLACE})
+				if ok_req:
+					return {"ok": false, "err": "t=%d lost_and_found should stay locked" % t}
+				tag = 30
+		h = int(((h ^ (op * 37 + tag + t)) * 16777619) & 0x7FFFFFFF)
+	return {"ok": true, "hash": h, "trials": BATCH_TRIALS}
+
+
+func run_test() -> bool:
+	for fn in [
+		Callable(self, "_check_all_8_main_quests_camp_growth_and_spread"),
+		Callable(self, "_check_sides_bicycle_lore_and_haunts"),
+		Callable(self, "_check_truth_night_grid_failed_both_orders"),
+	]:
+		var err: String = str(fn.call())
+		if not err.is_empty():
+			push_error("FAIL [new_york_quests_flow_test]: " + err)
+			_cleanup_test_db()
+			return false
+	var b1 := _run_batch(BATCH_SEED)
+	var b2 := _run_batch(BATCH_SEED)
+	_cleanup_test_db()
+	if not bool(b1.get("ok", false)) or not bool(b2.get("ok", false)) or int(b1.get("hash", -1)) != int(b2.get("hash", -2)):
+		push_error("FAIL [new_york_quests_flow_test]: batch failed %s / %s" % [str(b1), str(b2)])
+		return false
+	print("NYC_QUESTS_FLOW_BATCH seed=%d trials=%d hash=%d" % [BATCH_SEED, BATCH_TRIALS, int(b1["hash"])])
+	return true

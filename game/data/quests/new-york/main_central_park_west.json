@@ -1,0 +1,90 @@
+{
+  "schema": 1,
+  "id": "nyc_main_central_park_west",
+  "kind": "main",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:central-park-west",
+  "title": "The Stone Shell",
+  "summary": "Drain the flooded station under the American Museum of Natural History, take the fossil from its case, and bring it to Dr. Hargreave.",
+  "giver_npc": "nyc_am_curator",
+  "giver_name": "Dr. Hargreave",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:central-park-west"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "One fossil case went under when the station flooded. The best piece in the museum: a shell of stone.",
+    "Open the two drain valves, take the fossil from its case, and bring it to my lab. The machine will do the rest."
+  ],
+  "reminder_lines": [
+    "Two drain valves, then the case on the platform. Then bring me the fossil."
+  ],
+  "completed_lines": [
+    "We sealed the fossil halls the first night the fog came. Nothing runs through stone, so it found nothing to drink.",
+    "Ten winters, and every fossil in this museum is just as it was. Some things are older than any grid."
+  ],
+  "steps": [
+    {
+      "id": "drain_one",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:amnh",
+      "switch_id": "sw_drain_1",
+      "gate_id": "gate_concourse",
+      "objective": "Open the first drain valve.",
+      "advance_lines": [
+        "Water pours away down the old drain, and the stair to the concourse comes clear."
+      ]
+    },
+    {
+      "id": "drain_two",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:amnh",
+      "switch_id": "sw_drain_2",
+      "gate_id": "gate_fossil",
+      "objective": "Open the second drain valve, on the concourse.",
+      "advance_lines": [
+        "The last of the water gurgles away. The fossil case stands dry on the platform."
+      ]
+    },
+    {
+      "id": "open_case",
+      "trigger": "interact_capstone",
+      "interior_id": "new-york:amnh",
+      "stamp_id": 123,
+      "require_gate_open": "gate_fossil",
+      "objective": "Take the fossil from its case on the drained platform.",
+      "advance_lines": [
+        "Inside the case lies a rounded fossil, a shell of stone, dry and whole."
+      ]
+    },
+    {
+      "id": "bring_fossil",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_am_curator",
+      "speaker": "Dr. Hargreave",
+      "location_id": "new-york:amnh",
+      "objective": "Bring the fossil to Dr. Hargreave's lab.",
+      "advance_lines": [
+        "Dry and whole. Ten years under water and not a scratch. Stone doesn't mind.",
+        "Give me a moment at the machine. It runs on a hand crank now. There. Something's waking up."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [],
+    "pokemon": [
+      {
+        "dex": 140
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "It's awake! {species:140}, the first of its kind to open its eyes in an age. It seems to like you. Take it."
+    ]
+  }
+}

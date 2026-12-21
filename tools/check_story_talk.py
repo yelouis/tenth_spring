@@ -226,6 +226,16 @@ REVEAL_PHRASES_BY_CITY = {
         "main_carrie_furnace.json": "found them empty",
         "main_south_side_flats.json": "tripped first",
     },
+    "new-york": {
+        "main_chinatown.json": "kept calling each other by lantern",
+        "main_dumbo.json": "turned by hand never needed them",
+        "main_greenwich_village.json": "kept the ward by lamp",
+        "main_midtown.json": "gather where music used to play",
+        "main_grand_central.json": "carries a whisper from corner to corner",
+        "main_central_park_west.json": "nothing runs through stone",
+        "main_coney_island.json": "the tide still walks this beach",
+        "main_the_battery.json": "no tunnel ever reached this island",
+    },
 }
 
 REVEAL_PHRASES = REVEAL_PHRASES_BY_CITY["washington-dc"]

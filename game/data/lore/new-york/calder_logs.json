@@ -1,0 +1,33 @@
+{
+  "schema": 1,
+  "place_id": "city:new-york",
+  "region": "Middle Atlantic",
+  "logs": [
+    {
+      "id": "calder_what_runs_through_it",
+      "entry_id": "calder_what_runs_through_it",
+      "kind": "calder_log",
+      "place_id": "city:new-york",
+      "region": "Middle Atlantic",
+      "title": "What Runs Through It",
+      "author": "Dr. Ruth Calder",
+      "rule": "It drinks whatever runs through it.",
+      "quest_id": "nyc_truth_night_grid_failed",
+      "rollout_flag": "night_grid_failed_done",
+      "text": "Field Log — Middle Atlantic: What Runs Through It. Dr. Ruth Calder, the Cathedral of Learning, Pittsburgh. My first readings came from the streets nobody walked. Under them, the old conduits and the tunnels beneath the rivers had gone quiet, and the fog pooled there first. That is the rule I am sure of here: it drinks whatever runs through it. Power, signals, water. It started underground and climbed, a manhole and a grate at a time. Wherever current runs alone, through a wire nobody watches or a tunnel nobody walks, it drinks. Wherever people walk beside a line, a lamp or a stair, it cannot take hold. If the grid falls, it will fall all at once, from the rivers outward. This winter I ride New York's subway lines to measure it, then go south through Philadelphia.",
+      "paragraphs": [
+        "Field Log — Middle Atlantic: What Runs Through It. Dr. Ruth Calder, the Cathedral of Learning, Pittsburgh.",
+        "My first readings came from the streets nobody walked. Under them, the old conduits and the tunnels beneath the rivers had gone quiet, and the fog pooled there first.",
+        "That is the rule I am sure of here: it drinks whatever runs through it. Power, signals, water. It started underground and climbed, a manhole and a grate at a time.",
+        "Wherever current runs alone, through a wire nobody watches or a tunnel nobody walks, it drinks. Wherever people walk beside a line, a lamp or a stair, it cannot take hold.",
+        "If the grid falls, it will fall all at once, from the rivers outward. This winter I ride New York's subway lines to measure it, then go south through Philadelphia."
+      ],
+      "lines": [
+        "Dr. Ruth Calder — Middle Atlantic Field Log: What Runs Through It.",
+        "The tunnels under the rivers went quiet first. The fog pooled there, and rose a manhole at a time.",
+        "It drinks whatever runs through it: power, signals, water. It started underground and climbed.",
+        "Where current runs alone, it drinks. Where people walk beside a line, a lamp or a stair, it can't take hold."
+      ]
+    }
+  ]
+}

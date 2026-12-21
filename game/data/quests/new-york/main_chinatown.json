@@ -1,0 +1,109 @@
+{
+  "schema": 1,
+  "id": "nyc_main_chinatown",
+  "kind": "main",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:chinatown",
+  "title": "The Lantern Exchange",
+  "summary": "Light Mott Street's five family lanterns in the order Ming-Yue, the last switchboard operator, calls them.",
+  "giver_npc": "nyc_ct_operator",
+  "giver_name": "Ming-Yue",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:chinatown"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "When the telephones died, I kept calling. Five families on Mott Street, one lantern in each window.",
+    "Light them in the order I call: the Lees, the Chans, the Wongs, the Ngs, then the Fongs."
+  ],
+  "reminder_lines": [
+    "The Lees, the Chans, the Wongs, the Ngs, then the Fongs. Each lantern answers the one before."
+  ],
+  "completed_lines": [
+    "The fog drank the telephone lines first. Every phone in Chinatown went dead in a single night.",
+    "So we kept calling each other by lantern. A street that answers itself doesn't go quiet."
+  ],
+  "steps": [
+    {
+      "id": "light_lanterns",
+      "trigger": "ordered_signs",
+      "area_id": "hood:new-york:chinatown",
+      "sequence": [
+        {
+          "id": "lantern_lee",
+          "at": [
+            46,
+            34
+          ]
+        },
+        {
+          "id": "lantern_chan",
+          "at": [
+            54,
+            34
+          ]
+        },
+        {
+          "id": "lantern_wong",
+          "at": [
+            62,
+            34
+          ]
+        },
+        {
+          "id": "lantern_ng",
+          "at": [
+            70,
+            34
+          ]
+        },
+        {
+          "id": "lantern_fong",
+          "at": [
+            78,
+            34
+          ]
+        }
+      ],
+      "ok_line": "The lantern glows red, and a window down the street answers (%d of %d families called).",
+      "wrong_line": "Nobody answers. That family isn't next. Ming-Yue's order starts again with the Lees.",
+      "complete_line": "Five lanterns lit, five windows answering. Ming-Yue is watching from under the arcade.",
+      "objective": "Light Mott Street's five family lanterns in the order Ming-Yue calls them.",
+      "reminder_lines": [
+        "The Lees, the Chans, the Wongs, the Ngs, then the Fongs."
+      ]
+    },
+    {
+      "id": "tell_ming_yue",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_ct_operator",
+      "speaker": "Ming-Yue",
+      "area_id": "hood:new-york:chinatown",
+      "objective": "Tell Ming-Yue the five families have answered.",
+      "advance_lines": [
+        "Every family, in order. The exchange is open again, the only one left in the city."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 26,
+        "qty": 2
+      },
+      {
+        "item_id": 3,
+        "qty": 3
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "Take these. The families left them at the exchange for whoever kept the lines open."
+    ]
+  }
+}

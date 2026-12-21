@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "id": "nyc_main_coney_island",
+  "kind": "main",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:coney-island",
+  "title": "Salt and Sand",
+  "summary": "Show Benedetta, the lifeguard, a Pokémon you caught at Coney Island.",
+  "giver_npc": "nyc_ci_lifeguard",
+  "giver_name": "Benedetta",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:coney-island"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Ten summers I've guarded this beach with nobody in the water but the Pokémon.",
+    "Show me one you caught here, on the sand or in the surf. I want to know the beach still has its own."
+  ],
+  "reminder_lines": [
+    "A Pokémon you caught here at Coney Island. Bring it to my chair."
+  ],
+  "completed_lines": [
+    "The rides' power went, and the boardwalk went dark end to end. But the tide still walks this beach twice a day.",
+    "Nothing runs through a tide but the sea. The fog stays off the sand, so the beach stayed ours."
+  ],
+  "steps": [
+    {
+      "id": "show_catch",
+      "trigger": "party_check",
+      "npc_id": "nyc_ci_lifeguard",
+      "speaker": "Benedetta",
+      "caught_area_id": "hood:new-york:coney-island",
+      "min_count": 1,
+      "objective": "Show Benedetta a Pokémon you caught at Coney Island.",
+      "pass_lines": [
+        "Salt in its fur and sand on its feet. That's a Coney Islander, all right."
+      ],
+      "fail_lines": [
+        "That one's not from here. Catch one on this beach and bring it to me."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 26,
+        "qty": 2
+      },
+      {
+        "item_id": 30,
+        "qty": 2
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "Take these from my first-aid box. A lifeguard always carries spares."
+    ]
+  }
+}

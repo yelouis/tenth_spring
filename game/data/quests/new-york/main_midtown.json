@@ -1,0 +1,67 @@
+{
+  "schema": 1,
+  "id": "nyc_main_midtown",
+  "kind": "main",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:midtown",
+  "title": "Platform Songs",
+  "summary": "Show Priya Nandakumar a Ghost-type Pokémon on the Subway's mezzanine at night.",
+  "giver_npc": "nyc_sw_priya",
+  "giver_name": "Priya Nandakumar",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:midtown"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "The ghosts on the platforms come up to the mezzanine at night to listen. I think they miss the trains.",
+    "Bring a Ghost-type down here after dark and let it hear me play. Then they'll know somebody came back."
+  ],
+  "reminder_lines": [
+    "A Ghost-type, here, at night. That's when the platforms fill up."
+  ],
+  "completed_lines": [
+    "The platform ghosts gather where music used to play. While it plays, they stay calm. They just listen.",
+    "The trains ran on current, and the fog drank it. A song needs only somebody willing to sing it."
+  ],
+  "steps": [
+    {
+      "id": "show_ghost",
+      "trigger": "party_check",
+      "npc_id": "nyc_sw_priya",
+      "speaker": "Priya Nandakumar",
+      "required_type": "ghost",
+      "min_count": 1,
+      "time_bands": [
+        "night"
+      ],
+      "objective": "Show Priya Nandakumar a Ghost-type Pokémon on the Subway's mezzanine at night.",
+      "pass_lines": [
+        "Look. They're drifting up the stairs to listen with it. I've never had so many.",
+        "Play along, little one. The platforms haven't sounded this full in ten years."
+      ],
+      "fail_lines": [
+        "No Ghost-type in that team. Bring one down here, after dark."
+      ],
+      "wrong_time_lines": [
+        "It's too early. The ghosts only come up after dark. Bring your Ghost-type back at night."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 381,
+        "qty": 1
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "A busker left this in my case years ago: {item:381}. It suits a Pokémon that likes the dark. Yours does."
+    ]
+  }
+}

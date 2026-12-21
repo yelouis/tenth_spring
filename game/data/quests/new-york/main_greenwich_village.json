@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "id": "nyc_main_greenwich_village",
+  "kind": "main",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:greenwich-village",
+  "title": "The Night Ward",
+  "summary": "Clear the haunting in the empty hospital: ring the ward bell, reach the keystone pedestal, then tell Nurse Marjorie.",
+  "giver_npc": "nyc_gv_nurse",
+  "giver_name": "Nurse Marjorie",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:greenwich-village"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Every night something rings the ward bell in the old hospital. Three rings, the way we called the night nurse.",
+    "Go in and ring it yourself, then go to the end of the ward. Whatever's calling, that's where it lives."
+  ],
+  "reminder_lines": [
+    "The ward bell first, then the end of the ward. Then come back to me."
+  ],
+  "completed_lines": [
+    "The machines went first, the monitors and the pumps. We kept the ward by lamp until the last patient walked out.",
+    "The fog drinks what runs through a wire. It never touched a lamp, or a nurse with steady hands."
+  ],
+  "steps": [
+    {
+      "id": "ring_bell",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:village-hospital",
+      "switch_id": "sw_ward_bell",
+      "gate_id": "gate_ward_keystone",
+      "objective": "Ring the ward bell.",
+      "advance_lines": [
+        "The bell rings once down the empty ward. At the far end, a door clicks open."
+      ]
+    },
+    {
+      "id": "reach_keystone",
+      "trigger": "interact_capstone",
+      "interior_id": "new-york:village-hospital",
+      "stamp_id": 132,
+      "require_gate_open": "gate_ward_keystone",
+      "objective": "Reach the keystone pedestal at the end of the ward.",
+      "advance_lines": [
+        "Your hand on the keystone, and the ringing stops for good."
+      ]
+    },
+    {
+      "id": "tell_marjorie",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_gv_nurse",
+      "speaker": "Nurse Marjorie",
+      "area_id": "hood:new-york:greenwich-village",
+      "objective": "Tell Nurse Marjorie the ward is quiet.",
+      "advance_lines": [
+        "Quiet. Ten years I've heard that bell every night. Tonight I'll sleep."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": true,
+    "items": [
+      {
+        "item_id": 26,
+        "qty": 2
+      },
+      {
+        "item_id": 28,
+        "qty": 1
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "Take these from the ward cupboard. We won't need them now, and you might."
+    ]
+  }
+}

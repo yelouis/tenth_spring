@@ -1,0 +1,111 @@
+{
+  "schema": 1,
+  "id": "nyc_side_above_the_grid",
+  "kind": "side",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:midtown",
+  "title": "Above the Grid",
+  "summary": "Unseal the Empire State Building's two stairwells, look out from the deck, then beat Keeper Margaux there.",
+  "giver_npc": "nyc_es_porter",
+  "giver_name": "Porter Gaspard",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:midtown"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "The lifts died that night with the grid, and the stairwells are sealed floor by floor against the fog.",
+    "Unseal the two fire doors on the way up. At the top, Keeper Margaux keeps the deck. She'll want a battle."
+  ],
+  "reminder_lines": [
+    "Two fire doors on the way up, the view from the deck, then Keeper Margaux."
+  ],
+  "completed_lines": [
+    "You climbed it on foot. Everybody did, the night the lifts died. We carried down the ones who couldn't.",
+    "From up there you can see which streets are lit. More every week. Keep walking them."
+  ],
+  "steps": [
+    {
+      "id": "stair_one",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:empire-state-building",
+      "switch_id": "sw_stair_1",
+      "gate_id": "gate_stair_2",
+      "objective": "Unseal the first stairwell.",
+      "advance_lines": [
+        "The fire door groans open, and the stairs climb away into the dark."
+      ]
+    },
+    {
+      "id": "stair_two",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:empire-state-building",
+      "switch_id": "sw_stair_2",
+      "gate_id": "gate_deck",
+      "objective": "Unseal the second stairwell, near the top.",
+      "advance_lines": [
+        "The last fire door opens onto the observation deck, and the wind pours in."
+      ]
+    },
+    {
+      "id": "look_out",
+      "trigger": "interact_capstone",
+      "interior_id": "new-york:empire-state-building",
+      "stamp_id": 119,
+      "require_gate_open": "gate_deck",
+      "objective": "Look out from the deck's window.",
+      "advance_lines": [
+        "The whole city lies below in its grid of streets, and here and there, lamps burn on the walked ones."
+      ]
+    },
+    {
+      "id": "beat_margaux",
+      "trigger": "trainer_battle",
+      "battle_id": "nyc_empire_state_margaux",
+      "npc_id": "nyc_es_keeper",
+      "npc_name": "Keeper Margaux",
+      "sprite": "ranger",
+      "trainer_pic": 20,
+      "role": "talk",
+      "party_limit": 0,
+      "team": [
+        {
+          "dex": 519
+        },
+        {
+          "dex": 276
+        },
+        {
+          "dex": 821
+        }
+      ],
+      "objective": "Beat Keeper Margaux on the observation deck.",
+      "prompt_text": "Battle Keeper Margaux on the observation deck?",
+      "intro_lines": [
+        "All those stairs, and you've still got breath? Let's see how much."
+      ],
+      "decline_lines": [
+        "Catch your breath. The view isn't going anywhere."
+      ],
+      "win_lines": [
+        "The deck's yours. Come up any morning and watch the city wake."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 2,
+        "qty": 3
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "Take these. A climb like that deserves something, and these are what we've got."
+    ]
+  }
+}

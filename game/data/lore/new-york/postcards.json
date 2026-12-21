@@ -1,0 +1,56 @@
+{
+  "schema": 1,
+  "place_id": "city:new-york",
+  "completion_title": "3/3 New York Postcards",
+  "completion_text": "Three ordinary days before the Stillness: Brooklyn in May, Coney Island in August, and Times Square in December.",
+  "postcards": [
+    {
+      "id": "nyc_postcard_01",
+      "entry_id": "nyc_postcard_01",
+      "kind": "postcard",
+      "place_id": "city:new-york",
+      "area_id": "hood:new-york:midtown",
+      "location_id": "hood:new-york:midtown",
+      "at": [
+        60,
+        48
+      ],
+      "spot_label": "Times Square",
+      "title": "Postcard — Times Square",
+      "postmark": "New York, NY — December",
+      "text": "Stood in the middle of Times Square at midnight and it was brighter than noon. A thousand screens, a million people, a man selling chestnuts. My feet hurt. I bought a hat with a light on it. Never been happier."
+    },
+    {
+      "id": "nyc_postcard_02",
+      "entry_id": "nyc_postcard_02",
+      "kind": "postcard",
+      "place_id": "city:new-york",
+      "area_id": "hood:new-york:dumbo",
+      "location_id": "hood:new-york:dumbo",
+      "at": [
+        64,
+        36
+      ],
+      "spot_label": "Washington Street",
+      "title": "Postcard — Washington Street, Brooklyn",
+      "postmark": "New York, NY — May",
+      "text": "Found the famous spot where the bridge tower fits between the warehouses. Took forty photos. A bride took sixty. Ate a slice on the pebble beach and watched the ferries. The carousel was playing an old waltz. Perfect."
+    },
+    {
+      "id": "nyc_postcard_03",
+      "entry_id": "nyc_postcard_03",
+      "kind": "postcard",
+      "place_id": "city:new-york",
+      "area_id": "hood:new-york:coney-island",
+      "location_id": "hood:new-york:coney-island",
+      "at": [
+        63,
+        73
+      ],
+      "spot_label": "Riegelmann Boardwalk",
+      "title": "Postcard — Coney Island",
+      "postmark": "New York, NY — August",
+      "text": "Rode the big wheel twice and the wooden coaster once, which was plenty. Sand in everything, salt in my hair, a hot dog in each hand. The whole city was on this beach today. You'd have loved the noise."
+    }
+  ]
+}

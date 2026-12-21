@@ -377,6 +377,8 @@ EXPECTED = [
 	"map_view_test",
 	"neighbourhood_progress_test",
 	"neighbourhoods_test",
+	"new_york_quests_flow_test",
+	"new_york_talk_layout_test",
 	"pc_box_ui_test",
 	"phase6_encounters_sim_test",
 	"phase7_exploration_exit_test",

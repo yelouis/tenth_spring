@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "id": "nyc_side_power_to_the_line",
+  "kind": "side",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:midtown",
+  "title": "Power to the Line",
+  "summary": "Throw the three tripped breakers in the Subway's dark tunnels, stretch by stretch, then beat Horatio the Motorman.",
+  "giver_npc": "nyc_sw_motorman",
+  "giver_name": "Horatio the Motorman",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:midtown"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Nothing down here's broken. Three breakers tripped that night, one for each stretch of tunnel.",
+    "Throw them in order and each stretch wakes. The last one opens the control room. Then you'll battle me."
+  ],
+  "reminder_lines": [
+    "Three breakers, first to last, through the dark. Then come back and battle me."
+  ],
+  "completed_lines": [
+    "That hum is Dex Ocampo's line, cranked by hand under Grand Central. It reaches us because people walk it.",
+    "The fog drinks current that runs alone. Current with people walking beside it, it can't get at."
+  ],
+  "steps": [
+    {
+      "id": "line_one",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:subway",
+      "switch_id": "sw_line_1",
+      "gate_id": "gate_line_2",
+      "objective": "Throw the first breaker.",
+      "advance_lines": [
+        "The breaker slams home. A faint hum runs down the rails, and the next stretch's gate unlocks."
+      ]
+    },
+    {
+      "id": "line_two",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:subway",
+      "switch_id": "sw_line_2",
+      "gate_id": "gate_line_3",
+      "objective": "Throw the second breaker.",
+      "advance_lines": [
+        "The second breaker catches. The hum grows, and the gate ahead swings open."
+      ]
+    },
+    {
+      "id": "line_three",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:subway",
+      "switch_id": "sw_line_3",
+      "gate_id": "gate_control",
+      "objective": "Throw the third breaker.",
+      "advance_lines": [
+        "The last breaker thunks over. Somewhere ahead, the control room's door unlatches."
+      ]
+    },
+    {
+      "id": "beat_horatio",
+      "trigger": "trainer_battle",
+      "battle_id": "nyc_subway_horatio",
+      "npc_id": "nyc_sw_motorman",
+      "npc_name": "Horatio the Motorman",
+      "sprite": "elder_man",
+      "trainer_pic": 9,
+      "role": "talk",
+      "party_limit": 0,
+      "team": [
+        {
+          "dex": 602
+        },
+        {
+          "dex": 595
+        },
+        {
+          "dex": 92
+        }
+      ],
+      "objective": "Beat Horatio the Motorman in the tunnels.",
+      "prompt_text": "Battle Horatio the Motorman?",
+      "intro_lines": [
+        "Power on the line again. Now let's see what you've got in you."
+      ],
+      "decline_lines": [
+        "The line will keep humming. Come back when you're charged up."
+      ],
+      "win_lines": [
+        "Ha! Forty years on these rails, and I've not had a ride like that."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 26,
+        "qty": 2
+      },
+      {
+        "item_id": 3,
+        "qty": 2
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "A motorman's kit. And go read the log on the control desk. Somebody should, after all this time."
+    ]
+  }
+}

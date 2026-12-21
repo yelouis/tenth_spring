@@ -1,0 +1,70 @@
+{
+  "schema": 1,
+  "id": "nyc_key_bicycle",
+  "kind": "key_item",
+  "place_id": "city:new-york",
+  "area_id": "camp:new-york",
+  "giver_npc": "nyc_camp_tinker",
+  "giver_name": "Rosario the Tinker",
+  "title": "The Bicycle",
+  "summary": "Find a drive chain at a boarded bike shop in Greenwich Village, by the river greenway, so Rosario can finish a bicycle.",
+  "requires": [
+    {
+      "type": "has_key_item_flag",
+      "flag": "field_kit"
+    },
+    {
+      "type": "lacks_item",
+      "item_id": 427
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "A field kit. Good. I've built a bicycle on that bench, and all it's missing is a drive chain.",
+    "There's a bike shop in Greenwich Village, by the river greenway, boarded up with its stock inside. Try its door.",
+    "Fetch me a chain and the bicycle's yours. It'll halve every trip you make between Wayposts."
+  ],
+  "steps": [
+    {
+      "id": "find_village_chain",
+      "trigger": "search_site",
+      "speaker": "Bike Shop Doorway",
+      "site_key": "hood:new-york:greenwich-village:58,75",
+      "area_id": "hood:new-york:greenwich-village",
+      "quest_step_only": true,
+      "objective": "Search the boarded bike shop in Greenwich Village, by the river greenway, for a drive chain.",
+      "reminder_lines": [
+        "Try the boarded bike shop's door in Greenwich Village, near the greenway. The chain will be inside."
+      ],
+      "advance_lines": [
+        "On a hook behind the counter, a new drive chain hangs in its box.",
+        "Rosario the Tinker, at the camp's Signal Shop, can fit it to the frame."
+      ]
+    },
+    {
+      "id": "return_chain_to_rosario",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_camp_tinker",
+      "speaker": "Rosario the Tinker",
+      "location_id": "new-york:camp-signal-shop",
+      "objective": "Bring the drive chain back to Rosario the Tinker at the Signal Shop.",
+      "advance_lines": [
+        "A chain still in its box. You could've brought me a rusty one and I'd have thanked you. Hand it over."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 427,
+        "qty": 1
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "There she is. Any road you've walked, you can ride now. Mind the potholes on Canal Street."
+    ]
+  }
+}
