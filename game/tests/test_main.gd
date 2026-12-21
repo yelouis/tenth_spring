@@ -23,23 +23,57 @@ func _ready() -> void:
 	# 2. Discover tests in res://tests/ (skip all *_test.gd during standalone self-test, Item 148 / F146)
 	var is_selftest := (OS.get_environment("TENTH_SPRING_HARNESS_SELFTEST") == "1")
 	var test_files: Array[String] = []
+	var has_tests := false
+	var requested_tests: Array[String] = []
+	var discovered_names := {}
 	if not is_selftest:
+		var has_only := false
 		var only_test := ""
+		var tests_arg := ""
+		var all_args: Array[String] = []
 		for a in OS.get_cmdline_args():
-			var sa := String(a)
-			if sa.begins_with("--only="):
-				only_test = sa.substr("--only=".length()).strip_edges()
+			all_args.append(String(a))
 		for a in OS.get_cmdline_user_args():
-			var sa := String(a)
-			if sa.begins_with("--only="):
-				only_test = sa.substr("--only=".length()).strip_edges()
+			all_args.append(String(a))
+		for sa in all_args:
+			if sa == "--only" or sa.begins_with("--only="):
+				has_only = true
+				if sa.begins_with("--only="):
+					only_test = sa.substr("--only=".length()).strip_edges()
+			elif sa == "--tests" or sa.begins_with("--tests="):
+				has_tests = true
+				if sa.begins_with("--tests="):
+					tests_arg = sa.substr("--tests=".length()).strip_edges()
+
+		if has_only and has_tests:
+			var conflict_msg := "test_main: --tests and --only cannot be used together"
+			push_error(conflict_msg)
+			print("ERROR: " + conflict_msg)
+			get_tree().quit(1)
+			return
+
+		if has_tests:
+			for part in tests_arg.split(",", false):
+				var tname := String(part).strip_edges()
+				if tname != "" and not requested_tests.has(tname):
+					requested_tests.append(tname)
+			if requested_tests.is_empty():
+				var empty_msg := "test_main: --tests requires at least one test name"
+				push_error(empty_msg)
+				print("ERROR: " + empty_msg)
+				get_tree().quit(1)
+				return
 
 		var raw_files = DirAccess.get_files_at("res://tests/")
 		for f in raw_files:
 			if f.ends_with("_test.gd"):
+				var tname := String(f).trim_suffix(".gd")
 				if only_test != "" and f != (only_test + ".gd"):
 					continue
+				if has_tests and not requested_tests.has(tname):
+					continue
 				test_files.append(f)
+				discovered_names[tname] = true
 		test_files.sort()
 
 	# 3. Execute each discovered test
@@ -66,6 +100,13 @@ func _ready() -> void:
 		remove_child(t)
 		t.free()
 		print("TIME %s %d" % [basename, Time.get_ticks_msec() - t_start_ms])
+
+	if has_tests:
+		for req in requested_tests:
+			if not discovered_names.has(req):
+				print("FAIL %s (no such test)" % req)
+				print("TIME %s 0" % req)
+				all_passed = false
 
 	# 4. Self-test hook: if TENTH_SPRING_HARNESS_SELFTEST == "1", run harness_selftest.gd only
 	if is_selftest:

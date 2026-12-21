@@ -309,6 +309,123 @@ class TestRunnerGuardTests(unittest.TestCase):
             ],
         )
 
+    def test_godot_test_parts_partition_expected(self) -> None:
+        expected = list(self.runner.EXPECTED)
+        parts = self.runner.GODOT_TEST_PARTS
+        self.assertEqual(
+            list(parts.keys()),
+            ["godot_tests_maps", "godot_tests_rooms", "godot_tests_core"],
+        )
+        expected_without_save = [name for name in expected if name != "real_save_untouched"]
+        seen: list[str] = []
+        for part_name, names in parts.items():
+            self.assertTrue(names, f"{part_name} must not be empty")
+            self.assertNotIn("real_save_untouched", names)
+            seen.extend(names)
+        self.assertEqual(len(seen), len(set(seen)), "Duplicate test across GODOT_TEST_PARTS")
+        self.assertEqual(set(seen), set(expected_without_save))
+        self.assertEqual(len(seen), len(expected_without_save))
+
+        maps = parts["godot_tests_maps"]
+        rooms = parts["godot_tests_rooms"]
+        core = parts["godot_tests_core"]
+        self.assertTrue(all(name.startswith("caricature_") for name in maps))
+        self.assertEqual(
+            set(maps),
+            {name for name in expected_without_save if name.startswith("caricature_")},
+        )
+        self.assertTrue(all(name.startswith(("interior_", "subway_")) for name in rooms))
+        self.assertEqual(
+            set(rooms),
+            {name for name in expected_without_save if name.startswith(("interior_", "subway_"))},
+        )
+        self.assertFalse(
+            any(name.startswith(("caricature_", "interior_", "subway_")) for name in core)
+        )
+
+    def test_check_test_files_match_expected(self) -> None:
+        with tempfile.TemporaryDirectory() as td:
+            tmp_tests = Path(td)
+            for name in self.runner.EXPECTED:
+                if name == "real_save_untouched":
+                    continue
+                (tmp_tests / f"{name}.gd").write_text("extends Node\n", encoding="utf-8")
+            (tmp_tests / "test_main.gd").write_text("extends Node\n", encoding="utf-8")
+            (tmp_tests / "harness_selftest.gd").write_text("extends Node\n", encoding="utf-8")
+            ok_match, err_match = self.runner.check_test_files_match_expected(
+                str(tmp_tests), self.runner.EXPECTED
+            )
+            self.assertTrue(ok_match, err_match)
+
+            scratch = tmp_tests / "zz_scratch_test.gd"
+            scratch.write_text("", encoding="utf-8")
+            ok_extra, err_extra = self.runner.check_test_files_match_expected(
+                str(tmp_tests), self.runner.EXPECTED
+            )
+            self.assertFalse(ok_extra)
+            self.assertIn("[TEST RUNNER FAIL] test files and EXPECTED differ:", err_extra)
+            self.assertIn("zz_scratch_test", err_extra)
+
+            scratch.unlink()
+            (tmp_tests / "subway_line_test.gd").unlink()
+            ok_missing, err_missing = self.runner.check_test_files_match_expected(
+                str(tmp_tests), self.runner.EXPECTED
+            )
+            self.assertFalse(ok_missing)
+            self.assertIn("subway_line_test", err_missing)
+
+    def test_check_godot_part_output_and_union(self) -> None:
+        part_name = "godot_tests_rooms"
+        part_tests = ["interior_dc_test", "subway_line_test"]
+        good_out = (
+            "PASS interior_dc_test\n"
+            "TIME interior_dc_test 10\n"
+            "PASS subway_line_test\n"
+            "TIME subway_line_test 20\n"
+            "PASS real_save_untouched\n"
+            "TIME real_save_untouched 1\n"
+        )
+        ok_good, err_good = self.runner.check_godot_part_output(part_name, part_tests, 0, good_out)
+        self.assertTrue(ok_good, err_good)
+
+        missing_pass_out = (
+            "PASS interior_dc_test\n"
+            "TIME interior_dc_test 10\n"
+            "PASS real_save_untouched\n"
+            "TIME real_save_untouched 1\n"
+        )
+        ok_miss, err_miss = self.runner.check_godot_part_output(
+            part_name, part_tests, 0, missing_pass_out
+        )
+        self.assertFalse(ok_miss)
+        self.assertIn(part_name, err_miss)
+        self.assertIn("subway_line_test", err_miss)
+
+        ok_rc, err_rc = self.runner.check_godot_part_output(part_name, part_tests, 1, good_out)
+        self.assertFalse(ok_rc)
+        self.assertIn(part_name, err_rc)
+
+        ok_se, err_se = self.runner.check_godot_part_output(
+            part_name, part_tests, 0, good_out + "SCRIPT ERROR: bad\n"
+        )
+        self.assertFalse(ok_se)
+        self.assertIn(part_name, err_se)
+
+        ok_fail, err_fail = self.runner.check_godot_part_output(
+            part_name, part_tests, 0, good_out + "FAIL subway_line_test\n"
+        )
+        self.assertFalse(ok_fail)
+        self.assertIn(part_name, err_fail)
+
+        # Union check across all parts catches dropped test
+        all_expected = list(self.runner.EXPECTED)
+        ok_u, err_u = self.runner.check_parts_union(all_expected, all_expected)
+        self.assertTrue(ok_u, err_u)
+        dropped = [name for name in all_expected if name != "subway_line_test"]
+        ok_drop, err_drop = self.runner.check_parts_union(dropped, all_expected)
+        self.assertFalse(ok_drop)
+        self.assertIn("subway_line_test", err_drop)
+
 
 class TestRunnerUserDirTests(unittest.TestCase):
     @classmethod

@@ -300,6 +300,209 @@ def snapshot_protected_files(user_dir):
 			snapshot[rel_file] = None
 	return snapshot
 
+EXPECTED = [
+	"alpha_battle_test",
+	"alpha_patrol_test",
+	"area_level_band_test",
+	"battle_abilities_test",
+	"battle_ai_scoring_test",
+	"battle_background_original_test",
+	"battle_catch_evo_test",
+	"battle_conditions_test",
+	"battle_data_overrides_test",
+	"battle_event_core_test",
+	"battle_event_log_test",
+	"battle_field_side_rules_test",
+	"battle_field_test",
+	"battle_formulas_test",
+	"battle_items_test",
+	"battle_messages_and_input_test",
+	"battle_moves_batch_a_test",
+	"battle_moves_batch_c_test",
+	"battle_moves_core_test",
+	"battle_overlays_ai_test",
+	"battle_parity_test",
+	"battle_persistence_test",
+	"battle_screen_and_starter_test",
+	"battle_side_test",
+	"battle_switch_test",
+	"battle_volatiles_test",
+	"board_and_lamp_travel_test",
+	"boulder_push_test",
+	"caricature_check_test",
+	"caricature_dc_test",
+	"caricature_map_test",
+	"caricature_philadelphia_test",
+	"caricature_pittsburgh_test",
+	"cross_city_quest_test",
+	"dark_room_test",
+	"db_legacy_import_test",
+	"db_migration_test",
+	"db_test",
+	"dc_quests_flow_test",
+	"dc_talk_layout_test",
+	"dexnav_test",
+	"distort_and_resume_test",
+	"doorway_search_test",
+	"emerald_audio_render_test",
+	"emerald_battle_anim_test",
+	"emerald_battle_audio_test",
+	"emerald_battle_look_test",
+	"emerald_landscape_and_puzzles_test",
+	"emerald_move_effects_test",
+	"emerald_party_bag_starter_test",
+	"expedition_recovery_test",
+	"faction_street_test",
+	"familiarity_test",
+	"field_bag_test",
+	"grid_test",
+	"hidden_find_test",
+	"interactions_test",
+	"interior_dc_test",
+	"interior_doors_walk_test",
+	"interior_map_test",
+	"interior_new_york_test",
+	"interior_philadelphia_test",
+	"interior_pittsburgh_test",
+	"interior_puzzles_and_clear_test",
+	"item_descriptions_test",
+	"item_pictures_test",
+	"journal_screen_test",
+	"field_bag_screen_test",
+	"garden_test",
+	"leave_prompt_test",
+	"local_origin_test",
+	"map_music_test",
+	"map_view_test",
+	"neighbourhood_progress_test",
+	"neighbourhoods_test",
+	"pc_box_ui_test",
+	"phase6_encounters_sim_test",
+	"phase7_exploration_exit_test",
+	"philadelphia_quests_flow_test",
+	"philadelphia_talk_layout_test",
+	"pittsburgh_quests_flow_test",
+	"pittsburgh_talk_layout_test",
+	"place_neutral_test",
+	"level_rule_test",
+	"player_walker_test",
+	"post_battle_flow_test",
+	"profile_paths_test",
+	"quest_engine_test",
+	"quest_gift_test",
+	"quest_ready_city_test",
+	"quest_trainer_yes_test",
+	"real_save_untouched",
+	"region_import_pause_test",
+	"region_import_test",
+	"region_select_test",
+	"resume_validation_test",
+	"reveal_engine_test",
+	"rom_gate_and_import_test",
+	"rom_importer_test",
+	"screen_scaling_test",
+	"screenshot_args_test",
+	"seamless_routes_test",
+	"slice3_encounters_test",
+	"spread_test",
+	"starter_pick_test",
+	"street_pokemon_test",
+	"subway_line_test",
+	"tall_grass_rustle_test",
+	"tile_synth2_test",
+	"time_of_day_test",
+	"tool_service_test",
+	"town_map_test",
+	"trainer_pic_schema_test",
+	"travel_items_test",
+	"ui_layout_960x640_test",
+	"walkability_parity_test",
+	"walking_battle_handoff_test",
+	"world_clock_test",
+]
+
+
+def build_godot_test_parts(expected=EXPECTED):
+	"""Partitions EXPECTED minus real_save_untouched into maps, rooms, and core steps."""
+	names = [name for name in expected if name != "real_save_untouched"]
+	maps = [name for name in names if name.startswith("caricature_")]
+	rooms = [name for name in names if name.startswith(("interior_", "subway_"))]
+	core = [
+		name
+		for name in names
+		if not name.startswith("caricature_")
+		and not name.startswith(("interior_", "subway_"))
+	]
+	return {
+		"godot_tests_maps": maps,
+		"godot_tests_rooms": rooms,
+		"godot_tests_core": core,
+	}
+
+
+GODOT_TEST_PARTS = build_godot_test_parts(EXPECTED)
+
+
+def check_test_files_match_expected(tests_dir, expected=EXPECTED):
+	"""Checks that *_test.gd stems on disk match EXPECTED minus real_save_untouched."""
+	disk_names = {
+		fn[:-3]
+		for fn in os.listdir(tests_dir)
+		if fn.endswith("_test.gd") and os.path.isfile(os.path.join(tests_dir, fn))
+	}
+	expected_names = {name for name in expected if name != "real_save_untouched"}
+	diff = sorted(disk_names ^ expected_names)
+	if diff:
+		return False, f"[TEST RUNNER FAIL] test files and EXPECTED differ: {', '.join(diff)}"
+	return True, ""
+
+
+def parse_passed_tests(output):
+	"""Extracts passed test names from Godot 'PASS <name>' output lines."""
+	passed = []
+	for line in (output or "").splitlines():
+		parts = line.strip().split()
+		if len(parts) >= 2 and parts[0] == "PASS":
+			passed.append(parts[1])
+	return passed
+
+
+def check_godot_part_output(part_name, part_tests, returncode, output):
+	"""Validates one Godot test part against expected tests plus real_save_untouched."""
+	out_text = output or ""
+	if returncode != 0:
+		return False, f"[TEST RUNNER FAIL] {part_name}: Godot exited with code {returncode}"
+	if "SCRIPT ERROR" in out_text:
+		return False, f"[TEST RUNNER FAIL] {part_name}: Script error detected in Godot output"
+	lines = out_text.splitlines()
+	if any(line.strip().startswith("FAIL ") for line in lines):
+		return False, f"[TEST RUNNER FAIL] {part_name}: Test failure detected in output"
+	passed_tests = parse_passed_tests(out_text)
+	expected_part = list(part_tests) + ["real_save_untouched"]
+	if sorted(passed_tests) != sorted(expected_part) or len(passed_tests) != len(expected_part):
+		missing = sorted(set(expected_part) - set(passed_tests))
+		extra = sorted(set(passed_tests) - set(expected_part))
+		return (
+			False,
+			f"[TEST RUNNER FAIL] {part_name}: passed tests do not match expected (missing={missing}, extra={extra}, passed={len(passed_tests)}/{len(expected_part)})",
+		)
+	return True, ""
+
+
+def check_parts_union(passed_tests, expected=EXPECTED):
+	"""Checks that the union of passed tests across all parts equals EXPECTED."""
+	passed_set = set(passed_tests)
+	expected_set = set(expected)
+	if passed_set != expected_set:
+		missing = sorted(expected_set - passed_set)
+		extra = sorted(passed_set - expected_set)
+		return (
+			False,
+			f"[TEST RUNNER FAIL] Union of passed tests across parts does not match EXPECTED (missing={missing}, extra={extra})",
+		)
+	return True, ""
+
+
 def main():
 	parser = argparse.ArgumentParser(description="Run Tenth Spring test suite and static checks.")
 	parser.add_argument(
@@ -312,127 +515,6 @@ def main():
 	game_dir = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 	repo_root = os.path.dirname(game_dir)
 	godot_wrapper = os.path.join(repo_root, "tools", "godot.py")
-
-	EXPECTED = [
-		"alpha_battle_test",
-		"alpha_patrol_test",
-		"area_level_band_test",
-		"battle_abilities_test",
-		"battle_ai_scoring_test",
-		"battle_background_original_test",
-		"battle_catch_evo_test",
-		"battle_conditions_test",
-		"battle_data_overrides_test",
-		"battle_event_core_test",
-		"battle_event_log_test",
-		"battle_field_side_rules_test",
-		"battle_field_test",
-		"battle_formulas_test",
-		"battle_items_test",
-		"battle_messages_and_input_test",
-		"battle_moves_batch_a_test",
-		"battle_moves_batch_c_test",
-		"battle_moves_core_test",
-		"battle_overlays_ai_test",
-		"battle_parity_test",
-		"battle_persistence_test",
-		"battle_screen_and_starter_test",
-		"battle_side_test",
-		"battle_switch_test",
-		"battle_volatiles_test",
-		"board_and_lamp_travel_test",
-		"boulder_push_test",
-		"caricature_check_test",
-		"caricature_dc_test",
-		"caricature_map_test",
-		"caricature_philadelphia_test",
-		"caricature_pittsburgh_test",
-		"cross_city_quest_test",
-		"dark_room_test",
-		"db_legacy_import_test",
-		"db_migration_test",
-		"db_test",
-		"dc_quests_flow_test",
-		"dc_talk_layout_test",
-		"dexnav_test",
-		"distort_and_resume_test",
-		"doorway_search_test",
-		"emerald_audio_render_test",
-		"emerald_battle_anim_test",
-		"emerald_battle_audio_test",
-		"emerald_battle_look_test",
-		"emerald_landscape_and_puzzles_test",
-		"emerald_move_effects_test",
-		"emerald_party_bag_starter_test",
-		"expedition_recovery_test",
-		"faction_street_test",
-		"familiarity_test",
-		"field_bag_test",
-		"grid_test",
-		"hidden_find_test",
-		"interactions_test",
-		"interior_dc_test",
-		"interior_doors_walk_test",
-		"interior_map_test",
-		"interior_new_york_test",
-		"interior_philadelphia_test",
-		"interior_pittsburgh_test",
-		"interior_puzzles_and_clear_test",
-		"item_descriptions_test",
-		"item_pictures_test",
-		"journal_screen_test",
-		"field_bag_screen_test",
-		"garden_test",
-		"leave_prompt_test",
-		"local_origin_test",
-		"map_music_test",
-		"map_view_test",
-		"neighbourhood_progress_test",
-		"neighbourhoods_test",
-		"pc_box_ui_test",
-		"phase6_encounters_sim_test",
-		"phase7_exploration_exit_test",
-		"philadelphia_quests_flow_test",
-		"philadelphia_talk_layout_test",
-		"pittsburgh_quests_flow_test",
-		"pittsburgh_talk_layout_test",
-		"place_neutral_test",
-		"level_rule_test",
-		"player_walker_test",
-		"post_battle_flow_test",
-		"profile_paths_test",
-		"quest_engine_test",
-		"quest_gift_test",
-		"quest_ready_city_test",
-		"quest_trainer_yes_test",
-		"real_save_untouched",
-		"region_import_pause_test",
-		"region_import_test",
-		"region_select_test",
-		"resume_validation_test",
-		"reveal_engine_test",
-		"rom_gate_and_import_test",
-		"rom_importer_test",
-		"screen_scaling_test",
-		"screenshot_args_test",
-		"seamless_routes_test",
-		"slice3_encounters_test",
-		"spread_test",
-		"starter_pick_test",
-		"street_pokemon_test",
-		"subway_line_test",
-		"tall_grass_rustle_test",
-		"tile_synth2_test",
-		"time_of_day_test",
-		"tool_service_test",
-		"town_map_test",
-		"trainer_pic_schema_test",
-		"travel_items_test",
-		"ui_layout_960x640_test",
-		"walkability_parity_test",
-		"walking_battle_handoff_test",
-		"world_clock_test"
-	]
 
 	if args.only:
 		if args.only not in EXPECTED or args.only == "real_save_untouched":
@@ -886,48 +968,58 @@ def main():
 			sys.exit(1)
 		print("[HARNESS SELF-TEST OK] Harness successfully caught injected failure.\n")
 
-		# 2. Main test suite
-		print("Running main game test suite...")
-		main_guarded = [
-			sys.executable, "-I", godot_wrapper,
-			"--memguard-step", "godot_tests",
-			"res://tests/test_main.tscn"
-		]
-		main_res = run_godot_step(
-			"godot_tests",
-			main_guarded,
-			cwd=repo_root,
-			timeout_s=GODOT_STEP_TIMEOUT_S,
-		)
-		if main_res.timed_out:
-			sys.exit(1)
-		if main_res.returncode in (75, 76):
-			print(main_res.stderr or main_res.stdout)
-			sys.exit(main_res.returncode)
-		main_out = (main_res.stdout or "") + (main_res.stderr or "")
-		print(main_out)
-
-		if main_res.returncode != 0:
-			print(f"[TEST RUNNER FAIL] Godot exited with code {main_res.returncode}")
+		# 2. Pre-flight check: *_test.gd files on disk must match EXPECTED minus real_save_untouched
+		tests_dir = os.path.join(game_dir, "tests")
+		files_ok, files_err = check_test_files_match_expected(tests_dir, EXPECTED)
+		if not files_ok:
+			print(files_err)
 			sys.exit(1)
 
-		if "SCRIPT ERROR" in main_out:
-			print("[TEST RUNNER FAIL] Script error detected in Godot output")
-			sys.exit(1)
+		# 3. Main test suite in three parts (Item 224 / F199)
+		print("Running main game test suite in three parts...")
+		part_outputs = []
+		all_passed_tests = set()
+		for part_name, part_tests in GODOT_TEST_PARTS.items():
+			if not part_tests:
+				print(f"[TEST RUNNER FAIL] {part_name} has no tests")
+				sys.exit(1)
+			part_guarded = [
+				sys.executable, "-I", godot_wrapper,
+				"--memguard-step", "godot_tests",
+				"res://tests/test_main.tscn",
+				"--", f"--tests={','.join(part_tests)}",
+			]
+			part_res = run_godot_step(
+				part_name,
+				part_guarded,
+				cwd=repo_root,
+				timeout_s=GODOT_STEP_TIMEOUT_S,
+			)
+			if part_res.timed_out:
+				sys.exit(1)
+			if part_res.returncode in (75, 76):
+				print(part_res.stderr or part_res.stdout)
+				sys.exit(part_res.returncode)
+			part_out = (part_res.stdout or "") + (part_res.stderr or "")
+			print(part_out)
 
-		lines = main_out.splitlines()
-		has_fail = any(line.strip().startswith("FAIL ") for line in lines)
-		if has_fail:
-			print("[TEST RUNNER FAIL] Test failure detected in output")
-			sys.exit(1)
+			part_ok, part_err = check_godot_part_output(
+				part_name, part_tests, part_res.returncode, part_out
+			)
+			if not part_ok:
+				print(part_err)
+				sys.exit(1)
 
-		passed_tests = [line.strip().split()[1] for line in lines if line.strip().startswith("PASS ")]
-		if sorted(passed_tests) != sorted(EXPECTED) or len(passed_tests) != len(EXPECTED):
-			print(f"[TEST RUNNER FAIL] Passed tests {passed_tests} do not match EXPECTED {EXPECTED}")
+			part_outputs.append(part_out)
+			all_passed_tests.update(parse_passed_tests(part_out))
+
+		union_ok, union_err = check_parts_union(all_passed_tests, EXPECTED)
+		if not union_ok:
+			print(union_err)
 			sys.exit(1)
 
 		print(f"[ALL GAME TESTS PASS] All {len(EXPECTED)} expected tests passed.")
-		print_slowest_tests(main_out, count=5)
+		print_slowest_tests("\n".join(part_outputs), count=5)
 		print()
 
 		# F29 Vacuity guard: after the run, assert <user dir>/test/ exists
