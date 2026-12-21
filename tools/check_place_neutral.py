@@ -15,12 +15,15 @@ Reads no file under docs/ (standing constraint 18).
 """
 
 import argparse
+import json
 import os
 import re
 import subprocess
 import sys
 
-FORBIDDEN_RE = re.compile(r'washington-dc|washington_dc|Washington DC|"dc:|\'dc:')
+BASE_FORBIDDEN_PATTERN = r'washington-dc|washington_dc|Washington DC|"dc:|\'dc:'
+DEFAULT_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+ROSTER_REL_PATH = "game/config/neighbourhoods.json"
 
 # Explicit file-by-file, inclusive line-range allow-list (end=None means through EOF).
 # Keep narrow; remove entries as later items retire them (e.g. tile_synth2.gd in round T).
@@ -70,12 +73,13 @@ def is_line_allowed(rel_path, line_no, allowlist=None):
     return False
 
 
-def check_text(rel_path, text, allowlist=None):
+def check_text(rel_path, text, allowlist=None, forbidden_re=None):
     """Return list of `[PLACE NEUTRAL FAIL]` lines for one file."""
     rel = rel_path.replace(os.sep, "/")
+    rx = FORBIDDEN_RE if forbidden_re is None else forbidden_re
     failures = []
     for line_no, line in enumerate(text.splitlines(), 1):
-        match = FORBIDDEN_RE.search(line)
+        match = rx.search(line)
         if match and not is_line_allowed(rel, line_no, allowlist):
             failures.append(f"[PLACE NEUTRAL FAIL] {rel}:{line_no}: {line.strip()}")
     return failures
@@ -131,9 +135,49 @@ def read_text(repo_root, rel_path, rev=None):
         return fh.read()
 
 
+def load_roster_city_slugs(repo_root, rev=None):
+    """Return non-DC city slugs (and underscore variants) from neighbourhoods.json."""
+    raw = read_text(repo_root, ROSTER_REL_PATH, rev=rev)
+    if not raw:
+        return []
+    try:
+        doc = json.loads(raw)
+    except (ValueError, TypeError):
+        return []
+    cities = doc.get("cities", []) if isinstance(doc, dict) else []
+    slugs = []
+    seen = set()
+    for city in cities:
+        if not isinstance(city, dict):
+            continue
+        pid = str(city.get("place_id", "")).strip()
+        if not pid.startswith("city:"):
+            continue
+        slug = pid[len("city:") :].strip()
+        if not slug or slug == "washington-dc":
+            continue
+        for tok in (slug, slug.replace("-", "_")):
+            if tok and tok not in seen:
+                seen.add(tok)
+                slugs.append(tok)
+    return slugs
+
+
+def build_forbidden_re(roster_slugs=None):
+    """Compile place-neutral pattern from DC base patterns plus roster city slugs."""
+    parts = [BASE_FORBIDDEN_PATTERN]
+    for slug in roster_slugs or ():
+        parts.append(rf"(?<![A-Za-z0-9_-]){re.escape(slug)}(?![A-Za-z0-9_-])")
+    return re.compile("|".join(parts))
+
+
+FORBIDDEN_RE = build_forbidden_re(load_roster_city_slugs(DEFAULT_REPO_ROOT))
+
+
 def run(repo_root, rev=None, allowlist=None):
     """Return (scanned_count, failure_lines)."""
     paths = list_paths(repo_root, rev=rev)
+    rx = build_forbidden_re(load_roster_city_slugs(repo_root, rev=rev))
     failures = []
     scanned = 0
     for rel in paths:
@@ -141,7 +185,7 @@ def run(repo_root, rev=None, allowlist=None):
         if text is None:
             continue
         scanned += 1
-        failures.extend(check_text(rel, text, allowlist=allowlist))
+        failures.extend(check_text(rel, text, allowlist=allowlist, forbidden_re=rx))
     return scanned, failures
 
 

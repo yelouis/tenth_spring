@@ -3,6 +3,7 @@
   "area_id": "",
   "title": "South Ferry — York St (the 4)",
   "atmosphere": "subdued",
+  "battle_background": "subway_station",
   "floors": [
     {
       "floor_id": "A",

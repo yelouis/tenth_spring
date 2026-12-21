@@ -62,6 +62,7 @@ static var _shared_stamp_tex_cache: Dictionary = {}
 var screenshot_timeout_sec: float = 120.0
 
 var _compiled: Dictionary = {}
+var _battle_background: String = ""
 var _floor_index: int = 0
 var _atlas_source_kind: String = "fallback"
 var _cache_dir: String = AssetDB.DEFAULT_CACHE_DIR
@@ -489,6 +490,7 @@ func load_from_dict(doc: Dictionary, floor_index: int = 0, cache_dir: String = A
 		push_error("InteriorView: invalid floor index %d (floor_id='%s') for interior '%s'" % [resolved_floor, floor_id, str(doc.get("id", ""))])
 		return false
 	_compiled = comp
+	_battle_background = str(doc.get("battle_background", "")).strip_edges()
 	_floor_index = resolved_floor
 	_cache_dir = cache_dir
 	_force_fallback = force_fallback
@@ -1802,9 +1804,9 @@ func _evaluate_indoor_step_encounter(tile: Vector2i) -> void:
 		"street_key": "", "roll_result": res, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup, "no_rom": _force_fallback,
 		"return_snapshot": {"source": "interior", "area_id": parent_aid, "local_tile": tile, "global_tile": tile, "interior_id": interior_id, "floor_index": _floor_index, "floor_id": get_current_floor_id(), "facing": _player_walker.facing if _player_walker != null else "S", "clock_minutes": _world_clock.game_epoch_minutes if _world_clock != null else 0},
 	}
-	if interior_id.begins_with("new-york:line-"):
-		e_opts["battle_background"] = "subway_station"
-		payload["battle_background"] = "subway_station"
+	if not _battle_background.is_empty():
+		e_opts["battle_background"] = _battle_background
+		payload["battle_background"] = _battle_background
 	wild_encounter_triggered.emit(payload)
 
 func get_dialogue_box() -> Control:
@@ -2501,8 +2503,8 @@ func _on_trainer_battle_prompt_decided(accepted: bool) -> void:
 		"no_rom": _force_fallback, "species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup,
 		"return_snapshot": {"area_id": aid, "interior_id": get_interior_id(), "floor_id": get_current_floor_id(), "local_tile": _player_walker.grid_pos if _player_walker != null else Vector2i.ZERO},
 	})
-	if get_interior_id().begins_with("new-york:line-"):
-		t_payload["battle_background"] = "subway_station"
+	if not _battle_background.is_empty():
+		t_payload["battle_background"] = _battle_background
 	trainer_battle_requested.emit(t_payload)
 
 func on_quest_trainer_battle_won(battle_id: String, _quest_id: String = "") -> Dictionary:

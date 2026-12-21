@@ -564,6 +564,92 @@ func _case_f_station_warnings_and_dark_override() -> bool:
 	_cleanup([m])
 	return true
 
+const EXPECTED_THIRTY_DAY_PICKS: Array = [
+	["new-york:line-6", 635],
+	["new-york:line-4", 635],
+	["new-york:line-b", 376],
+	["new-york:line-4", 248],
+	["new-york:line-shuttle", 635],
+	["new-york:line-1", 887],
+	["new-york:line-shuttle", 248],
+	["new-york:line-4", 887],
+	["new-york:line-6", 887],
+	["new-york:line-r", 248],
+	["new-york:line-b", 635],
+	["new-york:line-r", 248],
+	["new-york:line-4", 635],
+	["new-york:line-1", 635],
+	["new-york:line-1", 376],
+	["new-york:line-2", 376],
+	["new-york:line-4", 887],
+	["new-york:line-r", 887],
+	["new-york:line-r", 248],
+	["new-york:line-c", 376],
+	["new-york:line-4", 248],
+	["new-york:line-shuttle", 887],
+	["new-york:line-1", 248],
+	["new-york:line-c", 635],
+	["new-york:line-r", 376],
+	["new-york:line-b", 376],
+	["new-york:line-2", 248],
+	["new-york:line-2", 376],
+	["new-york:line-6", 376],
+	["new-york:line-4", 635],
+]
+
+# (g) 30-day picks match pre-refactor parent commit + multi-city roster loading & no bare-id fallback
+func _case_g_thirty_day_picks_and_multi_city_roster() -> bool:
+	_reset_db()
+	QuestEngineRef.set_lore_dir_override("")
+	var ap := _get_alpha_script()
+	if ap == null:
+		return _fail_clean("(g) missing " + ALPHA_PATROL_PATH)
+
+	var ny_doc := QuestEngineRef.load_lore_dict("city:new-york", "subway_lines.json")
+	var lines_arr: Array = ny_doc.get("lines", []) as Array
+	if lines_arr.size() != 10:
+		return _fail_clean("(g) expected 10 real NY subway_lines entries, got %d" % lines_arr.size())
+	for lv in lines_arr:
+		if lv is Dictionary:
+			DB.upsert_neighbourhood_state(str((lv as Dictionary).get("route_id", "")), "city:new-york", 1, "route", 100)
+
+	var clk := WorldClock.new()
+	for d in range(1, 31):
+		clk.set_minutes((d - 1) * 1440 + 720, true)
+		var pd: Dictionary = ap.call("today", DB, clk) as Dictionary
+		var exp_pair: Array = EXPECTED_THIRTY_DAY_PICKS[d - 1]
+		var got_line := str(pd.get("line", ""))
+		var got_dex := int(pd.get("dex", 0))
+		if got_line != str(exp_pair[0]) or got_dex != int(exp_pair[1]):
+			return _fail_clean("(g) day %d mismatch: expected %s, got [%s, %d]" % [d, str(exp_pair), got_line, got_dex])
+
+	# Multi-city subway_lines.json roster load & no bare-id NY prefix fallback
+	_reset_db()
+	_setup_lore_and_interiors()
+	var dc_line := "washington-dc:line-silver"
+	var dc_route := "route:washington-dc:pennsylvania-avenue"
+	var pit_route := "route:pittsburgh:penn-avenue"
+	_write_json(TEST_LORE_DIR + "/washington-dc/subway_lines.json", {
+		"line_closed": "Gate closed.",
+		"lines": [{"id": "dc-silver", "interior": dc_line, "route_id": dc_route, "tunnel_dark": true}],
+	})
+	_write_json(TEST_LORE_DIR + "/pittsburgh/subway_lines.json", {
+		"line_closed": "Gate closed.",
+		"lines": [{"id": "bare", "route_id": pit_route, "tunnel_dark": true}],
+	})
+	if str(ap.call("_canon_line_id", "r", "")) != "":
+		return _fail_clean("(g) bare id without ':' must not be prefixed to New York")
+	DB.upsert_neighbourhood_state(dc_route, "city:washington-dc", 1, "route", 100)
+	DB.upsert_neighbourhood_state(pit_route, "city:pittsburgh", 1, "route", 100)
+	DB.upsert_neighbourhood_state(ROUTE_4, "city:new-york", 1, "route", 100)
+	var open_dark: Array = ap.call("_open_dark_lines", DB) as Array
+	if open_dark != [dc_line, LINE_4]:
+		return _fail_clean("(g) expected roster-ordered [%s, %s] without bare-id fallback, got %s" % [dc_line, LINE_4, str(open_dark)])
+
+	_cleanup()
+	return true
+
+
 func run_test() -> bool:
 	if not _case_a_deterministic_pick_and_open_dark_filter():
 		return false
@@ -576,5 +662,7 @@ func run_test() -> bool:
 	if not _case_e_all_four_caught_no_patrol_30_days():
 		return false
 	if not _case_f_station_warnings_and_dark_override():
+		return false
+	if not _case_g_thirty_day_picks_and_multi_city_roster():
 		return false
 	return true

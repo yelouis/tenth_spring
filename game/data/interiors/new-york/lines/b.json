@@ -3,6 +3,7 @@
   "area_id": "",
   "title": "Grand Central — 81 St (the B)",
   "atmosphere": "subdued",
+  "battle_background": "subway_station",
   "floors": [
     {
       "floor_id": "A",

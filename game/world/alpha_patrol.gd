@@ -6,6 +6,7 @@ extends RefCounted
 ##           docs/implementation_plan_caricature_rollout.md §7.2.7, docs/agent_execution_guide.md §3.10
 
 const QuestEngineRef := preload("res://quests/quest_engine.gd")
+const NeighbourhoodsRef := preload("res://world/neighbourhoods.gd")
 const PokemonRef := preload("res://creatures/pokemon.gd")
 const LevelRuleRef := preload("res://encounters/level_rule.gd")
 const WorldClockRef := preload("res://world/world_clock.gd")
@@ -13,7 +14,6 @@ const AssetDBRef := preload("res://rom/asset_db.gd")
 
 const CONFIG_PATH := "res://config/alpha_patrol.json"
 const META_KEY := "alpha_patrol"
-const DEFAULT_PLACE := "city:new-york"
 const DEFAULT_MEET_CHANCE := 0.2
 const DEFAULT_AWAY_DAYS := 3
 
@@ -47,9 +47,7 @@ static func _canon_line_id(raw_id: String, interior_id: String) -> String:
 	if not iid.is_empty():
 		return iid
 	var rid := raw_id.strip_edges()
-	if rid.is_empty():
-		return ""
-	return rid if rid.find(":") >= 0 else ("new-york:line-" + rid)
+	return rid if rid.find(":") >= 0 else ""
 
 static func is_line_patrolled(patrol: Dictionary, interior_id: String) -> bool:
 	if patrol.is_empty() or not bool(patrol.get("active", false)):
@@ -60,18 +58,7 @@ static func is_line_patrolled(patrol: Dictionary, interior_id: String) -> bool:
 		return false
 	return pl == iid or _canon_line_id(pl, "") == iid
 
-static func _load_subway_line_entries() -> Array:
-	var ldir := QuestEngineRef.lore_dir()
-	var candidates_paths := [
-		ldir.path_join("new-york").path_join("subway_lines.json"),
-		ldir.path_join("subway_lines.json"),
-	]
-	var raw_doc: Variant = null
-	for p in candidates_paths:
-		if FileAccess.file_exists(p):
-			raw_doc = JSON.parse_string(FileAccess.get_file_as_string(p))
-			if raw_doc != null:
-				break
+static func _extract_subway_entries_from_doc(raw_doc: Variant) -> Array:
 	var out: Array = []
 	if raw_doc is Array:
 		return raw_doc as Array
@@ -94,6 +81,20 @@ static func _load_subway_line_entries() -> Array:
 				if not ed2.has("id"):
 					ed2["id"] = str(k)
 				out.append(ed2)
+	return out
+
+static func _load_subway_line_entries() -> Array:
+	var ldir := QuestEngineRef.lore_dir()
+	var out: Array = []
+	for pid in NeighbourhoodsRef.city_ids():
+		var slug := NeighbourhoodsRef.place_slug(pid)
+		if slug.is_empty():
+			continue
+		var p := ldir.path_join(slug).path_join("subway_lines.json")
+		if not FileAccess.file_exists(p):
+			continue
+		var raw_doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(p))
+		out.append_array(_extract_subway_entries_from_doc(raw_doc))
 	return out
 
 static func _open_dark_lines(db: Object) -> Array[String]:

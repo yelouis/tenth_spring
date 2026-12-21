@@ -168,6 +168,7 @@ func _build_line_doc(line_id: String, area1: String, at1: Array, area2: String, 
 		"area_id": "",
 		"title": "Test Line",
 		"atmosphere": "normal",
+		"battle_background": "subway_station",
 		"floors": [
 			{
 				"floor_id": "A",
@@ -702,6 +703,36 @@ func _case_d_subway_encounters_and_background() -> bool:
 	var t_hits := int(stat["t_hits"])
 	if t_hits < 68 or t_hits > 132:
 		return _fail_clean("(d) expected 68..132 encounters across 2000 Tunnel T steps, got %d" % t_hits, [iv_stat, m])
+
+	# Place-neutral battle_background check: non-New-York interior with battle_background uses subway_station
+	m.exit_interior_to_map(iv, {"return_area_id": AREA_MALL, "return_x": mall_arr.x, "return_y": mall_arr.y})
+	var dc_line := _build_line_doc("washington-dc:line-r", AREA_MALL, [mall_arr.x, mall_arr.y], AREA_BASIN, [basin_arr.x, basin_arr.y], ROUTE_MALL_BASIN, true)
+	_write_json(TEST_INTERIORS_DIR + "/washington-dc/lines/r.json", dc_line)
+	var iv_dc: Node = m.enter_interior_from_map(mv, "washington-dc:line-r", {"place_id": "city:washington-dc", "return_area_id": AREA_MALL, "return_x": mall_arr.x, "return_y": mall_arr.y})
+	if iv_dc == null:
+		return _fail_clean("(d) failed to enter washington-dc:line-r", [iv_stat, m])
+	for _i in range(6):
+		_step_walker(iv_dc.get_player_walker(), Vector2i(0, -1))
+	if iv_dc.get_current_floor_id() != "T":
+		return _fail_clean("(d) washington-dc:line-r failed to descend to floor T", [iv_stat, m])
+	iv_dc.set_encounter_rng_for_test(_find_rng(0.01, true), Callable(self, "_stub_species"), Callable(self, "_stub_move"))
+	_walk_dir(iv_dc.get_player_walker(), Vector2i(0, 1), 1)
+	if not m.is_battle_handoff_active():
+		return _fail_clean("(d) washington-dc:line-r Tunnel T did not trigger wild battle", [iv_stat, m])
+	var sm_dc_w: Dictionary = m.get_active_battle_scene().call("get_submenus_state") as Dictionary
+	if str(sm_dc_w.get("background_id", "")) != "subway_station":
+		return _fail_clean("(d) expected data battle_background 'subway_station' on non-NY line, got '%s'" % str(sm_dc_w.get("background_id", "")), [iv_stat, m])
+	m._on_walking_battle_finished({"end_reason": "flee", "winner": 0})
+	iv_dc._pending_trainer_prompt = {
+		"spec": {"battle_id": "sub_tr_dc", "npc_name": "Line Attendant", "team": [{"dex": 81, "level": 12, "moves": [33]}]}
+	}
+	iv_dc._on_trainer_battle_prompt_decided(true)
+	if not m.is_battle_handoff_active():
+		return _fail_clean("(d) trainer battle inside washington-dc:line-r did not launch", [iv_stat, m])
+	var sm_dc_t: Dictionary = m.get_active_battle_scene().call("get_submenus_state") as Dictionary
+	if str(sm_dc_t.get("background_id", "")) != "subway_station":
+		return _fail_clean("(d) expected trainer data battle_background 'subway_station' on non-NY line, got '%s'" % str(sm_dc_t.get("background_id", "")), [iv_stat, m])
+	m._on_walking_battle_finished({"end_reason": "flee", "winner": 0})
 
 	_cleanup([iv_stat, m])
 	return true

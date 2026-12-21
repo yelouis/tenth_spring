@@ -318,6 +318,8 @@ func _check_ten_subway_lines_and_lore() -> String:
 		var doc := InteriorMap.load_json(lpath)
 		if str(doc.get("id", "")) != iid:
 			return "%s doc.id=%s mismatch" % [lpath, str(doc.get("id", ""))]
+		if str(doc.get("battle_background", "")) != "subway_station":
+			return "%s missing battle_background='subway_station', got '%s'" % [lpath, str(doc.get("battle_background", ""))]
 		if slug == "r" or slug == "d":
 			var res := InteriorCheck.compile_and_check(doc)
 			if not bool(res.get("ok", false)):

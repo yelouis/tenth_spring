@@ -122,6 +122,81 @@ class DiskAndRepoTests(unittest.TestCase):
         self.assertGreater(scanned, 50)
         self.assertEqual(failures, [], msg="\n".join(failures))
 
+    def test_roster_cities_slugs_and_boundaries(self):
+        samples = [
+            ('var lid := "new-york:line-r"', "new-york"),
+            ('var p := ldir.path_join("pittsburgh")', "pittsburgh"),
+            ('var q := "new_york"', "new_york"),
+            ('var r := "philadelphia"', "philadelphia"),
+        ]
+        for line, expected_tok in samples:
+            failures = cpn.check_text("game/world/example.gd", f"extends RefCounted\n{line}\n")
+            self.assertEqual(len(failures), 1, msg=f"expected failure for {line}: {failures}")
+            self.assertIn(expected_tok, failures[0])
+
+        # Longer word containing a city slug passes whole-word boundary check
+        self.assertEqual(
+            cpn.check_text("game/world/example.gd", 'var s := "new-yorker"\nvar t := "new_yorker"\n'),
+            [],
+        )
+        # Test file remains out of scope even with non-DC city names
+        self.assertFalse(cpn.is_in_scope("game/tests/new_york_test.gd"))
+
+    def test_roster_drives_forbidden_city_list(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "game", "config"))
+            os.makedirs(os.path.join(tmp, "game", "world"))
+            os.makedirs(os.path.join(tmp, "game", "tests"))
+            nh_path = os.path.join(tmp, "game", "config", "neighbourhoods.json")
+            with open(nh_path, "w", encoding="utf-8") as fh:
+                json.dump({"cities": [{"place_id": "city:washington-dc"}, {"place_id": "city:pittsburgh"}]}, fh)
+            with open(os.path.join(tmp, "game", "world", "probe.gd"), "w", encoding="utf-8") as fh:
+                fh.write('var a := "new-york:line-r"\n')
+            with open(os.path.join(tmp, "game", "tests", "probe_test.gd"), "w", encoding="utf-8") as fh:
+                fh.write('var b := "pittsburgh"\n')
+            scanned, failures = cpn.run(tmp)
+            self.assertEqual(scanned, 1)
+            self.assertEqual(failures, [], msg="new-york must pass when omitted from roster")
+
+            with open(os.path.join(tmp, "game", "world", "probe2.gd"), "w", encoding="utf-8") as fh:
+                fh.write('var b := path_join("pittsburgh")\n')
+            scanned2, failures2 = cpn.run(tmp)
+            self.assertEqual(scanned2, 2)
+            self.assertEqual(len(failures2), 1)
+            self.assertIn("game/world/probe2.gd:1", failures2[0])
+            self.assertIn("pittsburgh", failures2[0])
+
+    def test_rev_mode_reads_roster_from_commit_tree(self):
+        import json
+        with tempfile.TemporaryDirectory() as tmp:
+            os.makedirs(os.path.join(tmp, "game", "config"))
+            os.makedirs(os.path.join(tmp, "game", "world"))
+            _git(tmp, "init")
+            _git(tmp, "config", "user.email", "test@example.com")
+            _git(tmp, "config", "user.name", "Test")
+            with open(os.path.join(tmp, "game", "config", "neighbourhoods.json"), "w", encoding="utf-8") as fh:
+                json.dump({"cities": [{"place_id": "city:washington-dc"}]}, fh)
+            with open(os.path.join(tmp, "game", "world", "probe.gd"), "w", encoding="utf-8") as fh:
+                fh.write('var s := "new-york:line-r"\n')
+            _git(tmp, "add", ".")
+            _git(tmp, "commit", "-m", "rev1")
+            r1 = _git(tmp, "rev-parse", "HEAD").stdout.decode().strip()
+
+            with open(os.path.join(tmp, "game", "config", "neighbourhoods.json"), "w", encoding="utf-8") as fh:
+                json.dump({"cities": [{"place_id": "city:washington-dc"}, {"place_id": "city:new-york"}]}, fh)
+            _git(tmp, "add", ".")
+            _git(tmp, "commit", "-m", "rev2")
+            r2 = _git(tmp, "rev-parse", "HEAD").stdout.decode().strip()
+
+            scanned1, f1 = cpn.run(tmp, rev=r1)
+            self.assertEqual(scanned1, 1)
+            self.assertEqual(f1, [], msg="rev1 roster lacks new-york so rev1 must pass")
+            scanned2, f2 = cpn.run(tmp, rev=r2)
+            self.assertEqual(scanned2, 1)
+            self.assertEqual(len(f2), 1)
+            self.assertIn("game/world/probe.gd:1", f2[0])
+
 
 if __name__ == "__main__":
     unittest.main()

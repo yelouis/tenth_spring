@@ -3,6 +3,7 @@
   "area_id": "",
   "title": "Canal St — Christopher St (the 6)",
   "atmosphere": "subdued",
+  "battle_background": "subway_station",
   "floors": [
     {
       "floor_id": "A",

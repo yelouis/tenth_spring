@@ -3,6 +3,7 @@
   "area_id": "",
   "title": "York St — Stillwell Av (the F)",
   "atmosphere": "subdued",
+  "battle_background": "subway_station",
   "floors": [
     {
       "floor_id": "A",

@@ -3,6 +3,7 @@
   "area_id": "",
   "title": "South Ferry — Christopher St (the 1)",
   "atmosphere": "subdued",
+  "battle_background": "subway_station",
   "floors": [
     {
       "floor_id": "A",
