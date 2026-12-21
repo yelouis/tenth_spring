@@ -367,6 +367,18 @@ func _case_d_synthetic_table_finder_decoy_rejection() -> String:
 	return ""
 
 
+func _images_pixel_identical(a: Image, b: Image) -> bool:
+	if a == null or b == null or a.get_size() != b.get_size():
+		return false
+	for y in range(a.get_height()):
+		for x in range(a.get_width()):
+			var pa := a.get_pixel(x, y)
+			var pb := b.get_pixel(x, y)
+			if pa.r8 != pb.r8 or pa.g8 != pb.g8 or pa.b8 != pb.b8 or pa.a8 != pb.a8:
+				return false
+	return true
+
+
 func _case_e_real_rom_and_data_pack() -> String:
 	var bw_rom := OS.get_environment("TENTH_SPRING_ROM_BW").strip_edges()
 	if bw_rom.is_empty() or not FileAccess.file_exists(bw_rom):
@@ -404,9 +416,29 @@ func _case_e_real_rom_and_data_pack() -> String:
 		return "(e): import_bw_rom failed: %s" % str(imp.get("error", ""))
 	if FileAccess.file_exists(bw_cache_abs.path_join("icons/items/0.png")):
 		return "(e): stale legacy icons/items/0.png survived v15 import"
-	var img_20 := Image.load_from_file(bw_cache_abs.path_join("icons/items/bw/20.png"))
-	if img_20 == null or img_20.is_empty() or img_20.get_size() != Vector2i(32, 32):
-		return "(e): missing or non-32x32 icons/items/bw/20.png"
+	if not rom_imp.has_method("_decode_bw_item_icon_entry"):
+		return "(e): RomImporter missing _decode_bw_item_icon_entry"
+	var item_narc: Variant = prep.get("item_narc", null)
+	var item_oams: Array = prep.get("item_oams", [])
+	var dec_fh := FileAccess.open(str(hdr["path"]), FileAccess.READ)
+	if dec_fh == null:
+		return "(e): failed to reopen BW ROM for pixel verification"
+	for check_pair in [[0, "1.png"], [8, "9.png"], [19, "20.png"]]:
+		var entry_idx := int(check_pair[0])
+		var png_name := str(check_pair[1])
+		var entry: Vector2i = entries[entry_idx]
+		var exp_img: Image = rom_imp.call("_decode_bw_item_icon_entry", dec_fh, item_narc, item_oams, entry.x, entry.y) as Image
+		if exp_img == null or exp_img.is_empty() or exp_img.get_size() != Vector2i(32, 32):
+			dec_fh.close()
+			return "(e): failed to decode reference BW entry[%d] (%s)" % [entry_idx, str(entry)]
+		var got_img := Image.load_from_file(bw_cache_abs.path_join("icons/items/bw").path_join(png_name))
+		if got_img == null or got_img.is_empty() or got_img.get_size() != Vector2i(32, 32):
+			dec_fh.close()
+			return "(e): missing or non-32x32 icons/items/bw/%s" % png_name
+		if not _images_pixel_identical(got_img, exp_img):
+			dec_fh.close()
+			return "(e): icons/items/bw/%s pixel mismatch vs entry[%d] (%s)" % [png_name, entry_idx, str(entry)]
+	dec_fh.close()
 	var failed_idx: Array = imp.get("failed_item_game_indices", [])
 	var decoded_n := int(imp.get("item_icons_decoded", 0))
 
@@ -443,6 +475,19 @@ func _case_e_real_rom_and_data_pack() -> String:
 	return ""
 
 
+func _case_f_bw_item_icon_file_name() -> String:
+	var rom_imp := RomImporterRef.new()
+	if not rom_imp.has_method("bw_item_icon_file_name"):
+		return "(f): RomImporter missing bw_item_icon_file_name"
+	var fn0: String = str(rom_imp.call("bw_item_icon_file_name", 0))
+	var fn19: String = str(rom_imp.call("bw_item_icon_file_name", 19))
+	if fn0 != "1.png":
+		return "(f): expected bw_item_icon_file_name(0) == '1.png', got '%s'" % fn0
+	if fn19 != "20.png":
+		return "(f): expected bw_item_icon_file_name(19) == '20.png', got '%s'" % fn19
+	return ""
+
+
 func run_test() -> bool:
 	_cleanup()
 	for fn in [
@@ -451,6 +496,7 @@ func run_test() -> bool:
 		Callable(self, "_case_c_gen5_csv_compile_and_required_files"),
 		Callable(self, "_case_d_synthetic_table_finder_decoy_rejection"),
 		Callable(self, "_case_e_real_rom_and_data_pack"),
+		Callable(self, "_case_f_bw_item_icon_file_name"),
 	]:
 		var err: String = str(fn.call())
 		if not err.is_empty():
@@ -458,5 +504,5 @@ func run_test() -> bool:
 			_cleanup()
 			return false
 	_cleanup()
-	print("[ITEM PICTURES TEST OK] a_lookup_ui=PASS b_standin=PASS c_gen5_csv=PASS d_table_finder=PASS e_real_rom=PASS")
+	print("[ITEM PICTURES TEST OK] a_lookup_ui=PASS b_standin=PASS c_gen5_csv=PASS d_table_finder=PASS e_real_rom=PASS f_icon_file_name=PASS")
 	return true

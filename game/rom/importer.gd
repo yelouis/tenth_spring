@@ -316,6 +316,9 @@ static func _prepare_bw_item_icon_import(fh: FileAccess, hdr: Dictionary, fat: A
 		"entries": table_res["entries"],
 	}
 
+static func bw_item_icon_file_name(entry_index: int) -> String:
+	return "%d.png" % (entry_index + 1)
+
 static func _decode_bw_item_icon_entry(
 	fh: FileAccess,
 	item_narc: Variant,
@@ -435,13 +438,12 @@ static func import_bw_rom(
 	var bw_icons_dir := staging_dir.path_join("icons/items/bw")
 	DirAccess.make_dir_recursive_absolute(bw_icons_dir)
 	for idx in range(item_entries.size()):
-		var game_index := idx + 1
 		var entry: Vector2i = item_entries[idx]
 		var icon_img := _decode_bw_item_icon_entry(fh, item_narc, item_oams, entry.x, entry.y)
 		if icon_img == null:
-			failed_item_game_indices.append(game_index)
+			failed_item_game_indices.append(idx + 1)
 			continue
-		icon_img.save_png(bw_icons_dir.path_join("%d.png" % game_index))
+		icon_img.save_png(bw_icons_dir.path_join(bw_item_icon_file_name(idx)))
 		item_icons_decoded += 1
 
 	var box_icons_decoded := 0
@@ -1145,13 +1147,12 @@ static func step_unified_import(job: Dictionary, batch_size: int = 16) -> Dictio
 		var bw_icons_dir := staging_dir.path_join("icons/items/bw")
 		var end_idx := mini(entries.size() - 1, int(job["item_idx"]) + maxi(1, batch_size * 4) - 1)
 		for idx in range(int(job["item_idx"]), end_idx + 1):
-			var game_index := idx + 1
 			var entry: Vector2i = entries[idx]
 			var icon_img := _decode_bw_item_icon_entry(fh, item_narc, job["item_oams"], entry.x, entry.y)
 			if icon_img == null:
-				failed_list.append(game_index)
+				failed_list.append(idx + 1)
 				continue
-			icon_img.save_png(bw_icons_dir.path_join("%d.png" % game_index))
+			icon_img.save_png(bw_icons_dir.path_join(bw_item_icon_file_name(idx)))
 			job["item_icons_decoded"] = int(job["item_icons_decoded"]) + 1
 		job["item_idx"] = end_idx + 1; job["progress"] = 93.0 + (float(end_idx + 1) / float(maxi(1, entries.size()))) * 5.0
 		if end_idx + 1 >= entries.size(): job["stage"] = "finalize"; job["stage_label"] = "Verifying imported cache…"

@@ -253,25 +253,31 @@ func _case_a_deterministic_pick_and_open_dark_filter() -> bool:
 	# ROUTE_SHUTTLE intentionally stays closed (state 0)
 
 	var clk := WorldClock.new()
-	clk.set_minutes(720, true) # day 1
-	var p1: Dictionary = ap.call("today", DB, clk) as Dictionary
-	var p2: Dictionary = ap.call("today", DB, clk) as Dictionary
-	if p1.is_empty() or str(p1.get("line", "")) != str(p2.get("line", "")) or int(p1.get("dex", 0)) != int(p2.get("dex", 0)):
-		return _fail_clean("(a) today() not deterministic on same day: p1=%s p2=%s" % [str(p1), str(p2)])
-
 	var seen_lines: Dictionary = {}
+	var seen_dexes: Dictionary = {}
 	for d in range(1, 25):
-		clk.set_minutes(d * 1440, true)
-		var pd: Dictionary = ap.call("today", DB, clk) as Dictionary
-		var lid := str(pd.get("line", ""))
-		var dex := int(pd.get("dex", 0))
+		clk.set_minutes((d - 1) * 1440 + 720, true)
+		var p1: Dictionary = ap.call("today", DB, clk) as Dictionary
+		if d == 1:
+			var p_cached: Dictionary = ap.call("today", DB, clk) as Dictionary
+			if str(p_cached.get("line", "")) != str(p1.get("line", "")) or int(p_cached.get("dex", 0)) != int(p1.get("dex", 0)):
+				return _fail_clean("(a) today() day cache mismatch on day %d: p1=%s cached=%s" % [d, str(p1), str(p_cached)])
+		DB.set_db_meta("alpha_patrol", "")
+		var p2: Dictionary = ap.call("today", DB, clk) as Dictionary
+		var lid := str(p1.get("line", ""))
+		var dex := int(p1.get("dex", 0))
+		if p1.is_empty() or lid != str(p2.get("line", "")) or dex != int(p2.get("dex", 0)):
+			return _fail_clean("(a) today() not deterministic after clearing saved state on day %d: p1=%s p2=%s" % [d, str(p1), str(p2)])
 		if lid != LINE_R and lid != LINE_4:
 			return _fail_clean("(a) picked closed or non-dark line '%s' on day %d" % [lid, d])
 		if not ALL_DEXES.has(dex):
 			return _fail_clean("(a) picked unknown dex %d on day %d" % [dex, d])
 		seen_lines[lid] = true
+		seen_dexes[dex] = true
 	if seen_lines.size() < 2:
 		return _fail_clean("(a) expected both open dark lines picked over 24 days, got %s" % str(seen_lines))
+	if seen_dexes.size() < 2:
+		return _fail_clean("(a) expected at least two species picked over 24 days, got %s" % str(seen_dexes))
 
 	_cleanup()
 	return true
