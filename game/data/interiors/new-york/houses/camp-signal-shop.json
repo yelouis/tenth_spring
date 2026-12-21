@@ -1,0 +1,133 @@
+{
+  "schema": 1,
+  "id": "new-york:camp-signal-shop",
+  "area_id": "camp:new-york",
+  "title": "Signal Shop",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Signal Shop",
+      "theme": "wood",
+      "kit": "gallery_wood",
+      "width": 12,
+      "height": 10,
+      "grid": [
+        "############",
+        "============",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWRRRRWWWW",
+        "WWWWRRRRWWWW",
+        "WWWWRRRRWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWDDWWWWW"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_reading_table_lamp",
+          "at": [
+            4,
+            4
+          ]
+        },
+        {
+          "stamp": "int_supply_crate",
+          "at": [
+            9,
+            5
+          ]
+        },
+        {
+          "stamp": "int_item_ball",
+          "at": [
+            1,
+            8
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_pc_desk_2x2",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "fixture": "em_wall_map_2x1",
+          "at": [
+            4,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_notice_1x1",
+          "at": [
+            7,
+            0
+          ]
+        },
+        {
+          "fixture": "em_cot_cabinet_2x2",
+          "at": [
+            9,
+            1
+          ]
+        },
+        {
+          "fixture": "em_stool_1x1",
+          "at": [
+            3,
+            5
+          ]
+        },
+        {
+          "fixture": "em_potted_tree_1x2",
+          "at": [
+            10,
+            7
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "nyc_camp_tinker",
+          "name": "Rosario the Tinker",
+          "at": [
+            7,
+            6
+          ],
+          "facing": "W",
+          "sprite": "town_man",
+          "role": "lamplighter",
+          "text": [
+            "This shop fixed signal lamps for the subway. Now I fix anything with a spring or a crank in it.",
+            "A battery holds current, and the fog drinks current. A wind-up key holds nothing it can drink."
+          ],
+          "field_kit_lines": [
+            "Heading out past the lamps? Here's a field kit: shears for the brush, and a hammer for cracked rock.",
+            "You received the Field Kit!",
+            "No good on boulders, though. For those you need more, and you earn it by walking a whole city back."
+          ],
+          "tool_line": "A whole city walked back from the fog, and you did the walking. That earns a tool from my bench."
+        }
+      ],
+      "items": [
+        {
+          "id": "nyc_camp_signal_shop_item",
+          "at": [
+            1,
+            8
+          ],
+          "name": "{item:17}"
+        }
+      ],
+      "signs": []
+    }
+  ]
+}

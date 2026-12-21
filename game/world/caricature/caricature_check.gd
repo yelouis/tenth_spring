@@ -462,6 +462,7 @@ static func measure(compiled: Dictionary, area: Dictionary) -> Dictionary:
 	walkable_flags.resize(total)
 	walkable_flags.fill(0)
 
+	var solid_mask: PackedByteArray = _post_guard_solid_mask(compiled)
 	var walkable_count := 0
 	var item_balls := 0
 	for y in range(h):
@@ -472,7 +473,6 @@ static func measure(compiled: Dictionary, area: Dictionary) -> Dictionary:
 			var cls: int = cls_buf[idx]
 			if cls == TileSynth2.TILE_ITEM_BALL:
 				item_balls += 1
-			var solid_mask: PackedByteArray = compiled.get("solid_mask", PackedByteArray())
 			var blocked_by_entity: bool = (solid_mask.size() == total and solid_mask[idx] == 1)
 			var is_base_w := (not blocked_by_entity) and TileSynth2.is_walkable(cls, var_buf[idx], mask_buf[idx])
 			if is_base_w:
@@ -2211,7 +2211,7 @@ static func check_town(compiled: Dictionary, area: Dictionary, town_rect_overrid
 	var m_res := measure(compiled, area)
 	var openings: Array = compiled.get("openings", [])
 	var opening_mask := _build_opening_mask(w, h, openings)
-	var solid_mask: PackedByteArray = compiled.get("solid_mask", PackedByteArray())
+	var solid_mask: PackedByteArray = _post_guard_solid_mask(compiled)
 	var walk_flags := PackedByteArray()
 	walk_flags.resize(total)
 	walk_flags.fill(0)
@@ -2685,7 +2685,7 @@ static func check_route_ground(compiled: Dictionary, area: Dictionary, town_rect
 					rend_var[row_off + tx] = buf[ci + 1]
 					rend_mask[row_off + tx] = buf[ci + 2]
 
-	var solid_mask: PackedByteArray = compiled.get("solid_mask", PackedByteArray())
+	var solid_mask: PackedByteArray = _post_guard_solid_mask(compiled)
 	var walk_flags := PackedByteArray()
 	walk_flags.resize(total)
 	walk_flags.fill(0)
@@ -2924,3 +2924,39 @@ static func check_route_ground(compiled: Dictionary, area: Dictionary, town_rect
 		"signs": signs_cnt,
 		"tall_grass_share": tall_grass_share,
 	}
+
+
+## F206: Compute check-only solid mask with any faction guard shifted onto aside_at so
+## undefeated guards blocking 1-tile barricade gaps do not split CaricatureCheck BFS,
+## while compiled.solid_mask continues to block the live gap before battle.
+static func _post_guard_solid_mask(compiled: Dictionary) -> PackedByteArray:
+	var raw_mask: PackedByteArray = compiled.get("solid_mask", PackedByteArray())
+	var people: Array = compiled.get("people", [])
+	var has_guard := false
+	for pv in people:
+		if pv is Dictionary and (pv as Dictionary).get("guard", null) is Dictionary:
+			has_guard = true
+			break
+	if not has_guard:
+		return raw_mask
+	var w := int(compiled.get("w", 0))
+	var h := int(compiled.get("h", 0))
+	var out := raw_mask.duplicate()
+	for pv in people:
+		if not (pv is Dictionary):
+			continue
+		var pd: Dictionary = pv as Dictionary
+		var gv: Variant = pd.get("guard", null)
+		if not (gv is Dictionary):
+			continue
+		var px := int(pd.get("x", -1))
+		var py := int(pd.get("y", -1))
+		if px >= 0 and px < w and py >= 0 and py < h and (py * w + px) < out.size():
+			out[py * w + px] = 0
+		var aside_v: Variant = (gv as Dictionary).get("aside_at", null)
+		if aside_v is Array and (aside_v as Array).size() == 2:
+			var ax := int(aside_v[0])
+			var ay := int(aside_v[1])
+			if ax >= 0 and ax < w and ay >= 0 and ay < h and (ay * w + ax) < out.size():
+				out[ay * w + ax] = 1
+	return out

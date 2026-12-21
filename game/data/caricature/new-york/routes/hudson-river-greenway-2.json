@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "id": "route:new-york:hudson-river-greenway#2",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT-=##--TTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT-,,#--TTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT---#--TTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT-,-#--TTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT*#----TTTTTTTTTTTTTTTTTTT",
+    "TTT=#-,----,-#-,,-,#*----,---TTT",
+    "TTT,-#,----#----,-,--,#----=#TTT",
+    "TTT#=#======#====#=*=##======TTT",
+    "---=====T=======#====T=======---",
+    "---*========#==*========#==#=---",
+    "---==##=====!#===============---",
+    "---#=====*#====##==#*=*=#=#==---",
+    "TTT====#=========*=##*=*#====TTT",
+    "TTT=--=-#,=--------,*=-=-=--*TTT",
+    "TTT=---#-=,--#-*#--,,--,-==#-TTT",
+    "TTTTTTT==---#TTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT--#-#-TTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT#,=,-=TTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT#----*TTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT-,---,TTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "faction": "seawall",
+  "lamp": null,
+  "openings": [
+    {
+      "side": "W",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "E",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [],
+  "signs": [
+    {
+      "at": [
+        4,
+        17
+      ],
+      "text": "Hudson River Greenway"
+    },
+    {
+      "at": [
+        27,
+        17
+      ],
+      "text": "Hudson River Greenway"
+    }
+  ],
+  "people": [],
+  "street_pokemon": [
+    {
+      "at": [
+        14,
+        12
+      ],
+      "dex": 54,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        17,
+        16
+      ],
+      "dex": 418,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        14,
+        19
+      ],
+      "dex": 422,
+      "zone": "waterfront"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        11,
+        12
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        20,
+        15
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        11,
+        18
+      ],
+      "item": "{item:28}"
+    }
+  ]
+}

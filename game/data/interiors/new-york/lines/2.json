@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "A",
-      "label": "A — Christopher St",
+      "label": "Christopher St",
       "theme": "stone",
       "kit": "museum_tile",
       "width": 16,
@@ -34,8 +34,8 @@
           "exit_to": {
             "area_id": "hood:new-york:greenwich-village",
             "at": [
-              16,
-              16
+              74,
+              85
             ],
             "route_id": "route:new-york:seventh-avenue"
           }
@@ -49,8 +49,8 @@
           "exit_to": {
             "area_id": "hood:new-york:greenwich-village",
             "at": [
-              16,
-              16
+              74,
+              85
             ],
             "route_id": "route:new-york:seventh-avenue"
           }
@@ -103,7 +103,7 @@
     },
     {
       "floor_id": "T",
-      "label": "the 2 — Tunnel",
+      "label": "Tunnel",
       "theme": "stone",
       "kit": "stone_shrine",
       "encounter_zone": "subway",
@@ -218,7 +218,7 @@
     },
     {
       "floor_id": "B",
-      "label": "B — Times Sq",
+      "label": "Times Sq",
       "theme": "stone",
       "kit": "museum_tile",
       "width": 16,
@@ -245,8 +245,8 @@
           "exit_to": {
             "area_id": "hood:new-york:midtown",
             "at": [
-              16,
-              16
+              74,
+              58
             ],
             "route_id": "route:new-york:seventh-avenue"
           }
@@ -260,8 +260,8 @@
           "exit_to": {
             "area_id": "hood:new-york:midtown",
             "at": [
-              16,
-              16
+              74,
+              58
             ],
             "route_id": "route:new-york:seventh-avenue"
           }

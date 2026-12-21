@@ -1,0 +1,112 @@
+{
+  "schema": 1,
+  "id": "new-york:camp-infirmary",
+  "area_id": "camp:new-york",
+  "title": "Park Row Infirmary",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Park Row Infirmary",
+      "theme": "clinic",
+      "kit": "clinic_clean",
+      "width": 12,
+      "height": 10,
+      "grid": [
+        "############",
+        "============",
+        "............",
+        "............",
+        "....RRRR....",
+        "....RRRR....",
+        "....RRRR....",
+        "............",
+        "............",
+        ".....DD....."
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_supply_crate",
+          "at": [
+            9,
+            6
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_medicine_shelf_2x3",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "fixture": "em_medicine_cabinet_2x2",
+          "at": [
+            3,
+            1
+          ]
+        },
+        {
+          "fixture": "em_wall_window_2x1",
+          "at": [
+            6,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_clock_1x1",
+          "at": [
+            9,
+            0
+          ]
+        },
+        {
+          "fixture": "em_cot_bed_1x2",
+          "at": [
+            1,
+            5
+          ]
+        },
+        {
+          "fixture": "em_cot_bed_1x2",
+          "at": [
+            1,
+            7
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            10,
+            7
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "nyc_camp_doctor",
+          "name": "Dr. Wexler",
+          "at": [
+            7,
+            5
+          ],
+          "facing": "S",
+          "sprite": "scientist",
+          "role": "healer",
+          "text": [
+            "I was a surgeon in a hospital with twelve operating rooms. Now I've four cots, a kettle and a steady hand.",
+            "A team can sleep off a hard day here. Wounds that go deep close at home, and nowhere else."
+          ],
+          "camp_bed": true
+        }
+      ],
+      "items": [],
+      "signs": []
+    }
+  ]
+}

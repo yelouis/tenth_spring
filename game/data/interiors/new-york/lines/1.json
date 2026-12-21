@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "A",
-      "label": "A — South Ferry",
+      "label": "South Ferry",
       "theme": "stone",
       "kit": "museum_tile",
       "width": 16,
@@ -34,8 +34,8 @@
           "exit_to": {
             "area_id": "hood:new-york:the-battery",
             "at": [
-              16,
-              16
+              88,
+              73
             ],
             "route_id": "route:new-york:hudson-river-greenway"
           }
@@ -49,8 +49,8 @@
           "exit_to": {
             "area_id": "hood:new-york:the-battery",
             "at": [
-              16,
-              16
+              88,
+              73
             ],
             "route_id": "route:new-york:hudson-river-greenway"
           }
@@ -103,7 +103,7 @@
     },
     {
       "floor_id": "T",
-      "label": "the 1 — Tunnel",
+      "label": "Tunnel",
       "theme": "stone",
       "kit": "stone_shrine",
       "encounter_zone": "subway",
@@ -218,7 +218,7 @@
     },
     {
       "floor_id": "B",
-      "label": "B — Christopher St",
+      "label": "Christopher St",
       "theme": "stone",
       "kit": "museum_tile",
       "width": 16,
@@ -245,8 +245,8 @@
           "exit_to": {
             "area_id": "hood:new-york:greenwich-village",
             "at": [
-              16,
-              16
+              99,
+              85
             ],
             "route_id": "route:new-york:hudson-river-greenway"
           }
@@ -260,8 +260,8 @@
           "exit_to": {
             "area_id": "hood:new-york:greenwich-village",
             "at": [
-              16,
-              16
+              99,
+              85
             ],
             "route_id": "route:new-york:hudson-river-greenway"
           }

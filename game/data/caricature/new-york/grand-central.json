@@ -1,0 +1,1537 @@
+{
+  "schema": 1,
+  "id": "hood:new-york:grand-central",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT----TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT----TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT----TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT====TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT=#==TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTT=,,,,==,-,,,-TTTTTTTTTTTTTTTT-,=-,==*=,,-,,=-TTTTTTTTT=,,=,==,=T-,,-,,=TTTTTTTT-,,--,=--TTTTTTTTTTT==---=,==,TTTTTTTT",
+    "TTTTTTTTTTT,....,,,-,=,-,,,TTTTTTTTTT,-,-,-=-====-....,-TTTTTT,,,-,,--==,,--.....,TTTTT,,-,,,,,=--,,,,,TTTTTTT,....,,,==TTTTTTTT",
+    "TTTTTTTT=,,-....-=,,,=-=-===,,,,=-,=,,-,,,=-=,*==,....,,*##=======,=,--,--,,.....,,,-,--,--=,--=,-,--,,,,,--,,-....-=,,=TTTTTTTT",
+    "TTTTT=,----=....=-----.,-----,,-=,,,,---,,,-,.===-....,-=======*==,,,,,,-=,,.....,=--=----=,=-,,-,=,----=,,,,,,....-=,=--TTTTTTT",
+    "TTTTT-=--,.,....--,--,=-,,-,,-,=,,-,,,,=,-=,=-=#=,....,,==========,===,,,=-=.....,,,--,,=,,=,-=,,--=,-,-,.--,-,....!-.-,-TTTTTTT",
+    "TTTTT==,,,-,,.,,,,,-....,=-,-,-,,,,=-,,-TTTTTT##=,,..-,,====*===!=TTTTTTTT,,.,.==--,,,---=TTTTTTTTT,=-=--,=,-,-,,--,,,-,-TTTTTTT",
+    "TTTTT,,-,==,!-,==,,,....==--,,-=--,,,TTTTTTTT,==#=,--==-==---,*=##TTTTTTT-,---,,,--,,=-TTTTTTTTTTTTTTTT,=-,=,,-,,--,=-=,,TTTTTTT",
+    "TTTTT--,,--=,-,-,-=,....,,,,,TTTTTTTTTTTTTTTT,==##,,-,-,TTTTTT====TTTTTTT,,-,-,=,,,-TTTTTTTTTTTTTTTTTTTTT-,,,=,,,,-,,--=,TTTTTTT",
+    "TTTTT,=-.--,=,,=T,,,....,-,,-TTTTTTTTTTTTTTT--#===.,--,-,TTTTT=#==TTTTTT,,=,,-,,-,-,-TTTTTTTTTTTTTTTTTTTT-,,T,--T,,-T,--,TTTTTTT",
+    "---=====##===,=-,--,-.--,,-,,#==*======TTTTTT,====,-,-=-TTTTTT*===TTTTTTT=,,,,.-,,,-TTTTTTTTTTTTTTTTTTTT,-,-,,,,,,---=,-,TTTTTTT",
+    "---========-,==,,=,,....-=-,,==========TTTTTT,==#==-=-,-TTTTTT===*TTTTTTT-,-=,,-,=-,TTTTTTTTTTTTTTTTTTTTT,=-,--,-,,,-,,=-TTTTTTT",
+    "---#======#=====,-=,....--=,,========#=TTTTTTT=#==,-=-TTTTTTTT#===TTTTTTTTT,-=-,,-TTTTTTTTTTTTTTTTTTTTTTT,,,--,=,-==-,,-,TTTTTTT",
+    "---===*#===#=#==,-,-....,,,--====**=*==TTTTTTT=#==-TTTTTTTTTTT=##=TTTTTTTTTTTT=TTTTTTTTTTTTTTTTTTTTTTTTTTT-,-,--=--,,,,,,TTTTTTT",
+    "TTTTTT-====T-,=,,,=,....,,TTTTTTTTTTTTTTTTTTTT=#==TTTTTTTTTTTT====TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT-=,==,-,,T==--,TTTTTT",
+    "TTTTTT,=#==TTTTT,TT--.----TTTTTTTTTTTTTTTTTTTT====TTTTTTTTTTTT=#==TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT-TTTTT,,,,,TTTTTT",
+    "TTTTTT-====TTTTTTT---,-==.TTTTTTTTTTTTTTTTTTTT====TTTTTTTTTTTT#===TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT=TTTTT,,-=-TTTTTT",
+    "TTTTTTT====,TTTTTTTTTTTTT#TTTTTTTTTTTTTTTTTTTT==#=TTTTTTTTTTTT##==TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT=-,,=TTTTT",
+    "TTTTTTT=##=,TTTTTTTTTTTTTTTTTTTTTTTTT----#-*--===#=-=--=-#-=#-=*=#---=-#----##==-#=----=#--TTTTTTTTTTTTTTTTTTTTTTTTTTT-=,,-TTTTT",
+    "TTTTTTT=====TTTTTTTTTTTTTTTTTTTTTTTTT-TTTT-TTTT==TTTTT-TTTTT--==#--TTTTT-TTTTT==TTTT-TTTTT-TTTTTTTTTTTTTTTTTTTTTTTTTTT=,,-,TTTTT",
+    "TTTTTTT===#=TTTTTTTTTTTTTTTTTTTTTTTTT-----==--=*=--*---##--=-**=-*----=-------==-==---#--#-TTTTTTTTTTTTTTTTTTTTTTTTTTT==,,-TTTTT",
+    "TTTTTTT====-TTTTTTTTTTTTTTTTTTTTTTTTT--#TTTTTTT#=-TTTTTTTTTTTT==*-------------==-TTTT-TT#--TTTTTTTTTTTTTTTTTTTTTTTTTTT----=TTTTT",
+    "TTTTTTT==**-TTTTTTTTTTTTTTTTTTTTTTTTT#------TTT==#T-----T----T=#-=------------==-T-----T---TTTTTTTTTTTTTTTTTTTTTTTTTTT,,-=,TTTTT",
+    "TTTTTTT====,TTTTTTTTTTTTTTTTTTTTTTTTT--=----TTT==-T-----T----T#*#-------------==-T-----T---TTTTTTTTTTTTTTTTTTTTTTTTTTT,,,-=TTTTT",
+    "TTTTTTT====,TTTTTTTTTTTTTTTTTTTTTTTTT-=-----TTT==#T-----T----T=#--------------==-T-----T-=-TTTTTTTTTTTTTTTTTTTTTTTTTTT,,,,,TTTTT",
+    "TTTTTTT===#,TTTTTTTTTTTTTTTTTTTTTTTTT=------TTT==-T-----T----T==#-----#-------==-T-----T---TTTTTTTTTTTTTTTTTTTTTTTTTTT,=,,-TTTTT",
+    "TTTTTT-==*=TTTTTTTTTTTTTTTTTTTTTTTTTT#-#--!=TTT#=*-=---==---*T===-----T-------==-----!==--*TTTTTTTTTTTTTTTTTTTTTTTTTT,,-,=TTTTTT",
+    "TTTTTT,#=#=TTTTTTTTTTTTTTTTTTTTTTTTTT#-#-##-TTT=#-TT#--TTT-=-T==-#----T-------==-TT*=-*---=TTTTTTTTTTTTTTTTTTTTTTTTTT--,--TTTTTT",
+    "TTTTTT==#=*TTTTTTTTTTTTTTTTTTTTTTTTTT---TTTTTTT==-TTTTTTTTTTTT==-#----T-------==-TTTTTTT---TTTTTTTTTTTTTTTTTTTTTTTTTT,,,-,TTTTTT",
+    "TTTTT,-====TTTTTTTTTTTTTTTTTTTTTTTTTT---TTTTTTT#=-TTTTTTT-TTTT==------T-------==-TTTTTTT---TTTTTTTTTTTTTTTTTTTTTTTTT,=--=TTTTTTT",
+    "TTTTT-=====TTTTTTTTTTTTTTTTTTTTTTTTTT========*==#=========#=#==#==================#=====-*=TTTTTTTTTTTTTTTTTTTTTTTTT===,,TTTTTTT",
+    "TTTTT-,=#==TTTTTTTTTTTTTTTTTTTTTTTTTT=--#=#=================*#===#==#==============#====--*TTTTTTTTTTTTTTTTTTTTTTTTT---,=TTTTTTT",
+    "TTTTT,=====TT=TTTTTTTTTTTTTTTTTTTTTTT-*#-==----##--=-=--------#=---=----------==---#---#=#=TTTTTTTTTTTTTTTTTTTTTTTTT,-,=-TTTTTTT",
+    "TTTTT,-==#=,--,-TTTTTTTTTTTTTTTTTTTTT---TTT-TTT##=T-----------==----TTT-------==-TTTTTTT-=-TTTTTTTTTTTTTTTTTTTTTTTTT,--=,TTTTTTT",
+    "TTTTT,-#=#=-,,--,TTTTTTTTTTTTTTTTTTTT-*-TTTTTTT===T-----------==----TTT-------==-TTTTTTT-*-TTTTTTTTTTTTTTTTTTTTTTTTT---,,TTTTTTT",
+    "TTTTT-,-----,-,,--TTTTTTTTTTTTTTTTTTT---TTTTTTT===T-----------==----TTT-------==-*-TTTTT-#-TTTTTTTTTTTTTTTTTTTTTTTTT-,,,,,,TTTTT",
+    "TTTTT=,.....,,,,,,TTTTTTTTTTTTTTTTTTT--*----TTT==-T-----------==----TTT-------==-T-----T---TTTTTTTTTTTTTTTTTTTTTTTTT,....-,TTTTT",
+    "TTTTT--.....,.,=-,TTTTTTTTTTTTTTTTTTT#------TTT===T-----------==----TTT-------==-T-----T--*TTTTTTTTTTTTTTTTTTTTTTTTT-....,,TTTTT",
+    "TTTTT,,.....-,,,,,,TTTTTTTTTTTTTTTTTT-#-----TTT===T-----------==----TTT-------==-T-----T-=#TTTTTTTTTTTTTTTTTTTTTTTTT,....,-TTTTT",
+    "TTTTTT-.....,,,,,,TTTTTTTTTTTTTTTTTTT--=----T--===T-----------==----*TT-------==-T-----T-#=TTTTTTTTTTTTTTTTTTTTTTTTT,....--TTTTT",
+    "TTTTTT,,=.=,,---,-TTTTTTTTTTTTTTTTTTT-#---=#TTT==-T-----------==----TTT-------==-----=-T---TTTTTTTTTTTTTTTTTTTTTTTTT,=.-,-,TTTTT",
+    "TTTTTT,,,.---,-,-,TTTTTTTTTTTTTTTTTTT==----TTTT===T-----------==----TTT-------==-TT---TT-#-TTTTTTTTTTTTTTTTTTTTTTTTT,,,,,,,TTTTT",
+    "TTTTTTT====,,-=-,TTTTTTTTTTTTTTTTTTTT=--TTTTTT*==---------###########*#-------==-TTTTTTT---TTTTTTTTTTTTTTTTTTTTTTTTTTT,,,--TTTTT",
+    "TTTTTTT====-,T,-========#=========*===*-TTTTTTT==-----=---##=####=####--------==-TTTTTTT=-#=*==#=##.-===#*=*===.==--=====,=TTTTT",
+    "TTTTTTT*=====,=#===#==#======*=*=#====--====#=========#===############====#=====#====*=*#-=======*==*==##======#==-==!===,-TTTTT",
+    "TTTTTTT#=*#========#=======*==#======*--#=#===============###=*#######=========#=======#--=#====*==========*=#==--,=-=#=*--TTTTT",
+    "TTTTTTT===#=#===========#===#=#===#==#--#---*--==*-=##---#=###*###=###-----#-#==---#----=-==*==##.*#===-.=======,T=,,-=#=,,TTTTT",
+    "TTTTTTT=,,,,TTTTTTTTTTTTTTTTTTTTTTTTT--=-TTTTTT=*---#---=-######=###=#-=------==*TTTTT=T--=TTTTTTTTTTTTTTTTTTT---,-=-=,--,,TTTTT",
+    "TTTTTTT,==-,TTTTTTTTTTTTTTTTTTTTTTTTT#==TTTTTTT=#-TTTTTT----TT==**TTTTT-TTTTTT==#TTTTTTT=#=TTTTTTTTTTTTTTTTTTT-,,--,-,.,,-,TTTTT",
+    "TTTTTT==,-,,,TTTTTTTTTTTTTTTTTTTTTTTT-=-----TTT#=-T---------TT==-#----T-TTTTTT==#T----TT--=TTTTTTTTTTTTTTTTTTT,,,-=-,,,,--,TTTTT",
+    "TTTTTT,....=,TTTTTTTTTTTTTTTTTTTTTTTT-#-----TTT#*-T---------TT=#*-----T------T==-T----T=-*-=TTTTTTTTTTTT*.=..--,=-,.,.....=TTTTT",
+    "TTTTTT=....--TTTTTTTTTTTTTTTTTTTTTTTT-------TTT=#-T---------TT==-*----T------T==#T----TT---TTTTTTTTTTTTTTTTTTT,-=,,,-.....-TTTTT",
+    "TTTTTT-....,,TTTTTTTTTTTTTTTTTTTTTTTT#------TTT#==T---------TT#=------T------T==-T----TT---TTTTTTTTTTTTTTTTTTT.-,,=,,.....-TTTTT",
+    "TTTTTT,....-=TTTTTTTTTTTTTTTTTTTTTTTT##----*TTT==---=-------TT=#-*=---T------T==*#----TT-#-TTTTTTTTTTTTTTTTTTT*,,,=-,.....-TTTTT",
+    "TTTTTT-==,,,-#TTTTTTTTTTTTTTTTTTTTTTT---T=--TTT**-#--#=T----TT=#--#--TT----=#-##-TT--#TT=--TTTTTTTTTTTTTTTTTTT-#-,-,-=,-,==TTTTT",
+    "TTTTT,-,,,,,=*TTTTTTTTTTTTTTTTTTTTTT-#--TTT-TTT===TTTTTT----TT#=*#TTTTTTT---TT==--TTTTTT--#TTTTTTTTTTTTTTTTTTT-#,-,=,-=,-,-TTTTT",
+    "TTTTT=-,,-TTTTTTTTTTTTTTTTTTTTTTTTTTT-=-TTT=TTT===TTTTTT--#-TT==---TTTTTTTTTTT==-TTTTTTT--=TTTTTTTTTTTTTTTTTTT.*T-.T---=,TTTTTTT",
+    "TTTTT,-,-,TTTTTTTTTTTTTTTTTTTTTTTTTTT=--TTT-TTT==---#TTT=*TTTT==-=TTTTTTTT-TTT==-TTTTTTT--#=TTTTTTTTTTTTTTTTTT.TTTTT,-==,TTTTTTT",
+    "TTTTT==,,,-TTTTTTTTTTTTTTTTTTTTTTTTTT=--===============*=*==#==*#=========#==##=*==#=*==--=TTTTTTTTTTTTTTTTTTTTTTTTT----,TTTTTTT",
+    "TTTTT-,,-=TTTTTTTTTTTTTTTTTTTTTTTTTTT=--========#===============##*==*==========#======*--=TTTTTTTTTTTTTTTTTTTTTTTTT,--,-TTTTTTT",
+    "TTTTT=,-,,TTTTTTTTTTTTTTTTTTTTTTTTTTT*---#=*---==###--=#--#*--*=*-------------==--#-------=TTTTTTTTTTTTTTTTTTTTTTTTT-=,=,TTTTTTT",
+    "TTTTT-----TTTTTTTTTTTTTTTTTTTTTTTTTTT-=-------T==-T----------T==------T----TTT==-T-----T---TTTTTTTTTTTTTTTTTTTTTTTTT-==-,TTTTTTT",
+    "TTTTT,,,,=TTTTT#..TTTTTTTTT#.*TTTTTTT---------T=#-T---------TT=*------T----TTT==#T-----T---##*TTTTTTTTTTTTTTTTTTTTTT.,-=,TTTTTTT",
+    "TTTTT,--=,TT=..=TTTTTTTTTT#*=TTTTTTT.--#------T==-T---------TT==*#----T----T--#==T-----T--#=TTTTTTTTTTTTTTTTTTTTTTTT.=,,-TTTTTTT",
+    "TTTTTT-,--=TT-T#TTTTTTTTTT-#-TTTTTTTT-=-------T===T---------T-==------T----TTT==-T-----T-*-TTTTTTTTTTTTTT...TTTTTTTTT--,,,TTTTTT",
+    "TTTTTT-=,--TT.TTTTTTTTTTTTT.TTTTTTTT--#-----*--==-=--#----=-TT==-=--#-----#TTT==------=T=--TTTTTTTTTTTTTTTT#TTTTTTTTT-,-,-TTTTTT",
+    "TTTTTT--=---.-TTTTTTTTTTTTT=TTTTTTTTT---TT-!-TT==-T-TT-TTTTTTT===-TTTTT-TTTTT-==-T#TTTTT--#TTTTTTTTTTTTTT=-=TTTTTTTT.,=,--TTTTTT",
+    "TTTTTTT--=--TTTTTTTTTTTTTT-.TTTTTTTTT=--#---*=-**----=---#---#==#--*-=--==-#====-*--!-=--==TTTTTTTTTTTTTT..TTTTTTTTTTT-=,,,TTTTT",
+    "TTTTTTT=-=,-TTTTTTTTTTTT-T-.TTTTTTTTT-TTTT-TTTT=*TTTTT-TTTTT=====#-TTTTT#TTTTT=#TTTT-TTTTT-*TTTTTTT=TT##=.TTTTTTTTTTTT=-,=-TTTTT",
+    "TTTTTTT=--,,TTTTTTTTTTTT-=.TTTTTTTTTT==--#-=---=#-=----------##===--#----=##--*#=--=---=---TTTTTTTT===.TTTTTTTTTTTTTTT-,,=,TTTTT",
+    "TTTTTTT,-,=,TTTTTTTTTTTT*.=TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT====TT*TTTTTTTTTTTTTTTT.T=TT=TTTTTTTTT.#TTTTTTTTTTTTTTTT=,-,,TTTTT",
+    "TTTTTTT-=,,=TTTTTTTT-TT-*.#=.#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT*===TTTTTTTTTTTTTTTTTTTTT*T*=*TTTTTTT*.#TTTTTTTTTTTTTTTT-,-,,TTTTT",
+    "TTTTTTT,,-,=TTTT*T=T=#..TTT.TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT==#=TTTTTTTTTTTTTTTTTTTTTTTT**TTTTTTT.--=TTTT==TT.TTTTTT--,--TTTTT",
+    "TTTTTTT-,-,,,-,,=,,,-TTTTTT..#TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT=====TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT#TT#TTTT-=-,,-=-=TT-----TTTTT",
+    "TTTTTTT,,==-,----,=-,#T*TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT=#==TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,,,=,,----,,,=,T,-,-=TTTTT",
+    "TTTTTTT,-,=,--,-,-,,,-#-TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT==#*TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,....=,-,,,,=--=,--,,TTTTT",
+    "TTTTTTT=,,T-=,-,,,-,--=TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT==##TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT,....,,,----,,--,-,-,TTTTT",
+    "TTTTTT--,,,-,,==,,==,,-,TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT====-TTTTTTTT**,=--.TTTTTTTTTTTTTTTTTTTT-....,=-,,,,=,-,--,,TTTTTT",
+    "TTTTTT-,,,-=,,-,.,-==--TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT=*==TTTTTTTTT-,-=-=-TTTTTTTTTTTTTTTTTTTT-....,-=-.,-=-,,-=-,TTTTTT",
+    "TTTTTT,--,-=,-,,=--,-,,TTTTTTTTTTTTT*TTT-TTTT-TTTTT=.TT--TTTTT#===TTTTTTTTT=-,==-,TTTTTTTT=-TTTTTTTTTT=,.,-,--,-,--,=-==--TTTTTT",
+    "TTTTT,,-,,T,!=,,=,-,,,,,TTTTTTTTTTT*.-TT=-=--=--,=,,,,=-TTTTTT====,=,=--,-,-,-T--,-,,TTTTT#=#,,,,,,TTT,,---,-,-,,--,,,-,-TTTTTTT",
+    "TTTTT==--=T-....-=.=,---,#*.TT-TTTTTT,,,-,=,-----,.....-TTTTTT=#===--,--=,,,=-,-=-,,-TT,-,,-,-,=,--,-,,TTTT,,.,....,,,,,-TTTTTTT",
+    "TTTTT,,,--.-....=,,--,,,--,,---,,,,-,-,-,,-,===--,.....--=-,-=#=#=--=---,--,-=-=,=,--,=,--,=,,,,-,=,-=,,,--,,-,....,=.-,=TTTTTTT",
+    "TTTTT==-=---....--,-==,-=-=,,--,,==-,--=,-=,,=,=,,.....--=,---#===,=-==,,--=--,=,,,,,,,,==,=---,=-,,=,,--=-,--,....!,,-,,TTTTTTT",
+    "TTTTTTTT,-,,....,---,,-,,,,=-,,,,,,,--=-,-=-,-=-,,.....,,,-,,=#==#,,-,-=,,,,-,=,,,=-=,,,-,,,,===,,-,,,=-,,,=-=-....--=,-TTTTTTTT",
+    "TTTTTTTT,,-=,.-,,,TTTTTT--,----,,==,-,,,TTTTTTTTT,-,.,-,,,,--,,--TTTTTTT=,,,,==,-,,,--=,,-TTTTTTTTT-,,--,,,=,--,.,-,-TTTTTTTTTTT",
+    "TTTTTTTT-,=----,=,TTTTTTTTT-=--,,,-,,TTTTTTTTTTTT------,,--=-=TTTTTTTTTT-,-,-=-,-,-,,,=TTTTTTTTTTTTTTTT-,,=-,=,-,,--=TTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "town": [
+    [
+      37,
+      22,
+      54,
+      52
+    ]
+  ],
+  "lamp": [
+    64,
+    49
+  ],
+  "openings": [
+    {
+      "side": "W",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "N",
+      "at": 46,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "nyc_grand_central",
+      "at": [
+        51,
+        37
+      ],
+      "interior": "new-york:grand-central",
+      "name": "Grand Central Terminal"
+    },
+    {
+      "stamp": "nyc_chrysler_building",
+      "at": [
+        71,
+        24
+      ],
+      "name": "Chrysler Building"
+    },
+    {
+      "stamp": "standing_house_s_door1",
+      "at": [
+        40,
+        26
+      ],
+      "interior": "new-york:gc-depew-rail-annex",
+      "name": "Depew Rail Clerks' Annex"
+    },
+    {
+      "stamp": "standing_house_m__teal",
+      "at": [
+        51,
+        26
+      ],
+      "interior": "new-york:gc-forty-second-newsstand",
+      "name": "Forty-Second Stationery"
+    },
+    {
+      "stamp": "standing_house_s_door2__blue",
+      "at": [
+        57,
+        26
+      ],
+      "interior": "new-york:gc-graybar-loft",
+      "name": "Graybar Clock Workshop"
+    },
+    {
+      "stamp": "standing_house_m",
+      "at": [
+        82,
+        26
+      ],
+      "interior": "new-york:gc-lexington-flat",
+      "name": "Lexington Avenue Flat"
+    },
+    {
+      "stamp": "standing_house_s_door1__green",
+      "at": [
+        40,
+        40
+      ],
+      "interior": "new-york:gc-murray-hill-study",
+      "name": "Murray Hill Study"
+    },
+    {
+      "stamp": "standing_house_m__purple",
+      "at": [
+        82,
+        40
+      ],
+      "interior": "new-york:gc-park-viaduct-office",
+      "name": "Viaduct Dispatch Office"
+    },
+    {
+      "stamp": "standing_house_s_door2__teal",
+      "at": [
+        40,
+        53
+      ],
+      "interior": "new-york:gc-pershing-tea-room",
+      "name": "Pershing Tea Parlour"
+    },
+    {
+      "stamp": "standing_house_m__blue",
+      "at": [
+        51,
+        53
+      ],
+      "interior": "new-york:gc-third-avenue-diner",
+      "name": "Third Avenue Lunch Counter"
+    },
+    {
+      "stamp": "standing_house_s_door1__purple",
+      "at": [
+        66,
+        53
+      ],
+      "interior": "new-york:gc-tudor-apothecary",
+      "name": "Tudor Apothecary"
+    },
+    {
+      "stamp": "standing_house_s_door2",
+      "at": [
+        82,
+        53
+      ],
+      "interior": "new-york:gc-vanderbilt-cellar",
+      "name": "Vanderbilt Cellar"
+    },
+    {
+      "stamp": "nyc_subway_entrance",
+      "at": [
+        71,
+        54
+      ],
+      "interior": "new-york:line-shuttle",
+      "name": "Grand Central (the Shuttle)",
+      "interior_floor": "B",
+      "route_id": "route:new-york:42nd-street"
+    },
+    {
+      "stamp": "nyc_subway_entrance",
+      "at": [
+        40,
+        65
+      ],
+      "interior": "new-york:line-b",
+      "name": "Grand Central (the B)",
+      "interior_floor": "A",
+      "route_id": "route:new-york:fifth-avenue"
+    },
+    {
+      "stamp": "house_m_c",
+      "at": [
+        66,
+        25
+      ]
+    },
+    {
+      "stamp": "house_s_c_door2",
+      "at": [
+        66,
+        29
+      ]
+    },
+    {
+      "stamp": "house_s_c_door2",
+      "at": [
+        56,
+        52
+      ]
+    },
+    {
+      "stamp": "house_s_c_door2",
+      "at": [
+        56,
+        56
+      ]
+    },
+    {
+      "stamp": "house_m_c",
+      "at": [
+        51,
+        65
+      ]
+    },
+    {
+      "stamp": "house_s_c_door2",
+      "at": [
+        56,
+        65
+      ]
+    },
+    {
+      "stamp": "house_s_c_door2",
+      "at": [
+        66,
+        65
+      ]
+    },
+    {
+      "stamp": "house_s_c",
+      "at": [
+        71,
+        65
+      ]
+    },
+    {
+      "stamp": "house_m_c",
+      "at": [
+        82,
+        65
+      ]
+    },
+    {
+      "stamp": "house_s_a",
+      "at": [
+        12,
+        6
+      ]
+    },
+    {
+      "stamp": "house_s_b",
+      "at": [
+        50,
+        6
+      ]
+    },
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        76,
+        6
+      ]
+    },
+    {
+      "stamp": "house_s_c_door2",
+      "at": [
+        111,
+        6
+      ]
+    },
+    {
+      "stamp": "house_s_a__green",
+      "at": [
+        12,
+        85
+      ]
+    },
+    {
+      "stamp": "house_m_b",
+      "at": [
+        50,
+        85
+      ]
+    },
+    {
+      "stamp": "house_s_a",
+      "at": [
+        20,
+        10
+      ]
+    },
+    {
+      "stamp": "house_s_b__purple",
+      "at": [
+        111,
+        85
+      ]
+    },
+    {
+      "stamp": "house_m_a",
+      "at": [
+        7,
+        40
+      ]
+    },
+    {
+      "stamp": "house_s_a__teal",
+      "at": [
+        117,
+        40
+      ]
+    },
+    {
+      "stamp": "house_s_c",
+      "at": [
+        7,
+        54
+      ]
+    },
+    {
+      "stamp": "house_m_c",
+      "at": [
+        117,
+        54
+      ]
+    },
+    {
+      "stamp": "house_s_a",
+      "at": [
+        20,
+        15
+      ]
+    },
+    {
+      "stamp": "house_s_b",
+      "at": [
+        103,
+        79
+      ]
+    }
+  ],
+  "fixtures": [
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        66,
+        33
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        68,
+        33
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        85,
+        25
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        74,
+        61
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        54,
+        70
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        70,
+        47
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        41,
+        34
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        41,
+        48
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        41,
+        62
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        46,
+        34
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        46,
+        48
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        46,
+        62
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        51,
+        34
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        51,
+        48
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        51,
+        62
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        56,
+        34
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        56,
+        48
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        56,
+        62
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        71,
+        48
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        71,
+        62
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        76,
+        48
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        76,
+        62
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        81,
+        34
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        81,
+        48
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        81,
+        62
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        86,
+        34
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        86,
+        48
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        86,
+        62
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        39,
+        26
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        88,
+        26
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        48,
+        26
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        39,
+        29
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        88,
+        29
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        48,
+        29
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        39,
+        32
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        88,
+        32
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        48,
+        32
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        39,
+        35
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        88,
+        35
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        48,
+        35
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        39,
+        38
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        88,
+        38
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        48,
+        38
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        39,
+        41
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        88,
+        41
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        48,
+        41
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        39,
+        44
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        88,
+        44
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        48,
+        44
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        39,
+        53
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        88,
+        53
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        48,
+        53
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        79,
+        53
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        39,
+        56
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        88,
+        56
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        48,
+        56
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        79,
+        56
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        39,
+        59
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        88,
+        59
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        48,
+        59
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        79,
+        59
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        39,
+        62
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        88,
+        62
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        48,
+        62
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        79,
+        62
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        39,
+        65
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        88,
+        65
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        48,
+        65
+      ]
+    },
+    {
+      "kind": "em_crate_wood",
+      "at": [
+        79,
+        65
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        39,
+        68
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        88,
+        68
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        48,
+        68
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        79,
+        68
+      ]
+    },
+    {
+      "kind": "em_crate_stack",
+      "at": [
+        68,
+        46
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        59,
+        51
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        50,
+        46
+      ]
+    },
+    {
+      "kind": "em_crate_stack",
+      "at": [
+        47,
+        43
+      ]
+    },
+    {
+      "kind": "em_crate_stack",
+      "at": [
+        38,
+        30
+      ]
+    },
+    {
+      "kind": "em_crate_stack",
+      "at": [
+        89,
+        30
+      ]
+    },
+    {
+      "kind": "em_crate_stack",
+      "at": [
+        38,
+        40
+      ]
+    },
+    {
+      "kind": "em_crate_stack",
+      "at": [
+        89,
+        40
+      ]
+    },
+    {
+      "kind": "em_crate_stack",
+      "at": [
+        38,
+        55
+      ]
+    },
+    {
+      "kind": "em_crate_stack",
+      "at": [
+        89,
+        55
+      ]
+    },
+    {
+      "kind": "em_crate_stack",
+      "at": [
+        38,
+        66
+      ]
+    },
+    {
+      "kind": "em_crate_stack",
+      "at": [
+        89,
+        66
+      ]
+    },
+    {
+      "kind": "em_crate_stack",
+      "at": [
+        47,
+        26
+      ]
+    },
+    {
+      "kind": "em_crate_stack",
+      "at": [
+        47,
+        68
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        49,
+        61
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        49,
+        33
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        72,
+        62
+      ],
+      "text": "Grand Central: the Shuttle to Times Sq."
+    },
+    {
+      "at": [
+        39,
+        69
+      ],
+      "text": "Grand Central: the B to 81 St."
+    },
+    {
+      "at": [
+        61,
+        47
+      ],
+      "text": "Grand Central Terminal — the great station, where one line of lamps is still cranked by hand."
+    },
+    {
+      "at": [
+        75,
+        48
+      ],
+      "text": "Chrysler Building — a crown of steel arches, and a needle spire."
+    },
+    {
+      "at": [
+        8,
+        13
+      ],
+      "text": "42nd Street — west to Midtown"
+    },
+    {
+      "at": [
+        45,
+        8
+      ],
+      "text": "Fifth Avenue — north to Central Park West"
+    },
+    {
+      "at": [
+        10,
+        9
+      ],
+      "text": "North Woods Loop"
+    },
+    {
+      "at": [
+        117,
+        9
+      ],
+      "text": "Northeast Crossing"
+    },
+    {
+      "at": [
+        10,
+        86
+      ],
+      "text": "Southwest Trailhead"
+    },
+    {
+      "at": [
+        117,
+        86
+      ],
+      "text": "Southeast Promenade"
+    },
+    {
+      "at": [
+        52,
+        10
+      ],
+      "text": "Parkland Bridle Path"
+    },
+    {
+      "at": [
+        76,
+        10
+      ],
+      "text": "Stone Bridge Bypass"
+    },
+    {
+      "at": [
+        9,
+        45
+      ],
+      "text": "Western Avenue Overlook"
+    },
+    {
+      "at": [
+        118,
+        52
+      ],
+      "text": "Eastern Parkway Gate"
+    },
+    {
+      "at": [
+        18,
+        85
+      ],
+      "text": "Old Boundary Stone"
+    },
+    {
+      "at": [
+        109,
+        85
+      ],
+      "text": "Harbour Approach"
+    },
+    {
+      "at": [
+        52,
+        35
+      ],
+      "text": "Broadway"
+    },
+    {
+      "at": [
+        70,
+        35
+      ],
+      "text": "Fifth Avenue"
+    },
+    {
+      "at": [
+        52,
+        49
+      ],
+      "text": "Canal Street"
+    },
+    {
+      "at": [
+        75,
+        49
+      ],
+      "text": "Fulton Street"
+    },
+    {
+      "at": [
+        52,
+        63
+      ],
+      "text": "Lexington Ave"
+    },
+    {
+      "at": [
+        75,
+        63
+      ],
+      "text": "Bowery Terrace"
+    },
+    {
+      "at": [
+        64,
+        36
+      ],
+      "text": "Park Plaza"
+    },
+    {
+      "at": [
+        64,
+        61
+      ],
+      "text": "Plaza South"
+    },
+    {
+      "at": [
+        52,
+        36
+      ],
+      "text": "Broadway"
+    }
+  ],
+  "people": [
+    {
+      "id": "nyc_gc_watchman",
+      "name": "Watchman Lazarus",
+      "at": [
+        79,
+        48
+      ],
+      "facing": "W",
+      "sprite": "ranger",
+      "role": "guard",
+      "lines": [
+        "The Chrysler's crown used to shine silver at night. Now Electric Pokémon roost in the arches up there.",
+        "Under them, carry nothing that still holds a charge. They'll find it, and they won't ask nicely."
+      ]
+    },
+    {
+      "id": "nyc_gc_window_washer",
+      "name": "Walter",
+      "at": [
+        77,
+        48
+      ],
+      "facing": "S",
+      "sprite": "town_man",
+      "role": "talk",
+      "lines": [
+        "I washed the Chrysler's windows from a rope cradle for twenty-two years. Nine hundred feet up, some days.",
+        "The night it went dark, I was in the cradle. I climbed in a window and walked down seventy floors by feel."
+      ]
+    },
+    {
+      "id": "nyc_gc_commuter",
+      "name": "Marcelline",
+      "at": [
+        57,
+        47
+      ],
+      "facing": "S",
+      "sprite": "woman_2",
+      "role": "talk",
+      "lines": [
+        "I took the 8:10 into this station every morning for nineteen years. I still come at 8:10, from habit.",
+        "Dex keeps lamps lit on one line down below. People walk it at night so it holds. I walk it too."
+      ]
+    },
+    {
+      "id": "nyc_gc_kid",
+      "name": "Little Kofi",
+      "at": [
+        62,
+        47
+      ],
+      "facing": "S",
+      "sprite": "child_boy",
+      "role": "kid",
+      "lines": [
+        "Whisper into one corner of the arches downstairs, and somebody in the far corner can hear you. Really!",
+        "Clothilde in the information booth showed me. She says sound doesn't need electricity. It just goes."
+      ]
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        43,
+        49
+      ],
+      "dex": 63,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        58,
+        63
+      ],
+      "dex": 81,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        54,
+        63
+      ],
+      "dex": 431,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        74,
+        63
+      ],
+      "dex": 1,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        63,
+        35
+      ],
+      "dex": 13,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        50,
+        13
+      ],
+      "dex": 23,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        78,
+        14
+      ],
+      "dex": 25,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        16,
+        82
+      ],
+      "dex": 29,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        111,
+        82
+      ],
+      "dex": 32,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        13,
+        41
+      ],
+      "dex": 41,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        115,
+        54
+      ],
+      "dex": 43,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        22,
+        8
+      ],
+      "dex": 48,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        105,
+        9
+      ],
+      "dex": 56,
+      "zone": "downtown"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        16,
+        13
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        111,
+        13
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        50,
+        13
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        78,
+        14
+      ],
+      "item": "{item:2}"
+    },
+    {
+      "at": [
+        16,
+        82
+      ],
+      "item": "{item:3}"
+    },
+    {
+      "at": [
+        111,
+        82
+      ],
+      "item": "{item:4}"
+    },
+    {
+      "at": [
+        13,
+        41
+      ],
+      "item": "{item:17}"
+    },
+    {
+      "at": [
+        115,
+        54
+      ],
+      "item": "{item:18}"
+    },
+    {
+      "at": [
+        22,
+        9
+      ],
+      "item": "{item:22}"
+    },
+    {
+      "at": [
+        105,
+        9
+      ],
+      "item": "{item:25}"
+    },
+    {
+      "at": [
+        22,
+        85
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        105,
+        86
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        10,
+        48
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        117,
+        38
+      ],
+      "item": "{item:3}"
+    },
+    {
+      "at": [
+        30,
+        10
+      ],
+      "item": "{item:17}"
+    },
+    {
+      "at": [
+        97,
+        85
+      ],
+      "item": "{item:18}"
+    },
+    {
+      "at": [
+        54,
+        30
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        70,
+        34
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        54,
+        69
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        73,
+        64
+      ],
+      "item": "{item:3}"
+    },
+    {
+      "at": [
+        64,
+        69
+      ],
+      "item": "{item:17}"
+    }
+  ]
+}

@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "A",
-      "label": "A — Grand Central",
+      "label": "Grand Central",
       "theme": "stone",
       "kit": "museum_tile",
       "width": 16,
@@ -34,8 +34,8 @@
           "exit_to": {
             "area_id": "hood:new-york:grand-central",
             "at": [
-              16,
-              16
+              43,
+              69
             ],
             "route_id": "route:new-york:fifth-avenue"
           }
@@ -49,8 +49,8 @@
           "exit_to": {
             "area_id": "hood:new-york:grand-central",
             "at": [
-              16,
-              16
+              43,
+              69
             ],
             "route_id": "route:new-york:fifth-avenue"
           }
@@ -103,7 +103,7 @@
     },
     {
       "floor_id": "T",
-      "label": "the B — Tunnel",
+      "label": "Tunnel",
       "theme": "stone",
       "kit": "stone_shrine",
       "encounter_zone": "subway",
@@ -218,7 +218,7 @@
     },
     {
       "floor_id": "B",
-      "label": "B — 81 St",
+      "label": "81 St",
       "theme": "stone",
       "kit": "museum_tile",
       "width": 16,
@@ -245,8 +245,8 @@
           "exit_to": {
             "area_id": "hood:new-york:central-park-west",
             "at": [
-              16,
-              16
+              74,
+              58
             ],
             "route_id": "route:new-york:fifth-avenue"
           }
@@ -260,8 +260,8 @@
           "exit_to": {
             "area_id": "hood:new-york:central-park-west",
             "at": [
-              16,
-              16
+              74,
+              58
             ],
             "route_id": "route:new-york:fifth-avenue"
           }

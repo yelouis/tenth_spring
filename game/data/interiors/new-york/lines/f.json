@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "A",
-      "label": "A — York St",
+      "label": "York St",
       "theme": "stone",
       "kit": "museum_tile",
       "width": 16,
@@ -34,8 +34,8 @@
           "exit_to": {
             "area_id": "hood:new-york:dumbo",
             "at": [
-              16,
-              16
+              83,
+              69
             ],
             "route_id": "route:new-york:ocean-parkway"
           }
@@ -49,8 +49,8 @@
           "exit_to": {
             "area_id": "hood:new-york:dumbo",
             "at": [
-              16,
-              16
+              83,
+              69
             ],
             "route_id": "route:new-york:ocean-parkway"
           }
@@ -103,7 +103,7 @@
     },
     {
       "floor_id": "T",
-      "label": "the F — Tunnel",
+      "label": "Tunnel",
       "theme": "stone",
       "kit": "hall_marble",
       "encounter_zone": "subway",
@@ -217,7 +217,7 @@
     },
     {
       "floor_id": "B",
-      "label": "B — Stillwell Av",
+      "label": "Stillwell Av",
       "theme": "stone",
       "kit": "museum_tile",
       "width": 16,
@@ -244,8 +244,8 @@
           "exit_to": {
             "area_id": "hood:new-york:coney-island",
             "at": [
-              16,
-              16
+              58,
+              58
             ],
             "route_id": "route:new-york:ocean-parkway"
           }
@@ -259,8 +259,8 @@
           "exit_to": {
             "area_id": "hood:new-york:coney-island",
             "at": [
-              16,
-              16
+              58,
+              58
             ],
             "route_id": "route:new-york:ocean-parkway"
           }

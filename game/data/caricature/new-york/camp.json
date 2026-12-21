@@ -1,0 +1,651 @@
+{
+  "schema": 1,
+  "id": "camp:new-york",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTT------------------TTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTT------------------TTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTT##-*-------#T=---------------#-T=*-##----=--TTTTTTTTTT",
+    "TTTTTTTTTT#---------#-T#----------------=T----------#*TTTTTTTTTT",
+    "TTTTTTTTTT*---------#=T----------------=-T--=--------#TTTTTTTTTT",
+    "TTTTTTTTTT----------=-T------------------T=-*---------TTTTTTTTTT",
+    "TTTTTTTTTT------------T------------------T=-#---------TTTTTTTTTT",
+    "TTTTTTTTTT------------T*----------------#T-=-#--------TTTTTTTTTT",
+    "TTTTTTTTTT------------T----------------#=T-=*=-------#TTTTTTTTTT",
+    "TTTTTTTTTT----------=-=------------------=---#--------TTTTTTTTTT",
+    "TTTTTTTTTT------------=#----=-------=----=-#-#--------TTTTTTTTTT",
+    "TTTTTTTTTT------------#--#*=-------=-*--#=--*#--------TTTTTTTTTT",
+    "TTTTTTTTTT----*-----#-TTTT#=#######=##TTTT-#-#------#=TTTTTTTTTT",
+    "TTTTTTTTTT-#---=--=TTTTTTT##=#=##*####TTTTTT-#------==TTTTTTTTTT",
+    "TTTTTTTTTT##==TTTTTTTTTTTT=###=##T####TTTTTT--=-----##TTTTTTTTTT",
+    "TTTTTTTTTT====TTTTTTTTTTTT###T###==###TTTTTT------#---TTTTTTTTTT",
+    "TTTTTTTTTT=!==TTTTTTTTTTTT####*#######TTTTTTTTTTTT==!=TTTTTTTTTT",
+    "TTTTTTTTTT--#-==##-TTTTTTT#=#####*=###TTTTTT-#--##----TTTTTTTTTT",
+    "TTTTTTTTTT--------#*#=--TT=#=#########TT--#=------#---TTTTTTTTTT",
+    "TTTTTTTTTT*------=--##=-TT############TT----=#--------TTTTTTTTTT",
+    "TTTTTTTTTT------#--=#######################*------#*=-TTTTTTTTTT",
+    "TTTTTTTTTT##--------T######=################---------#TTTTTTTTTT",
+    "TTTTTTTTTT--------#-*####=###=*###########=#=---=--#-*TTTTTTTTTT",
+    "TTTTTTTTTT-=--=----####*####=###*########=##----###---TTTTTTTTTT",
+    "TTTTTTTTTT#----=-=-=######*##=####=####*##*#--#---#-#=TTTTTTTTTT",
+    "TTTTTTTTTT-*--------#=###T#####=###=#*######---*------TTTTTTTTTT",
+    "TTTTTTTTTT----------###*#########=#=####=###---#-=--*-TTTTTTTTTT",
+    "TTTTTTTTTT--=-=-##==####=##=#T######=########-*--=--#*TTTTTTTTTT",
+    "TTTTTTTTTT--=--#-#-=##=##########=##########=#------#-TTTTTTTTTT",
+    "TTTTTTTTTT=-=----=##=##*######*=#T########=##------#--TTTTTTTTTT",
+    "TTTTTTTTTT#----------#--TT######=*=###TT=------#*----#TTTTTTTTTT",
+    "TTTTTTTTTT*=--------TTTTTT############TTTTTT---*#---#*TTTTTTTTTT",
+    "TTTTTTTTTT#---------TTTTTT==#####*#=##TTTTTT---------*TTTTTTTTTT",
+    "TTTTTTTTTT----------TTTTTT##*###=###=#TTTTTT=--------=TTTTTTTTTT",
+    "TTTTTTTTTT-=--------TTTTTT##=##=*#####TTTTTT#---------TTTTTTTTTT",
+    "TTTTTTTTTT=---------TTTTTT###=########TTTTTT-------*##TTTTTTTTTT",
+    "TTTTTTTTTT*---------TTTTTT##=#####=#==TTTTTT--#---#--#TTTTTTTTTT",
+    "TTTTTTTTTT#-=-#------#*=TT#=#########=TT##----#----#--TTTTTTTTTT",
+    "TTTTTTTTTT-#=-----------TT=###########TT-#---=*-------TTTTTTTTTT",
+    "TTTTTTTTTT#-----=-=#-*--==#=#T###T####==--------=#-*-=TTTTTTTTTT",
+    "TTTTTTTTTT----==----*-*-#=***********#==#*#=*=========TTTTTTTTTT",
+    "TTTTTTTTTT==*=*=#==*=##===###########==#==*======*==#=TTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTT=-###=*---------*-#-TTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTT--#------T-==----#--TTTTTTTT~TTTTTTTTTTTTT",
+    "TTTTTTTTTTTTT~~~~~TTTT------=-=#---------=TTTT~~~~~TTTTTTTTTTTTT",
+    "TTTTTTTTTTTT~~~~~~~TTT#---#-#-#----#=-#---TTT~~~~~~~TTTTTTTTTTTT",
+    "TTTTTTTTTTT~~~~~~~~~TT--*##-=--=--*-------TT~~~~~~~~~TTTTTTTTTTT",
+    "TTTTTTTTTTT~~~~~~~~~TT----#==---=-==#---#-TT~~~~~~~~~TTTTTTTTTTT",
+    "TTTTTTTTTTT~~~~~~~~~TT=##=--#---*---------T~~~~~~~~~~TTTTTTTTTTT",
+    "TTTTTTTTTTTT~~~~~~~TTT----#--#--=---*-=--#TTT~~~~~~~TTTTTTTTTTTT",
+    "TTTTTTTTTTTTT~~~~~TTTT---=---=----*#-#-=---TT~~~~~~~~TTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTT-TTTTTT--#-#-TTTTTT-TTTTTT~TT~TTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTT-TTTTTT------TTTTTT#TTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTT#TTTTTT---=##TTTTTT.TTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "town": [
+    [
+      0,
+      0,
+      64,
+      64
+    ]
+  ],
+  "lamp": [
+    31,
+    27
+  ],
+  "openings": [],
+  "objects": [
+    {
+      "stamp": "nyc_city_hall",
+      "at": [
+        24,
+        4
+      ],
+      "name": "New York City Hall"
+    },
+    {
+      "stamp": "waypost_board",
+      "at": [
+        34,
+        26
+      ]
+    },
+    {
+      "stamp": "standing_block_9x9_b",
+      "at": [
+        11,
+        7
+      ],
+      "interior": "new-york:camp-infirmary",
+      "name": "Park Row Infirmary"
+    },
+    {
+      "stamp": "standing_block_8x7_a",
+      "at": [
+        12,
+        34
+      ],
+      "interior": "new-york:camp-trading-post",
+      "name": "Chambers Street Trading Post"
+    },
+    {
+      "stamp": "standing_block_6x11_b",
+      "at": [
+        46,
+        7
+      ],
+      "interior": "new-york:camp-signal-shop",
+      "name": "Signal Shop"
+    },
+    {
+      "stamp": "standing_house_s_door2__blue",
+      "at": [
+        12,
+        22
+      ],
+      "interior": "new-york:camp-west-cottage",
+      "name": "Murray Street Cottage"
+    },
+    {
+      "stamp": "standing_house_m__green",
+      "at": [
+        45,
+        36
+      ],
+      "interior": "new-york:camp-east-cottage",
+      "name": "Park Row Cottage"
+    },
+    {
+      "stamp": "standing_house_s_door1__purple",
+      "at": [
+        46,
+        22
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        22,
+        13
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        40,
+        13
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        25,
+        47
+      ]
+    },
+    {
+      "stamp": "tree_cherry",
+      "at": [
+        38,
+        47
+      ]
+    }
+  ],
+  "fixtures": [
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        24,
+        24
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        38,
+        24
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        27,
+        47
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        36,
+        47
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        17,
+        29
+      ]
+    },
+    {
+      "kind": "em_streetlamp",
+      "at": [
+        46,
+        29
+      ]
+    },
+    {
+      "kind": "standin_bench",
+      "at": [
+        25,
+        25
+      ]
+    },
+    {
+      "kind": "standin_bench",
+      "at": [
+        39,
+        25
+      ]
+    },
+    {
+      "kind": "em_crate_stack",
+      "at": [
+        21,
+        30
+      ]
+    },
+    {
+      "kind": "em_crate_green",
+      "at": [
+        42,
+        30
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        29,
+        23
+      ]
+    },
+    {
+      "kind": "em_planter_tall",
+      "at": [
+        33,
+        23
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        33,
+        14
+      ],
+      "text": "New York City Hall — a white marble hall in a park of plane trees, where the city kept its council, now the Waypost."
+    },
+    {
+      "at": [
+        16,
+        16
+      ],
+      "text": "Park Row Infirmary"
+    },
+    {
+      "at": [
+        15,
+        42
+      ],
+      "text": "Chambers Street Trading Post"
+    },
+    {
+      "at": [
+        45,
+        18
+      ],
+      "text": "Signal Shop"
+    },
+    {
+      "at": [
+        16,
+        27
+      ],
+      "text": "Murray Street Cottage"
+    },
+    {
+      "at": [
+        44,
+        41
+      ],
+      "text": "Park Row Cottage"
+    },
+    {
+      "at": [
+        33,
+        29
+      ],
+      "text": "Waypost Board"
+    },
+    {
+      "at": [
+        10,
+        29
+      ],
+      "text": "West Broadway"
+    },
+    {
+      "at": [
+        53,
+        29
+      ],
+      "text": "Park Row"
+    },
+    {
+      "at": [
+        29,
+        15
+      ],
+      "text": "Chambers Street"
+    },
+    {
+      "at": [
+        31,
+        52
+      ],
+      "text": "Battery Park — south"
+    },
+    {
+      "at": [
+        10,
+        14
+      ],
+      "text": "NW Infirmary Yard"
+    },
+    {
+      "at": [
+        52,
+        14
+      ],
+      "text": "NE Signal Yard"
+    },
+    {
+      "at": [
+        10,
+        44
+      ],
+      "text": "SW Harbour Gate"
+    },
+    {
+      "at": [
+        52,
+        44
+      ],
+      "text": "SE Commons Gate"
+    },
+    {
+      "at": [
+        22,
+        47
+      ],
+      "text": "Lower Commons"
+    },
+    {
+      "at": [
+        40,
+        47
+      ],
+      "text": "Ferry Promenade"
+    },
+    {
+      "at": [
+        31,
+        39
+      ],
+      "text": "City Hall Commons"
+    }
+  ],
+  "people": [
+    {
+      "id": "nyc_camp_gate_guard",
+      "name": "Gate Guard Leroy",
+      "at": [
+        10,
+        27
+      ],
+      "facing": "W",
+      "sprite": "ranger",
+      "role": "guard",
+      "lines": [
+        "For ten winters this gate looked out on Broadway and saw nothing but grey. This spring the grey pulled back.",
+        "The streets you walk stay put. Be inside the lamps by dark, though. The dark here comes up from below."
+      ]
+    },
+    {
+      "id": "nyc_camp_lamplighter",
+      "name": "Matteo the Lamplighter",
+      "at": [
+        29,
+        27
+      ],
+      "facing": "E",
+      "sprite": "lamplighter",
+      "role": "lamplighter",
+      "lines": [
+        "Eight million people, and the night the grid went, not one window lit in the whole city. Not one.",
+        "I fill this lamp with oil and light it with a match. No wire, no current, nothing in it for the fog to drink."
+      ]
+    },
+    {
+      "id": "nyc_camp_elder",
+      "name": "Elder Loretta",
+      "at": [
+        29,
+        14
+      ],
+      "facing": "S",
+      "sprite": "elder_woman",
+      "role": "elder",
+      "lines": [
+        "It started in the subway. The trains slowed first, then the tunnel lights, and then the fog came up the stairs.",
+        "For a year it breathed out of the grates on every avenue. Then one January night the whole grid went at once."
+      ]
+    },
+    {
+      "id": "nyc_camp_quartermaster",
+      "name": "Quartermaster Bao",
+      "at": [
+        18,
+        41
+      ],
+      "facing": "S",
+      "sprite": "shopkeeper",
+      "role": "trader",
+      "lines": [
+        "Nobody pays here. Searchers bring things in, the camp shares them out, and I keep the count honest.",
+        "Corner shops and drugstores still have stock behind their shutters. Search them by daylight, never after."
+      ]
+    },
+    {
+      "id": "nyc_camp_orderly",
+      "name": "Orderly Kwabena",
+      "at": [
+        13,
+        17
+      ],
+      "facing": "S",
+      "sprite": "healer",
+      "role": "healer",
+      "lines": [
+        "The big hospitals uptown ran on generators for three days. After that, it was lanterns and whoever could carry.",
+        "One night on our cots and a tired team's back on its feet. Badly hurt is another thing. That takes home."
+      ]
+    },
+    {
+      "id": "nyc_camp_kid",
+      "name": "Little Aaliyah",
+      "at": [
+        42,
+        15
+      ],
+      "facing": "S",
+      "sprite": "child_girl",
+      "role": "kid",
+      "lines": [
+        "There was somebody on the City Hall roof last night. Your coat, your hat. Standing just the way you stand.",
+        "I waved, and it waved back at the same time, like a mirror. But you were asleep by the barrels. I saw."
+      ]
+    },
+    {
+      "id": "nyc_camp_archivist",
+      "name": "Archivist Yusuf",
+      "at": [
+        44,
+        18
+      ],
+      "facing": "W",
+      "sprite": "scientist",
+      "role": "scholar",
+      "lines": [
+        "Dr. Ruth Calder rode every subway line the winter before the Stillness, with a notebook and a little meter.",
+        "She told the transit men the current was leaking somewhere it shouldn't. They laughed. Then the trains slowed."
+      ]
+    },
+    {
+      "id": "nyc_camp_scout",
+      "name": "Scout Rashida",
+      "at": [
+        43,
+        9
+      ],
+      "facing": "N",
+      "sprite": "hiker",
+      "role": "talk",
+      "lines": [
+        "Roads run out of this city every way: north up the river, west into Jersey, south down the coast.",
+        "Under Grand Central, a Warden named Dex Ocampo keeps a line of lights running by hand. People walk it at night."
+      ]
+    },
+    {
+      "id": "nyc_camp_nurse",
+      "name": "Nurse Consuelo",
+      "at": [
+        18,
+        16
+      ],
+      "facing": "S",
+      "sprite": "healer",
+      "role": "talk",
+      "lines": [
+        "After dark, Ghosts drift up out of the subway grates. They're drawn to anywhere the trains used to run.",
+        "Get indoors by nightfall. And if you must cross a street after dark, don't stand on the grates."
+      ]
+    },
+    {
+      "id": "nyc_camp_watchman",
+      "name": "Watchman Abdiel",
+      "at": [
+        21,
+        9
+      ],
+      "facing": "N",
+      "sprite": "ranger",
+      "role": "guard",
+      "lines": [
+        "The towers uptown have stood dark for ten years. Steel and Electric Pokémon nest in the empty floors.",
+        "They dive at anything that still sparks. If a light of yours runs on batteries, leave it at home."
+      ]
+    },
+    {
+      "id": "nyc_camp_old_mordecai",
+      "name": "Old Mordecai",
+      "at": [
+        37,
+        27
+      ],
+      "facing": "S",
+      "sprite": "elder_man",
+      "role": "talk",
+      "lines": [
+        "I drove a subway train for thirty-one years. Never late, not once. The night it all stopped, I was driving.",
+        "We walked the tracks to Fulton Street in the dark, two hundred of us, holding hands. Nobody was lost."
+      ]
+    },
+    {
+      "id": "nyc_camp_runner",
+      "name": "Shirin",
+      "at": [
+        36,
+        29
+      ],
+      "facing": "S",
+      "sprite": "young_woman",
+      "role": "talk",
+      "lines": [
+        "I went down on the Bowery once, fog all around. I came to in my own bed, my team fine, and my bag gone.",
+        "Ran back the next day and there it was, on the curb where I fell. Three days, they say. After that it's gone."
+      ]
+    },
+    {
+      "id": "nyc_camp_cook",
+      "name": "Giancarlo",
+      "at": [
+        29,
+        36
+      ],
+      "facing": "S",
+      "sprite": "town_man",
+      "role": "talk",
+      "lines": [
+        "Supper's at six on the City Hall lawn. Soup, bread, and sauce when the tomatoes come in. Eat before you go.",
+        "Fill your bag before you head out. Nobody past the lamps has anything to spare, and no shop is open."
+      ]
+    },
+    {
+      "id": "nyc_camp_harbour",
+      "name": "Tovah",
+      "at": [
+        31,
+        53
+      ],
+      "facing": "S",
+      "sprite": "woman_2",
+      "role": "talk",
+      "lines": [
+        "I worked the harbour ferries before. When the grid went, the boats ran on as far as their diesel did.",
+        "Now a rowing crew crosses every morning. Miss a week and the far shore goes soft in the fog."
+      ]
+    }
+  ],
+  "street_pokemon": [],
+  "hidden_items": [
+    {
+      "at": [
+        11,
+        44
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        53,
+        44
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        23,
+        52
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        39,
+        52
+      ],
+      "item": "{item:3}"
+    },
+    {
+      "at": [
+        10,
+        12
+      ],
+      "item": "{item:17}"
+    },
+    {
+      "at": [
+        52,
+        12
+      ],
+      "item": "{item:18}"
+    }
+  ]
+}

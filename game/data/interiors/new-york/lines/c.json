@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "A",
-      "label": "A — Times Sq",
+      "label": "Times Sq",
       "theme": "stone",
       "kit": "museum_tile",
       "width": 16,
@@ -34,8 +34,8 @@
           "exit_to": {
             "area_id": "hood:new-york:midtown",
             "at": [
-              16,
-              16
+              83,
+              69
             ],
             "route_id": "route:new-york:broadway"
           }
@@ -49,8 +49,8 @@
           "exit_to": {
             "area_id": "hood:new-york:midtown",
             "at": [
-              16,
-              16
+              83,
+              69
             ],
             "route_id": "route:new-york:broadway"
           }
@@ -103,7 +103,7 @@
     },
     {
       "floor_id": "T",
-      "label": "the C — Tunnel",
+      "label": "Tunnel",
       "theme": "stone",
       "kit": "stone_shrine",
       "encounter_zone": "subway",
@@ -218,7 +218,7 @@
     },
     {
       "floor_id": "B",
-      "label": "B — 81 St",
+      "label": "81 St",
       "theme": "stone",
       "kit": "museum_tile",
       "width": 16,
@@ -245,8 +245,8 @@
           "exit_to": {
             "area_id": "hood:new-york:central-park-west",
             "at": [
-              16,
-              16
+              58,
+              58
             ],
             "route_id": "route:new-york:broadway"
           }
@@ -260,8 +260,8 @@
           "exit_to": {
             "area_id": "hood:new-york:central-park-west",
             "at": [
-              16,
-              16
+              58,
+              58
             ],
             "route_id": "route:new-york:broadway"
           }

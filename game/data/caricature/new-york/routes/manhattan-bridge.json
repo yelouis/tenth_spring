@@ -1,0 +1,307 @@
+{
+  "schema": 1,
+  "id": "route:new-york:manhattan-bridge#1",
+  "rows": [
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTT-=======--TTTTTTTTTTT",
+    "TTTTTTTTTTT--==*===-,TTTTTTTTTTT",
+    "TTTTTTTTTTT--======-#TTTTTTTTTTT",
+    "TTTTTTTTTTT--====#=,=TTTTTTTTTTT",
+    "TTTTTT--*--,-=#=*==-=---#=TTTTTT",
+    "TTTTTT##-=,--=T===###---*-TTTTTT",
+    "TTTTTT--==-#*======-----#,TTTTTT",
+    "TTTTTT-,-,#--==##==,=-#=#-TTTTTT",
+    "TTTTTT-,----,==#===----,--TTTTTT",
+    "TTTTTT---,-=-=T=#==---==--TTTTTT",
+    "TTTTTTTTTTT=-=#====-,TTTTTTTTTTT",
+    "TTTTTTTTTTT=-=*#===-,TTTTTTTTTTT",
+    "TTTTTTTTTTT--=====#*-TTTTTTTTTTT",
+    "TTTTTTTTTTT-#==#*==,-TTTTTTTTTTT",
+    "TTTTTTTTTTT-,#===#=,=TTTTTTTTTTT",
+    "TTTTTTTTTTT-======#,-TTTTTTTTTTT",
+    "TTTTTT#---=,*#=====-#--#,,TTTTTT",
+    "TTTTTT-*-----#T=###--*=---TTTTTT",
+    "TTTTTT-=-==--======,--*,,-TTTTTT",
+    "TTTTTT---##=-=#====----=-=TTTTTT",
+    "TTTTTT--=--#-===#=*-,---=-TTTTTT",
+    "TTTTTT=-=--#,=T====*#-#,--TTTTTT",
+    "TTTTTTTTTTT,=====#=#-TTTTTTTTTTT",
+    "TTTTTTTTTTT-=====*=--TTTTTTTTTTT",
+    "TTTTTTTTTTT--======--TTTTTTTTTTT",
+    "TTTTTTTTTTT-=======-,TTTTTTTTTTT",
+    "TTTTTTTTTTT--======-*TTTTTTTTTTT",
+    "TTTTTTTTTTT#-======--TTTTTTTTTTT",
+    "TTTTTT,---,,-##====#-=---=TTTTTT",
+    "TTTTTT#=-#---=====#--,#---TTTTTT",
+    "TTTTTT,-,--#-=#T###=------TTTTTT",
+    "TTTTTT=---=-,=#==#=-#-----TTTTTT",
+    "TTTTTT,-*-=--=======--#*,-TTTTTT",
+    "TTTTTT---##--=#*#==-=--,--TTTTTT",
+    "TTTTTTTTTTT--=T===##,TTTTTTTTTTT",
+    "TTTTTTTTTTT-,=======-TTTTTTTTTTT",
+    "TTTTTTTTTTT*-======--TTTTTTTTTTT",
+    "TTTTTTTTTTT-#==##==##TTTTTTTTTTT",
+    "TTTTTTTTTTT#,==#===-,TTTTTTTTTTT",
+    "TTTTTTTTTTT##==#===--TTTTTTTTTTT",
+    "TTTTTT----#-=#=====,-----,TTTTTT",
+    "TTTTTT#,-=,#-====#=---=---TTTTTT",
+    "TTTTTT-==-=--#=====--#-*--TTTTTT",
+    "TTTTTT--,##-#######--,-,,,TTTTTT",
+    "TTTTTT--,#--#######-,,=--=TTTTTT",
+    "TTTFFFFFFFFFFFF#FFFFFFFFFFFFFTTT",
+    "TTTTTTTTTTT-#######--TTTTTTTTTTT",
+    "TTTTTTTTTTT-#######-#TTTTTTTTTTT",
+    "TTTTTTTTTTT#!=*====--TTTTTTTTTTT",
+    "TTTTTTTTTTT--=*====--TTTTTTTTTTT",
+    "TTTTTTTTTTT-==#==#==-TTTTTTTTTTT",
+    "TTTTTTTTTTT,===#===-#TTTTTTTTTTT",
+    "TTTTTT,---#--#====#-#=--=-TTTTTT",
+    "TTTTTT=-==####==*===---#--TTTTTT",
+    "TTTTTT----,-===#===,-=-#-#TTTTTT",
+    "TTTTTT-=--=,#=T====-=*-=#-TTTTTT",
+    "TTTTTT==,,-=-===#==-#-##=,TTTTTT",
+    "TTTTTT,=-----#=====*#=----TTTTTT",
+    "TTTTTTTTTTT-#=====#=-TTTTTTTTTTT",
+    "TTTTTTTTTTT--=T====-=TTTTTTTTTTT",
+    "TTTTTTTTTTT#-===#==,=TTTTTTTTTTT",
+    "TTTTTTTTTTT--#=====--TTTTTTTTTTT",
+    "TTTTTTTTTTT--======-*TTTTTTTTTTT",
+    "TTTTTTTTTTT--======--TTTTTTTTTTT",
+    "TTTTTT=----=#===#==--=,-##TTTTTT",
+    "TTTTTT---#---======--,#,,-TTTTTT",
+    "TTTTTT#-,-=--====#=--=###-TTTTTT",
+    "TTTTTT-----*,=#====---###-TTTTTT",
+    "TTTTTT=-,,---=T====-,=*---TTTTTT",
+    "TTTTTT--=---,=*====--,-,==TTTTTT",
+    "TTTTTTTTTTT#-====#=#-TTTTTTTTTTT",
+    "TTTTTTTTTTT--======--TTTTTTTTTTT",
+    "TTTTTTTTTTT*#=T==*=--TTTTTTTTTTT",
+    "TTTTTTTTTTT-##====*-#TTTTTTTTTTT",
+    "TTTTTTTTTTT#-======-,TTTTTTTTTTT",
+    "TTTTTTTTTTT*-===#==*------TTTTTT",
+    "TTTTTT--#----======,=--,--TTTTTT",
+    "TTTTTT=-#-,--*====*---,--,TTTTTT",
+    "TTTTTT*-#-#-#==*====-----,TTTTTT",
+    "TTTTTT-,-=,-,*=====-==----TTTTTT",
+    "TTTTTT----=-,=T*===#-#--,-TTTTTT",
+    "TTTTTT*------##====,----=-TTTTTT",
+    "TTTTTTTTTTT-#==#===-,TTTTTTTTTTT",
+    "TTTTTTTTTTT#-===*==-*TTTTTTTTTTT",
+    "TTTTTTTTTTT--=T=**=--TTTTTTTTTTT",
+    "TTTTTTTTTTT--==#===,-TTTTTTTTTTT",
+    "TTTTTTTTTTT-#===#==-=TTTTTTTTTTT",
+    "TTTTTTTTTTT--=====#--TTTTTTTTTTT",
+    "TTTTTTTTTTT--==*#==#=TTTTTTTTTTT",
+    "TTTTTTTTTTT,,#=====#,TTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT"
+  ],
+  "faction": "tollkeepers",
+  "lamp": null,
+  "openings": [
+    {
+      "side": "N",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "S",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        21,
+        78
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        17,
+        46
+      ],
+      "text": "Tollkeepers' road. Everyone who passes pays, in a battle. The subway is free."
+    },
+    {
+      "at": [
+        17,
+        4
+      ],
+      "text": "Manhattan Bridge"
+    },
+    {
+      "at": [
+        17,
+        91
+      ],
+      "text": "Manhattan Bridge"
+    },
+    {
+      "at": [
+        11,
+        32
+      ],
+      "text": "Manhattan Bridge"
+    }
+  ],
+  "people": [
+    {
+      "id": "nyc_rt_manhattan_bridge",
+      "name": "Yitzhak",
+      "at": [
+        15,
+        48
+      ],
+      "facing": "N",
+      "sprite": "elder_man",
+      "role": "trainer",
+      "lines": [
+        "A train stopped halfway over this bridge the night the grid went. Its doors are still open. We hold it now.",
+        "The Tollkeepers keep the river crossings. Beat me and you cross. Lose, and you wake up somewhere else."
+      ],
+      "guard": {
+        "faction": "tollkeepers",
+        "battle_id": "nyc_guard_manhattan_bridge",
+        "team": [
+          {
+            "dex": 601
+          },
+          {
+            "dex": 212
+          },
+          {
+            "dex": 437
+          },
+          {
+            "dex": 879
+          },
+          {
+            "dex": 476
+          },
+          {
+            "dex": 598
+          }
+        ],
+        "trainer_pic": 9,
+        "prompt_text": "Battle Yitzhak?",
+        "intro_lines": [
+          "A train stopped halfway over this bridge the night the grid went. Its doors are still open. We hold it now.",
+          "The Tollkeepers keep the river crossings. Beat me and you cross. Lose, and you wake up somewhere else."
+        ],
+        "decline_lines": [
+          "No battle, no way through. The subway's free, if you'd rather walk the rails."
+        ],
+        "win_lines": [
+          "You've crossed fair. Walk the bridge whenever you like. My people will let you by."
+        ],
+        "after_line": "We shelter behind that dead train crossing in winter. You get used to things. You'll get used to us.",
+        "aside_at": [
+          14,
+          47
+        ]
+      }
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        14,
+        16
+      ],
+      "dex": 54,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        17,
+        29
+      ],
+      "dex": 418,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        14,
+        41
+      ],
+      "dex": 422,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        17,
+        54
+      ],
+      "dex": 7,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        14,
+        67
+      ],
+      "dex": 60,
+      "zone": "waterfront"
+    },
+    {
+      "at": [
+        17,
+        79
+      ],
+      "dex": 72,
+      "zone": "waterfront"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        11,
+        14
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        20,
+        27
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        11,
+        39
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        20,
+        51
+      ],
+      "item": "{item:3}"
+    },
+    {
+      "at": [
+        11,
+        64
+      ],
+      "item": "{item:17}"
+    },
+    {
+      "at": [
+        20,
+        76
+      ],
+      "item": "{item:18}"
+    }
+  ]
+}

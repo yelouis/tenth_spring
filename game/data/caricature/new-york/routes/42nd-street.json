@@ -1,0 +1,205 @@
+{
+  "schema": 1,
+  "id": "route:new-york:42nd-street#1",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT*-----TTTTTT#,*--,TTTTTT-F--##TTTTTT#----#TTTTTTTTTTTTTTT",
+    "TTTTTTT,-=--,TTTTTT--#,==TTTTTT,F-*--TTTTTT--=--#TTTTTTTTTTTTTTT",
+    "TTTTTTT-=-#--TTTTTT-=###-TTTTTT-F-=,,TTTTTT---,-#TTTTTTTTTTTTTTT",
+    "TTTTTTT---,--TTTTTT*-----TTTTTT=F---,TTTTTT*,----TTTTTTTTTTTTTTT",
+    "TTTTTTT-,,--=TTTTTT--,*=-TTTTTT-F-#,-TTTTTT#-##=-TTTTTTTTTTTTTTT",
+    "TTT-----=----#--,,###--*---=-*--F----=-----,*,=-=-==-#--=,*-=TTT",
+    "TTT=----,,-#==---=*---*---#-,-##F##!---*--#-,=----*-*---,---=TTT",
+    "TTT====##=======##=##=====#==###F##====#==#==#==*======*=====TTT",
+    "---=====T=======#=#=#=**======##F###=====T==#=#=====T=======#---",
+    "---=======*=#====#=T==#==*====#####===##====#=#=#=*===*======---",
+    "---==#========================##F##==**#==#========#=========---",
+    "---#========**#===============##F##*======#=*=========*===#==---",
+    "TTT#=========#==*==#=======#==##F###====#===*=##=###===#===#=TTT",
+    "TTT-,#-=-*,===-=-----,#,-=---,--F--,--,---##-----#-=*,=--#-=#TTT",
+    "TTT=-###--=-,--#-----,--=,=--,--F-,--,=-##---##=--,--#--,=---TTT",
+    "TTTTTTT---==-TTTTTT--#---TTTTTT-F-=#-TTTTTT-,--,-TTTTTTTTTTTTTTT",
+    "TTTTTTT---,--TTTTTT---,--TTTTTT-F=#-=TTTTTT=-,---TTTTTTTTTTTTTTT",
+    "TTTTTTT-----#TTTTTT---=--TTTTTT-F*-*-TTTTTT##=---TTTTTTTTTTTTTTT",
+    "TTTTTTT,---,-TTTTTT---,,-TTTTTT#F#-,-TTTTTT---#-,TTTTTTTTTTTTTTT",
+    "TTTTTTT*---#-TTTTTT,---,#TTTTTT=F-,-,TTTTTT--*#--TTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "faction": "marquee",
+  "lamp": null,
+  "openings": [
+    {
+      "side": "W",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "E",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [],
+  "signs": [
+    {
+      "at": [
+        30,
+        17
+      ],
+      "text": "The Marquee's avenue. Our lamps, our street. Face us to pass."
+    },
+    {
+      "at": [
+        4,
+        17
+      ],
+      "text": "42nd Street"
+    },
+    {
+      "at": [
+        59,
+        17
+      ],
+      "text": "42nd Street"
+    },
+    {
+      "at": [
+        21,
+        11
+      ],
+      "text": "New York Public Library"
+    }
+  ],
+  "people": [
+    {
+      "id": "nyc_rt_42nd_street",
+      "name": "Mirela",
+      "at": [
+        32,
+        15
+      ],
+      "facing": "W",
+      "sprite": "lass",
+      "role": "trainer",
+      "lines": [
+        "This stretch of 42nd Street is the Marquee's, from Times Square to the library's stone lions.",
+        "You want past the library? Then you battle me. Or go down to the Shuttle, if you like the dark."
+      ],
+      "guard": {
+        "faction": "marquee",
+        "battle_id": "nyc_guard_42nd_street",
+        "team": [
+          {
+            "dex": 65
+          },
+          {
+            "dex": 178
+          },
+          {
+            "dex": 576
+          },
+          {
+            "dex": 579
+          },
+          {
+            "dex": 196
+          },
+          {
+            "dex": 282
+          }
+        ],
+        "trainer_pic": 77,
+        "prompt_text": "Battle Mirela?",
+        "intro_lines": [
+          "This stretch of 42nd Street is the Marquee's, from Times Square to the library's stone lions.",
+          "You want past the library? Then you battle me. Or go down to the Shuttle, if you like the dark."
+        ],
+        "decline_lines": [
+          "Not tonight? The avenue keeps its lamps lit. Come back when you're ready."
+        ],
+        "win_lines": [
+          "That'll do. Walk 42nd Street whenever you please. I'll be on the library steps, reading."
+        ],
+        "after_line": "The library lends books again, by candle, three at a time. The Marquee guards those steps, too.",
+        "aside_at": [
+          31,
+          14
+        ]
+      }
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        15,
+        14
+      ],
+      "dex": 63,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        26,
+        17
+      ],
+      "dex": 81,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        37,
+        14
+      ],
+      "dex": 431,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        48,
+        17
+      ],
+      "dex": 1,
+      "zone": "downtown"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        14,
+        11
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        24,
+        20
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        35,
+        11
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        45,
+        20
+      ],
+      "item": "{item:3}"
+    }
+  ]
+}

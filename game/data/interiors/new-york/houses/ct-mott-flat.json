@@ -1,0 +1,128 @@
+{
+  "schema": 1,
+  "id": "new-york:ct-mott-flat",
+  "area_id": "hood:new-york:chinatown",
+  "title": "Mott Street Flat",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Mott Street Flat",
+      "theme": "wood",
+      "kit": "cottage_rowhouse",
+      "width": 12,
+      "height": 11,
+      "grid": [
+        "############",
+        "============",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWRRRRRRWWW",
+        "WWWRRRRRRWWW",
+        "WWWRRRRRRWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWDDWWWWW"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_reading_table_lamp",
+          "at": [
+            5,
+            4
+          ]
+        },
+        {
+          "stamp": "int_item_ball",
+          "at": [
+            2,
+            8
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_wall_window_2x1",
+          "at": [
+            3,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_window_2x1",
+          "at": [
+            7,
+            0
+          ]
+        },
+        {
+          "fixture": "em_bookshelf_2x2",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "fixture": "em_cot_cabinet_2x2",
+          "at": [
+            9,
+            1
+          ]
+        },
+        {
+          "fixture": "em_chair_e_1x1",
+          "at": [
+            4,
+            5
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            1,
+            8
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            10,
+            8
+          ]
+        }
+      ],
+      "npcs": [
+        {
+          "id": "nyc_ct_tailor",
+          "name": "Sheng",
+          "at": [
+            8,
+            5
+          ],
+          "facing": "W",
+          "sprite": "town_man",
+          "role": "talk",
+          "text": [
+            "I sew lantern covers from old silk shirts. Every lantern on Mott Street wears a cover I stitched.",
+            "The night the lights went, the street was so dark you couldn't see your own hand. Not any more."
+          ]
+        }
+      ],
+      "items": [
+        {
+          "id": "nyc_ct_mott_flat_item",
+          "at": [
+            2,
+            8
+          ],
+          "name": "{item:26}"
+        }
+      ],
+      "signs": []
+    }
+  ]
+}

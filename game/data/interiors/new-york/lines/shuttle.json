@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "A",
-      "label": "A — Times Sq",
+      "label": "Times Sq",
       "theme": "stone",
       "kit": "museum_tile",
       "width": 16,
@@ -34,8 +34,8 @@
           "exit_to": {
             "area_id": "hood:new-york:midtown",
             "at": [
-              16,
-              16
+              43,
+              69
             ],
             "route_id": "route:new-york:42nd-street"
           }
@@ -49,8 +49,8 @@
           "exit_to": {
             "area_id": "hood:new-york:midtown",
             "at": [
-              16,
-              16
+              43,
+              69
             ],
             "route_id": "route:new-york:42nd-street"
           }
@@ -103,7 +103,7 @@
     },
     {
       "floor_id": "T",
-      "label": "the Shuttle — Tunnel",
+      "label": "Tunnel",
       "theme": "stone",
       "kit": "stone_shrine",
       "encounter_zone": "subway",
@@ -218,7 +218,7 @@
     },
     {
       "floor_id": "B",
-      "label": "B — Grand Central",
+      "label": "Grand Central",
       "theme": "stone",
       "kit": "museum_tile",
       "width": 16,
@@ -245,8 +245,8 @@
           "exit_to": {
             "area_id": "hood:new-york:grand-central",
             "at": [
-              16,
-              16
+              74,
+              58
             ],
             "route_id": "route:new-york:42nd-street"
           }
@@ -260,8 +260,8 @@
           "exit_to": {
             "area_id": "hood:new-york:grand-central",
             "at": [
-              16,
-              16
+              74,
+              58
             ],
             "route_id": "route:new-york:42nd-street"
           }

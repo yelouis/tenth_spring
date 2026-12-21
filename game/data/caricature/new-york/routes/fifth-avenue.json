@@ -1,0 +1,361 @@
+{
+  "schema": 1,
+  "id": "route:new-york:fifth-avenue#1",
+  "rows": [
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTT-==*=====-TTTTTTTTTTT",
+    "TTTTTTTTTTT-#=#=#==-#TTTTTTTTTTT",
+    "TTTTTTTTTTT--#=#====-TTTTTTTTTTT",
+    "TTTTTTTTTTT--=###==--TTTTTTTTTTT",
+    "TTTTTT,,#----#=====-#,*---TTTTTT",
+    "TTTTTT--,--*-=T====-,-=-==TTTTTT",
+    "TTTTTT-,,=---=====#-=---,,TTTTTT",
+    "TTTTTT-=-=---======,,,-#,,TTTTTT",
+    "TTTTTT------#=======#---,-TTTTTT",
+    "TTTTTT--,,---=T====#,-#--#TTTTTT",
+    "TTTTTTTTTTT,-======,-TTTTTTTTTTT",
+    "TTTTTTTTTTT--=#===#-*TTTTTTTTTTT",
+    "TTTTTTTTTTT=-======-,TTTTTTTTTTT",
+    "TTTTTTTTTTT--=====#==TTTTTTTTTTT",
+    "TTTTTTTTTTT,,#====*=-TTTTTTTTTTT",
+    "TTTTTTTTTTT-*#=*==#-=TTTTTTTTTTT",
+    "TTTTTT--##-#,====#*-#--#-*TTTTTT",
+    "TTTTTT#----,==T=#==--,=-#-TTTTTT",
+    "TTTTTT,--=*,==#==*#,,---=-TTTTTT",
+    "TTTTTT-##----=*====---#,-=TTTTTT",
+    "TTTTTT,#=#,*-===#==-#-#---TTTTTT",
+    "TTTTTT-,-=-=-=T=====-,-=,-TTTTTT",
+    "TTTTTTTTTTT-======#--TTTTTTTTTTT",
+    "TTTTTTTTTTT,,====#=-#TTTTTTTTTTT",
+    "TTTTTTTTTTT#===#=#*--TTTTTTTTTTT",
+    "TTTTTTTTTTT--===#==--TTTTTTTTTTT",
+    "TTTTTTTTTTT###==#==,=TTTTTTTTTTT",
+    "TTTTTTTTTTT*-##=====-TTTTTTTTTTT",
+    "TTTTTT=#,--,-=====#-#--,-=TTTTTT",
+    "TTTTTT-----#=*=#====--,---TTTTTT",
+    "TTTTTT----*--==#===-------TTTTTT",
+    "TTTTTT=#-#--==T====#==-,#-TTTTTT",
+    "TTTTTT---**=*#=#===,----=,TTTTTT",
+    "TTTTTT---=---=*#====--=--*TTTTTT",
+    "TTTTTTTTTTT======##-#TTTTTTTTTTT",
+    "TTTTTTTTTTT-!===T=##-TTTTTTTTTTT",
+    "TTTTTTTTTTT--======*-TTTTTTTTTTT",
+    "TTTTTTTTTTT--======--TTTTTTTTTTT",
+    "TTTTTTTTTTT-#=#=#===-TTTTTTTTTTT",
+    "TTTTTTTTTTT--*===#=--TTTTTTTTTTT",
+    "TTTTTT--##,--*=====-,-=---TTTTTT",
+    "TTTTTT---###,===*=#-#*----TTTTTT",
+    "TTTTTT#,-=##-======#-=-*-=TTTTTT",
+    "TTTTTT---#---======,--*---TTTTTT",
+    "TTTTTT-,=--,,=T====#-----,TTTTTT",
+    "TTTTTT-,-----#==#==--,--#-TTTTTT",
+    "TTTTTTTTTTT#-=*====--TTTTTTTTTTT",
+    "TTTTTTTTTTT--===#==--TTTTTTTTTTT",
+    "TTTTTTTTTTT--#T=#=#=-TTTTTTTTTTT",
+    "TTTTTTTTTTT,====##=,-TTTTTTTTTTT",
+    "TTTTTTTTTTT--==#===-,TTTTTTTTTTT",
+    "TTTTTTTTTTT--=====*#,TTTTTTTTTTT",
+    "TTTTTT,=--,*-=====*=------TTTTTT",
+    "TTTTTT-*=#,--======----,#-TTTTTT",
+    "TTTTTT--*--,-=====*--#---=TTTTTT",
+    "TTTTTT--#-=*-=====#--##--*TTTTTT",
+    "TTTTTT-*--*#-#=====-*=,-#-TTTTTT",
+    "TTTTTT#,-#=-,======-----*-TTTTTT",
+    "TTTTTTTTTTT-#*====##-TTTTTTTTTTT",
+    "TTTTTTTTTTT-#######--TTTTTTTTTTT",
+    "TTTTTTTTTTT-#######-=TTTTTTTTTTT",
+    "TTTFFFFFFFFFFFF#FFFFFFFFFFFFFTTT",
+    "TTTTTTTTTTT-#######--TTTTTTTTTTT",
+    "TTTTTTTTTTT-#######-=TTTTTTTTTTT",
+    "TTTTTT---,-,-======,---,-,TTTTTT",
+    "TTTTTT,----=-#====*-=----*TTTTTT",
+    "TTTTTT-*,-###=#====#-,=---TTTTTT",
+    "TTTTTT-=-,-,-======--#----TTTTTT",
+    "TTTTTT-,--,,-#===##---,---TTTTTT",
+    "TTTTTT----=-##=#*==---,-=-TTTTTT",
+    "TTTTTTTTTTT--#==#=#-,TTTTTTTTTTT",
+    "TTTTTTTTTTT-#=T==#=#-TTTTTTTTTTT",
+    "TTTTTTTTTTT--===#==--TTTTTTTTTTT",
+    "TTTTTTTTTTT-,==#===-,TTTTTTTTTTT",
+    "TTTTTTTTTTT#-======--TTTTTTTTTTT",
+    "TTTTTTTTTTT=-=T=#=*,-TTTTTTTTTTT",
+    "TTTTTT,-#,---==*===*#-----TTTTTT",
+    "TTTTTT#-,----==#===-#=#-,#TTTTTT",
+    "TTTTTT=,---,-##====#----*-TTTTTT",
+    "TTTTTT#----#-====#==-*--==TTTTTT",
+    "TTTTTT-==-=*-======----=--TTTTTT",
+    "TTTTTT,#=--=#=======--,-=,TTTTTT",
+    "TTTTTTTTTTT--=======-TTTTTTTTTTT",
+    "TTTTTTTTTTT--======##TTTTTTTTTTT",
+    "TTTTTTTTTTT-,====##--TTTTTTTTTTT",
+    "TTTTTTTTTTT--#T====-#TTTTTTTTTTT",
+    "TTTTTTTTTTT--=*====!#TTTTTTTTTTT",
+    "TTTTTTTTTTT-,==#=#=-,TTTTTTTTTTT",
+    "TTTTTT------=======-#---=-TTTTTT",
+    "TTTTTT##--#-*=T#===----*#-TTTTTT",
+    "TTTTTT#-===-#*==##=-,#-=#-TTTTTT",
+    "TTTTTT=--*,--==*=====-----TTTTTT",
+    "TTTTTT*#---=======#-,=--#-TTTTTT",
+    "TTTTTT-,-=---*=#===#=-----TTTTTT",
+    "TTTTTTTTTTT,-==#====#TTTTTTTTTTT",
+    "TTTTTTTTTTT--*=====,-TTTTTTTTTTT",
+    "TTTTTTTTTTT-,=##===*-TTTTTTTTTTT",
+    "TTTTTTTTTTT=-=====*--TTTTTTTTTTT",
+    "TTTTTTTTTTT--=T====,#TTTTTTTTTTT",
+    "TTTTTTTTTTT-#======--TTTTTTTTTTT",
+    "TTTTTT=-=-,=-======,,-#==-TTTTTT",
+    "TTTTTT-,#--#,=#==#=#,-=-#,TTTTTT",
+    "TTTTTT*--*---=T==#==---#--TTTTTT",
+    "TTTTTT,-*,---=#===#---,-*#TTTTTT",
+    "TTTTTT---*-#==#=*==,,#-#-=TTTTTT",
+    "TTTTTT----,#=====#==--,-,#TTTTTT",
+    "TTTTTTTTTTT--=====#-=TTTTTTTTTTT",
+    "TTTTTTTTTTT=*======,=TTTTTTTTTTT",
+    "TTTTTTTTTTT#-##===#=#TTTTTTTTTTT",
+    "TTTTTTTTTTT=-===#=#-*TTTTTTTTTTT",
+    "TTTTTTTTTTT=*==#==#-#TTTTTTTTTTT",
+    "TTTTTTTTTTT#-===#===-TTTTTTTTTTT",
+    "TTTTTTTTTTT-*=T#===-,TTTTTTTTTTT",
+    "TTTTTTTTTTT#-====##-*TTTTTTTTTTT",
+    "TTTTTTTTTTT*-==##==-#TTTTTTTTTTT",
+    "TTTTTTTTTTT-=*===#=-#TTTTTTTTTTT",
+    "TTTTTTTTTTT-*=T====--TTTTTTTTTTT",
+    "TTTTTTTTTTT,===#===--TTTTTTTTTTT",
+    "TTTTTTTTTTT#-=#==*=-=TTTTTTTTTTT",
+    "TTTTTTTTTTT=,=======,TTTTTTTTTTT",
+    "TTTTTTTTTTT-*#=====--TTTTTTTTTTT",
+    "TTTTTTTTTTT*#====#=,=TTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT"
+  ],
+  "faction": "marquee",
+  "lamp": null,
+  "openings": [
+    {
+      "side": "S",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "N",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [],
+  "signs": [
+    {
+      "at": [
+        17,
+        66
+      ],
+      "text": "The Marquee's avenue. Our lamps, our street. Face us to pass."
+    },
+    {
+      "at": [
+        17,
+        123
+      ],
+      "text": "Fifth Avenue"
+    },
+    {
+      "at": [
+        17,
+        4
+      ],
+      "text": "Fifth Avenue"
+    },
+    {
+      "at": [
+        11,
+        42
+      ],
+      "text": "Rockefeller Center"
+    }
+  ],
+  "people": [
+    {
+      "id": "nyc_rt_fifth_avenue",
+      "name": "Winthrop",
+      "at": [
+        15,
+        64
+      ],
+      "facing": "S",
+      "sprite": "gentleman",
+      "role": "trainer",
+      "lines": [
+        "Fifth Avenue is Marquee ground, Rockefeller Center to the park. Nobody walks it unless they've faced us.",
+        "Some mornings a figure on the far pavement matches my steps. It walks the way you walk. Shall we battle?"
+      ],
+      "guard": {
+        "faction": "marquee",
+        "battle_id": "nyc_guard_fifth_avenue",
+        "team": [
+          {
+            "dex": 202
+          },
+          {
+            "dex": 122
+          },
+          {
+            "dex": 94
+          },
+          {
+            "dex": 429
+          },
+          {
+            "dex": 197
+          },
+          {
+            "dex": 359
+          }
+        ],
+        "trainer_pic": 23,
+        "prompt_text": "Battle Winthrop?",
+        "intro_lines": [
+          "Fifth Avenue is Marquee ground, Rockefeller Center to the park. Nobody walks it unless they've faced us.",
+          "Some mornings a figure on the far pavement matches my steps. It walks the way you walk. Shall we battle?"
+        ],
+        "decline_lines": [
+          "Not tonight? The avenue keeps its lamps lit. Come back when you're ready."
+        ],
+        "win_lines": [
+          "Well fought. Fifth Avenue's yours. I'll keep an eye on the far pavement for you."
+        ],
+        "after_line": "That figure walked here again at dawn, just your height, just your stride. It never stops at the barricade.",
+        "aside_at": [
+          14,
+          65
+        ]
+      }
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        14,
+        16
+      ],
+      "dex": 406,
+      "zone": "parkland"
+    },
+    {
+      "at": [
+        17,
+        30
+      ],
+      "dex": 401,
+      "zone": "parkland"
+    },
+    {
+      "at": [
+        14,
+        43
+      ],
+      "dex": 43,
+      "zone": "parkland"
+    },
+    {
+      "at": [
+        17,
+        57
+      ],
+      "dex": 396,
+      "zone": "parkland"
+    },
+    {
+      "at": [
+        14,
+        70
+      ],
+      "dex": 7,
+      "zone": "parkland"
+    },
+    {
+      "at": [
+        17,
+        84
+      ],
+      "dex": 10,
+      "zone": "parkland"
+    },
+    {
+      "at": [
+        14,
+        97
+      ],
+      "dex": 16,
+      "zone": "parkland"
+    },
+    {
+      "at": [
+        17,
+        111
+      ],
+      "dex": 19,
+      "zone": "parkland"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        11,
+        14
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        20,
+        28
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        11,
+        41
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        20,
+        55
+      ],
+      "item": "{item:3}"
+    },
+    {
+      "at": [
+        11,
+        68
+      ],
+      "item": "{item:17}"
+    },
+    {
+      "at": [
+        20,
+        81
+      ],
+      "item": "{item:18}"
+    },
+    {
+      "at": [
+        11,
+        94
+      ],
+      "item": "{item:2}"
+    },
+    {
+      "at": [
+        20,
+        108
+      ],
+      "item": "{item:22}"
+    }
+  ]
+}

@@ -1,0 +1,103 @@
+{
+  "schema": 1,
+  "id": "new-york:cp-seneca-study",
+  "area_id": "hood:new-york:central-park-west",
+  "title": "Museum Terrace Study",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "1F — Museum Terrace Study",
+      "theme": "wood",
+      "kit": "gallery_wood",
+      "width": 12,
+      "height": 11,
+      "grid": [
+        "############",
+        "============",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWRRRRRRWWW",
+        "WWWRRRRRRWWW",
+        "WWWRRRRRRWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWWWWWWWW",
+        "WWWWWDDWWWWW"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_reading_table_lamp",
+          "at": [
+            4,
+            4
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_wall_map_2x1",
+          "at": [
+            4,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_clock_1x1",
+          "at": [
+            8,
+            0
+          ]
+        },
+        {
+          "fixture": "em_pc_desk_2x2",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "fixture": "em_bookshelf_2x2",
+          "at": [
+            9,
+            1
+          ]
+        },
+        {
+          "fixture": "em_chair_e_1x1",
+          "at": [
+            3,
+            5
+          ]
+        },
+        {
+          "fixture": "em_stool_1x1",
+          "at": [
+            7,
+            5
+          ]
+        },
+        {
+          "fixture": "em_potted_tree_1x2",
+          "at": [
+            1,
+            8
+          ]
+        },
+        {
+          "fixture": "em_trash_can_1x1",
+          "at": [
+            10,
+            9
+          ]
+        }
+      ],
+      "npcs": [],
+      "items": [],
+      "signs": []
+    }
+  ]
+}

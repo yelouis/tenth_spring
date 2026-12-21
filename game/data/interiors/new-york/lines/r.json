@@ -7,7 +7,7 @@
   "floors": [
     {
       "floor_id": "A",
-      "label": "A — South Ferry",
+      "label": "South Ferry",
       "theme": "stone",
       "kit": "museum_tile",
       "width": 16,
@@ -34,8 +34,8 @@
           "exit_to": {
             "area_id": "hood:new-york:the-battery",
             "at": [
-              16,
-              16
+              79,
+              62
             ],
             "route_id": "route:new-york:pearl-street"
           }
@@ -49,8 +49,8 @@
           "exit_to": {
             "area_id": "hood:new-york:the-battery",
             "at": [
-              16,
-              16
+              79,
+              62
             ],
             "route_id": "route:new-york:pearl-street"
           }
@@ -103,7 +103,7 @@
     },
     {
       "floor_id": "T",
-      "label": "the R — Tunnel",
+      "label": "Tunnel",
       "theme": "stone",
       "kit": "stone_shrine",
       "encounter_zone": "subway",
@@ -218,7 +218,7 @@
     },
     {
       "floor_id": "B",
-      "label": "B — Canal St",
+      "label": "Canal St",
       "theme": "stone",
       "kit": "museum_tile",
       "width": 16,
@@ -245,8 +245,8 @@
           "exit_to": {
             "area_id": "hood:new-york:chinatown",
             "at": [
-              16,
-              16
+              74,
+              58
             ],
             "route_id": "route:new-york:pearl-street"
           }
@@ -260,8 +260,8 @@
           "exit_to": {
             "area_id": "hood:new-york:chinatown",
             "at": [
-              16,
-              16
+              74,
+              58
             ],
             "route_id": "route:new-york:pearl-street"
           }

@@ -1,0 +1,166 @@
+{
+  "schema": 1,
+  "id": "route:new-york:broadway#2",
+  "rows": [
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTT--====#*-=TTTTTTTTTTT",
+    "TTTTTTTTTTT--======--TTTTTTTTTTT",
+    "TTTTTTTTTTT*-========TTTTTTTTTTT",
+    "TTTTTTTTTTT--======#-TTTTTTTTTTT",
+    "TTTTTT-,=,*,-======--#,=##TTTTTT",
+    "TTTTTT-,-,#=-=T==##,#--#--TTTTTT",
+    "TTTTTT-,#----=*====-=*----TTTTTT",
+    "TTTTTT#-=,=--===#==------#TTTTTT",
+    "TTTTTT#--,-#-#====#,,-----TTTTTT",
+    "TTTTTT------=#=====-#--*-,TTTTTT",
+    "TTTTTTTTTTT-#==*===-#TTTTTTTTTTT",
+    "TTTTTTTTTTT-#==#===--TTTTTTTTTTT",
+    "TTTTTTTTTTT--#=====-#TTTTTTTTTTT",
+    "TTTTTTTTTTT,-=====##-TTTTTTTTTTT",
+    "TTTTTTTTTTT,#======--TTTTTTTTTTT",
+    "TTTTTTTTTTT--====#=,*TTTTTTTTTTT",
+    "TTTTTT--=#,--=T====#--#---TTTTTT",
+    "TTTTTT#==,=,===*===---,=--TTTTTT",
+    "TTTTTT,#--#,=======,-#-==-TTTTTT",
+    "TTTTTT--,--=-=#====-#*--=#TTTTTT",
+    "TTTTTT-#-,--,==#=#=---*##-TTTTTT",
+    "TTTTTT--,----======#----#-TTTTTT",
+    "TTTTTTTTTTT-==##==##-TTTTTTTTTTT",
+    "TTTTTTTTTTT#-=##===--TTTTTTTTTTT",
+    "TTTTTTTTTTT###=#====,TTTTTTTTTTT",
+    "TTTTTTTTTTT-=====*=--TTTTTTTTTTT",
+    "TTTTTTTTTTT*-=#*===#=TTTTTTTTTTT",
+    "TTTTTTTTTTT-,#==T===-TTTTTTTTTTT",
+    "TTTTTT---,---==#=#=---#-=-TTTTTT",
+    "TTTTTT-#,---!==#===,,=-#-=TTTTTT",
+    "TTTTTT--,==--#==#=#-------TTTTTT",
+    "TTTTTT=*,#-#==#====,-##-=*TTTTTT",
+    "TTTTTT,-,-,=-##====---=#--TTTTTT",
+    "TTTTTT,----,-======,-=-,=-TTTTTT",
+    "TTTTTTTTTTT--*=##==--TTTTTTTTTTT",
+    "TTTTTTTTTTT,-=======-TTTTTTTTTTT",
+    "TTTTTTTTTTT--===##*--TTTTTTTTTTT",
+    "TTTTTTTTTTT-,======--TTTTTTTTTTT",
+    "TTTTTTTTTTT--=T=#===-TTTTTTTTTTT",
+    "TTTTTTTTTTT--====#=#-TTTTTTTTTTT",
+    "TTTTTT--,*--====#==#-#==--TTTTTT",
+    "TTTTTT#-,=---======*--,---TTTTTT",
+    "TTTTTT,#-*---#=====--*=-=-TTTTTT",
+    "TTTTTT--,,*-==#====-,-#--#TTTTTT",
+    "TTTTTT=--#---=#====,#-#-##TTTTTT",
+    "TTTTTT-#-#,--======*-*##,-TTTTTT",
+    "TTTTTTTTTTT,-===#==--TTTTTTTTTTT",
+    "TTTTTTTTTTT-*=#=#==,-TTTTTTTTTTT",
+    "TTTTTTTTTTT-#======--TTTTTTTTTTT",
+    "TTTTTTTTTTT-#=T#*==--TTTTTTTTTTT",
+    "TTTTTTTTTTT-##=====,-TTTTTTTTTTT",
+    "TTTTTTTTTTT-===#===--TTTTTTTTTTT",
+    "TTTTTTTTTTT-,=*====-#TTTTTTTTTTT",
+    "TTTTTTTTTTT=-===##=--TTTTTTTTTTT",
+    "TTTTTTTTTTT=,=#====--TTTTTTTTTTT",
+    "TTTTTTTTTTT-,=#====-#TTTTTTTTTTT",
+    "TTTTTTTTTTT=-======--TTTTTTTTTTT",
+    "TTTTTTTTTTT--======-,TTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT"
+  ],
+  "faction": "marquee",
+  "lamp": null,
+  "openings": [
+    {
+      "side": "S",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "N",
+      "at": 14,
+      "width": 4
+    }
+  ],
+  "objects": [],
+  "signs": [
+    {
+      "at": [
+        17,
+        59
+      ],
+      "text": "Broadway"
+    },
+    {
+      "at": [
+        17,
+        4
+      ],
+      "text": "Broadway"
+    }
+  ],
+  "people": [],
+  "street_pokemon": [
+    {
+      "at": [
+        14,
+        15
+      ],
+      "dex": 63,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        17,
+        26
+      ],
+      "dex": 81,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        14,
+        37
+      ],
+      "dex": 431,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        17,
+        48
+      ],
+      "dex": 1,
+      "zone": "downtown"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        11,
+        14
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        20,
+        24
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        11,
+        35
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        20,
+        45
+      ],
+      "item": "{item:3}"
+    }
+  ]
+}

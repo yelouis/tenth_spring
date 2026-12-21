@@ -1,0 +1,333 @@
+{
+  "schema": 1,
+  "id": "route:new-york:pearl-street#1",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT=#======#=TTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT=#==#===--TTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT--=#=*#*-=TTTTTTTTTTT",
+    "TTTTTTT--##--TTTTTT----,-TTTTTT-,----TTTTTT-=---#TTTTTT----,-TTTTTT*,--#-TTTTTT------TTTTTT*--#-FTTTTTT#----=TTTTTT,#---#TTTTTT------TTTTTT#--=-=TTTTTT-=--,-TTTTTT-=--=-TT--======--TTTTTTTTTTT",
+    "TTTTTTT---#,-TTTTTT-----,TTTTTT-#---=TTTTTT----,-TTTTTT=---#*TTTTTT==-,-#TTTTTT#-,--,TTTTTT,----FTTTTTT-#*---TTTTTT-=##*-TTTTTT,=-,-#TTTTTT--,#--TTTTTT,=---,TTTTTT,-#--#TT-===#===-,TTTTTTTTTTT",
+    "TTTTTTT---#-#TTTTTT=-=---TTTTTT--#--,TTTTTT-#-=,#TTTTTT=-##--TTTTTT##---#TTTTTT-,#--=TTTTTT-----FTTTTTT-,-=--TTTTTT,-#=--TTTTTT,-----TTTTTT---=--TTTTTT-,-,--TTTTTT--,,,-TT--======--TTTTTTTTTTT",
+    "TTTTTTT-----#TTTTTT=,-#--TTTTTT---=,=TTTTTT-*=-==TTTTTT-,#=--TTTTTT-#-,,#TTTTTT=-*-*,TTTTTT#=---FTTTTTT-----*TTTTTT=-=-#-TTTTTT#---=-TTTTTT==,-#-TTTTTT--,---TTTTTT---,-#TT#,#=====-,TTTTTTTTTTT",
+    "TTTTTTT#-,,#=TTTTTT--=---TTTTTT-=#,--TTTTTT*-=---TTTTTT-,-,--TTTTTT-#,,#=TTTTTT=,----TTTTTT---,=FTTTTTT,-#---TTTTTT-#--*#TTTTTT-----*TTTTTT--#,--TTTTTT----,-TTTTTT-#--=#TT--=*=#==-=TTTTTTTTTTT",
+    "TTT==**--*--*,-,---,-#-------,#-,--=--=---,=--##-=--=--,#-=#-=----=-------=#-,--,-*-#-,-----,---F-----------,-,---*--#----,--,-#-#-,------#----=,---------#--,--=---#-,,-##--##====,-TTTTTTTTTTT",
+    "TTT--=----#,--#--=---=##--#-#,##--==-,-*!--=--#-#-#,#-,#-,#*,#=---=-,-,-#=#-=,*=,#,--,,-==--*###F##-##----=====-*,--*-,----------#-=,---#-=,-=-=-#=---#!=---,---=--*--#-*,--*====*==-TTTTTTTTTTT",
+    "TTT=====#=##============#==#==*=========#============#===#==#==#======*=====###==#=====*====*=##F##===#=====================*========*======#==============================#,=T====-#TTTTTTTTTTT",
+    "---==*##T=#=T==##====T===T=====#===T===========*=T#==T==*===*===*==#T==#====#=T=#=T=*=*=#====###F##======#=T===T=====*#==T===T==#=====#T==*T==#====#=====*=T==*===#=T===T==-*=======-TTTTTTTTTTT",
+    "---=#*#=#=*=*==#=========#*==#======#=#*==*==##*===*===#======*=T==#==**#====#===*=##=========#####========================#====#*==#=*===#===========##==##==#=====##*====-=*=====--TTTTTTTTTTT",
+    "---===#=#==========##=#====#====*=#===#T===*==#==*=#=*==#==*=======#=========*=======#=====*==##F##=*#=========#=====#=========#=*=======#======*#====T===*===#======*=#==##-#==##=--TTTTTTTTTTT",
+    "---===========#*====#=============#=#====#==============#==#====#==**#======#*====##=====##===##F####==#=====##=##*=======##*======#=====*=====#====#====*==#====*=====#=*==-#==*==--TTTTTTTTTTT",
+    "TTT=#==#====##======#====#=*====#=====*=*======#===========#=*==*========#=====*=#====#=======##F##=#===#=###*#=======##==*======#=#=#*====###==============#*=*=*=*===#==#-#=#==*#,=TTTTTTTTTTT",
+    "TTT-,--#*--------=-#-,=-#---=-----*-=-=--#--=--#--*--,-,------=-----#*#---------,,#*---=#,###,--F--#----*=--#,*#--,,=--*##*#---,-#,=----,=,*=-,---##*-----,-=,-=-,#--,---=,----,-*TTTTTTTTTTTTTT",
+    "TTT--*---=--=---#,--#-,-,-=----==-*-*-#-----,--=-=#-*#=-=----,-=-#-,---,#--=-#-=-##-,-#-,,#---,!F#-#----#-#--------,-#-,#--------=--,-----#*------=*,-#-,##--=----#----,--#-#*,---TTTTTTTTTTTTTT",
+    "TTTTTTT=#-#,-TTTTTT=-#---TTTTTT=-=,-=TTTTTT,-,#,,TTTTTT------TTTTTT,-=--=TTTTTT,--=--TTTTTT,,==-FTTTTTT#----,TTTTTT--#,--TTTTTT#-,---TTTTTT--,#--TTTTTT-#-#*,TTTTTT,-=---TTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT=-#-=#TTTTTT#=--*-TTTTTT------TTTTTT-,-##-TTTTTT,#=#*=TTTTTT--#*=#TTTTTT,-----TTTTTT--#,-FTTTTTT--##*-TTTTTT==---#TTTTTT-=----TTTTTT#*--,-TTTTTT---,-#TTTTTT=,,,--TTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT---*#-TTTTTT,-*-#*TTTTTT,,,--#TTTTTT------TTTTTT,--,-,TTTTTT-,----TTTTTT-**--#TTTTTT-=-=-FTTTTTT=-=-,=TTTTTT,=----TTTTTT,-----TTTTTT,-----TTTTTT#-,#=*TTTTTT*#--==TTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT-=#=*=TTTTTT-----#TTTTTT-,*-,-TTTTTT=-==-,TTTTTT-=-=-,TTTTTT-*=-,,TTTTTT--,==-TTTTTT-==-,FTTTTTT--,---TTTTTT--=--*TTTTTT#-,,,-TTTTTT-=-,,-TTTTTT,----*TTTTTT*---*=TTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT--,--=TTTTTT=-=##-TTTTTT*=-,--TTTTTT#,==--TTTTTT-,=---TTTTTT--=##-TTTTTT-,-*#-TTTTTT-#-#-FTTTTTT---##=TTTTTT,-*-=-TTTTTT==*--,TTTTTT#-#--,TTTTTT--=---TTTTTT-#---=TTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "faction": "seawall",
+  "lamp": null,
+  "openings": [
+    {
+      "side": "W",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "N",
+      "at": 174,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        176,
+        6
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        94,
+        17
+      ],
+      "text": "Seawall ground. The waterline is held. Face one of us, or keep to the tunnels."
+    },
+    {
+      "at": [
+        4,
+        17
+      ],
+      "text": "Pearl Street"
+    },
+    {
+      "at": [
+        177,
+        4
+      ],
+      "text": "Pearl Street"
+    },
+    {
+      "at": [
+        64,
+        11
+      ],
+      "text": "Schermerhorn Row"
+    }
+  ],
+  "people": [
+    {
+      "id": "nyc_rt_pearl_street",
+      "name": "Hezekiah",
+      "at": [
+        96,
+        15
+      ],
+      "facing": "W",
+      "sprite": "gentleman",
+      "role": "trainer",
+      "lines": [
+        "This is Seawall ground. We sandbagged Pearl Street the first winter, when the fog came up out of the harbour.",
+        "Nobody walks the old waterline without facing the Seawall. Battle me, or take the R under your feet."
+      ],
+      "guard": {
+        "faction": "seawall",
+        "battle_id": "nyc_guard_pearl_street",
+        "team": [
+          {
+            "dex": 340
+          },
+          {
+            "dex": 91
+          },
+          {
+            "dex": 230
+          },
+          {
+            "dex": 365
+          },
+          {
+            "dex": 689
+          },
+          {
+            "dex": 464
+          }
+        ],
+        "trainer_pic": 35,
+        "prompt_text": "Battle Hezekiah?",
+        "intro_lines": [
+          "This is Seawall ground. We sandbagged Pearl Street the first winter, when the fog came up out of the harbour.",
+          "Nobody walks the old waterline without facing the Seawall. Battle me, or take the R under your feet."
+        ],
+        "decline_lines": [
+          "Then go round by the tunnels. The waterline stays shut to you."
+        ],
+        "win_lines": [
+          "Fair's fair. The street's yours to walk now. The Seawall won't stand in your way again."
+        ],
+        "after_line": "Schermerhorn Row's warehouses outlasted the grid. Brick doesn't care who holds the street, and now neither do I.",
+        "aside_at": [
+          95,
+          14
+        ]
+      }
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        17,
+        14
+      ],
+      "dex": 63,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        31,
+        17
+      ],
+      "dex": 81,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        45,
+        14
+      ],
+      "dex": 431,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        60,
+        17
+      ],
+      "dex": 1,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        74,
+        14
+      ],
+      "dex": 13,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        88,
+        17
+      ],
+      "dex": 23,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        103,
+        14
+      ],
+      "dex": 25,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        117,
+        17
+      ],
+      "dex": 29,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        131,
+        14
+      ],
+      "dex": 32,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        146,
+        17
+      ],
+      "dex": 41,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        160,
+        14
+      ],
+      "dex": 43,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        174,
+        17
+      ],
+      "dex": 48,
+      "zone": "downtown"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        15,
+        12
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        29,
+        19
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        43,
+        11
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        57,
+        20
+      ],
+      "item": "{item:3}"
+    },
+    {
+      "at": [
+        71,
+        11
+      ],
+      "item": "{item:17}"
+    },
+    {
+      "at": [
+        86,
+        19
+      ],
+      "item": "{item:18}"
+    },
+    {
+      "at": [
+        100,
+        11
+      ],
+      "item": "{item:2}"
+    },
+    {
+      "at": [
+        115,
+        21
+      ],
+      "item": "{item:22}"
+    },
+    {
+      "at": [
+        128,
+        11
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        142,
+        20
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        156,
+        11
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        171,
+        19
+      ],
+      "item": "{item:3}"
+    }
+  ]
+}

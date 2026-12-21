@@ -1,0 +1,213 @@
+{
+  "schema": 1,
+  "id": "route:new-york:broadway#1",
+  "rows": [
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTT*-=#====#-TTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTT-,*#===#-,TTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTT--#=====-#TTTTTTTTTTT",
+    "TTTTTTT#-,=,-TTTTTT##-#-FTTTTTT----#=TTTTTT-,======--TTTTTTTTTTT",
+    "TTTTTTT--=-#-TTTTTT,,#-=FTTTTTT,,---,TTTTTT-#======--TTTTTTTTTTT",
+    "TTTTTTT=#---#TTTTTT==-,-FTTTTTT--=*--TTTTTT--======--TTTTTTTTTTT",
+    "TTTTTTT,-----TTTTTT-,-*-FTTTTTT-#,,--TTTTTT-=======,-TTTTTTTTTTT",
+    "TTTTTTT-----=TTTTTT-#,-,FTTTTTT,---,-TTTTTT======#=-,TTTTTTTTTTT",
+    "TTT-----,#=-#-#=-,#*----F---==--#---#---=----======*-TTTTTTTTTTT",
+    "TTT,*#-#--=-------#-,=##F##,#--,!==#--,---,--==*#==--TTTTTTTTTTT",
+    "TTT=#====#=##==#======##F##================--=T====--TTTTTTTTTTT",
+    "---==#==T============###F##===*=#========T=-#=#==#=,,TTTTTTTTTTT",
+    "---=*==========#=====######=======*#========-#===#=#-TTTTTTTTTTT",
+    "---==#====#====#===#*=##F##==#=T===========-#======--TTTTTTTTTTT",
+    "---==#==*====#========##F##==#=##=====##==##-======,=TTTTTTTTTTT",
+    "TTT====*=##=*===#=====##F##=======#====#===*,======--TTTTTTTTTTT",
+    "TTT-=*-#-------=-**=#---F--#-,#,===--=*,-----,-#--TTTTTTTTTTTTTT",
+    "TTT---,--,-,-#------,=-#F#,-----#--*==--------*---TTTTTTTTTTTTTT",
+    "TTTTTTT------TTTTTT**---FTTTTTT-#-,--TTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT--,==-TTTTTT-,*=#FTTTTTT,,-#-#TTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT-*--,#TTTTTT=*,--FTTTTTT-,--#-TTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT-#----TTTTTT=---#FTTTTTT=--,=#TTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTT-=*--=TTTTTT,-=-#FTTTTTT-----#TTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
+  ],
+  "faction": "marquee",
+  "lamp": null,
+  "openings": [
+    {
+      "side": "W",
+      "at": 14,
+      "width": 4
+    },
+    {
+      "side": "N",
+      "at": 46,
+      "width": 4
+    }
+  ],
+  "objects": [
+    {
+      "stamp": "house_m_a__teal",
+      "at": [
+        48,
+        6
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "at": [
+        22,
+        17
+      ],
+      "text": "The Marquee's avenue. Our lamps, our street. Face us to pass."
+    },
+    {
+      "at": [
+        4,
+        17
+      ],
+      "text": "Broadway"
+    },
+    {
+      "at": [
+        49,
+        4
+      ],
+      "text": "Broadway"
+    },
+    {
+      "at": [
+        21,
+        11
+      ],
+      "text": "Lincoln Center"
+    }
+  ],
+  "people": [
+    {
+      "id": "nyc_rt_broadway",
+      "name": "Ottoline",
+      "at": [
+        24,
+        15
+      ],
+      "facing": "W",
+      "sprite": "town_woman",
+      "role": "trainer",
+      "lines": [
+        "Broadway runs on a slant all the way up to the park, and every block of it belongs to the Marquee.",
+        "The dancers at Lincoln Center practise to a wind-up gramophone. Today you'll dance with me."
+      ],
+      "guard": {
+        "faction": "marquee",
+        "battle_id": "nyc_guard_broadway",
+        "team": [
+          {
+            "dex": 741
+          },
+          {
+            "dex": 308
+          },
+          {
+            "dex": 124
+          },
+          {
+            "dex": 700
+          },
+          {
+            "dex": 701
+          },
+          {
+            "dex": 549
+          }
+        ],
+        "trainer_pic": 52,
+        "prompt_text": "Battle Ottoline?",
+        "intro_lines": [
+          "Broadway runs on a slant all the way up to the park, and every block of it belongs to the Marquee.",
+          "The dancers at Lincoln Center practise to a wind-up gramophone. Today you'll dance with me."
+        ],
+        "decline_lines": [
+          "Not tonight? The avenue keeps its lamps lit. Come back when you're ready."
+        ],
+        "win_lines": [
+          "Lovely footwork. Broadway's open to you from now on."
+        ],
+        "after_line": "Ten winters the dancers kept practising, and now they're very good. The Marquee keeps their plaza safe.",
+        "aside_at": [
+          23,
+          14
+        ]
+      }
+    }
+  ],
+  "street_pokemon": [
+    {
+      "at": [
+        15,
+        14
+      ],
+      "dex": 63,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        27,
+        17
+      ],
+      "dex": 81,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        37,
+        14
+      ],
+      "dex": 431,
+      "zone": "downtown"
+    },
+    {
+      "at": [
+        48,
+        17
+      ],
+      "dex": 1,
+      "zone": "downtown"
+    }
+  ],
+  "hidden_items": [
+    {
+      "at": [
+        14,
+        11
+      ],
+      "item": "{item:26}"
+    },
+    {
+      "at": [
+        23,
+        20
+      ],
+      "item": "{item:27}"
+    },
+    {
+      "at": [
+        35,
+        11
+      ],
+      "item": "{item:28}"
+    },
+    {
+      "at": [
+        46,
+        19
+      ],
+      "item": "{item:3}"
+    }
+  ]
+}
