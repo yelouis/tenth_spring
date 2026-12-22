@@ -14,6 +14,8 @@ const PHL_DB_PATH: String = "user://test/starter_pick_phl_test.db"
 const PHL_TMP_PATH: String = "user://test/starter_pick_phl_test.db.tmp"
 const PIT_DB_PATH: String = "user://test/starter_pick_pit_test.db"
 const PIT_TMP_PATH: String = "user://test/starter_pick_pit_test.db.tmp"
+const NY_DB_PATH: String = "user://test/starter_pick_ny_test.db"
+const NY_TMP_PATH: String = "user://test/starter_pick_ny_test.db.tmp"
 
 const EXPECTED_BODY: String = "Choose the great city nearest your home. The fog lifts there first, and wild Pokémon grow stronger the farther you travel from it."
 
@@ -31,6 +33,7 @@ func _cleanup() -> void:
 	_cleanup_file(FIXTURE_DB_PATH)
 	_cleanup_file(PHL_DB_PATH)
 	_cleanup_file(PIT_DB_PATH)
+	_cleanup_file(NY_DB_PATH)
 	DB.configure_paths(DB.DEFAULT_DB_PATH, DB.DEFAULT_DB_TMP_PATH)
 
 
@@ -41,7 +44,7 @@ func run_test() -> bool:
 		return false
 	_cleanup()
 
-	# 1. Fresh profile: StarterPickPanel shows, Distort unavailable, buttons are ["Philadelphia", "Pittsburgh", "Washington DC"]
+	# 1. Fresh profile: StarterPickPanel shows, Distort unavailable, buttons are ["New York", "Philadelphia", "Pittsburgh", "Washington DC"]
 	DB.configure_paths(TEST_DB_PATH, TEST_TMP_PATH)
 	DB.init_db()
 	var inv_before := DB.query_rows("SELECT COUNT(*) AS c FROM collected_item;")
@@ -76,6 +79,7 @@ func run_test() -> bool:
 		return false
 	var btn_names: Array[String] = []
 	var dc_btn: Button = null
+	var ny_btn: Button = null
 	var phl_btn: Button = null
 	var pit_btn: Button = null
 	for ch in cities_vbox.get_children():
@@ -84,10 +88,17 @@ func run_test() -> bool:
 			btn_names.append(b.text)
 			if b.text == "Washington DC":
 				dc_btn = b
+			elif b.text == "New York":
+				ny_btn = b
 			elif b.text == "Philadelphia":
 				phl_btn = b
 			elif b.text == "Pittsburgh":
 				pit_btn = b
+	if ny_btn == null:
+		push_error("FAIL [starter_pick_test]: Expected ready starter city 'New York' in CitiesVBox, got %s" % str(btn_names))
+		hub.free()
+		_cleanup()
+		return false
 	if phl_btn == null:
 		push_error("FAIL [starter_pick_test]: Expected ready starter city 'Philadelphia' in CitiesVBox, got %s" % str(btn_names))
 		hub.free()
@@ -98,8 +109,8 @@ func run_test() -> bool:
 		hub.free()
 		_cleanup()
 		return false
-	if dc_btn == null or btn_names != ["Philadelphia", "Pittsburgh", "Washington DC"]:
-		push_error("FAIL [starter_pick_test]: Expected ready starter cities ['Philadelphia', 'Pittsburgh', 'Washington DC'], got %s" % str(btn_names))
+	if dc_btn == null or btn_names != ["New York", "Philadelphia", "Pittsburgh", "Washington DC"]:
+		push_error("FAIL [starter_pick_test]: Expected ready starter cities ['New York', 'Philadelphia', 'Pittsburgh', 'Washington DC'], got %s" % str(btn_names))
 		hub.free()
 		_cleanup()
 		return false
@@ -289,6 +300,63 @@ func run_test() -> bool:
 		return false
 	remove_child(tm2)
 	tm2.free()
+
+	# 7. Fresh profile choosing New York as starter sets starter_place, distort_list, camp:new-york;
+	#    and TownMap shows New York enabled (not "Not built yet").
+	DB.close()
+	DB.configure_paths(NY_DB_PATH, NY_TMP_PATH)
+	DB.init_db()
+	var hub6: Control = HomeHubScene.instantiate()
+	add_child(hub6)
+	var cities6 := hub6.get_node_or_null("UI/StarterPickPanel/Margin/VBox/CitiesVBox") as VBoxContainer
+	var ny_btn6: Button = null
+	if cities6 != null:
+		for ch in cities6.get_children():
+			var b := ch as Button
+			if b != null and b.text == "New York":
+				ny_btn6 = b
+				break
+	if ny_btn6 == null:
+		push_error("FAIL [starter_pick_test]: 'New York' starter button missing on fresh save")
+		remove_child(hub6)
+		hub6.free()
+		_cleanup()
+		return false
+	ny_btn6.pressed.emit()
+	if DB.get_db_meta("starter_place", "") != "city:new-york":
+		push_error("FAIL [starter_pick_test]: starter_place meta not set to city:new-york")
+		remove_child(hub6)
+		hub6.free()
+		_cleanup()
+		return false
+	var ny_entry := DB.get_distort_entry("city:new-york")
+	if ny_entry.is_empty() or str(ny_entry.get("reason", "")) != "starter":
+		push_error("FAIL [starter_pick_test]: expected city:new-york distort_list starter entry, got %s" % str(ny_entry))
+		remove_child(hub6)
+		hub6.free()
+		_cleanup()
+		return false
+	if DB.get_neighbourhood_state("camp:new-york").is_empty():
+		push_error("FAIL [starter_pick_test]: camp:new-york neighbourhood_state row missing")
+		remove_child(hub6)
+		hub6.free()
+		_cleanup()
+		return false
+	remove_child(hub6)
+	hub6.free()
+
+	var tm3: Control = TownMapScene.instantiate() as Control
+	add_child(tm3)
+	tm3.call("load_places_from_config", "res://config/famous_places.json")
+	var ny_marker := tm3.call("get_marker", "city:new-york") as Button
+	if ny_marker == null or ny_marker.disabled or ny_marker.tooltip_text.contains("Status: Not built yet"):
+		push_error("FAIL [starter_pick_test]: city:new-york marker should be live and enabled on TownMap")
+		remove_child(tm3)
+		tm3.free()
+		_cleanup()
+		return false
+	remove_child(tm3)
+	tm3.free()
 
 	_cleanup()
 	return true

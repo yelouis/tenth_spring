@@ -22,7 +22,6 @@ const FieldBagServiceRef := preload("res://inventory/field_bag_service.gd")
 
 const TEST_DB_PATH := "user://test/new_york_quests_flow_test.db"
 const TEST_DB_TMP := "user://test/new_york_quests_flow_test.db.tmp"
-const TEST_NH_PATH := "user://test/new_york_quests_flow_test_nh.json" # TODO(Item 215): remove temporary NY ready override when New York switches live
 const BATCH_SEED := 202621401
 const BATCH_TRIALS := 1000
 const NYC_PLACE := "city:new-york"
@@ -92,34 +91,10 @@ static func _fake_move(mid: int) -> Dictionary:
 	}
 
 
-static func _enable_ny_ready_for_test() -> bool:
-	# TODO(Item 215): switch to real roster once city:new-york ready becomes true
-	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(NeighbourhoodsRef.DEFAULT_CONFIG_PATH))
-	if not (parsed is Dictionary):
-		return false
-	var cfg: Dictionary = (parsed as Dictionary).duplicate(true)
-	var found := false
-	for cv in (cfg.get("cities", []) as Array):
-		if cv is Dictionary and str((cv as Dictionary).get("place_id", "")) == NYC_PLACE:
-			(cv as Dictionary)["ready"] = true
-			found = true
-			break
-	if not found:
-		return false
-	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://test"))
-	var fh := FileAccess.open(TEST_NH_PATH, FileAccess.WRITE)
-	if fh == null:
-		return false
-	fh.store_string(JSON.stringify(cfg, "\t") + "\n")
-	fh.close()
-	NeighbourhoodsRef.set_config_path_for_tests(TEST_NH_PATH)
-	return NeighbourhoodsRef.is_ready(NYC_PLACE)
-
-
 func _cleanup_test_db() -> void:
 	NeighbourhoodsRef.set_config_path_for_tests("")
 	DB.close()
-	for p in [TEST_DB_PATH, TEST_DB_PATH + "-wal", TEST_DB_PATH + "-shm", TEST_DB_TMP, TEST_NH_PATH]:
+	for p in [TEST_DB_PATH, TEST_DB_PATH + "-wal", TEST_DB_PATH + "-shm", TEST_DB_TMP]:
 		var abs_p := ProjectSettings.globalize_path(p)
 		if FileAccess.file_exists(abs_p):
 			DirAccess.remove_absolute(abs_p)
@@ -129,8 +104,8 @@ func _cleanup_test_db() -> void:
 func _reset_db(starter: String = "city:philadelphia", extra_cities: Array[String] = [NYC_PLACE]) -> String:
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("user://test"))
 	_cleanup_test_db()
-	if not _enable_ny_ready_for_test():
-		return "failed to apply temporary ready=true NY roster for Item 214"
+	if not NeighbourhoodsRef.is_ready(NYC_PLACE):
+		return "city:new-york must be ready=true on canonical roster from Item 215 onward"
 	DB.configure_paths(TEST_DB_PATH, TEST_DB_TMP)
 	DB.assert_test_safe()
 	DB.init_db()

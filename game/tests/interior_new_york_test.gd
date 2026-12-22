@@ -1,7 +1,7 @@
 extends Node
 
-## game/tests/interior_new_york_test.gd — Item 212 New York Roster, 8 Interiors & 10 Subway Lines
-## Verifies city:new-york roster (ready=false), all 8 signature/haunted interiors (dark rooms on
+## game/tests/interior_new_york_test.gd — Item 212 + Item 215 New York Roster, 8 Interiors & 10 Subway Lines
+## Verifies city:new-york roster (ready=true from Item 215; unready Distortion gate via scratch roster), all 8 signature/haunted interiors (dark rooms on
 ## subway tunnels only), all 10 subway lines (A/T/B, tunnel_dark, encounter_zone/patrol_at, exit_to),
 ## subway_lines.json, interiors_meta.json, and live headless InteriorView clears + dark state.
 
@@ -76,6 +76,7 @@ func _rm_tree(dir_path: String) -> void:
 	DirAccess.remove_absolute(g)
 
 func _cleanup(nodes: Array = []) -> void:
+	Neighbourhoods.set_config_path_for_tests("")
 	for n in nodes:
 		if n != null and is_instance_valid(n):
 			if n.get_parent() != null:
@@ -201,8 +202,8 @@ func _adjacent_stand_and_face(iv: InteriorView, obj_pos: Vector2i) -> Dictionary
 func _check_roster() -> String:
 	if not Neighbourhoods.has_city("city:new-york"):
 		return "Neighbourhoods missing city:new-york"
-	if Neighbourhoods.is_ready("city:new-york"):
-		return "city:new-york must start ready=false in Item 212"
+	if not Neighbourhoods.is_ready("city:new-york"):
+		return "city:new-york must be ready=true from Item 215 onward"
 	var areas := Neighbourhoods.areas_of("city:new-york")
 	if areas.size() != 22:
 		return "expected 22 NY areas (camp + 8 hoods + 13 legs), got %d" % areas.size()
@@ -217,7 +218,26 @@ func _check_roster() -> String:
 		return "NY finale_open_line mismatch: " + str(nyc.get("finale_open_line", ""))
 	if str(nyc.get("complete_line", "")) != "New York stands whole. Word will spread back at camp.":
 		return "NY complete_line mismatch: " + str(nyc.get("complete_line", ""))
+	var nh_doc := JSON.parse_string(FileAccess.get_file_as_string("res://config/neighbourhoods.json")) as Dictionary
+	var nh_cities: Array = nh_doc.get("cities", []) as Array
+	for ci in range(nh_cities.size()):
+		if nh_cities[ci] is Dictionary and str((nh_cities[ci] as Dictionary).get("place_id", "")) == "city:new-york":
+			var c_copy: Dictionary = (nh_cities[ci] as Dictionary).duplicate(true)
+			c_copy["ready"] = false
+			nh_cities[ci] = c_copy
+	nh_doc["cities"] = nh_cities
+	var unready_path := "user://test/interior_new_york_test/ny_unready_nh.json"
+	var abs_unready := ProjectSettings.globalize_path(unready_path)
+	DirAccess.make_dir_recursive_absolute(abs_unready.get_base_dir())
+	var ufh := FileAccess.open(abs_unready, FileAccess.WRITE)
+	if ufh == null:
+		return "failed to write temp unready roster"
+	ufh.store_string(JSON.stringify(nh_doc))
+	ufh.close()
+	Neighbourhoods.set_config_path_for_tests(unready_path)
 	var field := DistortionFields.get_active_city_field(12345, 480, "city:new-york", ["hood:new-york:chinatown"], 0)
+	Neighbourhoods.set_config_path_for_tests("")
+	DirAccess.remove_absolute(abs_unready)
 	if bool(field.get("active", false)):
 		return "DistortionFields active on ready=false city:new-york"
 	return ""

@@ -19,7 +19,6 @@ const TrainerPicTest := preload("res://tests/trainer_pic_schema_test.gd")
 const TEST_ROOT := "user://test/caricature_new_york_test"
 const TEST_DB_PATH := "user://test/caricature_new_york_test/test.db"
 const TEST_TMP_PATH := "user://test/caricature_new_york_test/test.db.tmp"
-const TEST_CFG_PATH := "user://test/caricature_new_york_test/neighbourhoods.json"
 
 const NYC_SUBWAY_LORE_PATH := "res://data/lore/new-york/subway_lines.json"
 const ALLOWED_FACTIONS: Array[String] = ["seawall", "tollkeepers", "marquee"]
@@ -233,8 +232,8 @@ func _check_leg1_guard_and_f206(aid: String, area: Dictionary, map_dict: Diction
 
 
 func _check_houses_survivors_and_landmarks(comp_by_id: Dictionary, areas: Array) -> bool:
-	if Neighbourhoods.is_ready("city:new-york"):
-		return _fail("city:new-york must remain ready=false until Item 215")
+	if not Neighbourhoods.is_ready("city:new-york"):
+		return _fail("city:new-york must be ready=true from Item 215 onward")
 	var checked_hoods := 0
 	var house_paths: Dictionary = {}
 	for a_v in areas:
@@ -504,19 +503,7 @@ func _tap_key(vp: Viewport, kc: Key) -> void:
 
 
 func _check_live_ny_f195_and_f196(comp_by_id: Dictionary) -> bool:
-	var rf := FileAccess.open("res://config/neighbourhoods.json", FileAccess.READ)
-	if rf == null:
-		return _fail("live F195/F196: missing res://config/neighbourhoods.json")
-	var cfg_dict: Dictionary = JSON.parse_string(rf.get_as_text()) as Dictionary
-	rf.close()
-	for cv in (cfg_dict.get("cities", []) as Array):
-		if str((cv as Dictionary).get("place_id", "")) == "city:new-york":
-			(cv as Dictionary)["ready"] = true
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(TEST_ROOT))
-	var wf := FileAccess.open(ProjectSettings.globalize_path(TEST_CFG_PATH), FileAccess.WRITE)
-	wf.store_string(JSON.stringify(cfg_dict, "  "))
-	wf.close()
-	Neighbourhoods.set_config_path_for_tests(TEST_CFG_PATH)
 
 	DB.close()
 	DB.configure_paths(TEST_DB_PATH, TEST_TMP_PATH)

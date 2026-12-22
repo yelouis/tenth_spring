@@ -2144,7 +2144,7 @@
     },
     {
       "place_id": "city:new-york",
-      "ready": false,
+      "ready": true,
       "finale_open_line": "Five neighbourhoods stand firm — the Battery is open.",
       "complete_line": "New York stands whole. Word will spread back at camp.",
       "camp": {
