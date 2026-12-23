@@ -17,7 +17,7 @@ const PIT_TMP_PATH: String = "user://test/starter_pick_pit_test.db.tmp"
 const NY_DB_PATH: String = "user://test/starter_pick_ny_test.db"
 const NY_TMP_PATH: String = "user://test/starter_pick_ny_test.db.tmp"
 
-const EXPECTED_BODY: String = "Choose the great city nearest your home. The fog lifts there first, and wild Pokémon grow stronger the farther you travel from it."
+const EXPECTED_BODY: String = "Choose the great city nearest your home. The fog lifts there first. Wild Pokémon and trainers keep pace with your team wherever you go."
 
 
 func _cleanup_file(path: String) -> void:

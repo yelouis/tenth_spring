@@ -416,6 +416,7 @@ EXPECTED = [
 	"time_of_day_test",
 	"tool_service_test",
 	"town_map_test",
+	"country_map_test",
 	"trainer_pic_schema_test",
 	"travel_items_test",
 	"ui_layout_960x640_test",

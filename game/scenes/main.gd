@@ -826,6 +826,7 @@ func open_town_map() -> Node:
 		var tm = town_map_scene.instantiate()
 		tm.size = get_viewport_rect().size
 		add_child(tm)
+		tm.call("set_battle_audio", _ensure_main_battle_audio())
 		return tm
 	return null
 
