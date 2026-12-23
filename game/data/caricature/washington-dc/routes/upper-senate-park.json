@@ -115,7 +115,7 @@
         29
       ],
       "facing": "S",
-      "sprite": "ranger",
+      "sprite": "ranger_woman",
       "role": "talk",
       "lines": [
         "Upper Senate Park links the Capitol terrace straight to Union Station.",

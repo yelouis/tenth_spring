@@ -4772,7 +4772,11 @@ func _render_cell_stamps(cx: int, cy: int, item: Dictionary) -> void:
 		var fh: int = int(f.get("h", resolved.get("tile_h", 1)))
 		var fbr: int = mini(fh, maxi(0, int(f.get("base_rows", resolved.get("base_rows", 1)))))
 		var split_ty: int = (fh - fbr) if (fbr > 0 and fh > fbr) else 0
+		var before := created.size()
 		_add_sliced_sprite_to_layers(cx, cell_r0, int(f.get("anchor_gx", 0)), int(f.get("anchor_gy", 0)), fw, fh, split_ty, ftex, 32, 1.0, known_mat, created)
+		if fbr == 0:                         # a bridge deck or a flower bed: ground you walk on, so it lies under everybody (F217)
+			for k in range(before, created.size()):
+				created[k].z_index = -1
 
 	# Outdoor overworld people (1x2 tiles = 32x64 -> overhang top half + feet base half)
 	for pv in people:

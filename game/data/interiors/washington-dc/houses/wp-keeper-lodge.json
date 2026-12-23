@@ -97,7 +97,7 @@
             4
           ],
           "facing": "W",
-          "sprite": "ranger",
+          "sprite": "ranger_woman",
           "role": "talk",
           "text": [
             "When the Stillness came, somebody unlatched every paddock gate so nothing would starve behind wire.",

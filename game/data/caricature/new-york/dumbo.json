@@ -1361,7 +1361,7 @@
         48
       ],
       "facing": "S",
-      "sprite": "ranger",
+      "sprite": "ranger_woman",
       "role": "guard",
       "lines": [
         "Nobody rides till the cranks are turned. A carousel standing still is just a room full of wooden horses.",

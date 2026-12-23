@@ -505,7 +505,7 @@
         9
       ],
       "facing": "N",
-      "sprite": "hiker",
+      "sprite": "ranger_woman",
       "role": "talk",
       "lines": [
         "Roads run out of this city every way: north up the river, west into Jersey, south down the coast.",

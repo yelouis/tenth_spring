@@ -677,7 +677,7 @@
         12
       ],
       "facing": "N",
-      "sprite": "hiker",
+      "sprite": "ranger_woman",
       "role": "talk",
       "lines": [
         "North of here, under Grand Central, a man named Dex Ocampo keeps one line of lights running. He's a Warden.",

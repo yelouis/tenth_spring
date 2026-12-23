@@ -1635,7 +1635,7 @@
         37
       ],
       "facing": "S",
-      "sprite": "ranger",
+      "sprite": "ranger_woman",
       "role": "guard",
       "lines": [
         "The campus steps hold, though frost splits another stone every winter. Nobody's here to reset them.",

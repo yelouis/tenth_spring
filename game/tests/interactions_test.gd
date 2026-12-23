@@ -11,6 +11,7 @@ const CaricatureMap := preload("res://world/caricature/caricature_map.gd")
 const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
 const AssetDB := preload("res://rom/asset_db.gd")
 const InteriorMap := preload("res://world/interior/interior_map.gd")
+const InteriorClearService := preload("res://explore/interior_clear_service.gd")
 const InteriorView := preload("res://world/interior/interior_view.gd")
 const TextTokens := preload("res://ui/text_tokens.gd")
 
@@ -476,7 +477,7 @@ func run_test() -> bool:
 			_cleanup([mv2, main2])
 			return false
 
-	# 11b. All 5 indoor rubble/boulders + all 6 capstones (11 indoor stamp targets)
+	# 11b. All 5 indoor rubble/boulders + DC's 6 capstones, and New York's two decks (F218)
 	var indoor_stamp_cases := [
 		{"iid": "dc:air-and-space", "fl": 0, "stand": Vector2i(5, 7), "face": "E", "exp": "A cracked rock blocks the path. A strong blow could break it."},
 		{"iid": "dc:georgetown-ruins", "fl": 0, "stand": Vector2i(13, 7), "face": "E", "exp": "A cracked rock blocks the path. A strong blow could break it."},
@@ -489,7 +490,17 @@ func run_test() -> bool:
 		{"iid": "dc:library-of-congress", "fl": 1, "stand": Vector2i(16, 9), "face": "E", "exp": "Coded notes cover the desk. Someone left mid-sentence."},
 		{"iid": "dc:lincoln-memorial", "fl": 1, "stand": Vector2i(5, 2), "face": "E", "exp": "Hoofprints are worn deep into the stone dais."},
 		{"iid": "dc:washington-monument", "fl": 2, "stand": Vector2i(8, 2), "face": "N", "exp": "Through the slit, the quiet Mall stretches out below."},
+		{"iid": "new-york:empire-state-building", "fl": 2, "stand": Vector2i(9, 2), "face": "N", "exp": "The streets run dark to both rivers, and the wind hums in the tower above."},
+		{"iid": "new-york:statue-of-liberty", "fl": 2, "stand": Vector2i(7, 2), "face": "N", "exp": "Through the crown's windows the harbour lies flat and still, all the way to the sea."},
 	]
+	# F218: what stands at the end of a building always has something to say.
+	InteriorClearService.load_meta(true)
+	for iid_m in InteriorClearService.list_meta_interior_ids():
+		var md_m := InteriorClearService.get_interior_meta(iid_m)
+		if str(md_m.get("inspect_line", "")).is_empty() and InteriorView._indoor_stamp_line(int(md_m["capstone_stamp_id"])).is_empty():
+			push_error("FAIL [F218]: %s's last piece (stamp %d) says nothing" % [iid_m, int(md_m["capstone_stamp_id"])])
+			_cleanup([mv2, main2])
+			return false
 	for ic in indoor_stamp_cases:
 		var iv_c := InteriorView.new()
 		add_child(iv_c)

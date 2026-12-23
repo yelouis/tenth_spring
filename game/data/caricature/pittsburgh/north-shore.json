@@ -1137,7 +1137,7 @@
         94
       ],
       "facing": "W",
-      "sprite": "ranger",
+      "sprite": "ranger_woman",
       "role": "talk",
       "lines": [
         "I inspected this city's bridges before the Stillness. Four hundred and forty-six of them. I still walk them.",

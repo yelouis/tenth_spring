@@ -83,7 +83,7 @@
         14
       ],
       "facing": "S",
-      "sprite": "ranger",
+      "sprite": "ranger_woman",
       "role": "talk",
       "lines": [
         "Rock Creek winds through the whole ravine. Watch your footing on the ledges.",

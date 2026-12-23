@@ -13,6 +13,7 @@
       "capstone_floor": "2F",
       "capstone_stamp_id": 123,
       "capstone_at": [9, 3],
+      "inspect_line": "The great clock's brass works gleam behind the glass.",
       "clear_line": "You've set the three counterweights and opened the case of the Franklin Institute's great clock."
     },
     {
@@ -25,6 +26,7 @@
       "capstone_floor": "1F",
       "capstone_stamp_id": 123,
       "capstone_at": [10, 2],
+      "inspect_line": "One small painting stands in the case: a river, at first light.",
       "clear_line": "You've turned the last mirror and lit the far gallery of the Philadelphia Museum of Art."
     },
     {
@@ -37,6 +39,7 @@
       "capstone_floor": "1F",
       "capstone_stamp_id": 126,
       "capstone_at": [9, 2],
+      "inspect_line": "A silver inkstand stands on the desk, its ink long dry.",
       "clear_line": "You've rung the three bells and reached the desk in Independence Hall's Assembly Room."
     },
     {

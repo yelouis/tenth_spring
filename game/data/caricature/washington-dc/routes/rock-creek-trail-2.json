@@ -93,7 +93,7 @@
         27
       ],
       "facing": "E",
-      "sprite": "ranger",
+      "sprite": "ranger_woman",
       "role": "talk",
       "lines": [
         "The zoo fences start at the top of this rise. Mind the gates; they've stood open for ten years.",

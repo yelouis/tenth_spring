@@ -6,6 +6,7 @@ extends RefCounted
 ## originally migrated from InteriorView (Item 62).
 
 const AssetDB := preload("res://rom/asset_db.gd")
+const TILE_MAP_PATH := "res://config/emerald_tile_map.json"
 
 const ROLE_TO_SPRITE := {
 	"scholar": "scientist",
@@ -36,23 +37,58 @@ const COAT_BY_KEY := {
 	"young_woman": Color8(208, 126, 92, 255),
 	"child_boy": Color8(88, 146, 206, 255),
 	"child_girl": Color8(216, 138, 174, 255),
-	"ranger": Color8(64, 134, 86, 255),
+	"ranger": Color8(192, 62, 66, 255),
+	"ranger_woman": Color8(178, 56, 74, 255),
 	"scientist": Color8(198, 204, 214, 255),
 	"sailor": Color8(66, 108, 176, 255),
 	"gentleman": Color8(88, 72, 142, 255),
 	"hiker": Color8(146, 92, 58, 255),
 	"lamplighter": Color8(184, 144, 72, 255),
+	"lass": Color8(68, 82, 124, 255),
+	"woman_1": Color8(84, 138, 196, 255),
+	"woman_2": Color8(76, 156, 94, 255),
+	"youngster": Color8(110, 154, 198, 255),
+	"boy_1": Color8(88, 146, 206, 255),
 }
 
 static var _rom_tex_cache: Dictionary = {}
 static var _atlas_img_cache: Dictionary = {}
 static var _fallback_cache: Dictionary = {}
+static var _known_people_keys: Dictionary = {}
+static var _known_people_loaded: bool = false
+static var _reported_unknown: Dictionary = {}
 
 
 static func clear_cache() -> void:
 	_rom_tex_cache.clear()
 	_atlas_img_cache.clear()
 	_fallback_cache.clear()
+	_known_people_keys.clear()
+	_known_people_loaded = false
+	_reported_unknown.clear()
+
+
+static func known_people_keys() -> Dictionary:
+	if _known_people_loaded:
+		return _known_people_keys
+	_known_people_loaded = true
+	_known_people_keys.clear()
+	if FileAccess.file_exists(TILE_MAP_PATH):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(TILE_MAP_PATH))
+		if parsed is Dictionary:
+			var ppl: Variant = (parsed as Dictionary).get("people_sprites", {})
+			if ppl is Dictionary:
+				for k in (ppl as Dictionary).keys():
+					_known_people_keys[str(k)] = true
+	return _known_people_keys
+
+
+static func has_known_person(key: String) -> bool:
+	return known_people_keys().has(key)
+
+
+static func reported_unknown_keys() -> Dictionary:
+	return _reported_unknown.duplicate()
 
 
 static func resolve_sprite_key(sprite_key: String, role: String = "") -> String:
@@ -82,6 +118,12 @@ static func resolve_texture(
 	var key := resolve_sprite_key(sprite_key, role)
 	var dir := normalize_facing(facing)
 
+	if not has_known_person(key):
+		if not _reported_unknown.has(key):
+			_reported_unknown[key] = true
+			push_error("No street picture named '%s'" % key)
+		return null
+
 	if not force_fallback:
 		var bundle: Variant = AssetDB.people_sprite_atlas(cache_dir)
 		if bundle is Dictionary:
@@ -89,13 +131,12 @@ static func resolve_texture(
 			var tex: Texture2D = bdict.get("texture", null)
 			var info: Dictionary = bdict.get("json", {})
 			var ppl_map: Dictionary = info.get("people", {})
-			var target_key := key if ppl_map.has(key) else ("town_woman" if ppl_map.has("town_woman") else "")
-			if tex != null and not target_key.is_empty():
-				var entry: Dictionary = ppl_map[target_key]
+			if tex != null and ppl_map.has(key):
+				var entry: Dictionary = ppl_map[key]
 				var rect_arr: Array = entry.get(dir, entry.get("S", []))
 				if rect_arr.size() >= 4:
 					var rid_id := tex.get_rid().get_id()
-					var ckey := "%s|%s|%s|%d" % [cache_dir, target_key, dir, rid_id]
+					var ckey := "%s|%s|%s|%d" % [cache_dir, key, dir, rid_id]
 					if _rom_tex_cache.has(ckey):
 						return _rom_tex_cache[ckey]
 					var atlas_img: Image = _atlas_img_cache.get(rid_id, null)
@@ -113,6 +154,8 @@ static func resolve_texture(
 
 
 static func _build_fallback_texture(key: String, facing: String) -> Texture2D:
+	if not has_known_person(key):
+		return null
 	var ckey := "%s|%s" % [key, facing]
 	if _fallback_cache.has(ckey):
 		return _fallback_cache[ckey]

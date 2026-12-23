@@ -13,6 +13,7 @@
       "capstone_floor": "2F",
       "capstone_stamp_id": 131,
       "capstone_at": [10, 17],
+      "inspect_line": "The great wheel stands taller than you do, its cable worn bright.",
       "clear_line": "You've balanced the Duquesne Incline's counterweights and set its great wheel turning."
     },
     {
@@ -25,6 +26,7 @@
       "capstone_floor": "2F",
       "capstone_stamp_id": 126,
       "capstone_at": [9, 22],
+      "inspect_line": "The lectern's wood is worn smooth where a hundred teachers leaned on it.",
       "clear_line": "You've found the four classroom keys and opened the lectern in the last Nationality Room."
     },
     {
@@ -37,6 +39,7 @@
       "capstone_floor": "1F",
       "capstone_stamp_id": 126,
       "capstone_at": [9, 2],
+      "inspect_line": "The cabin's desk faces the track, so the night man could watch every car.",
       "clear_line": "You've thrown the Hot Metal Bridge's three track switches and reached its control cabin."
     },
     {

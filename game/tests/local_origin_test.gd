@@ -7,6 +7,7 @@ const MapViewerScene := preload("res://world/map_view.tscn")
 const NeighbourhoodProgress := preload("res://world/neighbourhood_progress.gd")
 const CaricatureWalkerGrid := preload("res://world/caricature/caricature_walker_grid.gd")
 const PlayerWalker := preload("res://world/player_walker.gd")
+const OutdoorFixtures := preload("res://world/caricature/outdoor_fixtures.gd")
 
 const TEST_DB_PATH := "user://test/local_origin_test.db"
 const TEST_TMP_PATH := "user://test/local_origin_test.db.tmp"
@@ -50,6 +51,8 @@ func run_test() -> bool:
 	NeighbourhoodProgress.set_demo_override_for_tests(1)
 	NeighbourhoodProgress.demo_force_open(DB, "hood:washington-dc:national-mall")
 	NeighbourhoodProgress.demo_force_open(DB, "hood:washington-dc:dupont-circle")
+	NeighbourhoodProgress.demo_force_open(DB, "hood:washington-dc:georgetown")
+	NeighbourhoodProgress.demo_force_open(DB, "hood:washington-dc:woodley-park")
 
 	var mv = MapViewerScene.instantiate()
 	mv.set_force_no_rom(true)
@@ -128,6 +131,22 @@ func run_test() -> bool:
 				NeighbourhoodProgress.set_demo_override_for_tests(-1)
 				_cleanup_db()
 				return _fail("F88 %s: expected base sprite at render_y=%.1f near x=%.1f" % [lbl, expected_obj_foot_y, obj_rx])
+
+	# 1b. Falsifier (F217): a bridge's deck is ground. Every piece of it lies under the player who stands on it (z_index < 0 in the
+	# player's own layer). Before, it sorted in front of them and hid all but their hair.
+	for spot in [["hood:washington-dc:georgetown", Vector2i(19, 112), "em_bridge_v_deck"], ["hood:washington-dc:woodley-park", Vector2i(25, 24), "em_bridge_h_deck"]]:
+		mv.place_player_in_area(spot[0], spot[1], "S", false)
+		var g: Vector2i = CaricatureWalkerGrid.local_to_global(mv._caricature_compiled_by_area[spot[0]], spot[1].x, spot[1].y)
+		var cell: Vector2i = CaricatureWalkerGrid.global_tile_to_cell(g.x, g.y)
+		mv._render_cell(cell.x, cell.y)
+		var deck: Texture2D = OutdoorFixtures.resolve_texture(spot[2], mv._force_no_rom, mv._tile_cache_dir)["texture"]
+		var pieces: Array = base_layer.get_children().filter(func(n: Node) -> bool: return n is Sprite2D and (n as Sprite2D).texture == deck)
+		var over: int = pieces.filter(func(n: Node) -> bool: return (n as Sprite2D).z_index >= 0).size()
+		if pieces.is_empty() or over > 0:
+			mv.queue_free()
+			NeighbourhoodProgress.set_demo_override_for_tests(-1)
+			_cleanup_db()
+			return _fail("F217 %s: every deck piece must lie under the player; %d of %d don't" % [spot[0], over, pieces.size()])
 
 	# Also verify distortion field rect + overview chunks + fog overlay stay < 1,000,000 px from zero
 	var camp_comp: Dictionary = mv._caricature_compiled_by_area["camp:washington-dc"]

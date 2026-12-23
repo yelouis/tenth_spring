@@ -3895,11 +3895,11 @@
     },
     "shopkeeper": {
       "frame_offsets": [
-        4988728,
-        4988984,
-        4989240
+        5040568,
+        5040824,
+        5041080
       ],
-      "palette_offset": 4905208
+      "palette_offset": 4905144
     },
     "elder_man": {
       "frame_offsets": [
@@ -3927,11 +3927,11 @@
     },
     "town_woman": {
       "frame_offsets": [
-        4908856,
-        4909112,
-        4909368
+        4950328,
+        4950584,
+        4950840
       ],
-      "palette_offset": 4905208
+      "palette_offset": 4905144
     },
     "young_man": {
       "frame_offsets": [
@@ -3951,11 +3951,11 @@
     },
     "child_boy": {
       "frame_offsets": [
-        4906552,
-        4906808,
-        4907064
+        4908856,
+        4909112,
+        4909368
       ],
-      "palette_offset": 4905176
+      "palette_offset": 4905208
     },
     "child_girl": {
       "frame_offsets": [
@@ -3967,25 +3967,33 @@
     },
     "ranger": {
       "frame_offsets": [
-        4950328,
-        4950584,
-        4950840
+        4963384,
+        4963640,
+        4963896
       ],
-      "palette_offset": 4905144
+      "palette_offset": 4905176
+    },
+    "ranger_woman": {
+      "frame_offsets": [
+        4965688,
+        4965944,
+        4966200
+      ],
+      "palette_offset": 4905176
     },
     "scientist": {
+      "frame_offsets": [
+        4993336,
+        4993592,
+        4993848
+      ],
+      "palette_offset": 4905208
+    },
+    "sailor": {
       "frame_offsets": [
         5000248,
         5000504,
         5000760
-      ],
-      "palette_offset": 4905144
-    },
-    "sailor": {
-      "frame_offsets": [
-        4974904,
-        4975160,
-        4975416
       ],
       "palette_offset": 4905144
     },
@@ -3999,9 +4007,9 @@
     },
     "hiker": {
       "frame_offsets": [
-        4970296,
-        4970552,
-        4970808
+        5011768,
+        5012024,
+        5012280
       ],
       "palette_offset": 4905144
     },
@@ -4012,6 +4020,46 @@
         4973112
       ],
       "palette_offset": 4905240
+    },
+    "lass": {
+      "frame_offsets": [
+        4995640,
+        4995896,
+        4996152
+      ],
+      "palette_offset": 4905240
+    },
+    "woman_1": {
+      "frame_offsets": [
+        4927288,
+        4927544,
+        4927800
+      ],
+      "palette_offset": 4905144
+    },
+    "woman_2": {
+      "frame_offsets": [
+        4936504,
+        4936760,
+        4937016
+      ],
+      "palette_offset": 4905208
+    },
+    "youngster": {
+      "frame_offsets": [
+        4970296,
+        4970552,
+        4970808
+      ],
+      "palette_offset": 4905144
+    },
+    "boy_1": {
+      "frame_offsets": [
+        4908856,
+        4909112,
+        4909368
+      ],
+      "palette_offset": 4905208
     }
   },
   "player_sprites": {

@@ -409,6 +409,7 @@ EXPECTED = [
 	"slice3_encounters_test",
 	"spread_test",
 	"starter_pick_test",
+	"street_people_test",
 	"street_pokemon_test",
 	"subway_line_test",
 	"tall_grass_rustle_test",

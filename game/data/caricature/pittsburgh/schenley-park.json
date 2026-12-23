@@ -1240,7 +1240,7 @@
         53
       ],
       "facing": "S",
-      "sprite": "ranger",
+      "sprite": "ranger_woman",
       "role": "guard",
       "lines": [
         "Nobody goes into the glasshouse while the stoves are cold. The cold gets in with them.",

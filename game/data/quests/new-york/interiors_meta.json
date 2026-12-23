@@ -36,6 +36,7 @@
       ],
       "capstone_stamp_id": 123,
       "capstone_floor": "1F",
+      "inspect_line": "The booth's clock has four faces. All four stopped at the same minute.",
       "clear_line": "You've whispered through the gallery's four corners and opened the information booth's clock case."
     },
     {
@@ -52,6 +53,7 @@
       ],
       "capstone_stamp_id": 119,
       "capstone_floor": "3F",
+      "inspect_line": "The streets run dark to both rivers, and the wind hums in the tower above.",
       "clear_line": "You've unsealed the Empire State Building's stairwells and looked out from its deck."
     },
     {
@@ -68,6 +70,7 @@
       ],
       "capstone_stamp_id": 123,
       "capstone_floor": "B1",
+      "inspect_line": "The case stands above the tide line on the wall. The water never reached it.",
       "clear_line": "You've drained the museum's flooded station and opened the fossil's case."
     },
     {
@@ -86,6 +89,7 @@
       ],
       "capstone_stamp_id": 119,
       "capstone_floor": "3F",
+      "inspect_line": "Through the crown's windows the harbour lies flat and still, all the way to the sea.",
       "clear_line": "You've climbed the Statue of Liberty landing by landing and lit the lamp in her crown."
     },
     {
@@ -102,6 +106,7 @@
       ],
       "capstone_stamp_id": 131,
       "capstone_floor": "1F",
+      "inspect_line": "The wheel's great hub is taller than you are, and slick with new grease.",
       "clear_line": "You've freed the Wonder Wheel's brakes and set its great hub turning."
     },
     {

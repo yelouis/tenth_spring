@@ -1879,8 +1879,6 @@ static func _indoor_stamp_line(stamp_id: int) -> String:
 			return "Coded notes cover the desk. Someone left mid-sentence."
 		130: # int_sanctum_dais
 			return "Hoofprints are worn deep into the stone dais."
-		119: # int_obs_slit_window
-			return "Through the slit, the quiet Mall stretches out below."
 		_:
 			return ""
 
@@ -2051,8 +2049,11 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 			elif r_act == "dialogue":
 				open_dialogue(r_eval.get("lines", []) as Array)
 				return true
-		var st_line := _indoor_stamp_line(sid)
 		var is_capstone := bool(st.get("capstone", false))
+		# What stands at the end of a building is that building's own, so its row says the line; the shared ones fit any place (F218).
+		var st_line := str(InteriorClearService.get_interior_meta(iid_st).get("inspect_line", "")) if is_capstone else ""
+		if st_line.is_empty():
+			st_line = _indoor_stamp_line(sid)
 		if not st_line.is_empty() or is_capstone:
 			var cap_lines: Array[String] = []
 			if not st_line.is_empty():

@@ -43,7 +43,7 @@
       "facing": "W",
       "npc_id": "npc_lincoln_b1_trainer_1",
       "npc_name": "Keeper Ines",
-      "sprite": "ranger",
+      "sprite": "ranger_woman",
       "trainer_pic": 20,
       "role": "talk",
       "party_limit": 1,

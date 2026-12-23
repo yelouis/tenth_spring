@@ -282,7 +282,7 @@
         {
           "id": "nyc_es_keeper",
           "name": "Keeper Margaux",
-          "sprite": "ranger",
+          "sprite": "ranger_woman",
           "at": [
             11,
             3
