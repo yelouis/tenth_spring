@@ -419,6 +419,7 @@ EXPECTED = [
 	"town_map_test",
 	"country_map_test",
 	"trainer_pic_schema_test",
+	"trainer_pictures_test",
 	"travel_items_test",
 	"ui_layout_960x640_test",
 	"walkability_parity_test",
@@ -907,11 +908,34 @@ def main():
 		print("\n[ART PIPELINE ERROR] Art pipeline test suite missing")
 		sys.exit(1)
 	print("=== Art Pipeline Test Suite ===")
-	art_res = subprocess.run([sys.executable, "-I", art_pipeline_test_path], cwd=repo_root)
-	if art_res.returncode != 0:
+	art_res = subprocess.run([sys.executable, "-I", art_pipeline_test_path], cwd=repo_root, stderr=subprocess.PIPE, text=True)
+	sys.stderr.write(art_res.stderr)
+	art_ran = re.search(r"^Ran (\d+) tests? in ", art_res.stderr, re.M)
+	if art_res.returncode != 0 or art_ran is None:
 		print("\n[ART PIPELINE TEST FAIL] Art pipeline unit tests failed.")
 		sys.exit(1)
-	print("[ART PIPELINE TESTS OK] 52 art pipeline tests passed.\n")
+	print(f"[ART PIPELINE TESTS OK] {art_ran.group(1)} art pipeline tests passed.\n")
+
+	# Trainer Pictures Check & Unit Test Suite (Item 232 / Decision 157)
+	check_trainers_path = os.path.join(repo_root, "tools", "art_pipeline", "check_trainers.py")
+	test_check_trainers_path = os.path.join(repo_root, "tools", "art_pipeline", "test_check_trainers.py")
+	trainers_dir = os.path.join(game_dir, "assets", "original", "trainers")
+	trainers_json_path = os.path.join(trainers_dir, "trainers.json")
+	if not (os.path.exists(check_trainers_path) and os.path.exists(test_check_trainers_path) and os.path.exists(trainers_json_path)):
+		print("\n[TRAINERS ERROR] Trainer checker, unit tests, or trainers.json missing")
+		sys.exit(1)
+	print("=== Trainer Pictures Check & Unit Tests (Item 232) ===")
+	tr_chk_res = subprocess.run([sys.executable, "-I", check_trainers_path, trainers_json_path, trainers_dir], cwd=repo_root)
+	if tr_chk_res.returncode != 0:
+		print("\n[TRAINERS FAIL] Trainer pictures check failed.")
+		sys.exit(1)
+	tr_test_res = subprocess.run([sys.executable, "-I", test_check_trainers_path], cwd=repo_root, stderr=subprocess.PIPE, text=True)
+	sys.stderr.write(tr_test_res.stderr)
+	tr_ran = re.search(r"^Ran (\d+) tests? in ", tr_test_res.stderr, re.M)
+	if tr_test_res.returncode != 0 or tr_ran is None:
+		print("\n[TRAINER CHECKER TEST FAIL] Trainer checker unit tests failed.")
+		sys.exit(1)
+	print(f"[TRAINER CHECKER TESTS OK] {tr_ran.group(1)} trainer checker tests passed.\n")
 
 	# Black/White Sprite & Gen 8 Data Pack Spike Test Suites (Items 10 & 29)
 	bw_spike_test_path = os.path.join(repo_root, "tools", "rom_spike", "test_bw_sprite_spike.py")

@@ -8,6 +8,7 @@ extends RefCounted
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const EmeraldFontRef := preload("res://ui/emerald_font.gd")
 const EmeraldBattleUiRef := preload("res://rom/emerald_battle_ui.gd")
+const TrainerPicturesRef := preload("res://world/trainer_pictures.gd")
 
 const FRAME_DT: float = 1.0 / 60.0
 const INTRO_SLIDE_FRAMES: int = 80; const HEALTHBOX_SLIDE_FRAMES: int = 23
@@ -41,6 +42,7 @@ const INK_WHITE := Color8(255, 255, 255, 255); const SHADOW_DARK := Color8(40, 4
 const PANEL_FILL := Color8(18, 22, 34, 205); const PANEL_EDGE := Color8(110, 120, 150, 230)
 
 var _scene: Control; var _canvas: Control; var _cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR; var _no_rom: bool = false
+var _trainers_root: String = TrainerPicturesRef.ROOT
 var _move_effect_hook: Callable = Callable(); var _on_queue_drained: Callable = Callable()
 var trainer_sprite: TextureRect; var enemy_trainer_sprite: TextureRect; var anim_fx_layer: Control; var ball_sprite: TextureRect; var burst_layer: Control
 var flash_overlay: ColorRect; var stat_mask_enemy: TextureRect; var stat_mask_player: TextureRect
@@ -109,6 +111,9 @@ func set_cache(cache_dir: String, no_rom: bool) -> void:
 	_cache_dir = cache_dir if not cache_dir.strip_edges().is_empty() else AssetDBRef.DEFAULT_CACHE_DIR; _no_rom = no_rom
 	if level_up_box != null and level_up_box.visible: _render_level_up_box_page()
 
+func set_trainers_root(root: String) -> void:
+	_trainers_root = root if not root.strip_edges().is_empty() else TrainerPicturesRef.ROOT
+
 func set_move_effect_hook(cb: Callable) -> void: _move_effect_hook = cb
 func set_queue_drained_cb(cb: Callable) -> void: _on_queue_drained = cb
 func is_busy() -> bool: return (not _cur.is_empty()) or (not _queue.is_empty())
@@ -151,7 +156,9 @@ func _atlas_frame(sheet: Texture2D, idx: int, fw: int, fh: int) -> Texture2D:
 	if sheet == null: return null
 	var at := AtlasTexture.new(); at.atlas = sheet; at.region = Rect2(float(idx * fw), 0.0, float(fw), float(fh)); return at
 
-func _get_enemy_trainer_tex(trainer_pic: int) -> Texture2D:
+func _get_enemy_trainer_tex(trainer_pic: int, trainer_sprite: String = "") -> Texture2D:
+	if not trainer_sprite.is_empty() and TrainerPicturesRef.has(trainer_sprite, _trainers_root):
+		return TrainerPicturesRef.battle_texture(trainer_sprite, _trainers_root)
 	if trainer_pic >= 0 and trainer_pic < EmeraldBattleUiRef.TRAINER_FRONT_COUNT:
 		var tex := _anim_tex("trainer_front_%03d.png" % trainer_pic)
 		if tex != null: return tex
@@ -319,7 +326,7 @@ func _init_step(t: String) -> void:
 			if enemy_trainer_sprite != null:
 				enemy_trainer_sprite.visible = is_tr
 				if is_tr:
-					enemy_trainer_sprite.texture = _get_enemy_trainer_tex(int(_cur.get("trainer_pic", -1)))
+					enemy_trainer_sprite.texture = _get_enemy_trainer_tex(int(_cur.get("trainer_pic", -1)), str(_cur.get("trainer_sprite", "")))
 					enemy_trainer_sprite.position = ENEMY_TRAINER_SLIDE_START_POS
 					enemy_trainer_sprite.scale = OPP_BASE_SCALE
 			trainer_sprite.texture = _get_trainer_frame(int(_cur.get("sprite_index", 0)), 0)

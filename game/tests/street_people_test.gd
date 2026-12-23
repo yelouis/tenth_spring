@@ -4,6 +4,7 @@ extends Node
 ## Contract: docs/agent_execution_guide.md §3.2, docs/design_art_direction.md §1.
 
 const PeopleSprites := preload("res://world/people_sprites.gd")
+const TrainerPictures := preload("res://world/trainer_pictures.gd")
 const RomImporter := preload("res://rom/importer.gd")
 const AssetDB := preload("res://rom/asset_db.gd")
 
@@ -47,6 +48,7 @@ func _rm_tree(path: String) -> void:
 
 func _cleanup() -> void:
 	PeopleSprites.clear_cache()
+	TrainerPictures.clear_cache()
 	AssetDB.clear_tile_atlas_cache()
 	_rm_tree(TEST_FAKE_ROM_CACHE)
 	_rm_tree(TEST_ROM_CACHE)
@@ -110,6 +112,8 @@ func _check_data_sprites(ppl_table: Dictionary) -> bool:
 	var known := {}
 	for k in ppl_table.keys():
 		known[str(k)] = true
+	for tk in TrainerPictures.trainer_ids().keys():
+		known[str(tk)] = true
 
 	var files: Array[String] = []
 	for root_dir in DATA_DIRS:

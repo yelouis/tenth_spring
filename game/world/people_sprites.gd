@@ -6,6 +6,7 @@ extends RefCounted
 ## originally migrated from InteriorView (Item 62).
 
 const AssetDB := preload("res://rom/asset_db.gd")
+const TrainerPicturesRef := preload("res://world/trainer_pictures.gd")
 const TILE_MAP_PATH := "res://config/emerald_tile_map.json"
 
 const ROLE_TO_SPRITE := {
@@ -66,6 +67,7 @@ static func clear_cache() -> void:
 	_known_people_keys.clear()
 	_known_people_loaded = false
 	_reported_unknown.clear()
+	TrainerPicturesRef.clear_cache()
 
 
 static func known_people_keys() -> Dictionary:
@@ -108,15 +110,12 @@ static func normalize_facing(facing: String) -> String:
 	return "S"
 
 
-static func resolve_texture(
-	sprite_key: String,
-	facing: String = "S",
-	role: String = "",
-	force_fallback: bool = false,
-	cache_dir: String = AssetDB.DEFAULT_CACHE_DIR
-) -> Texture2D:
+static func resolve_texture(sprite_key: String, facing: String = "S", role: String = "", force_fallback: bool = false, cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, trainers_root: String = TrainerPicturesRef.ROOT) -> Texture2D:
 	var key := resolve_sprite_key(sprite_key, role)
 	var dir := normalize_facing(facing)
+
+	if TrainerPicturesRef.has(key, trainers_root):
+		return TrainerPicturesRef.street_texture(key, dir, trainers_root)
 
 	if not has_known_person(key):
 		if not _reported_unknown.has(key):

@@ -597,9 +597,11 @@ class StyleTests(unittest.TestCase):
         self.assertTrue(waived["waived"])
         self.assertIn("0.000 gap", waived["value"])
 
-        # Waiving any technical check other than background_clear raises ValueError.
-        with self.assertRaises(ValueError):
-            al.technical_checks(sprite, spec(check_waivers=["fill"]), rep)
+        # Waiving any technical check other than background_clear raises ValueError: every one of them, by name (F216).
+        for name in sorted(checks_by_name(sprite, spec(), rep)):
+            if name != "background_clear":
+                with self.assertRaises(ValueError, msg="%s must not be waivable" % name):
+                    al.technical_checks(sprite, spec(check_waivers=[name]), rep)
 
         # End-to-end validate_art --work counts only the waived row as passing and marks it waived in checks.csv.
         with tempfile.TemporaryDirectory() as work:
