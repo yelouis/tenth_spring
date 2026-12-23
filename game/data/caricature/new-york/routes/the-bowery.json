@@ -1,307 +1,155 @@
 {
   "schema": 1,
   "id": "route:new-york:the-bowery#1",
-  "rows": [
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTT--====#=--TTTTTTTTTTT",
-    "TTTTTTTTTTT-======#-=TTTTTTTTTTT",
-    "TTTTTTTTTTT--======--TTTTTTTTTTT",
-    "TTTTTTTTTTT--======#=TTTTTTTTTTT",
-    "TTTTTT-----*-=#====,=---#-TTTTTT",
-    "TTTTTT---=-,-=T=*=*#-#--##TTTTTT",
-    "TTTTTT----#--#==#==-#=-,-,TTTTTT",
-    "TTTTTT--=---#======#----=-TTTTTT",
-    "TTTTTT#---=*=======----=--TTTTTT",
-    "TTTTTT-*-#*,-=T#==#----=--TTTTTT",
-    "TTTTTTTTTTT*-#=#===*-TTTTTTTTTTT",
-    "TTTTTTTTTTT,,====#*-=TTTTTTTTTTT",
-    "TTTTTTTTTTT-,#=====--TTTTTTTTTTT",
-    "TTTTTTTTTTT--======-*TTTTTTTTTTT",
-    "TTTTTTTTTTT=-=#====,-TTTTTTTTTTT",
-    "TTTTTTTTTTT--=#====,#TTTTTTTTTTT",
-    "TTTTTT--###-=======,-#--*-TTTTTT",
-    "TTTTTT,---=-*=T##==-,-#--#TTTTTT",
-    "TTTTTT=-*-,-*======,#-----TTTTTT",
-    "TTTTTT---#---=======-#=#-#TTTTTT",
-    "TTTTTT,-=----======,==--*-TTTTTT",
-    "TTTTTT-*---#==T==##,---#*=TTTTTT",
-    "TTTTTTTTTTT-#======--TTTTTTTTTTT",
-    "TTTTTTTTTTT--======#-TTTTTTTTTTT",
-    "TTTTTTTTTTT-##=====--TTTTTTTTTTT",
-    "TTTTTTTTTTT--==*=#=,-TTTTTTTTTTT",
-    "TTTTTTTTTTT,#==##==--TTTTTTTTTTT",
-    "TTTTTTTTTTT=-===##==-TTTTTTTTTTT",
-    "TTTTTT--#----#=*==*--=---#TTTTTT",
-    "TTTTTT-,,,--*====#=---,-=-TTTTTT",
-    "TTTTTT##-*==#==T===,#=---#TTTTTT",
-    "TTTTTT--*----#=#=#*-#--#--TTTTTT",
-    "TTTTTT-,=-#--==#=#==,---=-TTTTTT",
-    "TTTTTT,-#----=#===*,------TTTTTT",
-    "TTTTTTTTTTT=-=T=*==,=TTTTTTTTTTT",
-    "TTTTTTTTTTT--======--TTTTTTTTTTT",
-    "TTTTTTTTTTT=,#====#,-TTTTTTTTTTT",
-    "TTTTTTTTTTT--======-,TTTTTTTTTTT",
-    "TTTTTTTTTTT,-==*==#==TTTTTTTTTTT",
-    "TTTTTTTTTTT-,======-#TTTTTTTTTTT",
-    "TTTTTT--,--*-#======---#=-TTTTTT",
-    "TTTTTT,#=----#======#=,---TTTTTT",
-    "TTTTTT,-,-,=-=#====-----#-TTTTTT",
-    "TTTTTT--,#--#######-#=,---TTTTTT",
-    "TTTTTT-,*#=-#######-=-,=--TTTTTT",
-    "TTTFFFFFFFFFFFF#FFFFFFFFFFFFFTTT",
-    "TTTTTTTTTTT-#######--TTTTTTTTTTT",
-    "TTTTTTTTTTT-#######--TTTTTTTTTTT",
-    "TTTTTTTTTTT-!=##====,TTTTTTTTTTT",
-    "TTTTTTTTTTT*#*=====--TTTTTTTTTTT",
-    "TTTTTTTTTTT#-*======-TTTTTTTTTTT",
-    "TTTTTTTTTTT#-======--TTTTTTTTTTT",
-    "TTTTTT-=,,-==#**===-,,---=TTTTTT",
-    "TTTTTT--,--=-=*====--*---,TTTTTT",
-    "TTTTTT---,---==#*==-,=,-#-TTTTTT",
-    "TTTTTT-=--*--#T====*-#-,#-TTTTTT",
-    "TTTTTT-#--,#-==*===,-#---,TTTTTT",
-    "TTTTTT=#=--,-===*==,--=#-,TTTTTT",
-    "TTTTTTTTTTT-,======--TTTTTTTTTTT",
-    "TTTTTTTTTTT--=T====#-TTTTTTTTTTT",
-    "TTTTTTTTTTT--======--TTTTTTTTTTT",
-    "TTTTTTTTTTT*#======#-TTTTTTTTTTT",
-    "TTTTTTTTTTT=-=#====*#TTTTTTTTTTT",
-    "TTTTTTTTTTT#-====##--TTTTTTTTTTT",
-    "TTTTTT--,---##=====*----##TTTTTT",
-    "TTTTTT#--###-===#==-=---,-TTTTTT",
-    "TTTTTT---#--#=======-#-#-,TTTTTT",
-    "TTTTTT------##======,*,,--TTTTTT",
-    "TTTTTT=-----,=T#===##,-=--TTTTTT",
-    "TTTTTT*,-#-#*=#===##,-#--#TTTTTT",
-    "TTTTTTTTTTT--==#===--TTTTTTTTTTT",
-    "TTTTTTTTTTT--===##=-#TTTTTTTTTTT",
-    "TTTTTTTTTTT-#=T====--TTTTTTTTTTT",
-    "TTTTTTTTTTT--==#==#-,TTTTTTTTTTT",
-    "TTTTTTTTTTT#-======--TTTTTTTTTTT",
-    "TTTTTTTTTTT--==*===-------TTTTTT",
-    "TTTTTT#*=*-*-======-------TTTTTT",
-    "TTTTTT--,-,--======---,---TTTTTT",
-    "TTTTTT--,-#,#======*--,-,-TTTTTT",
-    "TTTTTT---**--=*====--*----TTTTTT",
-    "TTTTTT-##==,-=T=#==,=-,--=TTTTTT",
-    "TTTTTT--,*,#,=*====#----#,TTTTTT",
-    "TTTTTTTTTTT,=======-,TTTTTTTTTTT",
-    "TTTTTTTTTTT,-*======-TTTTTTTTTTT",
-    "TTTTTTTTTTT--=T====#=TTTTTTTTTTT",
-    "TTTTTTTTTTT--======--TTTTTTTTTTT",
-    "TTTTTTTTTTT=,#======-TTTTTTTTTTT",
-    "TTTTTTTTTTT--=====#=#TTTTTTTTTTT",
-    "TTTTTTTTTTT--#==*==--TTTTTTTTTTT",
-    "TTTTTTTTTTT,,===#==-#TTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT"
-  ],
   "faction": "seawall",
+  "rows": [
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTT#====..TTTTTTTTTTTT",
+    "TTTTTTTTTTTTT#====...TTTTTTTTTTT",
+    "TTTTTTT...TTT#===....TTTTTTTTTTT",
+    "TTTTTT!,,.TTT#===....TTTTTTTTTTT",
+    "TTTT...,,.TT.#====..TTTTTTTTTTTT",
+    "TTTT..TT,,...#====..TTTTTTTTTTTT",
+    "TTTT..,,,,....#===..TTTTTTTTTTTT",
+    "TTTTT.,,,,....#===..T.....TTTTTT",
+    "TTTTT.,,,..TT.#===..T.....TTTTTT",
+    "TTTTTTT...TTT.#===..T.....TTTTTT",
+    "TTTTTTTT..TT..#===..T.....TTTTTT",
+    "TTTTTTTTTTTT..#====#####..TTTTTT",
+    "TTTTTTTTTTTT..#====#####TTTTTTTT",
+    "TTTTTTTTTTTT...#===#.TTTTTTTTTTT",
+    "TTTTTTTTTTTT...#===...TTTTTTTTTT",
+    "TTTTTTTTTTTT..........TTTTTTTTTT",
+    "TTTTT......TT....###.....TTTTTTT",
+    "TTTTT......T....##==....TTTTTTTT",
+    "TTTTT..........##===.....TTTTTTT",
+    "TTTTT.........##===###...TTTTTTT",
+    "TTTTT........##===T###...TTTTTTT",
+    "TTTTT.......##===#T###....TTTTTT",
+    "TTTTT......##===##T###..,,,TTTTT",
+    "TTTTT.....##===#####==.,,,,TTTTT",
+    "TTTTT.....#===#####===.,,,,TTTTT",
+    "TTTTT.....#==######===.,,,,TTTTT",
+    "TTTTT.....#==######===...,,TTTTT",
+    "TTTTT..####==#####====.....TTTTT",
+    "TTTTTTT####==#####====......TTTT",
+    "TTTTTTTTT.#==#####===.......TTTT",
+    "TTTTTTTTT.#==#**##===......TTTTT",
+    "TTTTTTTTT.#==#####===....TTTTTTT",
+    "TTTTTTTTT.#==#####===...TTTTTTTT",
+    "TTTTTTTTT.#===###.#==.TTTTTTTTTT",
+    "TTTTTTTTT...===#..#==..TTTTTTTTT",
+    "TTTTTTTTT....===...##..TTTTTTTTT",
+    "TTTTTTTTT....#==...##..TTTTTTTTT",
+    "TTTTTTTTTT.T.#===.....T....TTTTT",
+    "TTTTTTTTTTTT...===....T....TTTTT",
+    "TTTTTTTTTTTT....==....T....TTTTT",
+    "TTTTTT^^TTTT...............TTTTT",
+    "TTTTTT^^TTTT..###########..TTTTT",
+    "TTTTTTTTTTTT..#===#######TTTTTTT",
+    "TTTTTTTTTTTT.T#===.....TTTTTTTTT",
+    "TTTTTTTTTTTT..#===...TTTTTTTTTTT",
+    "TTTTTTTTTTTTTT####FFFTTTTTTTTTTT",
+    "TTTTTTTTTTTTT.#===..TTTTTTTTTTTT",
+    "TTTTTTTTT..TT.#===...TTTT^^TTTTT",
+    "TTTTTTTTT..TT.#===..TTTTT^^TTTTT",
+    "TTTTTTTT...TT.#===..TTTTTTTTTTTT",
+    "TTTTT.......TT#===...TTTTTTTTTTT",
+    "TTTTT...,,,...#===...TTTTTTTTTTT",
+    "TTTTT,,T,,,...#===...TTTTTTTTTTT",
+    "TTTTT,,T,,,,.##===...TTTTTTTTTTT",
+    "TTTTT,,,,,,,.#====....TTTTTTTTTT",
+    "TTTTT..,,,..##====....TTTTTTTTTT",
+    "TTTTT..,,,..#====...TTTTTTTTTTTT",
+    "TTTTTTT....##====...TTTTTTTTTTTT",
+    "TTTTTTTT...#====....TTTTTTTTTTTT",
+    "TTTTTTTT..##====...TT.....TTTTTT",
+    "TTTTTTTTT.#====...TTT.....TTTTTT",
+    "TTTTTTTT..#====...TTT.....TTTTTT",
+    "TTTTTTT...#===..TTTTT.....TTTTTT",
+    "TTTTTTTT..#===##########..TTTTTT",
+    "TTTTTTTT.T#===##########TTTTTTTT",
+    "TTTTTTTTTT#===...T......TTTTTTTT",
+    "TTTTTTTTT##===...T......TTTTTTTT",
+    "TTTTTTT..#====..........TTTTTTTT",
+    "TTTTTTTT.#====..........TTTTTTTT",
+    "TTTTTTTT.#===...TT......TTTTTTTT",
+    "TTTTTTT..#===..TTT......TTTTTTTT",
+    "TTTTTTTT.#===...TT......TTTTTTTT",
+    "TTTTTTTTT#===...TT......TTTTTTTT",
+    "TTTTTTTTT#===....T......TTTTTTTT",
+    "TTTTTTTTT#===....T......TTTTTTTT",
+    "TTTTTTTTT#====..........TTTTTTTT",
+    "TTTTTTT.T#====########..TTTTTTTT",
+    "TTTTTTT...#====#######TTTTTTTTTT",
+    "TTTTTTT...#====..TTT..TTTTTTTTTT",
+    "TTTTTTTT...#===..TTTTTT...TTTTTT",
+    "TTTTTTTT...#====..TT.,,,,..TTTTT",
+    "TTTTT......#====...T.,,,,..TTTTT",
+    "TTTTT.......#====..T,,,,,,,TTTTT",
+    "TTTTT....T..#====..,,,,,,,,TTTTT",
+    "TTTTT....T...#===..,,,,,,,,TTTTT",
+    "TTTTT.########===...,,,,,,..TTTT",
+    "TTTTTT########===...TTT,,...TTTT",
+    "TTTTTTTTTTTTT#===...TTT..TTTTTTT",
+    "TTTTTTTTTTTTT#====..TTTTTTTTTTTT",
+    "TTTTTTTTTTTTT#====..TTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT"
+  ],
   "lamp": null,
   "openings": [
-    {
-      "side": "S",
-      "at": 14,
-      "width": 4
-    },
-    {
-      "side": "N",
-      "at": 14,
-      "width": 4
-    }
+    {"side": "S", "at": 14, "width": 4},
+    {"side": "N", "at": 14, "width": 4}
   ],
   "objects": [
-    {
-      "stamp": "house_m_a__teal",
-      "at": [
-        21,
-        78
-      ]
-    }
+    {"stamp": "standing_block_6x11_b", "at": [5, 19]},
+    {"stamp": "house_m_b", "at": [21, 62]},
+    {"stamp": "ruined_block_6x11_a", "at": [18, 68]},
+    {"stamp": "house_s_b__purple", "at": [23, 40]},
+    {"stamp": "house_s_a__green", "at": [5, 84]},
+    {"stamp": "house_m_a__teal", "at": [21, 10]}
+  ],
+  "fixtures": [
+    {"kind": "em_crate_stack", "at": [13, 49]},
+    {"kind": "em_crate_wood", "at": [19, 49]},
+    {"kind": "em_crate_green", "at": [12, 46]},
+    {"kind": "em_statue", "at": [15, 30]},
+    {"kind": "em_streetlamp", "at": [19, 38]},
+    {"kind": "em_streetlamp", "at": [10, 64]},
+    {"kind": "em_streetlamp", "at": [13, 28]},
+    {"kind": "em_streetlamp", "at": [19, 15]},
+    {"kind": "em_streetlamp", "at": [14, 51]},
+    {"kind": "em_streetlamp", "at": [9, 75]},
+    {"kind": "em_crate_wood", "at": [14, 48]},
+    {"kind": "em_crate_wood", "at": [15, 48]},
+    {"kind": "em_crate_green", "at": [17, 48]}
   ],
   "signs": [
-    {
-      "at": [
-        17,
-        50
-      ],
-      "text": "Seawall ground. The waterline is held. Face one of us, or keep to the tunnels."
-    },
-    {
-      "at": [
-        17,
-        91
-      ],
-      "text": "The Bowery"
-    },
-    {
-      "at": [
-        17,
-        4
-      ],
-      "text": "The Bowery"
-    },
-    {
-      "at": [
-        11,
-        32
-      ],
-      "text": "Cooper Union Foundation Building"
-    }
+    {"at": [18, 91], "text": "The Bowery"},
+    {"at": [18, 6], "text": "The Bowery"},
+    {"at": [9, 31], "text": "Cooper Union Foundation Building"},
+    {"at": [18, 51], "text": "Seawall ground. The waterline is held. Face one of us, or keep to the tunnels."}
   ],
   "people": [
-    {
-      "id": "nyc_rt_the_bowery",
-      "name": "Clarence",
-      "at": [
-        15,
-        48
-      ],
-      "facing": "S",
-      "sprite": "town_man",
-      "role": "trainer",
-      "lines": [
-        "The Bowery's Seawall ground, all the way up to Cooper Square. We hold our meetings in the Cooper Union's hall.",
-        "Strangers walk our street once they've faced one of us. Ready? If not, the 6 runs right under your feet."
-      ],
-      "guard": {
-        "faction": "seawall",
-        "battle_id": "nyc_guard_the_bowery",
-        "team": [
-          {
-            "dex": 534
-          },
-          {
-            "dex": 68
-          },
-          {
-            "dex": 297
-          },
-          {
-            "dex": 526
-          },
-          {
-            "dex": 76
-          },
-          {
-            "dex": 214
-          }
-        ],
-        "trainer_pic": 74,
-        "prompt_text": "Battle Clarence?",
-        "intro_lines": [
-          "The Bowery's Seawall ground, all the way up to Cooper Square. We hold our meetings in the Cooper Union's hall.",
-          "Strangers walk our street once they've faced one of us. Ready? If not, the 6 runs right under your feet."
-        ],
-        "decline_lines": [
-          "Then go round by the tunnels. The waterline stays shut to you."
-        ],
-        "win_lines": [
-          "You'll do. The Bowery's open to you, and I'll tell the others you earned it."
-        ],
-        "after_line": "Lincoln once spoke in the Cooper Union's great hall. Somebody still talks too long there every month. Usually me.",
-        "aside_at": [
-          14,
-          49
-        ]
-      }
-    }
+    {"id": "nyc_rt_the_bowery", "name": "Clarence", "at": [16, 48], "facing": "S", "sprite": "town_man", "role": "trainer", "lines": ["The Bowery's Seawall ground, all the way up to Cooper Square. We hold our meetings in the Cooper Union's hall.", "Strangers walk our street once they've faced one of us. Ready? If not, the 6 runs right under your feet."], "guard": {"faction": "seawall", "battle_id": "nyc_guard_the_bowery", "team": [{"dex": 534}, {"dex": 68}, {"dex": 297}, {"dex": 526}, {"dex": 76}, {"dex": 214}], "trainer_pic": 74, "prompt_text": "Battle Clarence?", "intro_lines": ["The Bowery's Seawall ground, all the way up to Cooper Square. We hold our meetings in the Cooper Union's hall.", "Strangers walk our street once they've faced one of us. Ready? If not, the 6 runs right under your feet."], "decline_lines": ["Then go round by the tunnels. The waterline stays shut to you."], "win_lines": ["You'll do. The Bowery's open to you, and I'll tell the others you earned it."], "after_line": "Lincoln once spoke in the Cooper Union's great hall. Somebody still talks too long there every month. Usually me.", "aside_at": [15, 49]}}
   ],
   "street_pokemon": [
-    {
-      "at": [
-        14,
-        16
-      ],
-      "dex": 52,
-      "zone": "retail"
-    },
-    {
-      "at": [
-        17,
-        29
-      ],
-      "dex": 431,
-      "zone": "retail"
-    },
-    {
-      "at": [
-        14,
-        41
-      ],
-      "dex": 81,
-      "zone": "retail"
-    },
-    {
-      "at": [
-        17,
-        54
-      ],
-      "dex": 568,
-      "zone": "retail"
-    },
-    {
-      "at": [
-        14,
-        67
-      ],
-      "dex": 16,
-      "zone": "retail"
-    },
-    {
-      "at": [
-        17,
-        79
-      ],
-      "dex": 19,
-      "zone": "retail"
-    }
+    {"at": [11, 71], "dex": 52, "zone": "retail"},
+    {"at": [25, 26], "dex": 431, "zone": "retail"},
+    {"at": [6, 58], "dex": 81, "zone": "retail"},
+    {"at": [13, 17], "dex": 568, "zone": "retail"},
+    {"at": [20, 36], "dex": 16, "zone": "retail"},
+    {"at": [10, 84], "dex": 19, "zone": "retail"}
   ],
   "hidden_items": [
-    {
-      "at": [
-        11,
-        15
-      ],
-      "item": "{item:26}"
-    },
-    {
-      "at": [
-        20,
-        27
-      ],
-      "item": "{item:27}"
-    },
-    {
-      "at": [
-        11,
-        39
-      ],
-      "item": "{item:28}"
-    },
-    {
-      "at": [
-        20,
-        52
-      ],
-      "item": "{item:3}"
-    },
-    {
-      "at": [
-        11,
-        64
-      ],
-      "item": "{item:17}"
-    },
-    {
-      "at": [
-        20,
-        77
-      ],
-      "item": "{item:18}"
-    }
+    {"at": [25, 83], "item": "{item:26}"},
+    {"at": [21, 66], "item": "{item:28}"},
+    {"at": [17, 78], "item": "{item:3}"},
+    {"at": [15, 61], "item": "{item:17}"},
+    {"at": [12, 39], "item": "{item:18}"}
   ]
 }

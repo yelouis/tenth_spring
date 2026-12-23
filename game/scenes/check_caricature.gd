@@ -7,6 +7,7 @@ const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
 const Neighbourhoods := preload("res://world/neighbourhoods.gd")
 const CaricatureMap := preload("res://world/caricature/caricature_map.gd")
 const CaricatureCheck := preload("res://world/caricature/caricature_check.gd")
+const CityPlanCheck := preload("res://world/caricature/city_plan_check.gd")
 
 const CLASS_TO_CHAR: Dictionary = {
 	TileSynth2.TILE_GRASS: ".",
@@ -162,6 +163,16 @@ func _ready() -> void:
 						)
 						if not cp_ok:
 							any_failed = true
+						var stand_ins := {}
+						for a_v in Neighbourhoods.areas_of(pid):
+							var a_id := str((a_v as Dictionary)["id"])
+							stand_ins[a_id] = CityPlanCheck.stand_ins(compiled_by_id[a_id], a_v)
+						var plan: Dictionary = CityPlanCheck.check(pid, {}, stand_ins)
+						print(CityPlanCheck.line(plan))
+						if not bool(plan["ok"]):
+							any_failed = true
+							for note in plan["notes"]:
+								print("CARICATURE_PLAN   %s" % note)
 						if show_preview:
 							_print_city_preview(pid, compiled_by_id)
 

@@ -154,6 +154,7 @@ const MAX_SIGN_SHARE_ROUTE: float = 1.0 / 3.0
 const MAX_ITEM_SHARE_ROUTE: float = 0.5
 const MAX_DOOR_SHARE_ROUTE: float = 1.0 / 3.0
 const MAX_OPEN_GROUND_ROUTE: float = 0.13
+const MAX_SCENERY_IN_PATCH := 48 # a patch that is three quarters open water or deep wood is scenery, never a pasted block
 const MAX_REPEAT_8X8_ROUTE: int = 5
 const MIN_TALL_GRASS_FACTION_ROUTE: float = 0.05
 const MAX_TALL_GRASS_FACTION_ROUTE: float = 0.10
@@ -2450,6 +2451,7 @@ static func check_town(compiled: Dictionary, area: Dictionary, town_rect_overrid
 			var parts := PackedStringArray()
 			parts.resize(64)
 			var p_i := 0
+			var scenery_n := 0
 			for dy in range(8):
 				var row_off := (y0 + dy) * w + x0
 				for dx in range(8):
@@ -2463,11 +2465,13 @@ static func check_town(compiled: Dictionary, area: Dictionary, town_rect_overrid
 					var fx_here := int(tile_fix[gi])
 					if c_here != first_cls or st_here != 0 or fx_here != 0:
 						uniform = false
+					if c_here == TileSynth2.TILE_WATER or c_here == TileSynth2.TILE_TREE:
+						scenery_n += 1
 					parts[p_i] = "%d:%d:%d:%d" % [c_here, m_here, st_here, fx_here]
 					p_i += 1
 				if not all_town:
 					break
-			if not all_town or uniform:
+			if not all_town or uniform or scenery_n >= MAX_SCENERY_IN_PATCH:
 				continue
 			var key := ",".join(parts)
 			var coords: Array = patch_seen.get(key, [])
@@ -2856,6 +2860,7 @@ static func check_route_ground(compiled: Dictionary, area: Dictionary, town_rect
 			var parts := PackedStringArray()
 			parts.resize(64)
 			var p_i := 0
+			var scenery_n := 0
 			for dy in range(8):
 				var row_off := (y0 + dy) * w + x0
 				for dx in range(8):
@@ -2869,11 +2874,13 @@ static func check_route_ground(compiled: Dictionary, area: Dictionary, town_rect
 					var fx_here := int(tile_fix[gi])
 					if c_here != first_cls or st_here != 0 or fx_here != 0:
 						uniform = false
+					if c_here == TileSynth2.TILE_WATER or c_here == TileSynth2.TILE_TREE:
+						scenery_n += 1
 					parts[p_i] = "%d:%d:%d:%d" % [c_here, m_here, st_here, fx_here]
 					p_i += 1
 				if not all_reg:
 					break
-			if not all_reg or uniform:
+			if not all_reg or uniform or scenery_n >= MAX_SCENERY_IN_PATCH:
 				continue
 			var key := ",".join(parts)
 			var coords: Array = patch_seen.get(key, [])

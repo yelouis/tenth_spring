@@ -37,8 +37,8 @@
           "exit_to": {
             "area_id": "hood:new-york:chinatown",
             "at": [
-              43,
-              69
+              33,
+              66
             ],
             "route_id": "route:new-york:manhattan-bridge"
           }
@@ -52,8 +52,8 @@
           "exit_to": {
             "area_id": "hood:new-york:chinatown",
             "at": [
-              43,
-              69
+              33,
+              66
             ],
             "route_id": "route:new-york:manhattan-bridge"
           }
@@ -580,8 +580,8 @@
           "exit_to": {
             "area_id": "hood:new-york:dumbo",
             "at": [
-              74,
-              58
+              87,
+              25
             ],
             "route_id": "route:new-york:manhattan-bridge"
           }
@@ -595,8 +595,8 @@
           "exit_to": {
             "area_id": "hood:new-york:dumbo",
             "at": [
-              74,
-              58
+              87,
+              25
             ],
             "route_id": "route:new-york:manhattan-bridge"
           }

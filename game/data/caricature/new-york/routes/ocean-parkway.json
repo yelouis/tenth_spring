@@ -1,579 +1,331 @@
 {
   "schema": 1,
   "id": "route:new-york:ocean-parkway#1",
-  "rows": [
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTT--#=#=#=#-TTTTTTTTTTT",
-    "TTTTTTTTTTT,-===#==,#TTTTTTTTTTT",
-    "TTTTTTTTTTT#-======--TTTTTTTTTTT",
-    "TTTTTTTTTTT#=##=*=#,-TTTTTTTTTTT",
-    "TTTTTT-=--=--=*=====-##=*-TTTTTT",
-    "TTTTTT-=#---==T===##,=-#*=TTTTTT",
-    "TTTTTT-=-----==#==#=-=----TTTTTT",
-    "TTTTTT-------===*==##----#TTTTTT",
-    "TTTTTT=#-#---==#=**#-,,###TTTTTT",
-    "TTTTTT,--=---=T===*#-=#-=-TTTTTT",
-    "TTTTTTTTTTT***===#=#-TTTTTTTTTTT",
-    "TTTTTTTTTTT-,====#=*#TTTTTTTTTTT",
-    "TTTTTTTTTTT*-====*=--TTTTTTTTTTT",
-    "TTTTTTTTTTT--#======#TTTTTTTTTTT",
-    "TTTTTTTTTTT--===*==,#TTTTTTTTTTT",
-    "TTTTTTTTTTT--=====#--TTTTTTTTTTT",
-    "TTTTTT,-=-=-*===#==----=--TTTTTT",
-    "TTTTTT--#==-=*=====---#-*,TTTTTT",
-    "TTTTTT-------==#===-,-==##TTTTTT",
-    "TTTTTT----##-=T====--,-**-TTTTTT",
-    "TTTTTT------,==*#==-#=-*--TTTTTT",
-    "TTTTTT---#-=,=====*---#=#=TTTTTT",
-    "TTTTTTTTTTT,=======--TTTTTTTTTTT",
-    "TTTTTTTTTTT-,=T=#==#,TTTTTTTTTTT",
-    "TTTTTTTTTTT--==#===#,TTTTTTTTTTT",
-    "TTTTTTTTTTT#-======-=TTTTTTTTTTT",
-    "TTTTTTTTTTT#-======,#TTTTTTTTTTT",
-    "TTTTTTTTTTT#-=T==#=,-TTTTTTTTTTT",
-    "TTTTTT-##-,-##==*==--#---,TTTTTT",
-    "TTTTTT-=---,-#======-#--=-TTTTTT",
-    "TTTTTT#,--*--==#===--,#---TTTTTT",
-    "TTTTTT,=-,---==##==----#=-TTTTTT",
-    "TTTTTT---,*#-======------,TTTTTT",
-    "TTTTTT-,#--#####===--#-=--TTTTTT",
-    "TTTTTTTTTTT=-=#====#=TTTTTTTTTTT",
-    "TTTTTTTTTTT#,=====#,-TTTTTTTTTTT",
-    "TTTTTTTTTTT--==#T##-=TTTTTTTTTTT",
-    "TTTTTTTTTTT-#==#=#=-,TTTTTTTTTTT",
-    "TTTTTTTTTTT-!*===*#,-TTTTTTTTTTT",
-    "TTTTTTTTTTT=-====#=-,TTTTTTTTTTT",
-    "TTTTTT-,=---====T==,-#--=-TTTTTT",
-    "TTTTTT---,#--===#==#--,--#TTTTTT",
-    "TTTTTT---#--,=====*--=-#-#TTTTTT",
-    "TTTTTT##-*-,,===#==-#-----TTTTTT",
-    "TTTTTT-*--,=-=T====,*==,--TTTTTT",
-    "TTTTTT----#-#=#====----#-#TTTTTT",
-    "TTTTTTTTTTT-#====#=-*TTTTTTTTTTT",
-    "TTTTTTTTTTT=-=======-TTTTTTTTTTT",
-    "TTTTTTTTTTT-,======--TTTTTTTTTTT",
-    "TTTTTTTTTTT--======*-TTTTTTTTTTT",
-    "TTTTTTTTTTT--====#==-TTTTTTTTTTT",
-    "TTTTTTTTTTT#*======-=TTTTTTTTTTT",
-    "TTTTTT,#----,=======--*--,TTTTTT",
-    "TTTTTT*=,-=#-=T====--,---*TTTTTT",
-    "TTTTTT,=#-,=*====##-----*-TTTTTT",
-    "TTTTTT----=--======-=-,-,-TTTTTT",
-    "TTTTTT-*,--**====*##--=--,TTTTTT",
-    "TTTTTT,-#-#--=T=====,#-=--TTTTTT",
-    "TTTTTTTTTTT--====#=#-TTTTTTTTTTT",
-    "TTTTTTTTTTT#,#=====,-TTTTTTTTTTT",
-    "TTTTTTTTTTT,-==#===--TTTTTTTTTTT",
-    "TTTTTTTTTTT--=T====--TTTTTTTTTTT",
-    "TTTTTTTTTTT=,=#=#==#=TTTTTTTTTTT",
-    "TTTTTTTTTTT--======*=TTTTTTTTTTT",
-    "TTTTTT=-,#---=*====--,=---TTTTTT",
-    "TTTTTT-----##=#=====#-,#--TTTTTT",
-    "TTTTTT--,---,=#====--,,---TTTTTT",
-    "TTTTTT----,-#======--#--*,TTTTTT",
-    "TTTTTT-#-----======-------TTTTTT",
-    "TTTTTT--*=#--===#==---##-#TTTTTT",
-    "TTTTTTTTTTT*-#T==#=--TTTTTTTTTTT",
-    "TTTTTTTTTTT=,=====*#-TTTTTTTTTTT",
-    "TTTTTTTTTTT-=*=====--TTTTTTTTTTT",
-    "TTTTTTTTTTT##==##==-=TTTTTTTTTTT",
-    "TTTTTTTTTTT,==T===#-#TTTTTTTTTTT",
-    "TTTTTTTTTTT-,=====#-#TTTTTTTTTTT",
-    "TTTTTT,#--,,#=#====-#-,-=-TTTTTT",
-    "TTTTTT-#--,#-=#===*=#-----TTTTTT",
-    "TTTTTT--,---,=T#===-#--=--TTTTTT",
-    "TTTTTT=#*=-=-#=====---=---TTTTTT",
-    "TTTTTT-------*=====-*=---,TTTTTT",
-    "TTTTTT---,,--======---,-*-TTTTTT",
-    "TTTTTTTTTTT,-#=*===,#TTTTTTTTTTT",
-    "TTTTTTTTTTT--====#=-,TTTTTTTTTTT",
-    "TTTTTTTTTTT--*=====*-TTTTTTTTTTT",
-    "TTTTTTTTTTT,====#==#-TTTTTTTTTTT",
-    "TTTTTTTTTTT--==T===-=TTTTTTTTTTT",
-    "TTTTTTTTTTT--=#==*=,-TTTTTTTTTTT",
-    "TTTTTT*#--*--======--,--=-TTTTTT",
-    "TTTTTT-,*----======-=--#--TTTTTT",
-    "TTTTTT=---=-#=T###=#---=--TTTTTT",
-    "TTTTTT==-,---==#===,----#-TTTTTT",
-    "TTTTTT-,=--=#==###=--,----TTTTTT",
-    "TTTTTT--,=---=====#--=---#TTTTTT",
-    "TTTTTTTTTTT--=T====,=TTTTTTTTTTT",
-    "TTTTTTTTTTT-#======#=TTTTTTTTTTT",
-    "TTTTTTTTTTT,,=*====!=TTTTTTTTTTT",
-    "TTTTTTTTTTT--===*#=-,TTTTTTTTTTT",
-    "TTTTTTTTTTT--==#====-TTTTTTTTTTT",
-    "TTTTTTTTTTT--#=====#-TTTTTTTTTTT",
-    "TTTTTT--=---=======,---##-TTTTTT",
-    "TTTTTT-,-#,--====*=------,TTTTTT",
-    "TTTTTT-==-*=##==#===#,#---TTTTTT",
-    "TTTTTT---*-,#=T====-,---,-TTTTTT",
-    "TTTTTT#-#,--,====*===,-,-=TTTTTT",
-    "TTTTTT=#-*#-=#*#==#--==--#TTTTTT",
-    "TTTTTTTTTTT#-====*=-#TTTTTTTTTTT",
-    "TTTTTTTTTTT-*=T===#--TTTTTTTTTTT",
-    "TTTTTTTTTTT-*#==#==--TTTTTTTTTTT",
-    "TTTTTTTTTTT-#*==#==#-TTTTTTTTTTT",
-    "TTTTTTTTTTT--==*===-=TTTTTTTTTTT",
-    "TTTTTTTTTTT-,=T==#=--TTTTTTTTTTT",
-    "TTTTTT--=,-#-=====*-#=----TTTTTT",
-    "TTTTTT#*-*-,-=#==#=--#-*--TTTTTT",
-    "TTTTTT#--#*##======,-----=TTTTTT",
-    "TTTTTT---=--========-###--TTTTTT",
-    "TTTTTT#----=-======-,*---#TTTTTT",
-    "TTTTTT-----#,=====#---,=,#TTTTTT",
-    "TTTTTTTTTTT-===*=##,-TTTTTTTTTTT",
-    "TTTTTTTTTTT--=*=====#TTTTTTTTTTT",
-    "TTTTTTTTTTT--=#=#=#,#TTTTTTTTTTT",
-    "TTTTTTTTTTT-==#===*#,TTTTTTTTTTT",
-    "TTTTTTTTTTT,-======##TTTTTTTTTTT",
-    "TTTTTTTTTTT-#######--TTTTTTTTTTT",
-    "TTTTTT##----#######------=TTTTTT",
-    "TTTFFFFFFFFFFFF#FFFFFFFFFFFFFTTT",
-    "TTTTTT=---,-#######--=--==TTTTTT",
-    "TTTTTT--=-#-#######---=-=-TTTTTT",
-    "TTTTTT----,--=#==#=-#,=,#-TTTTTT",
-    "TTTTTT-,-==,,=T====#=-----TTTTTT",
-    "TTTTTTTTTTT-#=##===,,TTTTTTTTTTT",
-    "TTTTTTTTTTT--*=====--TTTTTTTTTTT",
-    "TTTTTTTTTTT#,======--TTTTTTTTTTT",
-    "TTTTTTTTTTT=-===#==#-TTTTTTTTTTT",
-    "TTTTTTTTTTT-,=#=====,TTTTTTTTTTT",
-    "TTTTTTTTTTT--=======-TTTTTTTTTTT",
-    "TTTTTT=,-----=====#------,TTTTTT",
-    "TTTTTT#,,,-===T===#--#=-,-TTTTTT",
-    "TTTTTT-,#-#,,=*====#-=---,TTTTTT",
-    "TTTTTT-,##*-=======*--,,*-TTTTTT",
-    "TTTTTT------=*==#=*,-=--,-TTTTTT",
-    "TTTTTT---#---=T====#-*----TTTTTT",
-    "TTTTTTTTTTT,-======--TTTTTTTTTTT",
-    "TTTTTTTTTTT-,===*=*#-TTTTTTTTTTT",
-    "TTTTTTTTTTT--**=#===-TTTTTTTTTTT",
-    "TTTTTTTTTTT*==T*#==*=TTTTTTTTTTT",
-    "TTTTTTTTTTT-###=#==--TTTTTTTTTTT",
-    "TTTTTTTTTTT--====#=--TTTTTTTTTTT",
-    "TTTTTT-------=*=#=#-,=---=TTTTTT",
-    "TTTTTT,-#----===#==,--##*=TTTTTT",
-    "TTTTTT-#--==#======--#**==TTTTTT",
-    "TTTTTT#---,,-==*===--#--#=TTTTTT",
-    "TTTTTT--,-,--===#=#-,-----TTTTTT",
-    "TTTTTT#*-#-#!=====#*----,-TTTTTT",
-    "TTTTTTTTTTT-====T=#-=TTTTTTTTTTT",
-    "TTTTTTTTTTT-====*==#=TTTTTTTTTTT",
-    "TTTTTTTTTTT-===#===,-TTTTTTTTTTT",
-    "TTTTTTTTTTT=,======--TTTTTTTTTTT",
-    "TTTTTTTTTTT-,#T====,-TTTTTTTTTTT",
-    "TTTTTTTTTTT--#====*--TTTTTTTTTTT",
-    "TTTTTT=-,=---=*====---=,#-TTTTTT",
-    "TTTTTT--#,--#=====#-,*----TTTTTT",
-    "TTTTTT,---#,#=T==##-#-,#,=TTTTTT",
-    "TTTTTT=#----,======-,-,,,-TTTTTT",
-    "TTTTTT,--,-,-##====-=-=,--TTTTTT",
-    "TTTTTT=*,=--#*#==*=*=-----TTTTTT",
-    "TTTTTTTTTTT,-======--TTTTTTTTTTT",
-    "TTTTTTTTTTT-#======--TTTTTTTTTTT",
-    "TTTTTTTTTTT--===#==,=TTTTTTTTTTT",
-    "TTTTTTTTTTT,=#===*=,#TTTTTTTTTTT",
-    "TTTTTTTTTTT--=====##-TTTTTTTTTTT",
-    "TTTTTTTTTTT,#=T==#==-TTTTTTTTTTT",
-    "TTTTTT*=,-=#-*=====-=-=---TTTTTT",
-    "TTTTTT,-=-#-===###==--=-=-TTTTTT",
-    "TTTTTT-##*-,===#====#,=-=-TTTTTT",
-    "TTTTTT-----,-=T====,-,---*TTTTTT",
-    "TTTTTT=,---=-=*===*-=-=*--TTTTTT",
-    "TTTTTT--,-#--=#====---,=-=TTTTTT",
-    "TTTTTTTTTTT,-===*=#,#TTTTTTTTTTT",
-    "TTTTTTTTTTT,##T=====#TTTTTTTTTTT",
-    "TTTTTTTTTTT--=====#--TTTTTTTTTTT",
-    "TTTTTTTTTTT,=====#=--TTTTTTTTTTT",
-    "TTTTTTTTTTT,-===*#=#-TTTTTTTTTTT",
-    "TTTTTTTTTTT#-======##TTTTTTTTTTT",
-    "TTTTTT*-=,---===#==-,-,,-,TTTTTT",
-    "TTTTTT---=,-,==**==--,=,--TTTTTT",
-    "TTTTTT--#----=#====#-=-,,=TTTTTT",
-    "TTTTTT-*,-,-#=#=#==-*#*=*-TTTTTT",
-    "TTTTTT-,-=====T====-*-=-#,TTTTTT",
-    "TTTTTT,-#----#=====-=----=TTTTTT",
-    "TTTTTTTTTTT--======-,TTTTTTTTTTT",
-    "TTTTTTTTTTT#-*=====--TTTTTTTTTTT",
-    "TTTTTTTTTTT,-*T====--TTTTTTTTTTT",
-    "TTTTTTTTTTT=##=====,-TTTTTTTTTTT",
-    "TTTTTTTTTTT,-=#====-=TTTTTTTTTTT",
-    "TTTTTTTTTTT-========-TTTTTTTTTTT",
-    "TTTTTT=#-----=T#===*,-==#-TTTTTT",
-    "TTTTTT=#---===*=====------TTTTTT",
-    "TTTTTT*----*-#=====-=,--*=TTTTTT",
-    "TTTTTT-----,-======--*=-*-TTTTTT",
-    "TTTTTT--#-==,===#===#-*-,-TTTTTT",
-    "TTTTTT----#,##=====-=--,-,TTTTTT",
-    "TTTTTTTTTTT--#=#===#,TTTTTTTTTTT",
-    "TTTTTTTTTTT--#=*===*,TTTTTTTTTTT",
-    "TTTTTTTTTTT=##T#====-TTTTTTTTTTT",
-    "TTTTTTTTTTT#=======--TTTTTTTTTTT",
-    "TTTTTTTTTTT--=*====#-TTTTTTTTTTT",
-    "TTTTTTTTTTT*##===*=*-TTTTTTTTTTT",
-    "TTTTTT=,=----=T==#=,--=-=-TTTTTT",
-    "TTTTTT=---,#=#==##=---#--=TTTTTT",
-    "TTTTTT---##--=#=#==--*,--#TTTTTT",
-    "TTTTTT#------#==#=*!----,=TTTTTT",
-    "TTTTTT----,-#=T===*---#-#-TTTTTT",
-    "TTTTTT=-=--#-=#====---=---TTTTTT",
-    "TTTTTTTTTTT-#=#=*==--TTTTTTTTTTT",
-    "TTTTTTTTTTT--=#====-=TTTTTTTTTTT",
-    "TTTTTTTTTTT--=====#*,TTTTTTTTTTT",
-    "TTTTTTTTTTT--======-#TTTTTTTTTTT",
-    "TTTTTTTTTTT#,======--TTTTTTTTTTT",
-    "TTTTTTTTTTT--=##===-=TTTTTTTTTTT",
-    "TTTTTT#--=#-##=*=#=,----#-TTTTTT",
-    "TTTTTT,---#--=T==#=---*=,=TTTTTT",
-    "TTTTTT---=---======,---=--TTTTTT",
-    "TTTTTT-=-----=*==#=---,==-TTTTTT",
-    "TTTTTT-*--=-#======-,-*-,-TTTTTT",
-    "TTTTTT=---#--=T====-,=--#-TTTTTT",
-    "TTTTTTTTTTT--#===##--TTTTTTTTTTT",
-    "TTTTTTTTTTT=-======,-TTTTTTTTTTT",
-    "TTTTTTTTTTT=,======,-TTTTTTTTTTT",
-    "TTTTTTTTTTT,-=T====-#TTTTTTTTTTT",
-    "TTTTTTTTTTT=#=*=##=--TTTTTTTTTTT",
-    "TTTTTTTTTTT#-===#==--TTTTTTTTTTT",
-    "TTTTTT=--,-,-=##===,-#----TTTTTT",
-    "TTTTTT-===,-,=====##---=--TTTTTT",
-    "TTTTTT,-=-*#-=#====-,#=---TTTTTT",
-    "TTTTTT=--,--#=====#------#TTTTTT",
-    "TTTTTT*--#-#=#=====--,----TTTTTT",
-    "TTTTTT=----,-#==#==#-=---#TTTTTT",
-    "TTTTTTTTTTT#,=T===#--TTTTTTTTTTT",
-    "TTTTTTTTTTT##======--TTTTTTTTTTT",
-    "TTTTTTTTTTT##====##,,TTTTTTTTTTT",
-    "TTTTTTTTTTT--======,-TTTTTTTTTTT",
-    "TTTTTTTTTTT--=T===#--TTTTTTTTTTT",
-    "TTTTTTTTTTT--#=##*=#*TTTTTTTTTTT",
-    "TTTTTTTTTTT,=======--TTTTTTTTTTT",
-    "TTTTTTTTTTT-===#===,-TTTTTTTTTTT",
-    "TTTTTTTTTTT=-=##===--TTTTTTTTTTT",
-    "TTTTTTTTTTT-=======--TTTTTTTTTTT",
-    "TTTTTTTTTTT--==#===--TTTTTTTTTTT",
-    "TTTTTTTTTTT--=======-TTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT"
-  ],
   "faction": "tollkeepers",
+  "rows": [
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTT..====.TTTTTTTTTTTTT",
+    "TTTTTTTTTTTT..====.TTTTTTTTTTTTT",
+    "TTTTTTTTTTTT..===...TTTTTTTTTTTT",
+    "TTTTTTTTTTTTT.===....TTTTTTTTTTT",
+    "TTTTTTTTTTTTT.===...TTTTTTTTTTTT",
+    "TTTTTTTTTTTT..===...TTTTTTTTTTTT",
+    "TTTTTTTTTTTT.====...TTTTTTTTTTTT",
+    "TTTTTTTTTT...====.....TTTTTTTTTT",
+    "TTTTTTT.....====........T!TTTTTT",
+    "TTTTTTT.....====..TT......TTTTTT",
+    "TTTTTT.....====..TTTT.....TTTTTT",
+    "TTTTTT....=====..TTTT..T...TTTTT",
+    "TTTTT.....====...TTTTTTTT...TTTT",
+    "TTTT.....====...TTTTTTTTTT..TTTT",
+    "TTTTTT...====....TTTTTTTTT..TTTT",
+    "TTTTTTT.====....TTTTTTTTTT..TTTT",
+    "TTTTTTT.====....TTTTTTTTT...TTTT",
+    "TTTTTTT.===.....TTTTT~~~T...TTTT",
+    "TTTTTT..===...TTTT~~~~~~~TT.TTTT",
+    "TTTTTT..===...TTT~~~~~~~~TT.TTTT",
+    "TTTTTT..===..TTT~~~~~~~~~~T.TTTT",
+    "TTTTTT..===..TTT~~~~~~~~~~TTTTTT",
+    "TTTTTTT.===....T~~~~~~~~~~~~TTTT",
+    "TTTTTTT.====...T~~~~~~~~~~~~TTTT",
+    "TTTTTTT.====...~~~~~~~~~~~~TTTTT",
+    "TTTTTTT..===..~~~~~~~~~~~~~TTTTT",
+    "TTTTTTT..===..~~~~~~~~~~~~~TTTTT",
+    "TTTTTT...===..TT~~~~~~~~~~~TTTTT",
+    "TTTTTT...===..TTT~~~~~~~~~~TTTTT",
+    "TTTTTTT..===...TTT~~~~~~~~~TTTTT",
+    "TTTTTTT..===...TTTT~~~~~~~~TTTTT",
+    "TTTTTTT..===...TTTT~~~~~~~~TTTTT",
+    "TTTTTTT..====..TTTT~~~~~~~~TTTTT",
+    "TTTTTTTT.====...~~~~~~~~~TTTTTTT",
+    "TTTTTTTT..===...~~~~~~~~~TTTTTTT",
+    "TTTTTTTT..===...~~~~~~~~~TTTTTTT",
+    "TTTTTTTTT.===....~~~~~~~~~TTTTTT",
+    "TTTTTTT...====.T~~~~~~~~~~TTTTTT",
+    "TTTTTT....====.T~~~~~~~~~TTTTTTT",
+    "TTTTTT.....===.TTT~~~~~~~TTTTTTT",
+    "TTTTTTT....===..TTT~~~~~TTTTTTTT",
+    "TTTTTTT....====.TTTT~~~~TTTTTTTT",
+    "TTTTTTTTTT.====...TT~~~TTTTTTTTT",
+    "TTTTTTTTTT..===....TTTTTTTTTTTTT",
+    "TTTTTTTTTT..===.....TTTTTTTTTTTT",
+    "TTTTTTTTTTT.====.........TTTTTTT",
+    "TTTTTTTTT...=====.TT.....TTTTTTT",
+    "TTTTTTTTT....====..T.....TTTTTTT",
+    "TTTTTTTTT.....===........TTTTTTT",
+    "TTTTTTTTTT....====.......TTTTTTT",
+    "TTTTTTTTTT....=====.....TTTTTTTT",
+    "TTTTTTT!TTTTT..====.....TTTTTTTT",
+    "TTTTT....TTTT...===....TTTTTTTTT",
+    "TTTTT,,...TT....====...TTTTTTTTT",
+    "TTTT.,,...TT....====..TTTTTTTTTT",
+    "TTTT.,,,,,TTT....===..TTTTTTTTTT",
+    "TTTTT,,,,,TTT...====.TTTTTTTTTTT",
+    "TTTTTTT,,,,.T...====.TTTTTTTTTTT",
+    "TTTTT,,,,,,.TT..===......TTTTTTT",
+    "TTTT.,,,,,,..T..===.......TTTTTT",
+    "TTTT.,,,,,..T...===.........TTTT",
+    "TTTTT,,,,,.....====.TTT.,,,.TTTT",
+    "TTTTT,,,,,.....====.TTT.,,,TTTTT",
+    "TTTTT,,,,,,....==--.TTT.,,,TTTTT",
+    "TTTTT.,,,,,....==--.TTT,,T,TTTTT",
+    "TTTTT...TTTT..===---.TT,,,,TTTTT",
+    "TTTTT.TTTTT...===---.TT,,,,TTTTT",
+    "TTTTTTTTTT....===.--TTTT,,,TTTTT",
+    "TTTTTTTTTT....===.--TTTT,,,TTTTT",
+    "TTTTTTTTTT...====.--TTTT,,,TTTTT",
+    "TTTTTTTTTT...====.---.TT...TTTTT",
+    "TTTTTTTTTTTT.===-----.TT....TTTT",
+    "TTTTTTTTTTT..===-----TTTTTTTTTTT",
+    "TTTTTTTTTTT.====...---TTTTTTTTTT",
+    "TTTTTTTTTT..====...T--TTTTTTTTTT",
+    "TTTTTTTTTT..===....T--TTTTTTTTTT",
+    "TTTTTTTTTT.====....T--TTTTTTTTTT",
+    "TTTTTTT!...====..TTT--TTTTTTTTTT",
+    "TTTTTTT....===...TTT--.TTTTTTTTT",
+    "TTTTTTT....===..TTT.--.TTTTTTTTT",
+    "TTTTTTT...====..TTT.--TTTTTTTTTT",
+    "TTTTTT....====..TTTT--TT....TTTT",
+    "TTTTTT....===...TTTT--TT....TTTT",
+    "TTTTTTTT..===...TTTT--.T....TTTT",
+    "TTTTTTTT..===...TTT.--.T....TTTT",
+    "TTTTTTT...===..TTTT.------..TTTT",
+    "TTTTTTT...===...TTT-------TTTTTT",
+    "TTTTTTT...====.TTTT--.TTTTTTTTTT",
+    "TTTTTTT...====.TTTT--.TTTTTTTTTT",
+    "TTTT.......===-------.TTTTTTTTTT",
+    "TTTT.......===-------TTTTTTTTTTT",
+    "TTTT.......===.TTT.--TTTTTTTTTTT",
+    "TTTT.....T.===...T.--.TTTTTTTTTT",
+    "TTTT..-----===...TT--.TTTTTTTTTT",
+    "TTTTTT-----===....T--TTTTTTTTTTT",
+    "TTTTTTTTTT.===....T--.TTTTTTTTTT",
+    "TTTTTTTTTT.====....--.TTTTTTTTTT",
+    "TTTTTTTTT..====..TT--.TTTTTTTTTT",
+    "TTTTTTTTT...===...T--.TTTTTTTTTT",
+    "TTTTTTTTT...===...T--.TTTTTTTTTT",
+    "TTTTTTTTT...===.TTT---TTTTTTTTTT",
+    "TTTTTTTTT...===.TTTT--TTTTTTTTTT",
+    "TTTTTTTTT...===.TTTT--TTTTTTTTTT",
+    "TTTTTTTTTT..===....T--T......TTT",
+    "TTTTTTTTT...===-------T......TTT",
+    "TTTTTTTTT...===-------T......TTT",
+    "TTTTTTTTTT.====....T--T......TTT",
+    "TTTTTTTT...====.TTTT--T......TTT",
+    "TTTTTTTT...===..TTTT--T......TTT",
+    "TTTTTTTT...===..TTTT---......TTT",
+    "TTTTTTT....===..TTTTT--......TTT",
+    "TTTTTTT....===..TTTTT--......TTT",
+    "TTTTTTT....===..TTTTT--......TTT",
+    "TTTTTTTTT.====...TTTT--......TTT",
+    "TTTTTTTT..====...TTTT------..TTT",
+    "TTTTTTTT..===.....TTT------TTTTT",
+    "TTTTTTTTT.===.....TTT--..TTTTTTT",
+    "TTTTTTTTT.===...T.TTT--TTTTTTTTT",
+    "TTTTTTTTT.===----------TTTTTTTTT",
+    "TTTTTTT...===----------.TTTTTTTT",
+    "TTTTTTT...===.TTTTTT.--.TTTTTTTT",
+    "TTTTTTT...===.TTTTTT.--TTTTTTTTT",
+    "TTTTTTT...===.TTTTTTT--TTTTTTTTT",
+    "TTTTTTTT..===..TTT...--TTTTTTTTT",
+    "TTTTTTTT..===..TTT..T--TTTTTTTTT",
+    "TTTTTTTTFF###FFTTTTTFFTT^^TTTTTT",
+    "TTTTTTTT..===..TTTTT--TT^^TTTTTT",
+    "TTTTTTTT..===...TTTT--TTTTTTTTTT",
+    "TTTTTTTT..===...TTT.--TTTTTTTTTT",
+    "TTTTTTTTT.===...TTT.--TTTTTTTTTT",
+    "TTTTTTT...===.TTTTT.--TTTTTTTTTT",
+    "TTTTTTT...===.TTTTTT--TTTTTTTTTT",
+    "TTTTTTT...===---------TTTTTTTTTT",
+    "TTTTTT....===---------.TTTTTTTTT",
+    "TTTTTT....===.TT..T.--.TTTTTTTTT",
+    "TTTTTTT...===...TTT.--.TTTTTTTTT",
+    "TTTTTTT...====..TTTT--TTTTTTTTTT",
+    "TTTTTTTT..====..TTTT--TTTTTTTTTT",
+    "TTTTTTTT...===..TTT.--.T,,,TTTTT",
+    "TTTTTTTTT..===....T.--.T,,,TTTTT",
+    "TTTTTTTTTT.===....TT---T,,,TTTTT",
+    "TTTTTTTTTT.====...TTT--..,,TTTTT",
+    "TTTTTTTTT..====...TTT--,,,,TTTTT",
+    "TTTTTTTTT...===...TTT.,,,,,TTTTT",
+    "TTTTTTTTT...===..TTTT.,,,,,.TTTT",
+    "TTTTTTTTTT..===.........,,,.TTTT",
+    "TTTTTTTTTT..===---......,,,TTTTT",
+    "TTTTTTTTTT..===---...--....TTTTT",
+    "TTTTTTTTTTT.====.....--.T..TTTTT",
+    "TTTTTTTTTTT..===...TT---TTTTTTTT",
+    "TTTTTTTTTTT..===...TTT--TTTTTTTT",
+    "TTTTTTTTT....===...TTT--TTTTTTTT",
+    "TTTTTTTTT....===.TTTTT--TTTTTTTT",
+    "TTTTTTTT....====..TTTT--TTTTTTTT",
+    "TTTTTTTT....====..TTTT--TTTTTTTT",
+    "TTTTTTTTT...===..TTTTT--TTTTTTTT",
+    "TTTTTTTTT...===..TTTTT--TTTTTTTT",
+    "TTTT....TTT.===....TT---TTTTTTTT",
+    "TTTT....TT..===....TT--TTTTTTTTT",
+    "TTTT....TT..===...TTT--TTTTTTTTT",
+    "TTTT....TT.====...TTT--TTTTTTTTT",
+    "TTTT.------====...TTT--TTTTTTTTT",
+    "TTTTT------===..TTTTT--TTTTTTTTT",
+    "TTTTTT.....===..TTTT---TTTTTTTTT",
+    "TTTTTT.....===--------TTTTTTTTTT",
+    "TTTTTTT....===--------TTTTTTTTTT",
+    "TTTTTTT...====.TTTT.--.TTTTTTTTT",
+    "TTTTTTT...====...TT.--.TTTTTTTTT",
+    "TTTTTTTT..===....TTT--TTTTTTTTTT",
+    "TTTTTTTT..===....TTT--TT.....TTT",
+    "TTTTTTTT..===...TT.---TT.....TTT",
+    "TTTTTTTT..===...TT.--.TT.....TTT",
+    "TTTTTTT...===.TTTT.--.TT.....TTT",
+    "TTTTTTT...===.TTTT.--------..TTT",
+    "TTTTTTT...===..TTTT--------TTTTT",
+    "TTTTTTT...====..TTT--TTTTTTTTTTT",
+    "TTTTTTT...====..TTT--TTTTTTTTTTT",
+    "TTTTTTT....===.T.TT--TTTTTTTTTTT",
+    "TTTTTTTTT..===....T---TTTTTTTTTT",
+    "TTTTTTTTTT.===...TTT--TTTTTTTTTT",
+    "TTTTT..TTT.===...TTT--TTTTTTTTTT",
+    "TTTTT.,,...===..TTTT--TTTTTTTTTT",
+    "TTTT..,,...===...T..--TTTTTTTTTT",
+    "TTTT..,,,..===--------TTTTTTTTTT",
+    "TTTTT,,,,..===--------TTTTTTTTTT",
+    "TTTTT,,,...====.TTTT--TTTTTTTTTT",
+    "TTTTT,,,....===.TTTT--TTTTTTTTTT",
+    "TTTTT,,,....===.TTTT--TTTTTTTTTT",
+    "TTTTT,,,,...===.TTTT--TTT..TTTTT",
+    "TTTTT,,,,,,.===.....--.T.,,TTTTT",
+    "TTTTT,,,,,,.===..........,,TTTTT",
+    "TTTTT,,,....===..........,TTTTTT",
+    "TTTTT,,,....===....TT--.,,TTTTTT",
+    "TTTTT......====.TTTTT--T,,,TTTTT",
+    "TTTTTTT....====.TTTT.--.,,,TTTTT",
+    "TTTTTTT....===..TTTT.--.,,,TTTTT",
+    "TTTTTTT....===..TTTTT--.,,,TTTTT",
+    "TTTTTTTT...===..TTTTT--.....TTTT",
+    "TTTTTTTT..====---------.....TTTT",
+    "TTTTTTTT..====--------TT...TTTTT",
+    "TTTTTTTT..===....TT.--TTTTTTTTTT",
+    "TTTTTT....===..TTTT.--TTTTTTTTTT",
+    "TTTTTT....===...TTTT--TTTTTTTTTT",
+    "TTTTTT....===.T.TTTT--TTTTTTTTTT",
+    "TTTTTTTT..===....TTT--TTTTTTTTTT",
+    "TTTTTTTT.====...TTTT--TTTTTTTTTT",
+    "TTTTTTTT.====...TTTT--TTTTTTTTTT",
+    "TTTTTTTT.===....TTT---TTTTTTTTTT",
+    "TTTTTTTT.===....TTT--TTTTTTTTTTT",
+    "TTTTTTTT.===....TTT--.TTTTTTTTTT",
+    "TTTTTTT..====..TTTT--.TTTTTTTTTT",
+    "TTTTTTT..====..TTTT--.TTTTTTTTTT",
+    "TTTTTTT...===..TTTT--.TTTTTTTTTT",
+    "TTTTTTTT..===....TT--.TTTTTTTTTT",
+    "TTTTTTTTT.===....TT--TTTTTTTTTTT",
+    "TTTTTTTTT.===....T---TTT....TTTT",
+    "TTTTTTTTT.====...T--TTTT....TTTT",
+    "TTTTTTTTT.====...T--TTTT....TTTT",
+    "TTTTTTTT...===------TTTT....TTTT",
+    "TTTTTT,,...===------------..TTTT",
+    "TTTTT,,,...===...T--------TTTTTT",
+    "TTTTT,,,,..====..T--..TTTTTTTTTT",
+    "TTTTT,,,,T.====...--.TTTTTTTTTTT",
+    "TTTTT,,,,...===...--.TTTTTTTTTTT",
+    "TTTTT,,,,T..===..---TTTTTTTTTTTT",
+    "TTTT.,,,,...===..--TTTTTTTTTTTTT",
+    "TTTT.,,,....===..--TTT^^TTTTTTTT",
+    "TTTTTT,,....====.--TT^^^TTTTTTTT",
+    "TTTTT...T...====.--TT^^TTTTTTTTT",
+    "TTTTTTT.TT...===..TTTTTTTTTTTTTT",
+    "TTTTTTTTTT...===..TTTTTTTTTTTTTT",
+    "TTTTTTTTTT...===.TTTTT!.,,,TTTTT",
+    "TTTTTTTTTT...===.TTTTT..T,,TTTTT",
+    "TTTTTTTTTT...===.TTT..T.T,,TTTTT",
+    "TTTTTTTTTTTT.===.........,,TTTTT",
+    "TTTTTTTTTTTT.===.........,,TTTTT",
+    "TTTTTTTTTTTT.===...T..TTTT.TTTTT",
+    "TTTTTTTTTTTT:===:::TTTTTTT.TTTTT",
+    "TTTTTTTTT::::===::::::TTTT.TTTTT",
+    "TTTTTTT::::::===::::::::TTTTTTTT",
+    "TTTTTT:::::::===:::::::::TTTTTTT",
+    "TTTTT::::::::====:::::::::TTTTTT",
+    "TTTTT::::::::====:::::::::TTTTTT",
+    "TTTTT:::::::::===:::::::::TTTTTT",
+    "TTTTT:::::::::===:::::::::TTTTTT",
+    "TTTTT:::::::::===:::::::::TTTTTT",
+    "TTTTTT::::::::===::::::::TTTTTTT",
+    "TTTTTTT:::::::===:::::::TTTTTTTT",
+    "TTTTTTTTT:::::====::::TTTTTTTTTT",
+    "TTTTTTTTTTTT..====:TTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT"
+  ],
   "lamp": null,
   "openings": [
-    {
-      "side": "N",
-      "at": 14,
-      "width": 4
-    },
-    {
-      "side": "S",
-      "at": 14,
-      "width": 4
-    }
+    {"side": "N", "at": 14, "width": 4},
+    {"side": "S", "at": 14, "width": 4}
   ],
-  "objects": [],
+  "objects": [
+    {"stamp": "house_m_c", "at": [20, 48]},
+    {"stamp": "house_s_b__purple", "at": [24, 84]},
+    {"stamp": "house_m_b", "at": [4, 92]},
+    {"stamp": "ruined_block_6x11_b", "at": [23, 106]},
+    {"stamp": "house_s_a", "at": [4, 160]},
+    {"stamp": "house_m_a__teal", "at": [24, 172]},
+    {"stamp": "house_s_b", "at": [24, 218]}
+  ],
+  "fixtures": [
+    {"kind": "em_crate_stack", "at": [9, 125]},
+    {"kind": "em_crate_wood", "at": [14, 130]},
+    {"kind": "em_crate_green", "at": [18, 126]},
+    {"kind": "em_rowboat", "at": [21, 28]},
+    {"kind": "em_streetlamp", "at": [10, 91]},
+    {"kind": "em_streetlamp", "at": [9, 14]},
+    {"kind": "em_streetlamp", "at": [13, 38]},
+    {"kind": "em_streetlamp", "at": [14, 198]},
+    {"kind": "em_streetlamp", "at": [11, 106]},
+    {"kind": "em_streetlamp", "at": [10, 141]},
+    {"kind": "em_streetlamp", "at": [15, 160]},
+    {"kind": "em_streetlamp", "at": [13, 68]},
+    {"kind": "em_streetlamp", "at": [10, 179]},
+    {"kind": "em_crate_wood", "at": [10, 128]},
+    {"kind": "em_crate_wood", "at": [12, 128]}
+  ],
   "signs": [
-    {
-      "at": [
-        17,
-        126
-      ],
-      "text": "Tollkeepers' road. Everyone who passes pays, in a battle. The subway is free."
-    },
-    {
-      "at": [
-        17,
-        4
-      ],
-      "text": "Ocean Parkway"
-    },
-    {
-      "at": [
-        17,
-        251
-      ],
-      "text": "Ocean Parkway"
-    },
-    {
-      "at": [
-        11,
-        86
-      ],
-      "text": "Prospect Park Boathouse"
-    }
+    {"at": [18, 4], "text": "Ocean Parkway"},
+    {"at": [18, 251], "text": "Ocean Parkway"},
+    {"at": [19, 53], "text": "Prospect Park Boathouse"},
+    {"at": [14, 126], "text": "Tollkeepers' road. Everyone who passes pays, in a battle. The subway is free."}
   ],
   "people": [
-    {
-      "id": "nyc_rt_ocean_parkway",
-      "name": "Yevgeny",
-      "at": [
-        15,
-        128
-      ],
-      "facing": "N",
-      "sprite": "hiker",
-      "role": "trainer",
-      "lines": [
-        "The Tollkeepers hold the parkway, bridge to beach. Five flat miles, and every one of them is ours.",
-        "You want the sea? You pay at the barricade, in a battle. Or walk the F's old tracks, if you've the legs for it."
-      ],
-      "guard": {
-        "faction": "tollkeepers",
-        "battle_id": "nyc_guard_ocean_parkway",
-        "team": [
-          {
-            "dex": 450
-          },
-          {
-            "dex": 28
-          },
-          {
-            "dex": 553
-          },
-          {
-            "dex": 344
-          },
-          {
-            "dex": 750
-          },
-          {
-            "dex": 232
-          }
-        ],
-        "trainer_pic": 11,
-        "prompt_text": "Battle Yevgeny?",
-        "intro_lines": [
-          "The Tollkeepers hold the parkway, bridge to beach. Five flat miles, and every one of them is ours.",
-          "You want the sea? You pay at the barricade, in a battle. Or walk the F's old tracks, if you've the legs for it."
-        ],
-        "decline_lines": [
-          "No battle, no way through. The subway's free, if you'd rather walk the rails."
-        ],
-        "win_lines": [
-          "Paid. Walk the parkway when you like. Start at dawn and you'll smell the beach by noon."
-        ],
-        "after_line": "Don't start after noon, though. It's a long road in the dark, and the Tollkeepers can't watch all of it.",
-        "aside_at": [
-          14,
-          127
-        ]
-      }
-    }
+    {"id": "nyc_rt_ocean_parkway", "name": "Yevgeny", "at": [11, 128], "facing": "N", "sprite": "hiker", "role": "trainer", "lines": ["The Tollkeepers hold the parkway, bridge to beach. Five flat miles, and every one of them is ours.", "You want the sea? You pay at the barricade, in a battle. Or walk the F's old tracks, if you've the legs for it."], "guard": {"faction": "tollkeepers", "battle_id": "nyc_guard_ocean_parkway", "team": [{"dex": 450}, {"dex": 28}, {"dex": 553}, {"dex": 344}, {"dex": 750}, {"dex": 232}], "trainer_pic": 11, "prompt_text": "Battle Yevgeny?", "intro_lines": ["The Tollkeepers hold the parkway, bridge to beach. Five flat miles, and every one of them is ours.", "You want the sea? You pay at the barricade, in a battle. Or walk the F's old tracks, if you've the legs for it."], "decline_lines": ["No battle, no way through. The subway's free, if you'd rather walk the rails."], "win_lines": ["Paid. Walk the parkway when you like. Start at dawn and you'll smell the beach by noon."], "after_line": "Don't start after noon, though. It's a long road in the dark, and the Tollkeepers can't watch all of it.", "aside_at": [10, 127]}}
   ],
   "street_pokemon": [
-    {
-      "at": [
-        14,
-        18
-      ],
-      "dex": 399,
-      "zone": "wilds"
-    },
-    {
-      "at": [
-        17,
-        35
-      ],
-      "dex": 396,
-      "zone": "wilds"
-    },
-    {
-      "at": [
-        14,
-        52
-      ],
-      "dex": 406,
-      "zone": "wilds"
-    },
-    {
-      "at": [
-        17,
-        69
-      ],
-      "dex": 401,
-      "zone": "wilds"
-    },
-    {
-      "at": [
-        14,
-        85
-      ],
-      "dex": 187,
-      "zone": "wilds"
-    },
-    {
-      "at": [
-        17,
-        102
-      ],
-      "dex": 58,
-      "zone": "wilds"
-    },
-    {
-      "at": [
-        14,
-        119
-      ],
-      "dex": 318,
-      "zone": "wilds"
-    },
-    {
-      "at": [
-        17,
-        136
-      ],
-      "dex": 10,
-      "zone": "wilds"
-    },
-    {
-      "at": [
-        14,
-        153
-      ],
-      "dex": 13,
-      "zone": "wilds"
-    },
-    {
-      "at": [
-        17,
-        170
-      ],
-      "dex": 16,
-      "zone": "wilds"
-    },
-    {
-      "at": [
-        14,
-        187
-      ],
-      "dex": 19,
-      "zone": "wilds"
-    },
-    {
-      "at": [
-        17,
-        203
-      ],
-      "dex": 21,
-      "zone": "wilds"
-    },
-    {
-      "at": [
-        14,
-        220
-      ],
-      "dex": 23,
-      "zone": "wilds"
-    },
-    {
-      "at": [
-        17,
-        237
-      ],
-      "dex": 27,
-      "zone": "wilds"
-    }
+    {"at": [12, 175], "dex": 399, "zone": "wilds"},
+    {"at": [12, 99], "dex": 396, "zone": "wilds"},
+    {"at": [15, 226], "dex": 406, "zone": "wilds"},
+    {"at": [22, 200], "dex": 401, "zone": "wilds"},
+    {"at": [9, 36], "dex": 187, "zone": "wilds"},
+    {"at": [23, 147], "dex": 58, "zone": "wilds"},
+    {"at": [11, 71], "dex": 318, "zone": "wilds"},
+    {"at": [6, 192], "dex": 10, "zone": "wilds"},
+    {"at": [7, 16], "dex": 13, "zone": "wilds"},
+    {"at": [11, 156], "dex": 16, "zone": "wilds"},
+    {"at": [9, 208], "dex": 19, "zone": "wilds"},
+    {"at": [21, 87], "dex": 21, "zone": "wilds"},
+    {"at": [6, 245], "dex": 23, "zone": "wilds"},
+    {"at": [25, 64], "dex": 27, "zone": "wilds"}
   ],
   "hidden_items": [
-    {
-      "at": [
-        11,
-        16
-      ],
-      "item": "{item:26}"
-    },
-    {
-      "at": [
-        20,
-        32
-      ],
-      "item": "{item:27}"
-    },
-    {
-      "at": [
-        11,
-        49
-      ],
-      "item": "{item:28}"
-    },
-    {
-      "at": [
-        20,
-        66
-      ],
-      "item": "{item:3}"
-    },
-    {
-      "at": [
-        11,
-        82
-      ],
-      "item": "{item:17}"
-    },
-    {
-      "at": [
-        20,
-        99
-      ],
-      "item": "{item:18}"
-    },
-    {
-      "at": [
-        11,
-        117
-      ],
-      "item": "{item:2}"
-    },
-    {
-      "at": [
-        20,
-        134
-      ],
-      "item": "{item:22}"
-    },
-    {
-      "at": [
-        11,
-        149
-      ],
-      "item": "{item:26}"
-    },
-    {
-      "at": [
-        20,
-        167
-      ],
-      "item": "{item:27}"
-    },
-    {
-      "at": [
-        11,
-        183
-      ],
-      "item": "{item:28}"
-    },
-    {
-      "at": [
-        20,
-        200
-      ],
-      "item": "{item:3}"
-    },
-    {
-      "at": [
-        11,
-        216
-      ],
-      "item": "{item:17}"
-    },
-    {
-      "at": [
-        20,
-        233
-      ],
-      "item": "{item:18}"
-    }
+    {"at": [22, 112], "item": "{item:26}"},
+    {"at": [21, 165], "item": "{item:28}"},
+    {"at": [20, 184], "item": "{item:17}"},
+    {"at": [9, 115], "item": "{item:2}"},
+    {"at": [21, 215], "item": "{item:22}"},
+    {"at": [13, 141], "item": "{item:26}"},
+    {"at": [14, 26], "item": "{item:28}"},
+    {"at": [6, 166], "item": "{item:3}"},
+    {"at": [10, 235], "item": "{item:17}"},
+    {"at": [15, 44], "item": "{item:18}"}
   ]
 }

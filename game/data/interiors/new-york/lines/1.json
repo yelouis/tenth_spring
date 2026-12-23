@@ -36,8 +36,8 @@
           "exit_to": {
             "area_id": "hood:new-york:the-battery",
             "at": [
-              88,
-              73
+              98,
+              16
             ],
             "route_id": "route:new-york:hudson-river-greenway"
           }
@@ -51,8 +51,8 @@
           "exit_to": {
             "area_id": "hood:new-york:the-battery",
             "at": [
-              88,
-              73
+              98,
+              16
             ],
             "route_id": "route:new-york:hudson-river-greenway"
           }
@@ -660,8 +660,8 @@
           "exit_to": {
             "area_id": "hood:new-york:greenwich-village",
             "at": [
-              99,
-              85
+              25,
+              103
             ],
             "route_id": "route:new-york:hudson-river-greenway"
           }
@@ -675,8 +675,8 @@
           "exit_to": {
             "area_id": "hood:new-york:greenwich-village",
             "at": [
-              99,
-              85
+              25,
+              103
             ],
             "route_id": "route:new-york:hudson-river-greenway"
           }

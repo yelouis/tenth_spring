@@ -38,8 +38,8 @@
           "exit_to": {
             "area_id": "hood:new-york:midtown",
             "at": [
-              83,
-              69
+              102,
+              14
             ],
             "route_id": "route:new-york:broadway"
           }
@@ -53,8 +53,8 @@
           "exit_to": {
             "area_id": "hood:new-york:midtown",
             "at": [
-              83,
-              69
+              102,
+              14
             ],
             "route_id": "route:new-york:broadway"
           }
@@ -647,8 +647,8 @@
           "exit_to": {
             "area_id": "hood:new-york:central-park-west",
             "at": [
-              58,
-              58
+              51,
+              32
             ],
             "route_id": "route:new-york:broadway"
           }
@@ -662,8 +662,8 @@
           "exit_to": {
             "area_id": "hood:new-york:central-park-west",
             "at": [
-              58,
-              58
+              51,
+              32
             ],
             "route_id": "route:new-york:broadway"
           }

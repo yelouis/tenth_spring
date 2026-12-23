@@ -36,8 +36,8 @@
           "exit_to": {
             "area_id": "hood:new-york:the-battery",
             "at": [
-              48,
-              73
+              81,
+              76
             ],
             "route_id": "route:new-york:brooklyn-bridge"
           }
@@ -51,8 +51,8 @@
           "exit_to": {
             "area_id": "hood:new-york:the-battery",
             "at": [
-              48,
-              73
+              81,
+              76
             ],
             "route_id": "route:new-york:brooklyn-bridge"
           }
@@ -633,8 +633,8 @@
           "exit_to": {
             "area_id": "hood:new-york:dumbo",
             "at": [
-              58,
-              58
+              52,
+              47
             ],
             "route_id": "route:new-york:brooklyn-bridge"
           }
@@ -648,8 +648,8 @@
           "exit_to": {
             "area_id": "hood:new-york:dumbo",
             "at": [
-              58,
-              58
+              52,
+              47
             ],
             "route_id": "route:new-york:brooklyn-bridge"
           }

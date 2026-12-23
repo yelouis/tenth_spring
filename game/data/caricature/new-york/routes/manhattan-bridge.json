@@ -1,307 +1,287 @@
 {
   "schema": 1,
   "id": "route:new-york:manhattan-bridge#1",
-  "rows": [
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTT-=======--TTTTTTTTTTT",
-    "TTTTTTTTTTT--==*===-,TTTTTTTTTTT",
-    "TTTTTTTTTTT--======-#TTTTTTTTTTT",
-    "TTTTTTTTTTT--====#=,=TTTTTTTTTTT",
-    "TTTTTT--*--,-=#=*==-=---#=TTTTTT",
-    "TTTTTT##-=,--=T===###---*-TTTTTT",
-    "TTTTTT--==-#*======-----#,TTTTTT",
-    "TTTTTT-,-,#--==##==,=-#=#-TTTTTT",
-    "TTTTTT-,----,==#===----,--TTTTTT",
-    "TTTTTT---,-=-=T=#==---==--TTTTTT",
-    "TTTTTTTTTTT=-=#====-,TTTTTTTTTTT",
-    "TTTTTTTTTTT=-=*#===-,TTTTTTTTTTT",
-    "TTTTTTTTTTT--=====#*-TTTTTTTTTTT",
-    "TTTTTTTTTTT-#==#*==,-TTTTTTTTTTT",
-    "TTTTTTTTTTT-,#===#=,=TTTTTTTTTTT",
-    "TTTTTTTTTTT-======#,-TTTTTTTTTTT",
-    "TTTTTT#---=,*#=====-#--#,,TTTTTT",
-    "TTTTTT-*-----#T=###--*=---TTTTTT",
-    "TTTTTT-=-==--======,--*,,-TTTTTT",
-    "TTTTTT---##=-=#====----=-=TTTTTT",
-    "TTTTTT--=--#-===#=*-,---=-TTTTTT",
-    "TTTTTT=-=--#,=T====*#-#,--TTTTTT",
-    "TTTTTTTTTTT,=====#=#-TTTTTTTTTTT",
-    "TTTTTTTTTTT-=====*=--TTTTTTTTTTT",
-    "TTTTTTTTTTT--======--TTTTTTTTTTT",
-    "TTTTTTTTTTT-=======-,TTTTTTTTTTT",
-    "TTTTTTTTTTT--======-*TTTTTTTTTTT",
-    "TTTTTTTTTTT#-======--TTTTTTTTTTT",
-    "TTTTTT,---,,-##====#-=---=TTTTTT",
-    "TTTTTT#=-#---=====#--,#---TTTTTT",
-    "TTTTTT,-,--#-=#T###=------TTTTTT",
-    "TTTTTT=---=-,=#==#=-#-----TTTTTT",
-    "TTTTTT,-*-=--=======--#*,-TTTTTT",
-    "TTTTTT---##--=#*#==-=--,--TTTTTT",
-    "TTTTTTTTTTT--=T===##,TTTTTTTTTTT",
-    "TTTTTTTTTTT-,=======-TTTTTTTTTTT",
-    "TTTTTTTTTTT*-======--TTTTTTTTTTT",
-    "TTTTTTTTTTT-#==##==##TTTTTTTTTTT",
-    "TTTTTTTTTTT#,==#===-,TTTTTTTTTTT",
-    "TTTTTTTTTTT##==#===--TTTTTTTTTTT",
-    "TTTTTT----#-=#=====,-----,TTTTTT",
-    "TTTTTT#,-=,#-====#=---=---TTTTTT",
-    "TTTTTT-==-=--#=====--#-*--TTTTTT",
-    "TTTTTT--,##-#######--,-,,,TTTTTT",
-    "TTTTTT--,#--#######-,,=--=TTTTTT",
-    "TTTFFFFFFFFFFFF#FFFFFFFFFFFFFTTT",
-    "TTTTTTTTTTT-#######--TTTTTTTTTTT",
-    "TTTTTTTTTTT-#######-#TTTTTTTTTTT",
-    "TTTTTTTTTTT#!=*====--TTTTTTTTTTT",
-    "TTTTTTTTTTT--=*====--TTTTTTTTTTT",
-    "TTTTTTTTTTT-==#==#==-TTTTTTTTTTT",
-    "TTTTTTTTTTT,===#===-#TTTTTTTTTTT",
-    "TTTTTT,---#--#====#-#=--=-TTTTTT",
-    "TTTTTT=-==####==*===---#--TTTTTT",
-    "TTTTTT----,-===#===,-=-#-#TTTTTT",
-    "TTTTTT-=--=,#=T====-=*-=#-TTTTTT",
-    "TTTTTT==,,-=-===#==-#-##=,TTTTTT",
-    "TTTTTT,=-----#=====*#=----TTTTTT",
-    "TTTTTTTTTTT-#=====#=-TTTTTTTTTTT",
-    "TTTTTTTTTTT--=T====-=TTTTTTTTTTT",
-    "TTTTTTTTTTT#-===#==,=TTTTTTTTTTT",
-    "TTTTTTTTTTT--#=====--TTTTTTTTTTT",
-    "TTTTTTTTTTT--======-*TTTTTTTTTTT",
-    "TTTTTTTTTTT--======--TTTTTTTTTTT",
-    "TTTTTT=----=#===#==--=,-##TTTTTT",
-    "TTTTTT---#---======--,#,,-TTTTTT",
-    "TTTTTT#-,-=--====#=--=###-TTTTTT",
-    "TTTTTT-----*,=#====---###-TTTTTT",
-    "TTTTTT=-,,---=T====-,=*---TTTTTT",
-    "TTTTTT--=---,=*====--,-,==TTTTTT",
-    "TTTTTTTTTTT#-====#=#-TTTTTTTTTTT",
-    "TTTTTTTTTTT--======--TTTTTTTTTTT",
-    "TTTTTTTTTTT*#=T==*=--TTTTTTTTTTT",
-    "TTTTTTTTTTT-##====*-#TTTTTTTTTTT",
-    "TTTTTTTTTTT#-======-,TTTTTTTTTTT",
-    "TTTTTTTTTTT*-===#==*------TTTTTT",
-    "TTTTTT--#----======,=--,--TTTTTT",
-    "TTTTTT=-#-,--*====*---,--,TTTTTT",
-    "TTTTTT*-#-#-#==*====-----,TTTTTT",
-    "TTTTTT-,-=,-,*=====-==----TTTTTT",
-    "TTTTTT----=-,=T*===#-#--,-TTTTTT",
-    "TTTTTT*------##====,----=-TTTTTT",
-    "TTTTTTTTTTT-#==#===-,TTTTTTTTTTT",
-    "TTTTTTTTTTT#-===*==-*TTTTTTTTTTT",
-    "TTTTTTTTTTT--=T=**=--TTTTTTTTTTT",
-    "TTTTTTTTTTT--==#===,-TTTTTTTTTTT",
-    "TTTTTTTTTTT-#===#==-=TTTTTTTTTTT",
-    "TTTTTTTTTTT--=====#--TTTTTTTTTTT",
-    "TTTTTTTTTTT--==*#==#=TTTTTTTTTTT",
-    "TTTTTTTTTTT,,#=====#,TTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT"
-  ],
   "faction": "tollkeepers",
+  "rows": [
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####::::~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####::TT::~~~~~~~~",
+    "~~~~~~~~~~~~~~####::TT::::::~~~~",
+    "~~~~~~~~~~~~~~####....:::::::T~~",
+    "~~~~~~~~~~~~~~####........::~~~~",
+    "~~~~~~~~~~~~~~####....!...::~~~~",
+    "~~~~~~~~~~~~~~####........::~~~~",
+    "~~~~~~~~~~~~~~####-------.:::~~~",
+    "~~~~~~~~~~~~~~####-------.:::~~~",
+    "~~~~~~~~~~~~~~####,,,,,,,,TT:T~~",
+    "~~~~~~~~~~~~~~####,,,,,,,,TT:~~~",
+    "~~~~~~~~~~~~~~####,,,,,,::TT:~~~",
+    "~~~~~~~~~~~~~~####,,,,,:::::~~~~",
+    "~~~~~~~~~~~~~~#####:::::::~~~~~~",
+    "~~~~~~~~~~~~~~#####::::::~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~::~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~##########~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~:~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~:::::::####~~~~~~~~~~~~~~",
+    "~~~~~~~::::::#####~~~~~~~~~~~~~~",
+    "~~~~:::::..T.#####~~~~~~~~~~~~~~",
+    "~~~~:::::..T.#####~~~~~~~~~~~~~~",
+    "~~~:::::......####~~~~~~~~~~~~~~",
+    "~~~:::........####~~~~~~~~~~~~~~",
+    "~~~::.........####~~~~~~~~~~~~~~",
+    "~~~:::........####~~~~~~~~~~~~~~",
+    "~~~:::........####~~~~~~~~~~~~~~",
+    "~~~~:::.......####~~~~~~~~~~~~~~",
+    "~~~~:::-------####~~~~~~~~~~~~~~",
+    "~~~~:::-------####~~~~~~~~~~~~~~",
+    "~~~~:TT,,,,,,.####~~~~~~~~~~~~~~",
+    "~~~~:TT,,,,,,.####~~~~~~~~~~~~~~",
+    "~~~~:::,,,,,,.####~~~~~~~~~~~~~~",
+    "~~~~~:::::,,,.####~~~~~~~~~~~~~~",
+    "~~~~~::TT::,,.####~~~~~~~~~~~~~~",
+    "~~~~~~::::::::####~~~~~~~~~~~~~~",
+    "~~~~~~~~~:::::####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~####~~~~~~~~~~~~~~"
+  ],
   "lamp": null,
   "openings": [
-    {
-      "side": "N",
-      "at": 14,
-      "width": 4
-    },
-    {
-      "side": "S",
-      "at": 14,
-      "width": 4
-    }
+    {"side": "N", "at": 14, "width": 4},
+    {"side": "S", "at": 14, "width": 4}
   ],
   "objects": [
-    {
-      "stamp": "house_m_a__teal",
-      "at": [
-        21,
-        78
-      ]
-    }
+    {"stamp": "int_rail_track", "at": [19, 28]},
+    {"stamp": "int_rail_track", "at": [19, 30]},
+    {"stamp": "int_rail_track", "at": [19, 32]},
+    {"stamp": "int_rail_track", "at": [19, 55]},
+    {"stamp": "int_rail_track", "at": [19, 57]},
+    {"stamp": "int_rail_track", "at": [19, 59]},
+    {"stamp": "int_subway_roof", "at": [19, 34]},
+    {"stamp": "int_subway_roof", "at": [19, 43]},
+    {"stamp": "int_subway_front", "at": [19, 52]},
+    {"stamp": "house_s_b", "at": [23, 8]},
+    {"stamp": "house_s_a__green", "at": [6, 72]}
+  ],
+  "fixtures": [
+    {"kind": "em_iron_fence_v", "at": [13, 4]},
+    {"kind": "em_iron_fence_v", "at": [13, 5]},
+    {"kind": "em_iron_fence_v", "at": [13, 6]},
+    {"kind": "em_iron_fence_v", "at": [13, 7]},
+    {"kind": "em_iron_fence_v", "at": [13, 8]},
+    {"kind": "em_iron_fence_v", "at": [13, 9]},
+    {"kind": "em_iron_fence_v", "at": [13, 11]},
+    {"kind": "em_iron_fence_v", "at": [13, 12]},
+    {"kind": "em_iron_fence_v", "at": [13, 13]},
+    {"kind": "em_iron_fence_v", "at": [13, 16]},
+    {"kind": "em_iron_fence_v", "at": [13, 17]},
+    {"kind": "em_iron_fence_v", "at": [13, 18]},
+    {"kind": "em_iron_fence_v", "at": [13, 20]},
+    {"kind": "em_iron_fence_v", "at": [13, 21]},
+    {"kind": "em_iron_fence_v", "at": [13, 22]},
+    {"kind": "em_iron_fence_v", "at": [13, 23]},
+    {"kind": "em_iron_fence_v", "at": [13, 24]},
+    {"kind": "em_iron_fence_v", "at": [13, 26]},
+    {"kind": "em_iron_fence_v", "at": [13, 27]},
+    {"kind": "em_iron_fence_v", "at": [13, 28]},
+    {"kind": "em_iron_fence_v", "at": [13, 29]},
+    {"kind": "em_iron_fence_v", "at": [13, 32]},
+    {"kind": "em_iron_fence_v", "at": [13, 33]},
+    {"kind": "em_iron_fence_v", "at": [13, 35]},
+    {"kind": "em_iron_fence_v", "at": [13, 36]},
+    {"kind": "em_iron_fence_v", "at": [13, 37]},
+    {"kind": "em_iron_fence_v", "at": [13, 39]},
+    {"kind": "em_iron_fence_v", "at": [13, 40]},
+    {"kind": "em_iron_fence_v", "at": [13, 42]},
+    {"kind": "em_iron_fence_v", "at": [13, 43]},
+    {"kind": "em_iron_fence_v", "at": [13, 44]},
+    {"kind": "em_iron_fence_v", "at": [13, 45]},
+    {"kind": "em_iron_fence_v", "at": [13, 46]},
+    {"kind": "em_iron_fence_v", "at": [13, 48]},
+    {"kind": "em_iron_fence_v", "at": [13, 49]},
+    {"kind": "em_iron_fence_v", "at": [13, 50]},
+    {"kind": "em_iron_fence_v", "at": [13, 51]},
+    {"kind": "em_iron_fence_v", "at": [13, 52]},
+    {"kind": "em_iron_fence_v", "at": [13, 53]},
+    {"kind": "em_iron_fence_v", "at": [13, 56]},
+    {"kind": "em_iron_fence_v", "at": [13, 57]},
+    {"kind": "em_iron_fence_v", "at": [13, 59]},
+    {"kind": "em_iron_fence_v", "at": [13, 60]},
+    {"kind": "em_iron_fence_v", "at": [13, 61]},
+    {"kind": "em_iron_fence_v", "at": [13, 62]},
+    {"kind": "em_iron_fence_v", "at": [13, 63]},
+    {"kind": "em_iron_fence_v", "at": [13, 85]},
+    {"kind": "em_iron_fence_v", "at": [13, 86]},
+    {"kind": "em_iron_fence_v", "at": [13, 87]},
+    {"kind": "em_iron_fence_v", "at": [13, 89]},
+    {"kind": "em_iron_fence_v", "at": [13, 90]},
+    {"kind": "em_iron_fence_v", "at": [13, 91]},
+    {"kind": "em_iron_fence_v", "at": [18, 3]},
+    {"kind": "em_iron_fence_v", "at": [18, 20]},
+    {"kind": "em_iron_fence_v", "at": [18, 21]},
+    {"kind": "em_iron_fence_v", "at": [18, 24]},
+    {"kind": "em_iron_fence_v", "at": [18, 25]},
+    {"kind": "em_iron_fence_v", "at": [18, 26]},
+    {"kind": "em_iron_fence_v", "at": [18, 63]},
+    {"kind": "em_iron_fence_v", "at": [18, 64]},
+    {"kind": "em_iron_fence_v", "at": [18, 67]},
+    {"kind": "em_iron_fence_v", "at": [18, 68]},
+    {"kind": "em_iron_fence_v", "at": [18, 69]},
+    {"kind": "em_iron_fence_v", "at": [18, 71]},
+    {"kind": "em_iron_fence_v", "at": [18, 72]},
+    {"kind": "em_iron_fence_v", "at": [18, 73]},
+    {"kind": "em_iron_fence_v", "at": [18, 75]},
+    {"kind": "em_iron_fence_v", "at": [18, 76]},
+    {"kind": "em_iron_fence_v", "at": [18, 77]},
+    {"kind": "em_iron_fence_v", "at": [18, 78]},
+    {"kind": "em_iron_fence_v", "at": [18, 79]},
+    {"kind": "em_iron_fence_v", "at": [18, 82]},
+    {"kind": "em_iron_fence_v", "at": [18, 83]},
+    {"kind": "em_iron_fence_v", "at": [18, 84]},
+    {"kind": "em_iron_fence_v", "at": [18, 86]},
+    {"kind": "em_iron_fence_v", "at": [18, 87]},
+    {"kind": "em_iron_fence_v", "at": [18, 88]},
+    {"kind": "em_iron_fence_v", "at": [18, 89]},
+    {"kind": "em_iron_fence_v", "at": [18, 90]},
+    {"kind": "em_iron_fence_v", "at": [18, 92]},
+    {"kind": "em_streetlamp", "at": [14, 13]},
+    {"kind": "em_streetlamp", "at": [17, 20]},
+    {"kind": "em_streetlamp", "at": [14, 27]},
+    {"kind": "em_streetlamp", "at": [17, 34]},
+    {"kind": "em_streetlamp", "at": [14, 41]},
+    {"kind": "em_streetlamp", "at": [17, 49]},
+    {"kind": "em_streetlamp", "at": [14, 56]},
+    {"kind": "em_streetlamp", "at": [17, 64]},
+    {"kind": "em_streetlamp", "at": [14, 72]},
+    {"kind": "em_streetlamp", "at": [17, 81]},
+    {"kind": "em_streetlamp", "at": [14, 88]},
+    {"kind": "em_iron_fence_h", "at": [19, 63]},
+    {"kind": "em_iron_fence_h", "at": [20, 26]},
+    {"kind": "em_iron_fence_h", "at": [20, 63]},
+    {"kind": "em_iron_fence_h", "at": [21, 26]},
+    {"kind": "em_iron_fence_h", "at": [21, 63]},
+    {"kind": "em_iron_fence_h", "at": [22, 26]},
+    {"kind": "em_iron_fence_h", "at": [22, 63]},
+    {"kind": "em_iron_fence_h", "at": [23, 26]},
+    {"kind": "em_iron_fence_v", "at": [24, 27]},
+    {"kind": "em_iron_fence_v", "at": [24, 28]},
+    {"kind": "em_iron_fence_v", "at": [24, 29]},
+    {"kind": "em_iron_fence_v", "at": [24, 30]},
+    {"kind": "em_iron_fence_v", "at": [24, 31]},
+    {"kind": "em_iron_fence_v", "at": [24, 32]},
+    {"kind": "em_iron_fence_v", "at": [24, 33]},
+    {"kind": "em_iron_fence_v", "at": [24, 34]},
+    {"kind": "em_iron_fence_v", "at": [24, 35]},
+    {"kind": "em_iron_fence_v", "at": [24, 37]},
+    {"kind": "em_iron_fence_v", "at": [24, 39]},
+    {"kind": "em_iron_fence_v", "at": [24, 41]},
+    {"kind": "em_iron_fence_v", "at": [24, 42]},
+    {"kind": "em_iron_fence_v", "at": [24, 43]},
+    {"kind": "em_iron_fence_v", "at": [24, 44]},
+    {"kind": "em_iron_fence_v", "at": [24, 45]},
+    {"kind": "em_iron_fence_v", "at": [24, 47]},
+    {"kind": "em_iron_fence_v", "at": [24, 48]},
+    {"kind": "em_iron_fence_v", "at": [24, 49]},
+    {"kind": "em_iron_fence_v", "at": [24, 50]},
+    {"kind": "em_iron_fence_v", "at": [24, 51]},
+    {"kind": "em_iron_fence_v", "at": [24, 52]},
+    {"kind": "em_iron_fence_v", "at": [24, 55]},
+    {"kind": "em_iron_fence_v", "at": [24, 56]},
+    {"kind": "em_iron_fence_v", "at": [24, 57]},
+    {"kind": "em_iron_fence_v", "at": [24, 58]},
+    {"kind": "em_iron_fence_v", "at": [24, 59]},
+    {"kind": "em_iron_fence_v", "at": [24, 60]},
+    {"kind": "em_iron_fence_v", "at": [24, 61]},
+    {"kind": "em_iron_fence_h", "at": [23, 63]},
+    {"kind": "em_iron_fence_v", "at": [24, 62]},
+    {"kind": "em_crate_stack", "at": [14, 50]},
+    {"kind": "em_crate_wood", "at": [23, 46]},
+    {"kind": "em_rowboat", "at": [25, 71]},
+    {"kind": "em_sailboat", "at": [5, 30]},
+    {"kind": "em_crate_wood", "at": [14, 47]},
+    {"kind": "em_crate_wood", "at": [15, 47]},
+    {"kind": "em_crate_green", "at": [17, 47]},
+    {"kind": "em_crate_wood", "at": [18, 47]},
+    {"kind": "em_crate_green", "at": [22, 47]},
+    {"kind": "em_crate_wood", "at": [23, 47]}
   ],
   "signs": [
-    {
-      "at": [
-        17,
-        46
-      ],
-      "text": "Tollkeepers' road. Everyone who passes pays, in a battle. The subway is free."
-    },
-    {
-      "at": [
-        17,
-        4
-      ],
-      "text": "Manhattan Bridge"
-    },
-    {
-      "at": [
-        17,
-        91
-      ],
-      "text": "Manhattan Bridge"
-    },
-    {
-      "at": [
-        11,
-        32
-      ],
-      "text": "Manhattan Bridge"
-    }
+    {"at": [17, 5], "text": "Manhattan Bridge"},
+    {"at": [17, 90], "text": "Manhattan Bridge"},
+    {"at": [14, 32], "text": "Manhattan Bridge"},
+    {"at": [17, 43], "text": "Tollkeepers' road. Everyone who passes pays, in a battle. The subway is free."}
   ],
   "people": [
-    {
-      "id": "nyc_rt_manhattan_bridge",
-      "name": "Yitzhak",
-      "at": [
-        15,
-        48
-      ],
-      "facing": "N",
-      "sprite": "elder_man",
-      "role": "trainer",
-      "lines": [
-        "A train stopped halfway over this bridge the night the grid went. Its doors are still open. We hold it now.",
-        "The Tollkeepers keep the river crossings. Beat me and you cross. Lose, and you wake up somewhere else."
-      ],
-      "guard": {
-        "faction": "tollkeepers",
-        "battle_id": "nyc_guard_manhattan_bridge",
-        "team": [
-          {
-            "dex": 601
-          },
-          {
-            "dex": 212
-          },
-          {
-            "dex": 437
-          },
-          {
-            "dex": 879
-          },
-          {
-            "dex": 476
-          },
-          {
-            "dex": 598
-          }
-        ],
-        "trainer_pic": 9,
-        "prompt_text": "Battle Yitzhak?",
-        "intro_lines": [
-          "A train stopped halfway over this bridge the night the grid went. Its doors are still open. We hold it now.",
-          "The Tollkeepers keep the river crossings. Beat me and you cross. Lose, and you wake up somewhere else."
-        ],
-        "decline_lines": [
-          "No battle, no way through. The subway's free, if you'd rather walk the rails."
-        ],
-        "win_lines": [
-          "You've crossed fair. Walk the bridge whenever you like. My people will let you by."
-        ],
-        "after_line": "We shelter behind that dead train crossing in winter. You get used to things. You'll get used to us.",
-        "aside_at": [
-          14,
-          47
-        ]
-      }
-    }
+    {"id": "nyc_rt_manhattan_bridge", "name": "Yitzhak", "at": [16, 47], "facing": "N", "sprite": "elder_man", "role": "trainer", "lines": ["A train stopped halfway over this bridge the night the grid went. Its doors are still open. We hold it now.", "The Tollkeepers keep the river crossings. Beat me and you cross. Lose, and you wake up somewhere else."], "guard": {"faction": "tollkeepers", "battle_id": "nyc_guard_manhattan_bridge", "team": [{"dex": 601}, {"dex": 212}, {"dex": 437}, {"dex": 879}, {"dex": 476}, {"dex": 598}], "trainer_pic": 9, "prompt_text": "Battle Yitzhak?", "intro_lines": ["A train stopped halfway over this bridge the night the grid went. Its doors are still open. We hold it now.", "The Tollkeepers keep the river crossings. Beat me and you cross. Lose, and you wake up somewhere else."], "decline_lines": ["No battle, no way through. The subway's free, if you'd rather walk the rails."], "win_lines": ["You've crossed fair. Walk the bridge whenever you like. My people will let you by."], "after_line": "We shelter behind that dead train crossing in winter. You get used to things. You'll get used to us.", "aside_at": [15, 46]}}
   ],
   "street_pokemon": [
-    {
-      "at": [
-        14,
-        16
-      ],
-      "dex": 54,
-      "zone": "waterfront"
-    },
-    {
-      "at": [
-        17,
-        29
-      ],
-      "dex": 418,
-      "zone": "waterfront"
-    },
-    {
-      "at": [
-        14,
-        41
-      ],
-      "dex": 422,
-      "zone": "waterfront"
-    },
-    {
-      "at": [
-        17,
-        54
-      ],
-      "dex": 283,
-      "zone": "waterfront"
-    },
-    {
-      "at": [
-        14,
-        67
-      ],
-      "dex": 60,
-      "zone": "waterfront"
-    },
-    {
-      "at": [
-        17,
-        79
-      ],
-      "dex": 72,
-      "zone": "waterfront"
-    }
+    {"at": [9, 68], "dex": 54, "zone": "waterfront"},
+    {"at": [23, 18], "dex": 418, "zone": "waterfront"},
+    {"at": [16, 76], "dex": 422, "zone": "waterfront"},
+    {"at": [17, 61], "dex": 283, "zone": "waterfront"},
+    {"at": [10, 83], "dex": 60, "zone": "waterfront"},
+    {"at": [15, 21], "dex": 72, "zone": "waterfront"}
   ],
   "hidden_items": [
-    {
-      "at": [
-        11,
-        14
-      ],
-      "item": "{item:26}"
-    },
-    {
-      "at": [
-        20,
-        27
-      ],
-      "item": "{item:27}"
-    },
-    {
-      "at": [
-        11,
-        39
-      ],
-      "item": "{item:28}"
-    },
-    {
-      "at": [
-        20,
-        51
-      ],
-      "item": "{item:3}"
-    },
-    {
-      "at": [
-        11,
-        64
-      ],
-      "item": "{item:17}"
-    },
-    {
-      "at": [
-        20,
-        76
-      ],
-      "item": "{item:18}"
-    }
+    {"at": [22, 53], "item": "{item:26}"},
+    {"at": [22, 36], "item": "{item:27}"},
+    {"at": [17, 14], "item": "{item:3}"},
+    {"at": [15, 54], "item": "{item:17}"},
+    {"at": [7, 78], "item": "{item:18}"}
   ]
 }

@@ -12,8 +12,8 @@
       "area_id": "hood:new-york:midtown",
       "location_id": "hood:new-york:midtown",
       "at": [
-        60,
-        48
+        49,
+        60
       ],
       "spot_label": "Times Square",
       "title": "Postcard — Times Square",
@@ -28,8 +28,8 @@
       "area_id": "hood:new-york:dumbo",
       "location_id": "hood:new-york:dumbo",
       "at": [
-        64,
-        36
+        69,
+        46
       ],
       "spot_label": "Washington Street",
       "title": "Postcard — Washington Street, Brooklyn",
@@ -44,8 +44,8 @@
       "area_id": "hood:new-york:coney-island",
       "location_id": "hood:new-york:coney-island",
       "at": [
-        63,
-        73
+        56,
+        63
       ],
       "spot_label": "Riegelmann Boardwalk",
       "title": "Postcard — Coney Island",

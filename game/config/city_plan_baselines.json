@@ -1,0 +1,65 @@
+{
+  "about": "Maps drawn before the rules of docs/design_neighbourhoods_and_caricature.md §5.9, and approved as they stand. A number here may fall, never rise. A new city gets no row.",
+  "borders": {
+    "city:washington-dc": 3,
+    "city:philadelphia": 1
+  },
+  "boxes": [
+    "hood:washington-dc:dupont-circle",
+    "hood:washington-dc:woodley-park",
+    "hood:philadelphia:fairmount",
+    "hood:philadelphia:logan-square",
+    "hood:philadelphia:market-east",
+    "hood:philadelphia:old-city",
+    "hood:philadelphia:south-philadelphia",
+    "hood:philadelphia:south-street",
+    "hood:philadelphia:university-city",
+    "hood:philadelphia:wissahickon"
+  ],
+  "signs": [
+    "Market Lane"
+  ],
+  "stand_ins": {
+    "camp:washington-dc": 10,
+    "hood:washington-dc:national-mall": 73,
+    "hood:washington-dc:tidal-basin": 145,
+    "hood:washington-dc:dupont-circle": 90,
+    "hood:washington-dc:capitol-hill": 127,
+    "hood:washington-dc:union-station": 194,
+    "hood:washington-dc:georgetown": 167,
+    "hood:washington-dc:woodley-park": 274,
+    "hood:washington-dc:lincoln-memorial": 204,
+    "route:washington-dc:monument-grounds#1": 39,
+    "route:washington-dc:pennsylvania-avenue#1": 39,
+    "route:washington-dc:constitution-gardens#1": 51,
+    "route:washington-dc:west-potomac-park#1": 53,
+    "route:washington-dc:west-potomac-park#2": 46,
+    "route:washington-dc:upper-senate-park#1": 25,
+    "route:washington-dc:q-street#1": 33,
+    "route:washington-dc:connecticut-avenue#1": 92,
+    "route:washington-dc:massachusetts-avenue#1": 64,
+    "route:washington-dc:rock-creek-trail#1": 122,
+    "route:washington-dc:rock-creek-trail#2": 51,
+    "route:washington-dc:potomac-riverfront#1": 76,
+    "camp:philadelphia": 24,
+    "hood:philadelphia:market-east": 19,
+    "hood:philadelphia:logan-square": 62,
+    "hood:philadelphia:south-street": 58,
+    "hood:philadelphia:fairmount": 64,
+    "hood:philadelphia:university-city": 28,
+    "hood:philadelphia:south-philadelphia": 66,
+    "hood:philadelphia:wissahickon": 65,
+    "hood:philadelphia:old-city": 34,
+    "route:philadelphia:the-parkway#1": 1,
+    "route:philadelphia:arch-street#1": 1,
+    "route:philadelphia:schuylkill-banks#1": 1,
+    "route:philadelphia:schuylkill-river-trail#1": 2,
+    "route:philadelphia:kelly-drive#1": 2,
+    "route:philadelphia:passyunk-avenue#1": 2,
+    "route:philadelphia:grays-ferry#1": 1,
+    "route:philadelphia:grays-ferry#2": 1
+  },
+  "awaiting_redraw": [
+    "city:pittsburgh"
+  ]
+}

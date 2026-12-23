@@ -37,8 +37,8 @@
           "exit_to": {
             "area_id": "hood:new-york:grand-central",
             "at": [
-              43,
-              69
+              56,
+              10
             ],
             "route_id": "route:new-york:fifth-avenue"
           }
@@ -52,8 +52,8 @@
           "exit_to": {
             "area_id": "hood:new-york:grand-central",
             "at": [
-              43,
-              69
+              56,
+              10
             ],
             "route_id": "route:new-york:fifth-avenue"
           }
@@ -657,8 +657,8 @@
           "exit_to": {
             "area_id": "hood:new-york:central-park-west",
             "at": [
-              74,
-              58
+              105,
+              76
             ],
             "route_id": "route:new-york:fifth-avenue"
           }
@@ -672,8 +672,8 @@
           "exit_to": {
             "area_id": "hood:new-york:central-park-west",
             "at": [
-              74,
-              58
+              105,
+              76
             ],
             "route_id": "route:new-york:fifth-avenue"
           }

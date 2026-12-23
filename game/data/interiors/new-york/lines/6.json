@@ -37,8 +37,8 @@
           "exit_to": {
             "area_id": "hood:new-york:chinatown",
             "at": [
-              83,
-              69
+              23,
+              9
             ],
             "route_id": "route:new-york:the-bowery"
           }
@@ -52,8 +52,8 @@
           "exit_to": {
             "area_id": "hood:new-york:chinatown",
             "at": [
-              83,
-              69
+              23,
+              9
             ],
             "route_id": "route:new-york:the-bowery"
           }
@@ -550,8 +550,8 @@
           "exit_to": {
             "area_id": "hood:new-york:greenwich-village",
             "at": [
-              90,
-              74
+              88,
+              36
             ],
             "route_id": "route:new-york:the-bowery"
           }
@@ -565,8 +565,8 @@
           "exit_to": {
             "area_id": "hood:new-york:greenwich-village",
             "at": [
-              90,
-              74
+              88,
+              36
             ],
             "route_id": "route:new-york:the-bowery"
           }

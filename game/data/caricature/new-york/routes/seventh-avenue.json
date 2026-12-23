@@ -1,361 +1,199 @@
 {
   "schema": 1,
   "id": "route:new-york:seventh-avenue#1",
-  "rows": [
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTT#,======-=TTTTTTTTTTT",
-    "TTTTTTTTTTT-=======--TTTTTTTTTTT",
-    "TTTTTTTTTTT====#=#==#TTTTTTTTTTT",
-    "TTTTTTTTTTT--=*====--TTTTTTTTTTT",
-    "TTTTTT-------======-=-##=-TTTTTT",
-    "TTTTTT--#--,,=T====--,#-=-TTTTTT",
-    "TTTTTT#-=#-=-====**-,-,#=-TTTTTT",
-    "TTTTTT--###-###====,-#-#-=TTTTTT",
-    "TTTTTT=#=----======-*----#TTTTTT",
-    "TTTTTT=-,#---#T===#=#----,TTTTTT",
-    "TTTTTTTTTTT======*=-=TTTTTTTTTTT",
-    "TTTTTTTTTTT,-=#===#=-TTTTTTTTTTT",
-    "TTTTTTTTTTT,*======-#TTTTTTTTTTT",
-    "TTTTTTTTTTT#,======--TTTTTTTTTTT",
-    "TTTTTTTTTTT-#======--TTTTTTTTTTT",
-    "TTTTTTTTTTT--#=#===-*TTTTTTTTTTT",
-    "TTTTTT----#-*======-#,#--*TTTTTT",
-    "TTTTTT--==--,=T==#=*-*=,#,TTTTTT",
-    "TTTTTT##-=---======#-=-#=-TTTTTT",
-    "TTTTTT==-----======-=----#TTTTTT",
-    "TTTTTT--*--#===#====-#----TTTTTT",
-    "TTTTTT--#-,,-=T#=*=------#TTTTTT",
-    "TTTTTTTTTTT-#*=#=#=*-TTTTTTTTTTT",
-    "TTTTTTTTTTT=-===#==--TTTTTTTTTTT",
-    "TTTTTTTTTTT,-=====##-TTTTTTTTTTT",
-    "TTTTTTTTTTT-,#=====,-TTTTTTTTTTT",
-    "TTTTTTTTTTT-======*-#TTTTTTTTTTT",
-    "TTTTTTTTTTT--*=#==#,,TTTTTTTTTTT",
-    "TTTTTT-#*-,,-##=*==*--#---TTTTTT",
-    "TTTTTT-,--=#-#===#=,-=,---TTTTTT",
-    "TTTTTT-------====#=#---=-=TTTTTT",
-    "TTTTTT--#--=,=T===*-*--=,-TTTTTT",
-    "TTTTTT--#-*#=##===#-=,###-TTTTTT",
-    "TTTTTT----,#-====#*-=-==-,TTTTTT",
-    "TTTTTTTTTTT--===#=#--TTTTTTTTTTT",
-    "TTTTTTTTTTT-!===T==-#TTTTTTTTTTT",
-    "TTTTTTTTTTT--==#===-,TTTTTTTTTTT",
-    "TTTTTTTTTTT-,======#=TTTTTTTTTTT",
-    "TTTTTTTTTTT====#==#-,TTTTTTTTTTT",
-    "TTTTTTTTTTT--===*=#--TTTTTTTTTTT",
-    "TTTTTT----#-#====*=,---=--TTTTTT",
-    "TTTTTT#-#,-=#======------#TTTTTT",
-    "TTTTTT-,==,--======-------TTTTTT",
-    "TTTTTT=---==-#=#===,,---#,TTTTTT",
-    "TTTTTT--,=,,-=T#=*=,#-#=-#TTTTTT",
-    "TTTTTT##,---,======#--=-,-TTTTTT",
-    "TTTTTTTTTTT-,=======#TTTTTTTTTTT",
-    "TTTTTTTTTTT,*##====--TTTTTTTTTTT",
-    "TTTTTTTTTTT-#=T===#,-TTTTTTTTTTT",
-    "TTTTTTTTTTT-=#======-TTTTTTTTTTT",
-    "TTTTTTTTTTT#-====#=--TTTTTTTTTTT",
-    "TTTTTTTTTTT,-=====*,-TTTTTTTTTTT",
-    "TTTTTT,--=-,-==#===-=#----TTTTTT",
-    "TTTTTT-##=-=-===#=#,-,,---TTTTTT",
-    "TTTTTT----,,-=#====----=--TTTTTT",
-    "TTTTTT----#=-=*=#==-*##--#TTTTTT",
-    "TTTTTT-==,--,======,,--,-#TTTTTT",
-    "TTTTTT------#======#-#=---TTTTTT",
-    "TTTTTTTTTTT--======-*TTTTTTTTTTT",
-    "TTTTTTTTTTT-#######-#TTTTTTTTTTT",
-    "TTTTTTTTTTT-#######-*TTTTTTTTTTT",
-    "TTTFFFFFFFFFFFF#FFFFFFFFFFFFFTTT",
-    "TTTTTTTTTTT-#######-#TTTTTTTTTTT",
-    "TTTTTTTTTTT-#######--TTTTTTTTTTT",
-    "TTTTTT-=-#-*#======-=--==#TTTTTT",
-    "TTTTTT#--=-*-##===####=---TTTTTT",
-    "TTTTTT,------========--#--TTTTTT",
-    "TTTTTT---=-=-=====#=--,=--TTTTTT",
-    "TTTTTT#-==-#,======-,,-*=#TTTTTT",
-    "TTTTTT=#--=,-=#=#==-==----TTTTTT",
-    "TTTTTTTTTTT--====#=-#TTTTTTTTTTT",
-    "TTTTTTTTTTT*-*T=#===#TTTTTTTTTTT",
-    "TTTTTTTTTTT--======-#TTTTTTTTTTT",
-    "TTTTTTTTTTT=-==#==#-=TTTTTTTTTTT",
-    "TTTTTTTTTTT-==*====-,TTTTTTTTTTT",
-    "TTTTTTTTTTT-==T=#==--TTTTTTTTTTT",
-    "TTTTTT-=#*-,#=====#=--,---TTTTTT",
-    "TTTTTT--#-#,-==#==*-=,-*=-TTTTTT",
-    "TTTTTT-=--*-,*=====-----,*TTTTTT",
-    "TTTTTT------,==#===------#TTTTTT",
-    "TTTTTT#---##==#=#=##*--,,#TTTTTT",
-    "TTTTTT#----*,======,-,=-=-TTTTTT",
-    "TTTTTTTTTTT,-*====*--TTTTTTTTTTT",
-    "TTTTTTTTTTT,-======-,TTTTTTTTTTT",
-    "TTTTTTTTTTT-#=====#-,TTTTTTTTTTT",
-    "TTTTTTTTTTT-=*T==#=#-TTTTTTTTTTT",
-    "TTTTTTTTTTT,-===##=!-TTTTTTTTTTT",
-    "TTTTTTTTTTT--======#-TTTTTTTTTTT",
-    "TTTTTT--#--,==#====-#-----TTTTTT",
-    "TTTTTT#---=--=T==#=---=#--TTTTTT",
-    "TTTTTT--,--#-======,---,,-TTTTTT",
-    "TTTTTT#*-=--,=*====-=,---=TTTTTT",
-    "TTTTTT=---#,-===##=--=-#--TTTTTT",
-    "TTTTTT--,--=-===#==--=---,TTTTTT",
-    "TTTTTTTTTTT,-======--TTTTTTTTTTT",
-    "TTTTTTTTTTT-=======-*TTTTTTTTTTT",
-    "TTTTTTTTTTT,-#====#-,TTTTTTTTTTT",
-    "TTTTTTTTTTT-,=======-TTTTTTTTTTT",
-    "TTTTTTTTTTT*,#T===#-,TTTTTTTTTTT",
-    "TTTTTTTTTTT-,====#=--TTTTTTTTTTT",
-    "TTTTTT-#--*--==*=*=---,-,#TTTTTT",
-    "TTTTTT--*-#--==##==,,=-=-=TTTTTT",
-    "TTTTTT=-=--=,=T====-,,----TTTTTT",
-    "TTTTTT,#-----===#==,,,=,#-TTTTTT",
-    "TTTTTT#---#--##====*-----=TTTTTT",
-    "TTTTTT,-#--=-======--,--,-TTTTTT",
-    "TTTTTTTTTTT--=#===#,#TTTTTTTTTTT",
-    "TTTTTTTTTTT-*======-#TTTTTTTTTTT",
-    "TTTTTTTTTTT=,======--TTTTTTTTTTT",
-    "TTTTTTTTTTT--=#====#-TTTTTTTTTTT",
-    "TTTTTTTTTTT--===#====TTTTTTTTTTT",
-    "TTTTTTTTTTT=,=#===#=#TTTTTTTTTTT",
-    "TTTTTTTTTTT-##T====-,TTTTTTTTTTT",
-    "TTTTTTTTTTT--#=#===--TTTTTTTTTTT",
-    "TTTTTTTTTTT-=#=====-#TTTTTTTTTTT",
-    "TTTTTTTTTTT-=====#=--TTTTTTTTTTT",
-    "TTTTTTTTTTT=-=T=#==--TTTTTTTTTTT",
-    "TTTTTTTTTTT-,====*=-=TTTTTTTTTTT",
-    "TTTTTTTTTTT--====#=--TTTTTTTTTTT",
-    "TTTTTTTTTTT-#======--TTTTTTTTTTT",
-    "TTTTTTTTTTT-,=#====--TTTTTTTTTTT",
-    "TTTTTTTTTTT-#=*=#=#--TTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTT----TTTTTTTTTTTTTT"
-  ],
   "faction": "marquee",
+  "rows": [
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTT.##====.TTTTTTTTTTTTT",
+    "TTTTTTTTTT..#=====..TTTTTTTTTTTT",
+    "TTTTTTTTTTT.#====...TTTTTTTTTTTT",
+    "TTTTTTTTTT..#===..TTTTTTTTTTTTTT",
+    "TTTTTTTTT...#===..TTTTTTTTTTTTTT",
+    "TTTTTTTTT...#===.TTTT.....TTTTTT",
+    "TTTTT......##===..TTT.....TTTTTT",
+    "TTTTT.,,...#====..TTT.....TTTTTT",
+    "TTTTTT,,,..#====.TTTT.....TTTTTT",
+    "TTTTT..,,,,#===...........TTTTTT",
+    "TTTTT.,,,,,#===....TTTTTTTTTTTTT",
+    "TTTTT,,,,,,#====...TTTTTTTTTTTTT",
+    "TTTTT,,,,,,#====....TTTTTTTTTTTT",
+    "TTTTT,,.,,,.#====....TTTTTTTTTTT",
+    "TTTT....,,..#=====...TTT!T.TTTTT",
+    "TTTTTT...TT...=====........TTTTT",
+    "TTTTTT...TT....====...T.,,,TTTTT",
+    "TTTTTTT.TTTT...#====....,,,TTTTT",
+    "TTTTTTTTTTTT.TT#=====....,,TTTTT",
+    "TTTTTTTTTTTTTTTT=====....,,TTTTT",
+    "TTTTTTTTTTTTTTTT.#====.....TTTTT",
+    "TTTTTTTTTTTTTTTT.#====.....TTTTT",
+    "TTTTTTTTTTTTTTTT..#====.....TTTT",
+    "TTTTTTTTTTTTTTTTT.#====.....TTTT",
+    "TTTT...............#===.....TTTT",
+    "TTTT...............#====....TTTT",
+    "TTTT...............#====....TTTT",
+    "TTTT................#====....TTT",
+    "TTTT................#====....TTT",
+    "TTTT.................#===....TTT",
+    "TTTT.................#====...TTT",
+    "TTTT.................#====...TTT",
+    "TTTT..................#===..TTTT",
+    "TTTT..................#===..TTTT",
+    "TTTT.................##===..TTTT",
+    "TTTT.................#====..TTTT",
+    "TTTT.................#====..TTTT",
+    "TTTT.................#===...TTTT",
+    "TTTT##################===...TTTT",
+    "TTTT##################===...TTTT",
+    "TTTT##################===...TTTT",
+    "TTTT#################====...TTTT",
+    "TTTT#################====..TTTTT",
+    "TTTT#################===...TTTTT",
+    "TTTTTTTTTTT..TTTT..##===..TTTTTT",
+    "TTTTTTTTTTTTTTTT...#====..TTTTTT",
+    "TTTTTTTTT~~TTTTT..##====..TTTTTT",
+    "TTTTTTTT~~~TTTT..##====...TTTTTT",
+    "TTTTTTTT~~~TTTT..#=====...TTTTTT",
+    "TTTTTTTTTTTTTTT.##====....TTTTTT",
+    "TTTTTTTTTTTTTT.##====.....TTTTTT",
+    "TTTTTTTTTTTTT..#=====...TTTTTTTT",
+    "TTTTTTTTTTTTT.##====...TTTTTTTTT",
+    "TTTTTTTTTTTTT.#====....TTTTTTTTT",
+    "TTTTTTTTT^^TT.#====.....TTTTTTTT",
+    "TTTTTTTT^^^TTT#===......TTTTTTTT",
+    "TTTTTTT^^^TTTT#===.....TTTTTTTTT",
+    "TTTTTTT^^TTTTT#===.....TTTTTTTTT",
+    "TTTTTTTTTTTT..#===.TTTTTTTTTTTTT",
+    "TTTTTTTTTTTT..#===.TTTTTTTTTTTTT",
+    "TTTTTTTTTTTT..#===.TTTTTTTTTTTTT",
+    "TTTTTTTTTTTTFF####FTTTTTTTTTTTTT",
+    "TTTTTTTTTTTT..#===..TTTTTTTTTTTT",
+    "TTTTT....TTT..#===..TTTTTTTTTTTT",
+    "TTTTT....TTT..#===...TTTTTTTTTTT",
+    "TTTTT....TTTTT#===...TTTTTTTTTTT",
+    "TTTTT....TTTTT#===...TTTTTTTTTTT",
+    "TTTTT.#########===...TTTTTTTTTTT",
+    "TTTTTT#########===...TTTTTTTTTTT",
+    "TTTTTTTTT..T..#===..TTTTTTTTTTTT",
+    "TTTTTTTTTTTT.##===..TTTTTTTTTTTT",
+    "TTTTTTTTTTT..#====...TTTTTTTTTTT",
+    "TTTTTTTTTTT.##====....TTTTTTTTTT",
+    "TTTTTTTTTTT.#====..........TTTTT",
+    "TTTTTTTTTT..#====..........TTTTT",
+    "TTTTTTTTT..##===..T........TTTTT",
+    "TTTTTTTT...#====.TT........TTTTT",
+    "TTTTTTTT..##====.TT........TTTTT",
+    "TTTTTTT!..#====...T........TTTTT",
+    "TTTTTTT...#====.TTT........TTTTT",
+    "TTTTTTTTT.#====#########...TTTTT",
+    "TTTTTTTTT.#====#########...TTTTT",
+    "TTTTTTTTT..#===#...TTT.....TTTTT",
+    "TTTTTTTTT..#====...TT,,.,,,TTTTT",
+    "TTTTTTT....#=====..TT,,TTT,TTTTT",
+    "TTTTT........====..T..,,,,,TTTTT",
+    "TTTTT.,,,....#===..T..,,,,,TTTTT",
+    "TTTTT.,,,,...#====....,,,,,.TTTT",
+    "TTTTT,,,,,,..#=====.TTTT....TTTT",
+    "TTTTT,,,,,,....====.TTTTTTTTTTTT",
+    "TTTTT,,,,,.....#===..TTTTTTTTTTT",
+    "TTTTT,..,,.....#====.TTTTTTTTTTT",
+    "TTTTT..,,..T...#====..TTTTTTTTTT",
+    "TTTTTTT,,.TTT...#===........TTTT",
+    "TTTTTTTT..TTTTT.#===........TTTT",
+    "TTTTTTTTTTTTTT..#===........TTTT",
+    "TTTTTTTTTTTTTTT.#===........TTTT",
+    "TTTTTTTTTTTTTTT.#===........TTTT",
+    "TTTTTTTTTTTTTTTT#====.......TTTT",
+    "TTTTTTTTTTTTTTTT#====.......TTTT",
+    "TTTTTTTTTTTTTT...#===.......TTTT",
+    "TTTTTT.....TTTTT.#===.......TTTT",
+    "TTTTTT.....TTTTT.#===.......TTTT",
+    "TTTTTT.....TTTT..#===.......TTTT",
+    "TTTTTT.....TTTT..#===#####..TTTT",
+    "TTTTTT..##########===#####TTTTTT",
+    "TTTTTTTT#########====...TTTTTTTT",
+    "TTTTTTTTTTTT..TT#====...TTTTTTTT",
+    "TTTTTTTT...TTT.##===....TTTTTTTT",
+    "TTTTTTTT...TTT.#====....TTTTTTTT",
+    "TTTTT.,,.T,.TT##====...TTTTTTTTT",
+    "TTTTT.,,,T,.T.#====....TTTTTTTTT",
+    "TTTT..,,,,,...#====...TTTTTTTTTT",
+    "TTTT...,,,,..##===....TTTTTTTTTT",
+    "TTTTT.,,,,,..#====....TTTTTTTTTT",
+    "TTTTT.,,,,,..#====....TTTTTTTTTT",
+    "TTTTT.,,,,,..#===....TTTTTTTTTTT",
+    "TTTTTTTT.....#===..TTTTTTTTTTTTT",
+    "TTTTTTTT.....#===..TTTTTTTTTTTTT",
+    "TTTTTTTTTTTTT#===....TTTTTTTTTTT",
+    "TTTTTTTTTTTTT#====...TTTTTTTTTTT",
+    "TTTTTTTTTTTTT#====..TTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTT====TTTTTTTTTTTTTT"
+  ],
   "lamp": null,
   "openings": [
-    {
-      "side": "S",
-      "at": 14,
-      "width": 4
-    },
-    {
-      "side": "N",
-      "at": 14,
-      "width": 4
-    }
+    {"side": "S", "at": 14, "width": 4},
+    {"side": "N", "at": 14, "width": 4}
   ],
-  "objects": [],
+  "objects": [
+    {"stamp": "ruined_block_16x14_a", "at": [4, 27]},
+    {"stamp": "ruined_block_6x11_b", "at": [22, 96]},
+    {"stamp": "house_m_a", "at": [6, 104]},
+    {"stamp": "standing_block_8x7_a", "at": [19, 76]},
+    {"stamp": "house_s_b__purple", "at": [5, 66]},
+    {"stamp": "house_m_c", "at": [21, 8]}
+  ],
+  "fixtures": [
+    {"kind": "em_crate_wood", "at": [13, 65]},
+    {"kind": "em_crate_stack", "at": [19, 65]},
+    {"kind": "em_fountain", "at": [7, 43]},
+    {"kind": "em_market_stall_peach", "at": [12, 43]},
+    {"kind": "em_streetlamp", "at": [22, 36]},
+    {"kind": "em_streetlamp", "at": [14, 113]},
+    {"kind": "em_streetlamp", "at": [17, 106]},
+    {"kind": "em_streetlamp", "at": [10, 81]},
+    {"kind": "em_streetlamp", "at": [19, 48]},
+    {"kind": "em_streetlamp", "at": [11, 14]},
+    {"kind": "em_streetlamp", "at": [14, 61]},
+    {"kind": "em_streetlamp", "at": [14, 72]},
+    {"kind": "em_streetlamp", "at": [20, 99]},
+    {"kind": "em_streetlamp", "at": [13, 90]},
+    {"kind": "em_streetlamp", "at": [18, 25]},
+    {"kind": "em_streetlamp", "at": [20, 19]},
+    {"kind": "em_streetlamp", "at": [12, 3]},
+    {"kind": "em_streetlamp", "at": [13, 122]},
+    {"kind": "em_streetlamp", "at": [14, 55]},
+    {"kind": "em_crate_wood", "at": [14, 64]},
+    {"kind": "em_crate_wood", "at": [15, 64]},
+    {"kind": "em_crate_green", "at": [17, 64]}
+  ],
   "signs": [
-    {
-      "at": [
-        17,
-        66
-      ],
-      "text": "The Marquee's avenue. Our lamps, our street. Face us to pass."
-    },
-    {
-      "at": [
-        17,
-        123
-      ],
-      "text": "Seventh Avenue"
-    },
-    {
-      "at": [
-        17,
-        4
-      ],
-      "text": "Seventh Avenue"
-    },
-    {
-      "at": [
-        11,
-        42
-      ],
-      "text": "Madison Square Garden"
-    }
+    {"at": [18, 122], "text": "Seventh Avenue"},
+    {"at": [17, 6], "text": "Seventh Avenue"},
+    {"at": [17, 43], "text": "Madison Square Garden"},
+    {"at": [18, 67], "text": "The Marquee's avenue. Our lamps, our street. Face us to pass."}
   ],
   "people": [
-    {
-      "id": "nyc_rt_seventh_avenue",
-      "name": "Thurgood",
-      "at": [
-        15,
-        64
-      ],
-      "facing": "S",
-      "sprite": "gentleman",
-      "role": "trainer",
-      "lines": [
-        "Seventh Avenue belongs to the Marquee. We kept its lamps burning, oil and wick, when the Garden went dark.",
-        "Twenty thousand people sang their way out of that arena. You'll have to battle your way up this avenue."
-      ],
-      "guard": {
-        "faction": "marquee",
-        "battle_id": "nyc_guard_seventh_avenue",
-        "team": [
-          {
-            "dex": 467
-          },
-          {
-            "dex": 59
-          },
-          {
-            "dex": 324
-          },
-          {
-            "dex": 637
-          },
-          {
-            "dex": 851
-          },
-          {
-            "dex": 78
-          }
-        ],
-        "trainer_pic": 3,
-        "prompt_text": "Battle Thurgood?",
-        "intro_lines": [
-          "Seventh Avenue belongs to the Marquee. We kept its lamps burning, oil and wick, when the Garden went dark.",
-          "Twenty thousand people sang their way out of that arena. You'll have to battle your way up this avenue."
-        ],
-        "decline_lines": [
-          "Not tonight? The avenue keeps its lamps lit. Come back when you're ready."
-        ],
-        "win_lines": [
-          "Bravo. Seventh Avenue's open to you. The Marquee knows a good show when it sees one."
-        ],
-        "after_line": "We light the avenue every night with oil. No wire, nothing for the fog to drink. Our lamps never go out.",
-        "aside_at": [
-          14,
-          65
-        ]
-      }
-    }
+    {"id": "nyc_rt_seventh_avenue", "name": "Thurgood", "at": [16, 64], "facing": "S", "sprite": "gentleman", "role": "trainer", "lines": ["Seventh Avenue belongs to the Marquee. We kept its lamps burning, oil and wick, when the Garden went dark.", "Twenty thousand people sang their way out of that arena. You'll have to battle your way up this avenue."], "guard": {"faction": "marquee", "battle_id": "nyc_guard_seventh_avenue", "team": [{"dex": 467}, {"dex": 59}, {"dex": 324}, {"dex": 637}, {"dex": 851}, {"dex": 78}], "trainer_pic": 3, "prompt_text": "Battle Thurgood?", "intro_lines": ["Seventh Avenue belongs to the Marquee. We kept its lamps burning, oil and wick, when the Garden went dark.", "Twenty thousand people sang their way out of that arena. You'll have to battle your way up this avenue."], "decline_lines": ["Not tonight? The avenue keeps its lamps lit. Come back when you're ready."], "win_lines": ["Bravo. Seventh Avenue's open to you. The Marquee knows a good show when it sees one."], "after_line": "We light the avenue every night with oil. No wire, nothing for the fog to drink. Our lamps never go out.", "aside_at": [15, 65]}}
   ],
   "street_pokemon": [
-    {
-      "at": [
-        14,
-        16
-      ],
-      "dex": 63,
-      "zone": "downtown"
-    },
-    {
-      "at": [
-        17,
-        30
-      ],
-      "dex": 81,
-      "zone": "downtown"
-    },
-    {
-      "at": [
-        14,
-        43
-      ],
-      "dex": 431,
-      "zone": "downtown"
-    },
-    {
-      "at": [
-        17,
-        57
-      ],
-      "dex": 88,
-      "zone": "downtown"
-    },
-    {
-      "at": [
-        14,
-        70
-      ],
-      "dex": 13,
-      "zone": "downtown"
-    },
-    {
-      "at": [
-        17,
-        84
-      ],
-      "dex": 23,
-      "zone": "downtown"
-    },
-    {
-      "at": [
-        14,
-        97
-      ],
-      "dex": 25,
-      "zone": "downtown"
-    },
-    {
-      "at": [
-        17,
-        111
-      ],
-      "dex": 29,
-      "zone": "downtown"
-    }
+    {"at": [16, 92], "dex": 63, "zone": "downtown"},
+    {"at": [25, 25], "dex": 81, "zone": "downtown"},
+    {"at": [6, 16], "dex": 431, "zone": "downtown"},
+    {"at": [6, 114], "dex": 88, "zone": "downtown"},
+    {"at": [10, 79], "dex": 13, "zone": "downtown"},
+    {"at": [20, 106], "dex": 23, "zone": "downtown"},
+    {"at": [25, 85], "dex": 25, "zone": "downtown"},
+    {"at": [24, 52], "dex": 29, "zone": "downtown"}
   ],
   "hidden_items": [
-    {
-      "at": [
-        12,
-        14
-      ],
-      "item": "{item:26}"
-    },
-    {
-      "at": [
-        20,
-        28
-      ],
-      "item": "{item:27}"
-    },
-    {
-      "at": [
-        11,
-        41
-      ],
-      "item": "{item:28}"
-    },
-    {
-      "at": [
-        20,
-        54
-      ],
-      "item": "{item:3}"
-    },
-    {
-      "at": [
-        11,
-        67
-      ],
-      "item": "{item:17}"
-    },
-    {
-      "at": [
-        20,
-        81
-      ],
-      "item": "{item:18}"
-    },
-    {
-      "at": [
-        11,
-        94
-      ],
-      "item": "{item:2}"
-    },
-    {
-      "at": [
-        20,
-        107
-      ],
-      "item": "{item:22}"
-    }
+    {"at": [21, 34], "item": "{item:26}"},
+    {"at": [7, 41], "item": "{item:3}"},
+    {"at": [9, 96], "item": "{item:17}"},
+    {"at": [21, 75], "item": "{item:18}"},
+    {"at": [14, 53], "item": "{item:2}"},
+    {"at": [14, 111], "item": "{item:22}"}
   ]
 }

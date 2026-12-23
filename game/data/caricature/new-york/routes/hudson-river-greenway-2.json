@@ -1,119 +1,65 @@
 {
   "schema": 1,
   "id": "route:new-york:hudson-river-greenway#2",
+  "faction": "seawall",
   "rows": [
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTT-=##--TTTTTTTTTTTTTTTTTTT",
-    "TTTTTTT-,,#--TTTTTTTTTTTTTTTTTTT",
-    "TTTTTTT---#--TTTTTTTTTTTTTTTTTTT",
-    "TTTTTTT-,-#--TTTTTTTTTTTTTTTTTTT",
-    "TTTTTTT*#----TTTTTTTTTTTTTTTTTTT",
-    "TTT=#-,----,-#-,,-,#*----,---TTT",
-    "TTT,-#,----#----,-,--,#----=#TTT",
-    "TTT#=#======#====#=*=##======TTT",
-    "---=====T=======#====T=======---",
-    "---*========#==*========#==#=---",
-    "---==##=====!#===============---",
-    "---#=====*#====##==#*=*=#=#==---",
-    "TTT====#=========*=##*=*#====TTT",
-    "TTT=--=-#,=--------,*=-=-=--*TTT",
-    "TTT=---#-=,--#-*#--,,--,-==#-TTT",
-    "TTTTTTT==---#TTTTTTTTTTTTTTTTTTT",
-    "TTTTTTT--#-#-TTTTTTTTTTTTTTTTTTT",
-    "TTTTTTT#,=,-=TTTTTTTTTTTTTTTTTTT",
-    "TTTTTTT#----*TTTTTTTTTTTTTTTTTTT",
-    "TTTTTTT-,---,TTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~TTTT~~~~~~~~~~~~~~TT~~~~~~~~",
+    "~~~TTTTTT~~~~~~~~~~~~~TTTT~~T~~~",
+    "TTTTTTTTTTTT~~~~TTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTT^^TTTTTT",
+    "TTTTTTTTTTTTTTTTTTTTTTTT^^TTTTTT",
+    "TTTTTT.TTTTTTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTT....TTTTTTT......T.!TTTTTT",
+    "TTT.......TTTTTTT.........TTTTTT",
+    "TTT#######...TTTT.......#####TTT",
+    "==========....TTT......##=======",
+    "===========...TTT.##..##========",
+    "============...TTT##T##=========",
+    "=====...=====.....####==========",
+    "TTT......=====#######=====...TTT",
+    "TTTTT.....===============....TTT",
+    "TTTTTTTT...=============.....TTT",
+    "TTTTTTTT....===========....TTTTT",
+    "TTTTTTT....................TTTTT",
+    "TTTTTTT,,..................TTTTT",
+    "TTTTTT.,,,......TTT....,,,.TTTTT",
+    "TTTTTT.,,,,,..T.TTT...,,,,,TTTTT",
+    "TTTTTT.,,,,,..TTTTT...,,,,,TTTTT",
+    "TTTTTTTTTT..T.TTTTTTTTT....TTTTT",
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
   ],
-  "faction": "seawall",
   "lamp": null,
   "openings": [
-    {
-      "side": "W",
-      "at": 14,
-      "width": 4
-    },
-    {
-      "side": "E",
-      "at": 14,
-      "width": 4
-    }
+    {"side": "W", "at": 14, "width": 4},
+    {"side": "E", "at": 14, "width": 4}
   ],
-  "objects": [],
+  "objects": [
+    {"stamp": "house_m_b__green", "at": [17, 11]}
+  ],
+  "fixtures": [
+    {"kind": "em_streetlamp", "at": [11, 20]},
+    {"kind": "em_streetlamp", "at": [4, 12]}
+  ],
   "signs": [
-    {
-      "at": [
-        4,
-        17
-      ],
-      "text": "Hudson River Greenway"
-    },
-    {
-      "at": [
-        27,
-        17
-      ],
-      "text": "Hudson River Greenway"
-    }
+    {"at": [5, 18], "text": "Hudson River Greenway"},
+    {"at": [26, 18], "text": "Hudson River Greenway"}
   ],
   "people": [],
   "street_pokemon": [
-    {
-      "at": [
-        14,
-        12
-      ],
-      "dex": 54,
-      "zone": "waterfront"
-    },
-    {
-      "at": [
-        17,
-        16
-      ],
-      "dex": 418,
-      "zone": "waterfront"
-    },
-    {
-      "at": [
-        14,
-        19
-      ],
-      "dex": 422,
-      "zone": "waterfront"
-    }
+    {"at": [16, 22], "dex": 54, "zone": "waterfront"},
+    {"at": [11, 14], "dex": 418, "zone": "waterfront"},
+    {"at": [8, 25], "dex": 422, "zone": "waterfront"}
   ],
   "hidden_items": [
-    {
-      "at": [
-        11,
-        12
-      ],
-      "item": "{item:26}"
-    },
-    {
-      "at": [
-        20,
-        15
-      ],
-      "item": "{item:27}"
-    },
-    {
-      "at": [
-        11,
-        18
-      ],
-      "item": "{item:28}"
-    }
+    {"at": [23, 25], "item": "{item:27}"},
+    {"at": [6, 10], "item": "{item:28}"}
   ]
 }

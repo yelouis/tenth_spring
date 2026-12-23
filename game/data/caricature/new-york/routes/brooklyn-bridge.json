@@ -1,295 +1,328 @@
 {
   "schema": 1,
   "id": "route:new-york:brooklyn-bridge#1",
-  "rows": [
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTT-,--,=TTTTTT--=-==TTTTTT------TTTTTT,#-=--TTTTTT---=*-TTTTTT---#--TTTTTT-F--,,TTTTTT------TTTTTT-=,#--TTTTTT-=#,--TTTTTT=-#-,-TTTTTT,=-==*TTTTTTTTTTTTTTT",
-    "TTTTTTT--##-#TTTTTT---*--TTTTTT------TTTTTT,---##TTTTTT=--###TTTTTT#,*#*#TTTTTT-F=-#,TTTTTT*-*,#-TTTTTT--#---TTTTTT--*--,TTTTTT------TTTTTT##--,,TTTTTTTTTTTTTTT",
-    "TTTTTTT-#----TTTTTT-,*=-*TTTTTT--=-**TTTTTT,-,-=#TTTTTT-=----TTTTTT,*--,-TTTTTT-F*--,TTTTTT-#*---TTTTTT--,-=-TTTTTT--,---TTTTTT=-#---TTTTTT--#,-=TTTTTTTTTTTTTTT",
-    "TTTTTTT,--#=-TTTTTT--*---TTTTTT#-----TTTTTT--=-,=TTTTTT-=-,-#TTTTTT---#,-TTTTTT-F--,-TTTTTT--#---TTTTTT--#==-TTTTTT,----=TTTTTT,*=#-=TTTTTT=--#-*TTTTTTTTTTTTTTT",
-    "TTTTTTT--#--,TTTTTT--,-=-TTTTTT#--,,-TTTTTT--,--,TTTTTT--=--*TTTTTT-,--#-TTTTTT#F-,=*TTTTTT=----*TTTTTT---=-=TTTTTT---#--TTTTTT,-#,-=TTTTTT#-----TTTTTTTTTTTTTTT",
-    "TTT=-=--,,*=,---==---=,---,--=--,,,--,------,-#-----#------##-,-------##--------F--*-==--=,-,#--=-=---#---=--,----------,-,---#=--#-#,-=--------=--,-=-=---*#TTT",
-    "TTT#-=-----*---=-*-=,-*-=---=-----------##---=,--#-----,-*-#-,--=##*--,=---#--##F##---=-,,#---=-##=---=-##=,,-,-,-##,--,-#,#,=-#---=#---,-#-,-#*--=--#=,--,--TTT",
-    "TTT==#==###*=================#===#============!==##==#======#====#=#==========##F##=#===#==#==#====================#=#============*==#=*========**==####===#=TTT",
-    "---====#T===T==##====T===T=========T===T=#=#=====*===*======#==T=#*T==========##F##=#=*===#T===T===#=====T===T===#=#=##T===T=========T===T===*==#==T*==T=*=#=---",
-    "---=====*=====*=========#===========#======*======T==#T==#=====#=======*=#==*=#####==#===*===*=================#=======*======#====#=====#===#=============#=---",
-    "---=##=================*====*=======*========*======#*=======**====#=#========##F###*=*=#=*====#======#====#===#===#=====#=#==========#=========#===#=#=#===#---",
-    "---=======*#====#=*=#=====#==============#===##===##=#=========###===========*##F###====##=*====#=#====#===#*==========#=#=#========================#=*======---",
-    "TTT===#==========#===============*###===*==*#==========##====#====#=======*=#=##F##============##==========*=======#=======##==========#==============*=#====TTT",
-    "TTT--#---==-=-,#---#-#-##-#-##=----*----#--#-=#--=--==,--#----=*-----,-,=,-=----F--#-,-------,--##--=-,---*-#,=--!---#,--,--=-#--------#-=-#,-----##,,--#----TTT",
-    "TTT,=----,#,---------,,-==#---,#--#=-----#,----==--#-=---*-=,---#,--*-=----,,#=,F#,--#-,--#-,-----##---#=-#,=-----=-,-----*--,---,=---,-=-=-*#,=--#,,#,------TTT",
-    "TTTTTTT=--*--TTTTTT-#==-#TTTTTT#-#==,TTTTTT#*--#*TTTTTT----,-TTTTTT----==TTTTTT,F-=--TTTTTT-,#--,TTTTTT-*,--=TTTTTT*,,,-,TTTTTT-#,,*,TTTTTT-,*-#-TTTTTTTTTTTTTTT",
-    "TTTTTTT=-,--,TTTTTT-,-=,-TTTTTT,--*,*TTTTTT--#=-*TTTTTT--#-=,TTTTTT=-=-#=TTTTTT-F-#--TTTTTT--,##-TTTTTT=---,-TTTTTT------TTTTTT------TTTTTT-#--=-TTTTTTTTTTTTTTT",
-    "TTTTTTT------TTTTTT--=-,,TTTTTT--=#-#TTTTTT-#--,-TTTTTT-,*=-=TTTTTT-,#---TTTTTT*F,-=-TTTTTT,*---#TTTTTT,##---TTTTTT--=-,#TTTTTT=#,--=TTTTTT=,--=-TTTTTTTTTTTTTTT",
-    "TTTTTTT#-##-#TTTTTT-*----TTTTTT-,--=,TTTTTT,---,-TTTTTT------TTTTTT-,--=-TTTTTT=F--=,TTTTTT*##=#-TTTTTT*,--#-TTTTTT-=-=-=TTTTTT---,-=TTTTTT-----*TTTTTTTTTTTTTTT",
-    "TTTTTTT--#,--TTTTTT---=--TTTTTT--==#-TTTTTT#-#-==TTTTTT=----=TTTTTT**=-,-TTTTTT-F---*TTTTTT#-#=-*TTTTTT,*----TTTTTT-#,---TTTTTT-----,TTTTTT-##--,TTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTFTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT"
-  ],
   "faction": "tollkeepers",
+  "rows": [
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~TTT~~~~~~~T~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~:~~~~::::::~~~~::~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~::::::::::::::::::::::~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~##################~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~::::..::::::..::::::::::::::~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~##################~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~::,,,,,.............:::::::::~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~##################~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~:TT,,,,,.........!......:TTT::~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~##################~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~::TT,,,,,..--..........,,,TTT::~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~####~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~::::,,,,,,,.--..........,,,,::::~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~####~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~::::,,,,,,,,--......--..,,,:::::~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~####~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~:::::::,,,,,--......--..,,::::~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~####~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~.......,,,,.--......--..,,...~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~####~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~##..........--......--.......~~~~~~~~~~~~~~~~~~~~",
+    "########################################~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~########################################################",
+    "########################################~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~########################################################",
+    "########################################~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~########################################################",
+    "#########################.##############~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~########################################################",
+    "~~~~~~~~~~.......--............~~~~~~~~~~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~.......--............~~~~~~~~~~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~::::::...--....:::::::T:~~~~~~~~~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~#############~~~~~~~~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~:::::,,,..--.....,,,,,:T:~~~~~~~~~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~#############~~~~~~~~~~~~~~~~~####~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~::::,,,,..--.....,,,,,:::~~~~~~~~~~~~~~~~~~##########################################################~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~::,,,,,,--....!.,,,,:::::~~~~~~~~~~~~~~~~##########################################################~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~::TT,,,,--.......:::TTT:~~~~~~~~~~~~~~~~~##########################################################~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~::TT::::----:::TTT::TT::~~~~~~~~~~~~~~~~~###################~~~####################################~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~:::::::::----:::TTT:~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#############~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~:::::~~~::::::~~~:::~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~#############~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~:::::~~~~:::~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~"
+  ],
   "lamp": null,
   "openings": [
-    {
-      "side": "W",
-      "at": 14,
-      "width": 4
-    },
-    {
-      "side": "E",
-      "at": 14,
-      "width": 4
-    }
+    {"side": "W", "at": 14, "width": 4},
+    {"side": "E", "at": 14, "width": 4}
   ],
-  "objects": [],
+  "objects": [
+    {"stamp": "nyc_brooklyn_bridge", "at": [46, 8], "name": "Brooklyn Bridge"},
+    {"stamp": "house_m_a__teal", "at": [121, 4]},
+    {"stamp": "house_s_b__purple", "at": [131, 6]},
+    {"stamp": "house_s_a", "at": [19, 21]}
+  ],
+  "fixtures": [
+    {"kind": "em_iron_fence_h", "at": [3, 13]},
+    {"kind": "em_iron_fence_h", "at": [4, 13]},
+    {"kind": "em_iron_fence_h", "at": [5, 13]},
+    {"kind": "em_iron_fence_h", "at": [8, 13]},
+    {"kind": "em_iron_fence_h", "at": [9, 13]},
+    {"kind": "em_iron_fence_h", "at": [10, 13]},
+    {"kind": "em_iron_fence_h", "at": [11, 13]},
+    {"kind": "em_iron_fence_h", "at": [13, 13]},
+    {"kind": "em_iron_fence_h", "at": [14, 13]},
+    {"kind": "em_iron_fence_h", "at": [15, 13]},
+    {"kind": "em_iron_fence_h", "at": [16, 13]},
+    {"kind": "em_iron_fence_h", "at": [17, 13]},
+    {"kind": "em_iron_fence_h", "at": [19, 13]},
+    {"kind": "em_iron_fence_h", "at": [20, 13]},
+    {"kind": "em_iron_fence_h", "at": [21, 13]},
+    {"kind": "em_iron_fence_h", "at": [22, 13]},
+    {"kind": "em_iron_fence_h", "at": [23, 13]},
+    {"kind": "em_iron_fence_h", "at": [26, 13]},
+    {"kind": "em_iron_fence_h", "at": [27, 13]},
+    {"kind": "em_iron_fence_h", "at": [28, 13]},
+    {"kind": "em_iron_fence_h", "at": [29, 13]},
+    {"kind": "em_iron_fence_h", "at": [30, 13]},
+    {"kind": "em_iron_fence_h", "at": [31, 13]},
+    {"kind": "em_iron_fence_h", "at": [33, 13]},
+    {"kind": "em_iron_fence_h", "at": [34, 13]},
+    {"kind": "em_iron_fence_h", "at": [4, 18]},
+    {"kind": "em_iron_fence_h", "at": [5, 18]},
+    {"kind": "em_iron_fence_h", "at": [6, 18]},
+    {"kind": "em_iron_fence_h", "at": [7, 18]},
+    {"kind": "em_iron_fence_h", "at": [8, 18]},
+    {"kind": "em_iron_fence_h", "at": [31, 18]},
+    {"kind": "em_iron_fence_h", "at": [33, 18]},
+    {"kind": "em_iron_fence_h", "at": [34, 18]},
+    {"kind": "em_iron_fence_h", "at": [37, 18]},
+    {"kind": "em_iron_fence_h", "at": [38, 18]},
+    {"kind": "em_streetlamp", "at": [14, 14]},
+    {"kind": "em_streetlamp", "at": [21, 16]},
+    {"kind": "em_streetlamp", "at": [30, 14]},
+    {"kind": "em_iron_fence_v", "at": [35, 5]},
+    {"kind": "em_iron_fence_v", "at": [35, 6]},
+    {"kind": "em_iron_fence_v", "at": [35, 7]},
+    {"kind": "em_iron_fence_v", "at": [35, 10]},
+    {"kind": "em_iron_fence_v", "at": [35, 11]},
+    {"kind": "em_iron_fence_v", "at": [35, 12]},
+    {"kind": "em_iron_fence_v", "at": [35, 13]},
+    {"kind": "em_iron_fence_v", "at": [40, 9]},
+    {"kind": "em_iron_fence_v", "at": [40, 10]},
+    {"kind": "em_iron_fence_v", "at": [40, 11]},
+    {"kind": "em_iron_fence_v", "at": [40, 13]},
+    {"kind": "em_streetlamp", "at": [39, 9]},
+    {"kind": "em_iron_fence_h", "at": [40, 4]},
+    {"kind": "em_iron_fence_h", "at": [41, 4]},
+    {"kind": "em_iron_fence_h", "at": [42, 4]},
+    {"kind": "em_iron_fence_h", "at": [43, 4]},
+    {"kind": "em_iron_fence_h", "at": [44, 4]},
+    {"kind": "em_iron_fence_h", "at": [46, 4]},
+    {"kind": "em_iron_fence_h", "at": [47, 4]},
+    {"kind": "em_iron_fence_h", "at": [48, 4]},
+    {"kind": "em_iron_fence_h", "at": [49, 4]},
+    {"kind": "em_iron_fence_h", "at": [50, 4]},
+    {"kind": "em_iron_fence_h", "at": [51, 4]},
+    {"kind": "em_iron_fence_h", "at": [53, 4]},
+    {"kind": "em_iron_fence_h", "at": [41, 9]},
+    {"kind": "em_iron_fence_h", "at": [42, 9]},
+    {"kind": "em_iron_fence_h", "at": [43, 9]},
+    {"kind": "em_iron_fence_h", "at": [45, 9]},
+    {"kind": "em_streetlamp", "at": [45, 7]},
+    {"kind": "em_iron_fence_v", "at": [49, 23]},
+    {"kind": "em_iron_fence_v", "at": [49, 24]},
+    {"kind": "em_iron_fence_v", "at": [49, 25]},
+    {"kind": "em_iron_fence_h", "at": [58, 21]},
+    {"kind": "em_iron_fence_h", "at": [60, 21]},
+    {"kind": "em_iron_fence_h", "at": [61, 21]},
+    {"kind": "em_iron_fence_h", "at": [62, 21]},
+    {"kind": "em_iron_fence_h", "at": [64, 21]},
+    {"kind": "em_iron_fence_h", "at": [65, 21]},
+    {"kind": "em_iron_fence_h", "at": [66, 21]},
+    {"kind": "em_iron_fence_h", "at": [67, 21]},
+    {"kind": "em_iron_fence_h", "at": [68, 21]},
+    {"kind": "em_iron_fence_h", "at": [69, 21]},
+    {"kind": "em_iron_fence_h", "at": [71, 21]},
+    {"kind": "em_iron_fence_h", "at": [72, 21]},
+    {"kind": "em_iron_fence_h", "at": [73, 21]},
+    {"kind": "em_iron_fence_h", "at": [88, 21]},
+    {"kind": "em_iron_fence_h", "at": [89, 21]},
+    {"kind": "em_iron_fence_h", "at": [90, 21]},
+    {"kind": "em_iron_fence_h", "at": [91, 21]},
+    {"kind": "em_iron_fence_h", "at": [92, 21]},
+    {"kind": "em_iron_fence_h", "at": [94, 21]},
+    {"kind": "em_iron_fence_h", "at": [95, 21]},
+    {"kind": "em_iron_fence_h", "at": [96, 21]},
+    {"kind": "em_iron_fence_h", "at": [97, 21]},
+    {"kind": "em_iron_fence_h", "at": [98, 21]},
+    {"kind": "em_iron_fence_h", "at": [100, 21]},
+    {"kind": "em_iron_fence_h", "at": [101, 21]},
+    {"kind": "em_iron_fence_h", "at": [102, 21]},
+    {"kind": "em_iron_fence_h", "at": [103, 21]},
+    {"kind": "em_iron_fence_h", "at": [54, 26]},
+    {"kind": "em_iron_fence_h", "at": [55, 26]},
+    {"kind": "em_iron_fence_h", "at": [56, 26]},
+    {"kind": "em_iron_fence_h", "at": [58, 26]},
+    {"kind": "em_iron_fence_h", "at": [59, 26]},
+    {"kind": "em_iron_fence_h", "at": [60, 26]},
+    {"kind": "em_iron_fence_h", "at": [61, 26]},
+    {"kind": "em_iron_fence_h", "at": [62, 26]},
+    {"kind": "em_iron_fence_h", "at": [63, 26]},
+    {"kind": "em_iron_fence_h", "at": [65, 26]},
+    {"kind": "em_iron_fence_h", "at": [66, 26]},
+    {"kind": "em_iron_fence_h", "at": [67, 26]},
+    {"kind": "em_iron_fence_h", "at": [68, 26]},
+    {"kind": "em_iron_fence_h", "at": [73, 26]},
+    {"kind": "em_iron_fence_h", "at": [87, 26]},
+    {"kind": "em_iron_fence_h", "at": [89, 26]},
+    {"kind": "em_iron_fence_h", "at": [90, 26]},
+    {"kind": "em_iron_fence_h", "at": [91, 26]},
+    {"kind": "em_iron_fence_h", "at": [92, 26]},
+    {"kind": "em_iron_fence_h", "at": [94, 26]},
+    {"kind": "em_iron_fence_h", "at": [95, 26]},
+    {"kind": "em_iron_fence_h", "at": [96, 26]},
+    {"kind": "em_iron_fence_h", "at": [97, 26]},
+    {"kind": "em_iron_fence_h", "at": [98, 26]},
+    {"kind": "em_iron_fence_h", "at": [100, 26]},
+    {"kind": "em_iron_fence_h", "at": [101, 26]},
+    {"kind": "em_iron_fence_h", "at": [102, 26]},
+    {"kind": "em_iron_fence_h", "at": [103, 26]},
+    {"kind": "em_iron_fence_h", "at": [104, 26]},
+    {"kind": "em_iron_fence_h", "at": [106, 26]},
+    {"kind": "em_iron_fence_h", "at": [107, 26]},
+    {"kind": "em_streetlamp", "at": [59, 24]},
+    {"kind": "em_streetlamp", "at": [66, 22]},
+    {"kind": "em_streetlamp", "at": [91, 24]},
+    {"kind": "em_streetlamp", "at": [99, 22]},
+    {"kind": "em_iron_fence_v", "at": [103, 14]},
+    {"kind": "em_iron_fence_v", "at": [103, 15]},
+    {"kind": "em_iron_fence_v", "at": [103, 16]},
+    {"kind": "em_iron_fence_v", "at": [103, 17]},
+    {"kind": "em_iron_fence_v", "at": [103, 18]},
+    {"kind": "em_iron_fence_v", "at": [103, 20]},
+    {"kind": "em_iron_fence_v", "at": [108, 19]},
+    {"kind": "em_iron_fence_v", "at": [108, 20]},
+    {"kind": "em_iron_fence_v", "at": [108, 21]},
+    {"kind": "em_iron_fence_h", "at": [108, 13]},
+    {"kind": "em_iron_fence_h", "at": [109, 13]},
+    {"kind": "em_iron_fence_h", "at": [110, 13]},
+    {"kind": "em_iron_fence_h", "at": [140, 13]},
+    {"kind": "em_iron_fence_h", "at": [141, 13]},
+    {"kind": "em_iron_fence_h", "at": [142, 13]},
+    {"kind": "em_iron_fence_h", "at": [143, 13]},
+    {"kind": "em_iron_fence_h", "at": [144, 13]},
+    {"kind": "em_iron_fence_h", "at": [145, 13]},
+    {"kind": "em_iron_fence_h", "at": [148, 13]},
+    {"kind": "em_iron_fence_h", "at": [149, 13]},
+    {"kind": "em_iron_fence_h", "at": [150, 13]},
+    {"kind": "em_iron_fence_h", "at": [151, 13]},
+    {"kind": "em_iron_fence_h", "at": [152, 13]},
+    {"kind": "em_iron_fence_h", "at": [153, 13]},
+    {"kind": "em_iron_fence_h", "at": [155, 13]},
+    {"kind": "em_iron_fence_h", "at": [156, 13]},
+    {"kind": "em_iron_fence_h", "at": [108, 18]},
+    {"kind": "em_iron_fence_h", "at": [109, 18]},
+    {"kind": "em_iron_fence_h", "at": [110, 18]},
+    {"kind": "em_iron_fence_h", "at": [111, 18]},
+    {"kind": "em_iron_fence_h", "at": [113, 18]},
+    {"kind": "em_iron_fence_h", "at": [114, 18]},
+    {"kind": "em_iron_fence_h", "at": [115, 18]},
+    {"kind": "em_iron_fence_h", "at": [117, 18]},
+    {"kind": "em_iron_fence_h", "at": [118, 18]},
+    {"kind": "em_iron_fence_h", "at": [120, 18]},
+    {"kind": "em_iron_fence_h", "at": [121, 18]},
+    {"kind": "em_iron_fence_h", "at": [122, 18]},
+    {"kind": "em_iron_fence_h", "at": [123, 18]},
+    {"kind": "em_iron_fence_h", "at": [124, 18]},
+    {"kind": "em_iron_fence_h", "at": [126, 18]},
+    {"kind": "em_iron_fence_h", "at": [127, 18]},
+    {"kind": "em_iron_fence_h", "at": [128, 18]},
+    {"kind": "em_iron_fence_h", "at": [131, 18]},
+    {"kind": "em_iron_fence_h", "at": [132, 18]},
+    {"kind": "em_iron_fence_h", "at": [133, 18]},
+    {"kind": "em_iron_fence_h", "at": [134, 18]},
+    {"kind": "em_iron_fence_h", "at": [135, 18]},
+    {"kind": "em_iron_fence_h", "at": [137, 18]},
+    {"kind": "em_iron_fence_h", "at": [138, 18]},
+    {"kind": "em_iron_fence_h", "at": [139, 18]},
+    {"kind": "em_iron_fence_h", "at": [140, 18]},
+    {"kind": "em_iron_fence_h", "at": [141, 18]},
+    {"kind": "em_iron_fence_h", "at": [142, 18]},
+    {"kind": "em_iron_fence_h", "at": [144, 18]},
+    {"kind": "em_iron_fence_h", "at": [145, 18]},
+    {"kind": "em_iron_fence_h", "at": [146, 18]},
+    {"kind": "em_iron_fence_h", "at": [147, 18]},
+    {"kind": "em_iron_fence_h", "at": [150, 18]},
+    {"kind": "em_iron_fence_h", "at": [151, 18]},
+    {"kind": "em_iron_fence_h", "at": [152, 18]},
+    {"kind": "em_iron_fence_h", "at": [153, 18]},
+    {"kind": "em_iron_fence_h", "at": [154, 18]},
+    {"kind": "em_iron_fence_h", "at": [156, 18]},
+    {"kind": "em_streetlamp", "at": [113, 16]},
+    {"kind": "em_streetlamp", "at": [122, 14]},
+    {"kind": "em_streetlamp", "at": [129, 16]},
+    {"kind": "em_streetlamp", "at": [138, 14]},
+    {"kind": "em_streetlamp", "at": [146, 16]},
+    {"kind": "em_streetlamp", "at": [153, 14]},
+    {"kind": "em_iron_fence_v", "at": [73, 20]},
+    {"kind": "em_iron_fence_h", "at": [74, 28]},
+    {"kind": "em_iron_fence_v", "at": [73, 27]},
+    {"kind": "em_iron_fence_h", "at": [75, 19]},
+    {"kind": "em_iron_fence_h", "at": [75, 28]},
+    {"kind": "em_iron_fence_h", "at": [76, 19]},
+    {"kind": "em_iron_fence_h", "at": [76, 28]},
+    {"kind": "em_iron_fence_h", "at": [77, 19]},
+    {"kind": "em_iron_fence_h", "at": [77, 28]},
+    {"kind": "em_iron_fence_h", "at": [78, 19]},
+    {"kind": "em_iron_fence_h", "at": [78, 28]},
+    {"kind": "em_iron_fence_h", "at": [79, 19]},
+    {"kind": "em_iron_fence_h", "at": [79, 28]},
+    {"kind": "em_iron_fence_h", "at": [80, 19]},
+    {"kind": "em_iron_fence_h", "at": [80, 28]},
+    {"kind": "em_iron_fence_h", "at": [81, 19]},
+    {"kind": "em_iron_fence_h", "at": [81, 28]},
+    {"kind": "em_iron_fence_h", "at": [82, 19]},
+    {"kind": "em_iron_fence_h", "at": [82, 28]},
+    {"kind": "em_iron_fence_h", "at": [83, 19]},
+    {"kind": "em_iron_fence_h", "at": [83, 28]},
+    {"kind": "em_iron_fence_h", "at": [84, 19]},
+    {"kind": "em_iron_fence_h", "at": [84, 28]},
+    {"kind": "em_iron_fence_h", "at": [85, 19]},
+    {"kind": "em_iron_fence_h", "at": [86, 19]},
+    {"kind": "em_iron_fence_v", "at": [87, 20]},
+    {"kind": "em_iron_fence_v", "at": [87, 21]},
+    {"kind": "em_iron_fence_h", "at": [86, 28]},
+    {"kind": "em_market_stall_blue", "at": [75, 20]},
+    {"kind": "em_crate_stack", "at": [78, 25]},
+    {"kind": "em_crate_wood", "at": [82, 21]},
+    {"kind": "em_crate_green", "at": [83, 26]},
+    {"kind": "em_crate_wood", "at": [76, 27]},
+    {"kind": "em_sailboat", "at": [90, 9]},
+    {"kind": "em_rowboat", "at": [14, 8]},
+    {"kind": "em_rowboat", "at": [137, 24]},
+    {"kind": "em_crate_green", "at": [80, 20]},
+    {"kind": "em_crate_wood", "at": [80, 21]},
+    {"kind": "em_crate_wood", "at": [80, 22]},
+    {"kind": "em_crate_green", "at": [80, 24]},
+    {"kind": "em_crate_wood", "at": [80, 25]},
+    {"kind": "em_crate_green", "at": [80, 26]},
+    {"kind": "em_crate_wood", "at": [80, 27]}
+  ],
   "signs": [
-    {
-      "at": [
-        78,
-        17
-      ],
-      "text": "Tollkeepers' road. Everyone who passes pays, in a battle. The subway is free."
-    },
-    {
-      "at": [
-        4,
-        17
-      ],
-      "text": "Brooklyn Bridge"
-    },
-    {
-      "at": [
-        155,
-        17
-      ],
-      "text": "Brooklyn Bridge"
-    },
-    {
-      "at": [
-        53,
-        11
-      ],
-      "text": "Brooklyn Bridge Promenade"
-    }
+    {"at": [4, 14], "text": "Brooklyn Bridge"},
+    {"at": [155, 14], "text": "Brooklyn Bridge"},
+    {"at": [43, 5], "text": "Brooklyn Bridge Promenade"},
+    {"at": [76, 25], "text": "Tollkeepers' road. Everyone who passes pays, in a battle. The subway is free."}
   ],
   "people": [
-    {
-      "id": "nyc_rt_brooklyn_bridge",
-      "name": "Bridget",
-      "at": [
-        80,
-        15
-      ],
-      "facing": "W",
-      "sprite": "young_woman",
-      "role": "trainer",
-      "lines": [
-        "Tollkeepers' bridge. We patched these cables by hand for ten winters, while the rest of the city hid indoors.",
-        "Everything that crosses the water pays. You'll pay in a battle, or go round by the 4, under the river."
-      ],
-      "guard": {
-        "faction": "tollkeepers",
-        "battle_id": "nyc_guard_brooklyn_bridge",
-        "team": [
-          {
-            "dex": 208
-          },
-          {
-            "dex": 227
-          },
-          {
-            "dex": 462
-          },
-          {
-            "dex": 530
-          },
-          {
-            "dex": 306
-          },
-          {
-            "dex": 823
-          }
-        ],
-        "trainer_pic": 75,
-        "prompt_text": "Battle Bridget?",
-        "intro_lines": [
-          "Tollkeepers' bridge. We patched these cables by hand for ten winters, while the rest of the city hid indoors.",
-          "Everything that crosses the water pays. You'll pay in a battle, or go round by the 4, under the river."
-        ],
-        "decline_lines": [
-          "No battle, no way through. The subway's free, if you'd rather walk the rails."
-        ],
-        "win_lines": [
-          "Paid in full. The promenade's open to you, now and for good."
-        ],
-        "after_line": "It was built before electric light: stone, steel and cable. Nothing in it for the fog to drink. That's why it held.",
-        "aside_at": [
-          79,
-          14
-        ]
-      }
-    }
+    {"id": "nyc_rt_brooklyn_bridge", "name": "Bridget", "at": [80, 23], "facing": "W", "sprite": "young_woman", "role": "trainer", "lines": ["Tollkeepers' bridge. We patched these cables by hand for ten winters, while the rest of the city hid indoors.", "Everything that crosses the water pays. You'll pay in a battle, or go round by the 4, under the river."], "guard": {"faction": "tollkeepers", "battle_id": "nyc_guard_brooklyn_bridge", "team": [{"dex": 208}, {"dex": 227}, {"dex": 462}, {"dex": 530}, {"dex": 306}, {"dex": 823}], "trainer_pic": 75, "prompt_text": "Battle Bridget?", "intro_lines": ["Tollkeepers' bridge. We patched these cables by hand for ten winters, while the rest of the city hid indoors.", "Everything that crosses the water pays. You'll pay in a battle, or go round by the 4, under the river."], "decline_lines": ["No battle, no way through. The subway's free, if you'd rather walk the rails."], "win_lines": ["Paid in full. The promenade's open to you, now and for good."], "after_line": "It was built before electric light: stone, steel and cable. Nothing in it for the fog to drink. That's why it held.", "aside_at": [79, 22]}}
   ],
   "street_pokemon": [
-    {
-      "at": [
-        17,
-        14
-      ],
-      "dex": 54,
-      "zone": "waterfront"
-    },
-    {
-      "at": [
-        31,
-        17
-      ],
-      "dex": 418,
-      "zone": "waterfront"
-    },
-    {
-      "at": [
-        45,
-        14
-      ],
-      "dex": 422,
-      "zone": "waterfront"
-    },
-    {
-      "at": [
-        59,
-        17
-      ],
-      "dex": 223,
-      "zone": "waterfront"
-    },
-    {
-      "at": [
-        73,
-        14
-      ],
-      "dex": 60,
-      "zone": "waterfront"
-    },
-    {
-      "at": [
-        87,
-        17
-      ],
-      "dex": 72,
-      "zone": "waterfront"
-    },
-    {
-      "at": [
-        101,
-        14
-      ],
-      "dex": 86,
-      "zone": "waterfront"
-    },
-    {
-      "at": [
-        115,
-        17
-      ],
-      "dex": 90,
-      "zone": "waterfront"
-    },
-    {
-      "at": [
-        129,
-        14
-      ],
-      "dex": 98,
-      "zone": "waterfront"
-    },
-    {
-      "at": [
-        143,
-        17
-      ],
-      "dex": 116,
-      "zone": "waterfront"
-    }
+    {"at": [127, 6], "dex": 54, "zone": "waterfront"},
+    {"at": [105, 24], "dex": 418, "zone": "waterfront"},
+    {"at": [25, 22], "dex": 422, "zone": "waterfront"},
+    {"at": [51, 23], "dex": 223, "zone": "waterfront"},
+    {"at": [116, 15], "dex": 60, "zone": "waterfront"},
+    {"at": [136, 16], "dex": 72, "zone": "waterfront"},
+    {"at": [37, 16], "dex": 86, "zone": "waterfront"},
+    {"at": [10, 22], "dex": 90, "zone": "waterfront"},
+    {"at": [18, 15], "dex": 98, "zone": "waterfront"},
+    {"at": [93, 23], "dex": 116, "zone": "waterfront"}
   ],
   "hidden_items": [
-    {
-      "at": [
-        15,
-        11
-      ],
-      "item": "{item:26}"
-    },
-    {
-      "at": [
-        28,
-        19
-      ],
-      "item": "{item:27}"
-    },
-    {
-      "at": [
-        42,
-        11
-      ],
-      "item": "{item:28}"
-    },
-    {
-      "at": [
-        56,
-        20
-      ],
-      "item": "{item:3}"
-    },
-    {
-      "at": [
-        70,
-        11
-      ],
-      "item": "{item:17}"
-    },
-    {
-      "at": [
-        84,
-        20
-      ],
-      "item": "{item:18}"
-    },
-    {
-      "at": [
-        97,
-        11
-      ],
-      "item": "{item:2}"
-    },
-    {
-      "at": [
-        111,
-        19
-      ],
-      "item": "{item:22}"
-    },
-    {
-      "at": [
-        125,
-        11
-      ],
-      "item": "{item:26}"
-    },
-    {
-      "at": [
-        139,
-        20
-      ],
-      "item": "{item:27}"
-    }
+    {"at": [142, 6], "item": "{item:26}"},
+    {"at": [64, 23], "item": "{item:27}"},
+    {"at": [53, 7], "item": "{item:28}"},
+    {"at": [111, 9], "item": "{item:3}"},
+    {"at": [122, 11], "item": "{item:18}"},
+    {"at": [105, 14], "item": "{item:2}"},
+    {"at": [32, 25], "item": "{item:22}"},
+    {"at": [28, 15], "item": "{item:26}"}
   ]
 }

@@ -29,7 +29,7 @@
       "id": "find_village_chain",
       "trigger": "search_site",
       "speaker": "Bike Shop Doorway",
-      "site_key": "hood:new-york:greenwich-village:58,75",
+      "site_key": "hood:new-york:greenwich-village:29,118",
       "area_id": "hood:new-york:greenwich-village",
       "quest_step_only": true,
       "objective": "Search the boarded bike shop in Greenwich Village, by the river greenway, for a drive chain.",
