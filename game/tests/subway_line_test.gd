@@ -552,8 +552,8 @@ func _case_d_subway_encounters_and_background() -> bool:
 		_cleanup()
 		return _fail("(d) spawn_tables.json missing 'subway' zone")
 	var sub_z: Dictionary = zones_dict["subway"] as Dictionary
-	var exp_reg := {19: 30, 41: 25, 81: 20, 100: 15, 88: 15, 109: 10, 304: 12, 599: 10, 479: 3}
-	var exp_ghost := {92: 35, 355: 25, 353: 25, 562: 15}
+	var exp_reg := {19: 60, 41: 60, 81: 40, 100: 40, 88: 60, 109: 40, 304: 40, 599: 40, 479: 15}
+	var exp_ghost := {92: 60, 355: 60, 353: 40, 562: 40}
 	var reg_got := {}
 	for ev in (sub_z.get("regular", []) as Array):
 		reg_got[int((ev as Dictionary)["dex"])] = int((ev as Dictionary)["weight"])

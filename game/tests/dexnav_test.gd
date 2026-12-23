@@ -107,14 +107,14 @@ func _case_species_list_and_bonuses() -> String:
 		elif dx == 396: e396 = e
 		elif dx == 10: e10 = e
 	if absf(share_sum - 1.0) > 0.001: return "share_sum=%f != 1.0" % share_sum
-	if int(day_list[0]["dex"]) != 43 or absf(float(e43["effective_share"]) - 0.021445) > 0.0001: return "V-Pool day #43 mismatch: %s" % str(day_list[0])
-	if str(e163.get("pool", "")) != "both" or absf(float(e163.get("effective_share", 0.0)) - 0.018474) > 0.0001: return "V-Pool day #163 mismatch: %s" % str(e163)
+	if absf(float(e43["effective_share"]) - 0.020928) > 0.0001: return "V-Pool day #43 mismatch: %s" % str(e43)
+	if int(day_list[0]["dex"]) != 163 or str(e163.get("pool", "")) != "both" or absf(float(e163.get("effective_share", 0.0)) - 0.026301) > 0.0001: return "V-Pool day #163 mismatch: %s" % str(day_list[0])
 	if bool(e43["is_silhouette"]) or bool(e43["caught"]) or int(e43["search_level"]) != 12: return "seen entry flags wrong"
 	if bool(e396["is_silhouette"]) or not bool(e396["caught"]) or int(e396["search_level"]) != 999: return "caught/clamp flags wrong"
 	if not bool(e10.get("is_silhouette", false)): return "unseen entry #10 not silhouette"
 
 	var night_list := DexNavServiceScr.build_area_species_list({"zone": "parkland", "biome": "city", "region": "South Atlantic", "time_band": "night"})
-	if int(night_list[0]["dex"]) != 163 or int(night_list[1]["dex"]) != 353: return "V-Pool night top2 mismatch: %s %s" % [str(night_list[0]), str(night_list[1])]
+	if int(night_list[0]["dex"]) != 163 or int(night_list[1]["dex"]) != 10: return "V-Pool night top2 mismatch: %s %s" % [str(night_list[0]), str(night_list[1])]
 	if not DexNavServiceScr.build_area_species_list({"zone": "", "area_kind": "camp"}).is_empty(): return "camp list must be empty"
 	if not DexNavServiceScr.build_area_species_list({"zone": "ruins", "in_haunted_interior": true}).is_empty(): return "haunted interior list must be empty"
 
@@ -201,6 +201,11 @@ func _case_encounter_chain_and_db_persistence() -> String:
 	var svc := DexNavServiceScr.new()
 	var rng := RandomNumberGenerator.new(); rng.seed = 14102
 
+	# The search is only for Pokémon the player has met: a "???" is refused and nothing starts (Decision 159).
+	var nm := svc.start_search(396, "hood:washington-dc:national-mall", pg, comp, area_ctx, DB, rng)
+	if bool(nm.get("ok", true)) or str(nm.get("reason", "")) != "not_met" or str(nm.get("message", "")) != "You haven't met this Pokémon yet." or svc.is_active(): return "an unmet species was searched for: %s" % str(nm)
+	for dx in [396, 664, 163]: DB.mark_pokedex_seen(dx)
+
 	# Build chain to 5 across caught & ko(winner=0)
 	for ci in range(5):
 		var sr := svc.start_search(396, "hood:washington-dc:national-mall", pg, comp, area_ctx, DB, rng)
@@ -276,8 +281,8 @@ func _case_map_view_f137_and_rustle() -> String:
 	if not _open_test_db(true): return "failed to open temp DB for MapView"
 	DB.upsert_neighbourhood_state("camp:washington-dc", "city:washington-dc", 2, "camp", 100)
 	DB.upsert_neighbourhood_state("hood:washington-dc:national-mall", "city:washington-dc", 2, "pick", 100)
-	DB.mark_pokedex_caught(43, 0, 0, "parkland", 1)
-	DB.set_pokedex_search_level(43, 25)
+	DB.mark_pokedex_caught(163, 0, 0, "parkland", 1)
+	DB.set_pokedex_search_level(163, 25)
 	var frames := _make_rustle_frames()
 	PlayerSpritesScr.set_tall_grass_test_textures(frames)
 	var mv: Node2D = MapViewScene.instantiate()
@@ -310,8 +315,8 @@ func _case_map_view_f137_and_rustle() -> String:
 			var ch := s.substr(ci, 1)
 			if not charmap.is_empty() and not charmap.has(ch): _free_mv(mv); return "unsupported EmeraldFont glyph '%s' in '%s'" % [ch, s]
 
-	# Caught ball on slot 0 (#43), silhouette tint + "???" on unseen slot 1 (#401)
-	if not (bar.get_node("PickerRoot/DexSlot0/CaughtBall") as TextureRect).visible: _free_mv(mv); return "caught ball missing on #43"
+	# Caught ball on slot 0 (#163), silhouette tint + "???" on unseen slot 1 (#401)
+	if not (bar.get_node("PickerRoot/DexSlot0/CaughtBall") as TextureRect).visible: _free_mv(mv); return "caught ball missing on #163"
 	var sil_tex: Texture2D = (bar.get_node("PickerRoot/DexSlot1/Icon") as TextureRect).texture
 	if sil_tex != null:
 		var simg := sil_tex.get_image()
@@ -328,7 +333,7 @@ func _case_map_view_f137_and_rustle() -> String:
 	_send_key(KEY_E)
 	if int(bar.call("get_page_index")) != 1: _free_mv(mv); return "KEY_E page next failed"
 	_send_key(KEY_Q); _send_key(KEY_LEFT); _send_key(KEY_UP)
-	if int(bar.call("get_selected_dex")) != 43: _free_mv(mv); return "cursor return to #43 failed: got %d" % int(bar.call("get_selected_dex"))
+	if int(bar.call("get_selected_dex")) != 163: _free_mv(mv); return "cursor return to #163 failed: got %d" % int(bar.call("get_selected_dex"))
 
 	# Real Enter -> starts search, spawns rustling patch on valid reachable national-mall grass, collapses to tracker
 	_send_key(KEY_ENTER)
@@ -355,8 +360,8 @@ func _case_map_view_f137_and_rustle() -> String:
 	var emitted: Array[Dictionary] = []
 	mv.connect("wild_encounter_triggered", func(p: Dictionary) -> void: emitted.append(p))
 	mv.call("_evaluate_outdoor_step_encounter", tgt, "hood:washington-dc:national-mall", {"to_class": TileSynth2Scr.TILE_TALL_GRASS})
-	if emitted.size() != 1 or not bool(emitted[0].get("from_dexnav", false)) or int((emitted[0]["wild_instance"] as Object).get("dex")) != 43 or DB.get_pokedex_search_level(43) != 26 or patch.visible:
-		_free_mv(mv); return "live MapView DexNav signal failed: emitted=%d sl=%d" % [emitted.size(), DB.get_pokedex_search_level(43)]
+	if emitted.size() != 1 or not bool(emitted[0].get("from_dexnav", false)) or int((emitted[0]["wild_instance"] as Object).get("dex")) != 163 or DB.get_pokedex_search_level(163) != 26 or patch.visible:
+		_free_mv(mv); return "live MapView DexNav signal failed: emitted=%d sl=%d" % [emitted.size(), DB.get_pokedex_search_level(163)]
 	if int(mv.on_dexnav_battle_finished("caught")["chain"]) != 1: _free_mv(mv); return "MapView chain increment failed"
 
 	# Start another search, then cancel via Esc; restart, then leave area -> cancels & resets chain

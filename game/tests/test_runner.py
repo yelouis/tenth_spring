@@ -395,6 +395,7 @@ EXPECTED = [
 	"quest_gift_test",
 	"quest_ready_city_test",
 	"quest_trainer_yes_test",
+	"rarity_rule_test",
 	"real_save_untouched",
 	"region_import_pause_test",
 	"region_import_test",

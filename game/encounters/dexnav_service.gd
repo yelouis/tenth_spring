@@ -23,6 +23,7 @@ const TIMEOUT_BFS_MARGIN: int = 20
 
 const MSG_NO_TALL_GRASS := "No tall grass nearby to search."
 const MSG_NOT_IN_AREA := "That species cannot be found here."
+const MSG_NOT_MET := "You haven't met this Pokémon yet."
 const MSG_LEFT_AREA := "Search ended - left the area."
 const MSG_ENTERED_INTERIOR := "Search ended - entered a building."
 const MSG_INTERRUPTED := "A wild encounter interrupted the search."
@@ -292,12 +293,16 @@ func start_search(target_dex: int, area_id: String, player_global_tile: Vector2i
 		return {"ok": false, "reason": "species_not_in_area", "message": MSG_NOT_IN_AREA}
 	var pmap: Dictionary = opts.get("pokedex_map", {}) if opts.get("pokedex_map") is Dictionary else {}
 	if not bool(opts.get("allow_unchecked_dex", false)):
-		var found := false
+		var found: Dictionary = {}
 		for e in build_area_species_list(area_ctx, db, pmap):
-			if int(e.get("dex", 0)) == target_dex: found = true; break
-		if not found:
+			if int(e.get("dex", 0)) == target_dex: found = e; break
+		if found.is_empty():
 			_last_message = MSG_NOT_IN_AREA
 			return {"ok": false, "reason": "species_not_in_area", "message": MSG_NOT_IN_AREA}
+		# A "???" is there, but the search is only for Pokémon you've met (Decision 159).
+		if bool(found.get("is_silhouette", false)):
+			_last_message = MSG_NOT_MET
+			return {"ok": false, "reason": "not_met", "message": MSG_NOT_MET}
 	var pick := pick_target_tile(grid_or_compiled, area_id, player_global_tile, rng, opts)
 	if not bool(pick.get("ok", false)):
 		_active = false; _target_tile = Vector2i(-1, -1)
