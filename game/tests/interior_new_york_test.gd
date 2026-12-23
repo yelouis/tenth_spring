@@ -317,6 +317,7 @@ func _check_ten_subway_lines_and_lore() -> String:
 		return "expected %d files under new-york/lines/, got %d" % [EXPECTED_LINES.size(), line_paths.size()]
 
 	var line_r_doc: Dictionary = {}
+	var plans := {}                                  # a floor's plan -> the line, or the station's name
 	for slug in EXPECTED_LINES.keys():
 		var spec: Dictionary = EXPECTED_LINES[slug]
 		if not by_slug.has(slug):
@@ -387,6 +388,15 @@ func _check_ten_subway_lines_and_lore() -> String:
 			var sh := int(st_fl.get("h", 0))
 			if sw < 16 or sw > 24 or sh < 10 or sh > 14:
 				return "%s station dimensions %dx%d outside 16..24 x 10..14" % [iid, sw, sh]
+
+		# F212: every line has its own tunnel, and a station looks like no station of another name.
+		for fl_v in doc["floors"]:
+			var fl: Dictionary = fl_v
+			var plan := JSON.stringify([fl["grid"], (fl["stamps"] as Array).map(func(st_d: Dictionary) -> Array: return [st_d["stamp"], st_d["at"]])])
+			var who: String = iid if str(fl["floor_id"]) == "T" else str(fl["label"])
+			if plans.get(plan, who) != who:
+				return "%s's %s has the same plan as %s" % [iid, str(fl["label"]), str(plans[plan])]
+			plans[plan] = who
 
 		var npcs_a: Array = f_a.get("npcs", []) as Array
 		if npcs_a.size() != 1 or str((npcs_a[0] as Dictionary).get("id", "")) != str(spec["npc"]):

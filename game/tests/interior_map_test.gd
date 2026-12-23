@@ -125,12 +125,19 @@ func run_test() -> bool:
 	if bool(res_i6.get("ok", true)) or not (res_i6.get("failed_rules", []) as Array).has("I6") or int(res_i6.get("art_pending", 0)) != 1:
 		return _fail("I6 falsifier (art=pending) should fail I6 with art_pending=1, got: %s" % str(res_i6))
 
-	# Falsifier I6b: stamp ID outside 1..134
+	# Falsifier I6b: a stamp the table doesn't hold, and one that stands outdoors
 	var bad_i6_id := base_doc.duplicate(true)
 	(bad_i6_id["floors"][0]["stamps"] as Array).append({"stamp": 999, "at": [4, 7]})
 	var res_i6b := InteriorCheck.compile_and_check(bad_i6_id)
 	if bool(res_i6b.get("ok", true)) or not (res_i6b.get("failed_rules", []) as Array).has("I6"):
 		return _fail("I6b falsifier (stamp=999) should fail I6, got: %s" % str(res_i6b))
+	var bad_i6_out := base_doc.duplicate(true)
+	(bad_i6_out["floors"][0]["stamps"] as Array).append({"stamp": "nyc_high_line", "at": [4, 7]})
+	var res_i6_out := InteriorCheck.compile_and_check(bad_i6_out)
+	if bool(res_i6_out.get("ok", true)) or not (res_i6_out.get("failed_rules", []) as Array).has("I6"):
+		return _fail("I6b falsifier (an outdoor drawing in a room) should fail I6, got: %s" % str(res_i6_out))
+	if InteriorMap.resolve_stamp_id("int_steel_post") != InteriorMap.resolve_stamp_id(188) or not InteriorMap.is_indoor_stamp(188) or InteriorMap.is_indoor_stamp(174):
+		return _fail("a room takes an indoor piece whatever its number, and no outdoor one")
 
 	# Falsifier I6c: unknown kit id
 	var bad_i6_kit := base_doc.duplicate(true)

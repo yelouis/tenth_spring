@@ -254,18 +254,8 @@ static func check_live_return(compiled: Dictionary, gates_persist: bool = true) 
 	for f_idx in range(floors.size()):
 		after_masks.append(_build_live_block_mask(floors[f_idx] as Dictionary, relaunch_gates))
 
-	var trapped_before := 0
-	var trapped_after := 0
-	for rk in reached.keys():
-		var parts := str(rk).split(":")
-		var rfi := parts[0].to_int()
-		var rpx := parts[1].to_int()
-		var rpy := parts[2].to_int()
-		if not _can_return_to_exit(floors, before_masks, link_map, rfi, Vector2i(rpx, rpy)):
-			trapped_before += 1
-		if not _can_return_to_exit(floors, after_masks, link_map, rfi, Vector2i(rpx, rpy)):
-			trapped_after += 1
-
+	var trapped_before := _count_trapped(floors, before_masks, link_map, reached)
+	var trapped_after := _count_trapped(floors, after_masks, link_map, reached)
 	return {
 		"ok": (trapped_before == 0 and trapped_after == 0),
 		"reached_count": reached.size(),
@@ -405,6 +395,68 @@ static func _can_return_to_exit(floors: Array, block_masks: Array, link_map: Arr
 						seen[kt] = true
 						q.append({"f": tfi, "p": tland})
 	return false
+
+## How many of the tiles in `reached` have no way back to an exit, in two searches however many tiles there are:
+## out from all of them at once, then back from the exits that search met. The same answer as asking
+## _can_return_to_exit() of each tile in turn, which took a subway line 3 to 5 seconds.
+static func _count_trapped(floors: Array, block_masks: Array, link_map: Array, reached: Dictionary) -> int:
+	var starts: Array[Vector3i] = []
+	for rk in reached.keys():
+		var parts := str(rk).split(":")
+		starts.append(Vector3i(parts[0].to_int(), parts[1].to_int(), parts[2].to_int()))
+
+	var came_from: Dictionary = {}
+	var seen: Dictionary = {}
+	var exits: Array[Vector3i] = []
+	var queue: Array[Vector3i] = []
+	for s in starts:
+		seen[s] = true
+		queue.append(s)
+	var head := 0
+	while head < queue.size():
+		var cur: Vector3i = queue[head]
+		head += 1
+		var p := Vector2i(cur.y, cur.z)
+		if _is_exit_point(floors[cur.x] as Dictionary, cur.x, p):
+			exits.append(cur)
+			continue
+		var next: Array[Vector3i] = []
+		for d in DIRS:
+			var np: Vector2i = p + d
+			if _is_tile_passable(floors[cur.x], block_masks[cur.x], np.x, np.y):
+				var landed := _slide_destination(floors[cur.x], block_masks[cur.x], np)
+				next.append(Vector3i(cur.x, landed.x, landed.y))
+		for dest_v in ((link_map[cur.x] as Dictionary).get(p, []) as Array):
+			var tfi := int((dest_v as Dictionary)["floor"])
+			var tp: Vector2i = (dest_v as Dictionary)["pos"]
+			if _is_tile_passable(floors[tfi], block_masks[tfi], tp.x, tp.y):
+				var tland := _slide_destination(floors[tfi], block_masks[tfi], tp)
+				next.append(Vector3i(tfi, tland.x, tland.y))
+		for n in next:
+			if not came_from.has(n):
+				came_from[n] = []
+			(came_from[n] as Array).append(cur)
+			if not seen.has(n):
+				seen[n] = true
+				queue.append(n)
+
+	var free: Dictionary = {}
+	for e in exits:
+		free[e] = true
+	head = 0
+	while head < exits.size():
+		for prev_v in (came_from.get(exits[head], []) as Array):
+			var prev: Vector3i = prev_v
+			if not free.has(prev):
+				free[prev] = true
+				exits.append(prev)
+		head += 1
+
+	var trapped := 0
+	for s in starts:
+		if not free.has(s):
+			trapped += 1
+	return trapped
 
 static func check(compiled: Dictionary) -> Dictionary:
 	var rule_errors: Dictionary = (compiled.get("rule_errors", {}) as Dictionary).duplicate(true)
@@ -598,13 +650,7 @@ static func check(compiled: Dictionary) -> Dictionary:
 						(rule_errors["I4"] as Array).append("floor %s objective stamp %s at %s is unreachable" % [fid, str(st["id"]), str(st["at"])])
 
 		# Deadlock check: every reached tile must be able to return to a ground-floor door_mat
-		for rk in reached.keys():
-			var parts := str(rk).split(":")
-			var rfi := parts[0].to_int()
-			var rpx := parts[1].to_int()
-			var rpy := parts[2].to_int()
-			if not _can_return_to_exit(floors, block_masks, link_map, rfi, Vector2i(rpx, rpy)):
-				trapped_tiles += 1
+		trapped_tiles = _count_trapped(floors, block_masks, link_map, reached)
 		if trapped_tiles > 0:
 			(rule_errors["I4"] as Array).append("%d reachable tile(s) cannot return to entrance door_mat (deadlock)" % trapped_tiles)
 

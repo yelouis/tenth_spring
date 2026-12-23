@@ -493,6 +493,56 @@ func _walk_dir(w: PlayerWalker, dir: Vector2i, steps: int) -> void:
 		_step_walker(w, dir)
 
 
+# One tile and no further: the key goes down until the step has begun, then comes up.
+func _one_step(w: PlayerWalker, dir: Vector2i) -> void:
+	w.step_simulation(PlayerWalker.turn_delay_duration() + 0.01, dir, false)
+	w.step_simulation(PlayerWalker.walk_step_duration(), Vector2i.ZERO, false)
+
+
+# Walks the open floor to `goal` by the shortest way, step by step: every line has its own plan, so no step is written down.
+func _walk_floor_to(iv: Node, w: PlayerWalker, goal: Vector2i) -> bool:
+	var fs: Vector2i = iv.call("get_floor_size")
+	var came := {w.grid_pos: Vector2i.ZERO}
+	var q: Array[Vector2i] = [w.grid_pos]
+	while not q.is_empty() and not came.has(goal):
+		var cur: Vector2i = q.pop_front()
+		for d in [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]:
+			var n: Vector2i = cur + d
+			if came.has(n) or n.x < 0 or n.y < 0 or n.x >= fs.x or n.y >= fs.y:
+				continue
+			if n == goal or bool(iv.call("is_tile_passable_for_walker", n.x, n.y)):
+				came[n] = d
+				q.append(n)
+	if not came.has(goal):
+		return false
+	var steps: Array[Vector2i] = []
+	var c := goal
+	while came[c] != Vector2i.ZERO:
+		steps.push_front(came[c])
+		c -= came[c]
+	for d in steps:
+		_one_step(w, d)
+	return true
+
+
+# Rides line R from one platform to the other: down or up its stairs, the length of the tunnel, and out of the far door.
+func _ride_line_r(m: Node, iv: Node, w: PlayerWalker, order: Array) -> void:
+	var doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/interiors/new-york/lines/r.json"))
+	var stairs := {}
+	for f in doc["floors"]:
+		for st in f["stairs"]:
+			stairs["%s>%s" % [f["floor_id"], st["to_floor"]]] = Vector2i(int(st["at"][0]), int(st["at"][1]))
+	for i in range(order.size() - 1):
+		_walk_floor_to(iv, w, stairs["%s>%s" % [order[i], order[i + 1]]])
+	for f in doc["floors"]:
+		if str(f["floor_id"]) == str(order[-1]):
+			_walk_floor_to(iv, w, Vector2i(int(f["warps"][0]["at"][0]), int(f["warps"][0]["at"][1])))
+	for _s in range(3):
+		if m.get_node_or_null("InteriorView") == null:
+			break
+		_one_step(w, Vector2i(0, 1))
+
+
 func _tap_key(vp: Viewport, kc: Key) -> void:
 	for pressed in [true, false]:
 		var ev := InputEventKey.new()
@@ -592,15 +642,7 @@ func _check_live_ny_f195_and_f196(comp_by_id: Dictionary) -> bool:
 		return _fail("[F196] Battery 172 door did not open line-r floor A")
 	iv.call("set_encounter_rng_for_test", no_enc_rng, Callable(self, "_stub_species"), Callable(self, "_stub_move"))
 	var w: PlayerWalker = iv.call("get_player_walker") as PlayerWalker
-	_walk_dir(w, Vector2i(0, -1), 6) # A(8,8)->(8,2) -> T(5,3)
-	_walk_dir(w, Vector2i(1, 0), 1)
-	_walk_dir(w, Vector2i(0, 1), 41)
-	_walk_dir(w, Vector2i(-1, 0), 1)
-	_walk_dir(w, Vector2i(0, 1), 1) # T(5,45) -> B(8,3)
-	for _s in range(12):
-		if mv.visible and m.get_node_or_null("InteriorView") == null:
-			break
-		_step_walker(w, Vector2i(0, 1))
+	_ride_line_r(m, iv, w, ["A", "T", "B"])
 	if not mv.visible or str(mv.call("get_current_walk_area_id")) != "hood:new-york:chinatown":
 		_cleanup_live([m])
 		return _fail("[F196] R train A->T->B did not emerge in Chinatown")
@@ -617,15 +659,7 @@ func _check_live_ny_f195_and_f196(comp_by_id: Dictionary) -> bool:
 		return _fail("[F196] Chinatown 172 door did not open line-r floor B")
 	iv.call("set_encounter_rng_for_test", no_enc_rng, Callable(self, "_stub_species"), Callable(self, "_stub_move"))
 	w = iv.call("get_player_walker") as PlayerWalker
-	_walk_dir(w, Vector2i(0, -1), 6) # B(8,8)->(8,2) -> T(5,44)
-	_walk_dir(w, Vector2i(1, 0), 1)
-	_walk_dir(w, Vector2i(0, -1), 41)
-	_walk_dir(w, Vector2i(-1, 0), 1)
-	_walk_dir(w, Vector2i(0, -1), 1) # T(5,2) -> A(8,3)
-	for _s in range(12):
-		if mv.visible and m.get_node_or_null("InteriorView") == null:
-			break
-		_step_walker(w, Vector2i(0, 1))
+	_ride_line_r(m, iv, w, ["B", "T", "A"])
 	if not mv.visible or str(mv.call("get_current_walk_area_id")) != "hood:new-york:the-battery":
 		_cleanup_live([m])
 		return _fail("[F196] R train B->T->A return did not emerge in The Battery (floor=%s pos=%s)" % [str(iv.call("get_current_floor_id") if is_instance_valid(iv) else "null"), str(w.grid_pos if is_instance_valid(w) else Vector2i(-1, -1))])
