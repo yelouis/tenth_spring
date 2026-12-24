@@ -78,7 +78,7 @@ static func ball_modifiers(ball_id: int, params: Dictionary) -> Dictionary:
 			if bool(params.get("species_already_caught", false)): mult = 14336
 		10: mult = mini(16384, 4096 + maxi(0, turn - 1) * 1229)
 		13:
-			if bool(params.get("is_night", false)) or bool(params.get("is_haunted_interior", false)):
+			if bool(params.get("is_night", false)) or bool(params.get("is_haunted_interior", false)) or bool(params.get("is_dark_place", false)):
 				mult = RulesRef.get_int("B_ITEM_13_MULT_4096", 12288)
 		15:
 			if turn == 1: mult = RulesRef.get_int("B_ITEM_15_MULT_4096", 20480)

@@ -86,6 +86,7 @@ var _pre_turn_cards: Dictionary = {}
 var _last_events: Array = []
 var _last_timeline: Array[Dictionary] = []
 var _player_sprite_index: int = 0
+var _alpha_lines: Dictionary = {}
 
 var opponent_ai_tier: String = BattleAIRef.TIER_WILD
 var is_ghost_encounter: bool = false
@@ -225,6 +226,7 @@ func start_wild_battle(party_instances: Array, wild_instance: Object, settings: 
 	_db = opts.get("db", null) as Object
 	_read_only_preview = bool(opts.get("read_only_preview", false))
 	_is_haunted_interior = bool(opts.get("is_haunted_interior", false))
+	_alpha_lines = (opts.get("alpha_lines", {}) as Dictionary).duplicate() if opts.get("alpha_lines", null) is Dictionary else {}
 	_enemy_caught_override = (1 if bool(opts["enemy_caught"]) else 0) if opts.has("enemy_caught") else -1
 	_outcome_committed = false
 	_outcome_result = {}
@@ -326,7 +328,7 @@ func start_trainer_battle(party_instances: Array, enemy_instances: Array, settin
 	_trainer_name = str(opts.get("trainer_name", "Challenger")).strip_edges()
 	_trainer_sprite = str(opts.get("trainer_sprite", "")); _trainer_pic = int(opts.get("trainer_pic", -1)); _trainer_role = str(opts.get("trainer_role", "talk"))
 	_db = opts.get("db", null) as Object; _read_only_preview = bool(opts.get("read_only_preview", false))
-	_is_haunted_interior = false; _enemy_caught_override = 0
+	_is_haunted_interior = false; _enemy_caught_override = 0; _alpha_lines = {}
 	_outcome_committed = false; _outcome_result = {}; _pre_turn_cards = {}; _last_events = []; _last_timeline = []; _battle_had_rain = false
 	_player_sprite_index = clampi(int(opts.get("player_sprite_index", _db.call("get_player_sprite_index") if (_db != null and _db.has_method("is_open") and bool(_db.call("is_open")) and _db.has_method("get_player_sprite_index")) else 0)), 0, 1)
 	pending_messages.clear(); pending_message_templates.clear(); pending_move_learns.clear(); pending_evolutions.clear()
@@ -686,6 +688,7 @@ func _build_text_ctx(side_labels: Array[String], pre_party_slot_labels: Array[St
 		"party_label_by_dex": by_dex,
 		"is_wild": battle != null and bool(battle.get("is_wild")),
 		"is_alpha_battle": battle != null and bool(battle.get("is_alpha_battle")),
+		"alpha_lines": _alpha_lines,
 		"trainer_name": _trainer_name,
 		"wild_dex": int(_wild_instance.get("dex")) if _wild_instance != null else 0,
 	}
@@ -752,7 +755,7 @@ func submit_player_choice(choice_str: String) -> Dictionary:
 			var ce_tpl: String = BattleTextRef.cant_escape()
 			if err_s == "cannot run from alpha battle":
 				var wd_no_run: int = int(_wild_instance.get("dex")) if _wild_instance != null else 0
-				ce_tpl = BattleTextRef.alpha_line("alpha_no_run", wd_no_run)
+				ce_tpl = BattleTextRef.alpha_line("alpha_no_run", wd_no_run, _alpha_lines)
 			elif err_s == "cannot run from this battle":
 				ce_tpl = BattleTextRef.cant_run_trainer()
 			var ce_msg: String = _resolve_text(ce_tpl)

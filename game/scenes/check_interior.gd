@@ -76,4 +76,11 @@ func _ready() -> void:
 				for msg in (rerrs.get(r_key, []) as Array):
 					printerr("[FAIL] %s %s: %s" % [str(res.get("id", p)), r_key, str(msg)])
 
+	if target_id.is_empty() and target_file.is_empty():
+		var den_res := InteriorCheck.check_boss_dens()
+		if not bool(den_res.get("ok", false)):
+			any_failed = true
+			for msg in (den_res.get("errors", []) as Array):
+				printerr("[FAIL] boss_dens: %s" % str(msg))
+
 	get_tree().quit(1 if any_failed else 0)

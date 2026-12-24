@@ -302,6 +302,7 @@ def snapshot_protected_files(user_dir):
 
 EXPECTED = [
 	"alpha_battle_test",
+	"alpha_den_test",
 	"alpha_patrol_test",
 	"area_level_band_test",
 	"battle_abilities_test",

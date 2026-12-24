@@ -21,6 +21,7 @@ const PokemonInstanceRef := preload("res://creatures/pokemon.gd")
 const DistortionFieldsRef := preload("res://world/distortion_fields.gd")
 const FieldBagService := preload("res://inventory/field_bag_service.gd")
 const AlphaPatrolRef := preload("res://world/alpha_patrol.gd")
+const AlphaDensRef := preload("res://world/alpha_dens.gd")
 const BattleTextRef := preload("res://battle/battle_text.gd")
 
 signal walking_battle_completed(summary: Dictionary)
@@ -1014,7 +1015,9 @@ func start_walking_wild_battle(source_view: Node, payload: Dictionary, host_over
 		"commit_ctx": commit_ctx,
 		"battle_background": battle_bg,
 		"is_alpha_patrol": bool(payload.get("is_alpha_patrol", false)),
+		"alpha_den_id": str(payload.get("alpha_den_id", "")),
 		"alpha_dex": int(payload.get("alpha_dex", 0)),
+		"alpha_lines": (payload.get("alpha_lines", e_opts.get("alpha_lines", {})) as Dictionary).duplicate() if payload.get("alpha_lines", e_opts.get("alpha_lines", null)) is Dictionary else {},
 		"deferred_repel_expiry": (payload.get("deferred_repel_expiry", {}) as Dictionary).duplicate(true),
 		"return_snapshot": (payload.get("return_snapshot", {}) as Dictionary).duplicate(true),
 		"street_key": str(payload.get("street_key", "")),
@@ -1221,13 +1224,22 @@ func _on_walking_battle_finished(outcome: Dictionary) -> void:
 		summary["returned_facing"] = ""
 		_last_battle_summary = summary; walking_battle_completed.emit(summary); return
 
-	if bool(ctx.get("is_alpha_patrol", false)) and not blacked_out:
+	var den_id := str(ctx.get("alpha_den_id", "")).strip_edges()
+	var is_boss_battle := bool(ctx.get("is_alpha_patrol", false)) or not den_id.is_empty()
+	if is_boss_battle and not blacked_out:
 		var adex := int(ctx.get("alpha_dex", 0))
+		var alines: Dictionary = ctx.get("alpha_lines", {}) as Dictionary if ctx.get("alpha_lines", null) is Dictionary else {}
 		if end_reason == "caught":
-			AlphaPatrolRef.record_outcome(DB, clk, adex, "caught")
+			if not den_id.is_empty():
+				AlphaDensRef.record_outcome(DB, clk, den_id, adex, "caught")
+			else:
+				AlphaPatrolRef.record_outcome(DB, clk, adex, "caught")
 		elif end_reason == "ko" and winner == 0:
-			AlphaPatrolRef.record_outcome(DB, clk, adex, "ko")
-			ctx["alpha_post_line"] = BattleTextRef.alpha_line("alpha_knocked_out", adex)
+			if not den_id.is_empty():
+				AlphaDensRef.record_outcome(DB, clk, den_id, adex, "ko")
+			else:
+				AlphaPatrolRef.record_outcome(DB, clk, adex, "ko")
+			ctx["alpha_post_line"] = BattleTextRef.alpha_line("alpha_knocked_out", adex, alines)
 	var has_pb: bool = (outcome.get("pending_move_learns", []) is Array and not (outcome.get("pending_move_learns", []) as Array).is_empty()) or (outcome.get("pending_evolutions", []) is Array and not (outcome.get("pending_evolutions", []) as Array).is_empty())
 	if has_pb:
 		var commit_d: Dictionary = ctx.get("commit_ctx", {}) as Dictionary

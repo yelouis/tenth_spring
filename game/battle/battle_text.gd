@@ -71,8 +71,10 @@ static func _get_alpha_lines() -> Dictionary:
 	return _alpha_lines_cache
 
 
-static func alpha_line(key: String, species_dex: int = 0) -> String:
-	var raw: String = str(_get_alpha_lines().get(key, ""))
+static func alpha_line(key: String, species_dex: int = 0, lines_override: Dictionary = {}) -> String:
+	var raw: String = str(lines_override.get(key, "")) if not lines_override.is_empty() else ""
+	if raw.is_empty():
+		raw = str(_get_alpha_lines().get(key, ""))
 	if raw.is_empty():
 		return ""
 	var rep: String = ("{species:%d}" % species_dex) if species_dex > 0 else "Pokémon"
@@ -824,7 +826,9 @@ static func _fmt_ball(ev: Dictionary, ctx: Dictionary) -> Array[String]:
 	if bool(ev.get("caught", false)):
 		lines.append("Gotcha! %s was caught!" % wild_tok)
 		if bool(ctx.get("is_alpha_battle", false)):
-			var ac_line: String = alpha_line("alpha_caught", wild_dex)
+			var al_v: Variant = ctx.get("alpha_lines", {})
+			var al_ovr: Dictionary = al_v as Dictionary if al_v is Dictionary else {}
+			var ac_line: String = alpha_line("alpha_caught", wild_dex, al_ovr)
 			if not ac_line.is_empty():
 				lines.append(ac_line)
 	else:

@@ -9,6 +9,8 @@ const BattleRandomRef := preload("res://battle/battle_random.gd")
 const BattleStateRef := preload("res://battle/state/battle_state.gd")
 const BattleEngineRef := preload("res://battle/battle_engine.gd")
 const BagActionsRef := preload("res://battle/bag_actions.gd")
+const CatchRef := preload("res://battle/catch.gd")
+const AlphaPatrolRef := preload("res://world/alpha_patrol.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const TextTokensRef := preload("res://ui/text_tokens.gd")
 const BattleSceneScn := preload("res://scenes/battle_scene.tscn")
@@ -390,8 +392,14 @@ func _case_e_catch_save() -> String:
 	var w1: Object = _make_alpha_wild_mon()
 	var p1: Object = _make_player_mon(25, 50)
 	var eng1: RefCounted = _make_engine()
-	eng1.call("start_wild_battle", [p1], w1, {"field_effects_enabled": 0}, {"alpha": true, "seed": 22020, "bag_items": {1: 1}})
+	var boss_cr: int = AlphaPatrolRef.catch_rate()
+	if boss_cr != 3:
+		return "(e): AlphaPatrol.catch_rate()=%d expected 3" % boss_cr
+	eng1.call("start_wild_battle", [p1], w1, {"field_effects_enabled": 0}, {"alpha": true, "catch_context": {"catch_rate": boss_cr}, "seed": 22020, "bag_items": {1: 1}})
 	var b1: Object = eng1.get("battle")
+	var bp1: Dictionary = CatchRef.build_params_from_battle(b1, 2)
+	if int(bp1.get("catch_rate", -1)) != 3:
+		return "(e): boss catch_context catch_rate=%s expected 3" % str(bp1.get("catch_rate", -1))
 	var fa1: Object = b1.get("sides")[1].call("active_battler")
 	if b1.get("is_alpha_battle") != true or int(fa1.get("max_hp")) != 672:
 		return "(e): setup failed — no alpha battler (is_alpha=%s, max_hp=%s)" % [str(b1.get("is_alpha_battle")), str(fa1.get("max_hp"))]

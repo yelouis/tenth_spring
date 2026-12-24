@@ -7,6 +7,8 @@ extends RefCounted
 const InteriorTiles := preload("res://world/interior/interior_tiles.gd")
 const InteriorMap := preload("res://world/interior/interior_map.gd")
 const SpawnDirectorRef := preload("res://encounters/spawn_director.gd")
+const AlphaDensRef := preload("res://world/alpha_dens.gd")
+const BATTLE_BACKGROUNDS_PATH := "res://config/battle_backgrounds.json"
 
 const DIRS: Array[Vector2i] = [
 	Vector2i(0, -1),
@@ -1074,3 +1076,155 @@ static func _check_pass_adjacency(
 						adj_walk += 1
 		if adj_walk == 0:
 			(rule_errors["I5"] as Array).append("floor %s %s %s leaves 0 walkable pass tiles beside base" % [fid, kind_label, str(item.get(name_key, ""))])
+
+static func _load_battle_bg_names(bg_cfg: Variant = null) -> Dictionary:
+	var doc: Dictionary = {}
+	if bg_cfg is Dictionary:
+		doc = bg_cfg as Dictionary
+	elif FileAccess.file_exists(BATTLE_BACKGROUNDS_PATH):
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(BATTLE_BACKGROUNDS_PATH))
+		if parsed is Dictionary:
+			doc = parsed as Dictionary
+	var names: Dictionary = {}
+	for k in ["default_background", "haunted_interior_background"]:
+		var v := str(doc.get(k, "")).strip_edges()
+		if not v.is_empty():
+			names[v] = true
+	var orig: Variant = doc.get("original", {})
+	if orig is Dictionary:
+		for ok in (orig as Dictionary).keys():
+			names[str(ok).strip_edges()] = true
+	var zones: Variant = doc.get("zones", {})
+	if zones is Dictionary:
+		for zv in (zones as Dictionary).values():
+			var zs := str(zv).strip_edges()
+			if not zs.is_empty():
+				names[zs] = true
+	return names
+
+static func _has_numbered_species_token(text: String) -> bool:
+	var idx := text.find("{species:")
+	while idx >= 0:
+		var end_i := text.find("}", idx + 9)
+		if end_i < 0:
+			return false
+		var inner := text.substr(idx + 9, end_i - (idx + 9))
+		if inner != "N":
+			return true
+		idx = text.find("{species:", end_i + 1)
+	return false
+
+static func check_boss_dens(dens_cfg: Variant = null, interior_loader: Callable = Callable(), bg_cfg: Variant = null) -> Dictionary:
+	var cfg: Dictionary = dens_cfg as Dictionary if dens_cfg is Dictionary else AlphaDensRef.get_config()
+	var dens_v: Variant = cfg.get("dens", [])
+	var errors: Array[String] = []
+	if not (dens_v is Array):
+		errors.append("alpha_dens.json: 'dens' must be an array")
+		return {"ok": false, "count": 0, "errors": errors}
+	var valid_bgs := _load_battle_bg_names(bg_cfg)
+	var seen_ids: Dictionary = {}
+	var seen_pairs: Dictionary = {}
+	var species_token_lines: Array[String] = ["alpha_meet", "alpha_no_run", "alpha_knocked_out", "alpha_caught"]
+	var dens_arr: Array = dens_v as Array
+	for d_idx in range(dens_arr.size()):
+		if not (dens_arr[d_idx] is Dictionary):
+			errors.append("den[%d]: entry must be a dictionary" % d_idx)
+			continue
+		var den: Dictionary = dens_arr[d_idx] as Dictionary
+		var did := str(den.get("id", "")).strip_edges()
+		if did.is_empty():
+			errors.append("den[%d]: missing non-empty id" % d_idx)
+			did = "den[%d]" % d_idx
+		elif seen_ids.has(did):
+			errors.append("den '%s': duplicate den id" % did)
+		else:
+			seen_ids[did] = true
+		var iid := str(den.get("interior_id", "")).strip_edges()
+		if iid.is_empty():
+			errors.append("den '%s': missing interior_id" % did)
+		else:
+			var doc: Dictionary = {}
+			if interior_loader.is_valid():
+				var loaded_v: Variant = interior_loader.call(iid)
+				if loaded_v is Dictionary:
+					doc = loaded_v as Dictionary
+			else:
+				var p := InteriorMap.resolve_interior_path(iid)
+				if not p.is_empty():
+					doc = InteriorMap.load_json(p)
+			if doc.is_empty():
+				errors.append("den '%s': interior_id '%s' does not exist" % [did, iid])
+			else:
+				var floors_v: Variant = doc.get("floors", [])
+				var patrol_floors := 0
+				var warning_npcs := 0
+				if floors_v is Array:
+					for f_v in (floors_v as Array):
+						if not (f_v is Dictionary):
+							continue
+						var fd: Dictionary = f_v as Dictionary
+						var pat_v: Variant = fd.get("patrol_at", [])
+						if pat_v is Array and not (pat_v as Array).is_empty():
+							patrol_floors += 1
+						var npcs_v: Variant = fd.get("npcs", [])
+						if npcs_v is Array:
+							for n_v in (npcs_v as Array):
+								if n_v is Dictionary and bool((n_v as Dictionary).get("boss_warning", false)):
+									warning_npcs += 1
+				if patrol_floors != 1:
+					errors.append("den '%s': expected exactly 1 floor with patrol_at in '%s', got %d" % [did, iid, patrol_floors])
+				if warning_npcs != 1:
+					errors.append("den '%s': expected exactly 1 person with boss_warning in '%s', got %d" % [did, iid, warning_npcs])
+		var bg := str(den.get("battle_background", "")).strip_edges()
+		if bg.is_empty() or not valid_bgs.has(bg):
+			errors.append("den '%s': unknown battle_background '%s'" % [did, bg])
+		var sp_v: Variant = den.get("species", [])
+		if not (sp_v is Array) or (sp_v as Array).size() != 2:
+			errors.append("den '%s': expected exactly 2 species, got %d" % [did, (sp_v as Array).size() if sp_v is Array else 0])
+		else:
+			var sp_arr: Array = sp_v as Array
+			var pair_dexes: Array[int] = []
+			for s_i in range(2):
+				if not (sp_arr[s_i] is Dictionary):
+					errors.append("den '%s': species[%d] must be a dictionary" % [did, s_i])
+					continue
+				var sb: Dictionary = sp_arr[s_i] as Dictionary
+				var dex := int(sb.get("dex", 0))
+				if not AlphaDensRef.ALLOWED_SPECIES.has(dex):
+					errors.append("den '%s': species #%d is not one of the nine allowed boss species" % [did, dex])
+				pair_dexes.append(dex)
+				var mvs_v: Variant = sb.get("moves", [])
+				var moves_ok := (mvs_v is Array and (mvs_v as Array).size() == 4)
+				if moves_ok:
+					for mv_v in (mvs_v as Array):
+						if int(mv_v) <= 0:
+							moves_ok = false
+							break
+				if not moves_ok:
+					errors.append("den '%s': species #%d must have exactly 4 positive moves" % [did, dex])
+			if pair_dexes.size() == 2:
+				if pair_dexes[0] == pair_dexes[1]:
+					errors.append("den '%s': species pair must have two distinct species, got [%d, %d]" % [did, pair_dexes[0], pair_dexes[1]])
+				else:
+					var lo := mini(pair_dexes[0], pair_dexes[1])
+					var hi := maxi(pair_dexes[0], pair_dexes[1])
+					var pk := "%d:%d" % [lo, hi]
+					if seen_pairs.has(pk):
+						errors.append("den '%s': duplicate species pair [%d, %d] already used by '%s'" % [did, lo, hi, str(seen_pairs[pk])])
+					else:
+						seen_pairs[pk] = did
+		var lines_v: Variant = den.get("lines", null)
+		if not (lines_v is Dictionary):
+			errors.append("den '%s': missing lines dictionary" % did)
+		else:
+			var ldict: Dictionary = lines_v as Dictionary
+			for lk in AlphaDensRef.REQUIRED_LINE_KEYS:
+				var lv := str(ldict.get(lk, "")).strip_edges()
+				if lv.is_empty():
+					errors.append("den '%s': missing required line '%s'" % [did, lk])
+				else:
+					if _has_numbered_species_token(lv):
+						errors.append("den '%s': line '%s' must name species only as {species:N}" % [did, lk])
+					if species_token_lines.has(lk) and not lv.contains("{species:N}"):
+						errors.append("den '%s': line '%s' must contain {species:N}" % [did, lk])
+	return {"ok": errors.is_empty(), "count": dens_arr.size(), "errors": errors}

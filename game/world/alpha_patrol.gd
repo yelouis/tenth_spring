@@ -16,6 +16,7 @@ const CONFIG_PATH := "res://config/alpha_patrol.json"
 const META_KEY := "alpha_patrol"
 const DEFAULT_MEET_CHANCE := 0.2
 const DEFAULT_AWAY_DAYS := 3
+const DEFAULT_CATCH_RATE := 3
 
 static var _cfg_cache: Dictionary = {}
 
@@ -31,6 +32,13 @@ static func meet_chance() -> float:
 
 static func away_days() -> int:
 	return maxi(1, int(_get_config().get("away_days", DEFAULT_AWAY_DAYS)))
+
+static func catch_rate() -> int:
+	return clampi(int(_get_config().get("catch_rate", DEFAULT_CATCH_RATE)), 1, 255)
+
+static func lines() -> Dictionary:
+	var lv: Variant = _get_config().get("lines", {})
+	return (lv as Dictionary).duplicate() if lv is Dictionary else {}
 
 static func species_builds() -> Array:
 	var sp: Variant = _get_config().get("species", [])
