@@ -1,0 +1,147 @@
+{
+  "schema": 1,
+  "id": "nyc_side_unwalked_corner",
+  "kind": "side",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:greenwich-village",
+  "title": "The Corner Nobody Walks",
+  "summary": "Two crews quarrel over the corner by the Jefferson Market Library. Beat Clarence, then Thurgood, and tell Algernon.",
+  "giver_npc": "nyc_gv_librarian",
+  "giver_name": "Algernon",
+  "requires": [
+    {
+      "type": "guard_beaten",
+      "npc_id": "nyc_rt_the_bowery"
+    },
+    {
+      "type": "guard_beaten",
+      "npc_id": "nyc_rt_seventh_avenue"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "You've faced the Seawall and the Marquee, and both let you by? Then you're the one they'll listen to.",
+    "This corner lies between them, and neither lets the other walk it. So nobody does. There's fog on my steps."
+  ],
+  "reminder_lines": [
+    "Clarence on the Bowery first, then Thurgood on Seventh Avenue. Somebody has to walk this corner."
+  ],
+  "completed_lines": [
+    "A Seawall man and a Marquee lamplighter passed together this morning. They argued all the way, but they walked.",
+    "A street two crews walk is a street twice over. I've written that one down."
+  ],
+  "steps": [
+    {
+      "id": "seawall_hears",
+      "trigger": "trainer_battle",
+      "battle_id": "nyc_corner_clarence",
+      "npc_id": "nyc_rt_the_bowery",
+      "npc_name": "Clarence",
+      "sprite": "town_man",
+      "trainer_pic": 74,
+      "role": "talk",
+      "party_limit": 0,
+      "team": [
+        {
+          "dex": 342
+        },
+        {
+          "dex": 99
+        },
+        {
+          "dex": 539
+        },
+        {
+          "dex": 748
+        }
+      ],
+      "objective": "Beat Clarence on the Bowery, so the Seawall hears you out.",
+      "prompt_text": "Battle Clarence for the corner?",
+      "intro_lines": [
+        "The library's corner? We sandbagged those steps before the Marquee ever hung a lamp there. It's ours.",
+        "Share it? Show me you can hold a corner yourself, and I'll think about it."
+      ],
+      "decline_lines": [
+        "Then the corner stays empty. Come back when you mean it."
+      ],
+      "win_lines": [
+        "All right, all right. The Seawall walks it mornings. The evenings are theirs, if they've the nerve."
+      ],
+      "after_win_lines": [
+        "Mornings, I said, and mornings it is. A Seawall promise holds like a Seawall wall."
+      ]
+    },
+    {
+      "id": "marquee_hears",
+      "trigger": "trainer_battle",
+      "battle_id": "nyc_corner_thurgood",
+      "npc_id": "nyc_rt_seventh_avenue",
+      "npc_name": "Thurgood",
+      "sprite": "gentleman",
+      "trainer_pic": 3,
+      "role": "talk",
+      "party_limit": 0,
+      "team": [
+        {
+          "dex": 122
+        },
+        {
+          "dex": 229
+        },
+        {
+          "dex": 38
+        },
+        {
+          "dex": 758
+        }
+      ],
+      "objective": "Beat Thurgood on Seventh Avenue, so the Marquee agrees too.",
+      "prompt_text": "Battle Thurgood for the corner?",
+      "not_yet_lines": [
+        "The Marquee never opens the show. Hear what the Seawall says first."
+      ],
+      "intro_lines": [
+        "Mornings for the Seawall, evenings for us? Clarence said that? Out loud, to a stranger?",
+        "We never take a part without an audition. Yours. Places, please."
+      ],
+      "decline_lines": [
+        "The stage is yours when you want it. We'll keep the lamps lit."
+      ],
+      "win_lines": [
+        "What a finish! The Marquee lights that corner from dusk. The mornings can have their sandbags."
+      ],
+      "after_win_lines": [
+        "Dusk to midnight, every night, rain or fog. The Marquee has never missed a show."
+      ]
+    },
+    {
+      "id": "tell_algernon",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_gv_librarian",
+      "speaker": "Algernon",
+      "area_id": "hood:new-york:greenwich-village",
+      "objective": "Tell Algernon that both crews will walk the corner.",
+      "advance_lines": [
+        "Boots at dawn and lamps at dusk. And look, the fog's already off my steps. I can see the street again."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 2,
+        "qty": 3
+      },
+      {
+        "item_id": 50,
+        "qty": 1
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "These sat ten years in the lost-book drawer. The library says thank you, and so does the corner."
+    ]
+  }
+}

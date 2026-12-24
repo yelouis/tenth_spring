@@ -6150,6 +6150,11 @@ func _interact_faction_guard(aid: String, pe: Dictionary, pname: String) -> void
 	var g: Dictionary = pe["guard"] as Dictionary
 	var gid := str(pe.get("id", ""))
 	if TrainerBattleServiceRef.is_faction_guard_beaten(_get_db(), gid):
+		# Once beaten, a guard can have a part in a quest like anybody else (Item 237).
+		var qres := QuestEngineRef.on_talk_npc(_get_db(), gid, _quest_ctx({"area_id": aid}))
+		if bool(qres.get("handled", false)):
+			_apply_quest_result(qres, pname)
+			return
 		var alines := QuestEngineRef.string_lines(g.get("after_lines", g.get("after_line", "")))
 		if alines.is_empty():
 			push_error("Guard '%s' lacks after_line" % gid)

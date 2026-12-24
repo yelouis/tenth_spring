@@ -4,7 +4,7 @@ extends Node
 ## Lays out EVERY New York person's line (101 map/route/interior/subway-line people
 ## including Rosario's field_kit_lines & tool_line, 10 faction guards' battle lines),
 ## camp-growth lines (3 arriving residents + 17 overrides), alpha patrol + subway gate lines,
-## lore files (landmark_doors, postcards, calder_logs), and all 13 New York quests inside
+## lore files (landmark_doors, postcards, calder_logs), and all 14 New York quests inside
 ## DialogueBox at its real font & width (960x640 -> BoxPanel 720x116).
 ## Asserts every line fits <= 2 rows in both fallback font and ROM Emerald font (324 px).
 
@@ -273,9 +273,9 @@ func run_test() -> bool:
 	var camp_overrides_count := int(collected["camp_overrides_count"])
 	var lore_seen: Dictionary = collected["lore_files_seen"] as Dictionary
 
-	if people_count != 101 or quest_files_count != 13 or not camp_growth_seen or camp_stage_npcs != 3 or camp_overrides_count != 17 or entries.size() < 350 \
+	if people_count != 101 or quest_files_count != 14 or not camp_growth_seen or camp_stage_npcs != 3 or camp_overrides_count != 17 or entries.size() < 350 \
 		or not lore_seen.has("postcards.json") or not lore_seen.has("landmark_doors.json") or not lore_seen.has("calder_logs.json") or not lore_seen.has("subway_lines.json"):
-		push_error("FAIL [new_york_talk_layout_test]: expected people=101(+3 camp=104) quests=13 camp_growth=true stage_npcs=3 overrides=17 lore=4 lines>=350, got people=%d quests=%d camp_growth=%s stage_npcs=%d overrides=%d lore=%s lines=%d" % [
+		push_error("FAIL [new_york_talk_layout_test]: expected people=101(+3 camp=104) quests=14 camp_growth=true stage_npcs=3 overrides=17 lore=4 lines>=350, got people=%d quests=%d camp_growth=%s stage_npcs=%d overrides=%d lore=%s lines=%d" % [
 			people_count, quest_files_count, str(camp_growth_seen), camp_stage_npcs, camp_overrides_count, str(lore_seen.keys()), entries.size(),
 		])
 		return false

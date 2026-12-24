@@ -1,7 +1,7 @@
 extends Node
 
 ## game/tests/new_york_quests_flow_test.gd — Item 214 (M300)
-## Verifies all 13 New York quests (8 main, 3 side, The Bicycle, and The Night the Grid Failed),
+## Verifies all 14 New York quests (8 main, 4 side, The Bicycle, and The Night the Grid Failed),
 ## camp growth stages 1–3 + 17 overrides, finale unlock & city completion spread,
 ## #140 fossil gift at LevelRule T, Lost and Found 6-hood gate, Truth quest in both city orders,
 ## postcards / landmark doors / haunted standalone clears, and a deterministic 1,000-trial batch.
@@ -162,15 +162,15 @@ func _item_qty(item_id: int) -> int:
 	return DB.get_inventory_qty(item_id, FieldBagServiceRef.resolve_canonical_pocket(item_id))
 
 
-func _win_trainer_prompt(pb: Dictionary, expected_pic: int, seed_val: int) -> Dictionary:
+func _win_trainer_prompt(pb: Dictionary, expected_pic: int, seed_val: int, team_size: int = 3) -> Dictionary:
 	var spec: Dictionary = pb.get("spec", {}) as Dictionary
 	if int(spec.get("party_limit", -1)) != 0:
 		return {"ok": false, "err": "expected party_limit=0"}
 	if int(spec.get("trainer_pic", -1)) != expected_pic:
 		return {"ok": false, "err": "expected trainer_pic=%d, got %s" % [expected_pic, str(spec.get("trainer_pic", -1))]}
 	var team_spec: Array = spec.get("team", []) as Array
-	if team_spec.size() != 3:
-		return {"ok": false, "err": "expected 3 team entries, got %d" % team_spec.size()}
+	if team_spec.size() != team_size:
+		return {"ok": false, "err": "expected %d team entries, got %d" % [team_size, team_spec.size()]}
 	for tv in team_spec:
 		if tv is Dictionary and (tv as Dictionary).has("level"):
 			return {"ok": false, "err": "quest keeper team must omit level field so LevelRule applies"}
@@ -178,7 +178,7 @@ func _win_trainer_prompt(pb: Dictionary, expected_pic: int, seed_val: int) -> Di
 	var enemies: Array = TrainerBattleServiceRef.build_trainer_team(
 		team_spec, exp_lv, seed_val, "", Callable(self, "_fake_species"), Callable(self, "_fake_move")
 	)
-	if enemies.size() != 3:
+	if enemies.size() != team_size:
 		return {"ok": false, "err": "enemy team build size mismatch"}
 	for ev in enemies:
 		if int((ev as Object).get("level")) != exp_lv:
@@ -212,8 +212,8 @@ func _check_all_8_main_quests_camp_growth_and_spread() -> String:
 	if not rerr.is_empty():
 		return rerr
 	var ny_defs := QuestEngineRef.list_quest_defs(NYC_PLACE)
-	if ny_defs.size() != 13:
-		return "expected 13 New York quests, got %d" % ny_defs.size()
+	if ny_defs.size() != 14:
+		return "expected 14 New York quests, got %d" % ny_defs.size()
 	for qid in ALL_MAIN_QUEST_IDS:
 		if QuestEngineRef.get_quest_def(qid).is_empty():
 			return "missing quest def: %s" % qid
@@ -483,6 +483,49 @@ func _check_sides_bicycle_lore_and_haunts() -> String:
 	return ""
 
 
+## The first quarrel between two crews (Item 237): offered once both captains are beaten, played in its order, and settled for good.
+func _check_unwalked_corner() -> String:
+	var rerr := _reset_db()
+	if not rerr.is_empty():
+		return rerr
+	_seed_party([45, 45, 45], [{"dex": 506}, {"dex": 506}, {"dex": 506}])
+	var ctx := {"place_id": NYC_PLACE, "game_day": 1}
+	var qid := "nyc_side_unwalked_corner"
+	var clarence := "nyc_rt_the_bowery"
+	var thurgood := "nyc_rt_seventh_avenue"
+	for beaten in [[], [clarence], [thurgood]]:
+		DB.set_db_meta(TrainerBattleServiceRef.FACTION_GUARDS_META_KEY, JSON.stringify(beaten))
+		if bool(QuestEngineRef.on_talk_npc(DB, "nyc_gv_librarian", ctx).get("handled", false)):
+			return "Algernon offered the corner with only %s beaten" % str(beaten)
+	TrainerBattleServiceRef.mark_faction_guard_beaten(DB, clarence)
+	if not bool(QuestEngineRef.on_talk_npc(DB, "nyc_gv_librarian", ctx).get("started", false)):
+		return "Algernon didn't offer the corner with both captains beaten"
+	var early := QuestEngineRef.on_talk_npc(DB, thurgood, ctx)
+	if early.has("prompt_battle") or str((early.get("lines", [""]) as Array)[0]) != "The Marquee never opens the show. Hear what the Seawall says first.":
+		return "Thurgood didn't wait for Clarence: %s" % str(early)
+	for spec in [[clarence, 74, [342, 99, 539, 748], "Mornings, I said, and mornings it is. A Seawall promise holds like a Seawall wall."], [thurgood, 3, [122, 229, 38, 758], "Dusk to midnight, every night, rain or fog. The Marquee has never missed a show."]]:
+		var tk := QuestEngineRef.on_talk_npc(DB, str(spec[0]), ctx)
+		var pb: Dictionary = tk.get("prompt_battle", {}) as Dictionary
+		var dexes: Array = ((pb.get("spec", {}) as Dictionary).get("team", []) as Array).map(func(m): return int((m as Dictionary)["dex"]))
+		if dexes != spec[2]:
+			return "%s fights with %s" % [str(spec[0]), str(dexes)]
+		var won := _win_trainer_prompt(pb, int(spec[1]), 23700 + int(spec[1]), 4)
+		if not bool(won.get("ok", false)):
+			return "%s's battle failed: %s" % [str(spec[0]), str(won.get("err", ""))]
+		QuestEngineRef.on_trainer_battle_won(DB, str(won["battle_id"]), ctx)
+		var after := QuestEngineRef.on_talk_npc(DB, str(spec[0]), ctx)
+		if after.has("prompt_battle") or str((after.get("lines", [""]) as Array)[0]) != str(spec[3]):
+			return "%s doesn't keep the promise: %s" % [str(spec[0]), str(after)]
+	var before := [_item_qty(2), _item_qty(50)]
+	var fin := QuestEngineRef.on_talk_npc(DB, "nyc_gv_librarian", ctx)
+	if not bool(fin.get("completed", false)) or _item_qty(2) != int(before[0]) + 3 or _item_qty(50) != int(before[1]) + 1:
+		return "the corner's reward failed: %s" % str(fin)
+	var again := QuestEngineRef.on_talk_npc(DB, "nyc_gv_librarian", ctx)
+	if (again.get("lines", []) as Array).size() != 2 or _item_qty(2) != int(before[0]) + 3:
+		return "Algernon didn't keep to his two lines afterwards: %s" % str(again)
+	return ""
+
+
 func _check_truth_night_grid_failed_both_orders() -> String:
 	for visit_pit_first in [false, true]:
 		var starter := "city:pittsburgh" if visit_pit_first else NYC_PLACE
@@ -587,6 +630,7 @@ func run_test() -> bool:
 	for fn in [
 		Callable(self, "_check_all_8_main_quests_camp_growth_and_spread"),
 		Callable(self, "_check_sides_bicycle_lore_and_haunts"),
+		Callable(self, "_check_unwalked_corner"),
 		Callable(self, "_check_truth_night_grid_failed_both_orders"),
 	]:
 		var err: String = str(fn.call())

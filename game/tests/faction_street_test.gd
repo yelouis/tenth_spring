@@ -8,6 +8,7 @@ const PokemonRef := preload("res://creatures/pokemon.gd")
 const SpawnDirectorRef := preload("res://encounters/spawn_director.gd")
 const EncounterRollerRef := preload("res://encounters/encounter_roller.gd")
 const TrainerBattleServiceRef := preload("res://quests/trainer_battle_service.gd")
+const QuestEngineRef := preload("res://quests/quest_engine.gd")
 const CaricatureMapRef := preload("res://world/caricature/caricature_map.gd")
 const CaricatureCheckRef := preload("res://world/caricature/caricature_check.gd")
 const CaricatureWalkerGridRef := preload("res://world/caricature/caricature_walker_grid.gd")
@@ -555,7 +556,79 @@ func _case_f_missing_guard_talk_fields_open_nothing() -> String:
 		_cleanup_all([mv_prompt])
 		return "(f): guard without prompt_text emitted battle payload"
 	_cleanup_all([mv_prompt])
+
+	# 3. No question of the engine's own: a battle that brings no prompt_text has none (F216).
+	if QuestEngineRef.prompt_battle_text({"spec": {"npc_id": "t_none"}}) != "":
+		return "(f): a battle without prompt_text was given a question of the engine's own"
 	return ""
+
+
+## (g) A guard can have a part in a quest, but only once the player has beaten them (Item 237).
+func _case_g_beaten_guard_in_a_quest() -> String:
+	var qdir := TEST_DIR + "/quests"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(qdir + "/washington-dc"))
+	var f := FileAccess.open(qdir + "/washington-dc/side_t.json", FileAccess.WRITE)
+	f.store_string(JSON.stringify({
+		"schema": 1, "id": "t_guard_quest", "kind": "side", "place_id": "city:washington-dc", "title": "T", "summary": "T",
+		"giver_npc": "t_giver", "giver_name": "T", "requires": [{"type": "guard_beaten", "npc_id": GUARD_ID}],
+		"start_trigger": "talk_npc", "start_lines": ["Go."], "completed_lines": ["Done."], "rewards": {"items": []},
+		"steps": [{
+			"id": "s", "trigger": "trainer_battle", "battle_id": "t_guard_quest_battle", "npc_id": GUARD_ID, "npc_name": GUARD_NAME,
+			"team": [{"dex": 342}], "trainer_pic": 4, "objective": "T", "prompt_text": "The quest's battle?",
+			"intro_lines": ["The quest's own line."], "decline_lines": ["No."], "win_lines": ["Won."], "after_win_lines": ["After the quest."],
+		}],
+	}))
+	f.close()
+	QuestEngineRef.set_quests_dir_override(qdir)
+	var err := _guard_quest_talk()
+	QuestEngineRef.set_quests_dir_override("")
+	_cleanup_all()
+	return err
+
+
+func _guard_quest_talk() -> String:
+	_init_test_db(true)
+	_seed_party([20])
+	var ctx := {"place_id": "city:washington-dc", "game_day": 1}
+	if bool(QuestEngineRef.on_talk_npc(DB, "t_giver", ctx).get("handled", false)):
+		return "(g): the quest was offered before its guard was beaten"
+	TrainerBattleServiceRef.mark_faction_guard_beaten(DB, GUARD_ID)
+	if not bool(QuestEngineRef.on_talk_npc(DB, "t_giver", ctx).get("started", false)):
+		return "(g): the quest wasn't offered once its guard was beaten"
+	# With the quest open, a guard who still holds the street asks for their own battle first.
+	DB.set_db_meta(TrainerBattleServiceRef.FACTION_GUARDS_META_KEY, "[]")
+	var said := _talk_to_guard("N")
+	if said != [GUARD_INTRO[0], GUARD_INTRO[1], GUARD_PROMPT]:
+		return "(g): an unbeaten guard with a part in a quest said %s" % str(said)
+	TrainerBattleServiceRef.mark_faction_guard_beaten(DB, GUARD_ID)
+	said = _talk_to_guard("W")
+	if said != ["The quest's own line.", "The quest's battle?"]:
+		return "(g): a beaten guard with a part in a quest said %s" % str(said)
+	QuestEngineRef.on_trainer_battle_won(DB, "t_guard_quest_battle", ctx)
+	said = _talk_to_guard("W")
+	if said != ["After the quest."]:
+		return "(g): after the quest the guard said %s" % str(said)
+	return ""
+
+
+## Every line the guard says when the player presses Enter, and the battle's question when it comes.
+func _talk_to_guard(facing: String) -> Array:
+	var mv: Node = _open_fixture_route()
+	mv.call("place_player_in_area", ROUTE_LEG_ID, Vector2i(15, 11), facing)
+	_tap_key(KEY_ENTER)
+	var said: Array = []
+	for _i in range(6):
+		var dlg: Control = mv.call("get_dialogue_box") as Control
+		if dlg == null or not bool(dlg.call("is_open")):
+			break
+		said.append(str(dlg.call("current_text")))
+		_tap_key(KEY_ENTER)
+	var pr: Control = mv.call("get_trainer_battle_prompt") as Control
+	if pr != null and bool(pr.call("is_open")):
+		said.append(str(pr.call("get_prompt_text")))
+	remove_child(mv)
+	mv.free()
+	return said
 
 
 func _build_grass_variant_rows(base_rows: Array, grass_count: int) -> Array:
@@ -620,6 +693,7 @@ func run_test() -> bool:
 		_case_c_and_d_guard_flow_and_team(),
 		_case_e_p5_tall_grass(),
 		_case_f_missing_guard_talk_fields_open_nothing(),
+		_case_g_beaten_guard_in_a_quest(),
 	]:
 		if not str(msg).is_empty():
 			errs.append(str(msg))
@@ -627,5 +701,5 @@ func run_test() -> bool:
 		for e in errs:
 			push_error("FAIL [faction_street_test]: %s" % e)
 		return false
-	print("[FACTION STREET TEST OK] a_faction_level=PASS b_faction_wild_band=PASS c_guard_block_prompt_save=PASS d_guard_six_team=PASS e_p5_grass_share=PASS f_missing_fields_open_nothing=PASS")
+	print("[FACTION STREET TEST OK] a_faction_level=PASS b_faction_wild_band=PASS c_guard_block_prompt_save=PASS d_guard_six_team=PASS e_p5_grass_share=PASS f_missing_fields_open_nothing=PASS g_beaten_guard_in_a_quest=PASS")
 	return true

@@ -12,6 +12,7 @@ const WorldClockRef := preload("res://world/world_clock.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const PokemonInstanceRef := preload("res://creatures/pokemon.gd")
 const LevelRuleRef := preload("res://encounters/level_rule.gd")
+const TrainerBattleServiceRef := preload("res://quests/trainer_battle_service.gd")
 
 const DEFAULT_QUESTS_DIR := "res://data/quests"; const DEFAULT_LORE_DIR := "res://data/lore"
 const CAMP_GROWTH_FILE := "camp_growth.json"
@@ -329,6 +330,8 @@ static func check_requires(db: Object, reqs: Array, ctx: Dictionary = {}) -> boo
 				if liid > 0 and int(db.call("get_inventory_qty", liid, lpid)) >= 1: return false
 			"anchors_gte":
 				if int(ctx.get("anchors_held", db.call("get_key_item_flag_value", "anchors_held", 0))) < int(r.get("count", 1)): return false
+			"guard_beaten":
+				if not TrainerBattleServiceRef.is_faction_guard_beaten(db, str(r.get("npc_id", ""))): return false
 			"time_band":
 				var bands: Array = r.get("bands", []) if r.get("bands") is Array else []
 				if not bands.is_empty() and not bands.has(str(ctx.get("time_band", "day")).strip_edges().to_lower()): return false
