@@ -77,7 +77,7 @@
       "battle_id": "pit_mount_washington_radomir",
       "npc_id": "pit_di_keeper",
       "npc_name": "Keeper Radomir",
-      "sprite": "elder_man",
+      "sprite": "radomir",
       "trainer_pic": 9,
       "role": "talk",
       "party_limit": 0,

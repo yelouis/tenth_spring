@@ -39,7 +39,7 @@
       "battle_id": "phl_fairmount_rinaldo",
       "npc_id": "phl_fm_steps_keeper",
       "npc_name": "Keeper Rinaldo",
-      "sprite": "hiker",
+      "sprite": "rinaldo",
       "trainer_pic": 11,
       "role": "talk",
       "party_limit": 0,

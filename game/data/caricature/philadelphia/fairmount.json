@@ -915,7 +915,7 @@
         52
       ],
       "facing": "S",
-      "sprite": "hiker",
+      "sprite": "rinaldo",
       "role": "guard",
       "lines": [
         "You made the top. Most people stop at the landing and look back. The steps are for not looking back.",

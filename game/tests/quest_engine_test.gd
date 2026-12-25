@@ -62,7 +62,7 @@ func _open_hoods(ids: Array[String]) -> void:
 
 func _check_elders_and_follower() -> String:
 	for c in [
-		["res://data/caricature/washington-dc/dupont-circle.json", "dc_keeper_elias", "Theo Vasquez", "elder_man"],
+		["res://data/caricature/washington-dc/dupont-circle.json", "dc_keeper_elias", "Theo Vasquez", "theo"],
 		["res://data/caricature/washington-dc/union-station.json", "us_dispatch_walt", "Dot Halloran", "elder_woman"],
 		["res://data/caricature/washington-dc/woodley-park.json", "wp_keeper_graham", "Ada Lindqvist", "town_woman"],
 	]:

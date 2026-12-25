@@ -63,7 +63,7 @@
         {
           "id": "pit_di_keeper",
           "name": "Keeper Radomir",
-          "sprite": "elder_man",
+          "sprite": "radomir",
           "at": [10, 3],
           "role": "talk",
           "text": [

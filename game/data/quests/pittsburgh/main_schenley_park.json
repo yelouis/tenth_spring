@@ -58,7 +58,7 @@
       "battle_id": "pit_schenley_park_ottavia",
       "npc_id": "pit_sk_keeper",
       "npc_name": "Keeper Ottavia",
-      "sprite": "ranger_woman",
+      "sprite": "ottavia",
       "trainer_pic": 20,
       "role": "talk",
       "party_limit": 0,

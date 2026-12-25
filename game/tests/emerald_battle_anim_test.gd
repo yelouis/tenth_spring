@@ -716,7 +716,10 @@ func _case_trainer_intro_geometry_and_texture() -> String:
 	AssetDBRef.clear_memory_cache()
 	var lincoln_doc: Dictionary = JSON.parse_string(FileAccess.get_file_as_string("res://data/quests/washington-dc/main_lincoln_memorial.json")) as Dictionary
 	var lincoln_step2: Dictionary = ((lincoln_doc.get("steps", []) as Array)[2] as Dictionary) if ((lincoln_doc.get("steps", []) as Array).size() > 2) else {"npc_name": "Keeper Roscoe", "sprite": "hiker", "role": "talk", "trainer_pic": 0, "team": [{"dex": 307}]}
-	for pair in [[step0, 9, "trainer_front_009.png"], [lincoln_step2, 0, "trainer_front_000.png"]]:
+	# Both of these people have a picture of their own now, so the way back to Emerald's is tested with two in borrowed clothes (Decision 157).
+	var old_elder := step0.duplicate(true); old_elder["sprite"] = "elder_man"
+	var old_hiker := lincoln_step2.duplicate(true); old_hiker["sprite"] = "hiker"
+	for pair in [[old_elder, 9, "trainer_front_009.png"], [old_hiker, 0, "trainer_front_000.png"]]:
 		var pspec: Dictionary = pair[0] as Dictionary; var exp_pic: int = int(pair[1]); var exp_fn: String = str(pair[2])
 		var rpay: Dictionary = TrainerBattleServiceRef.build_battle_payload(null, pspec, {
 			"cache_dir": ROM_GEO_CACHE, "no_rom": false, "zone": "residential",

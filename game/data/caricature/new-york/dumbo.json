@@ -300,7 +300,7 @@
   ],
   "people": [
     {"id": "nyc_du_mechanic", "name": "Fabian", "at": [61, 36], "facing": "S", "sprite": "town_man", "role": "talk", "lines": ["I restored this carousel's horses one at a time, years before the Stillness. Forty-eight of them.", "Its motor died with the grid, but there are three hand cranks round its base. Turn them, and it turns."]},
-    {"id": "nyc_du_keeper", "name": "Keeper Aurora", "at": [67, 36], "facing": "W", "sprite": "ranger_woman", "role": "guard", "lines": ["Nobody rides till the cranks are turned. A carousel standing still is just a room full of wooden horses.", "Get all three cranks going, then come and battle me. Win, and it's yours to keep turning."]},
+    {"id": "nyc_du_keeper", "name": "Keeper Aurora", "at": [67, 36], "facing": "W", "sprite": "aurora", "role": "guard", "lines": ["Nobody rides till the cranks are turned. A carousel standing still is just a room full of wooden horses.", "Get all three cranks going, then come and battle me. Win, and it's yours to keep turning."]},
     {"id": "nyc_du_sketcher", "name": "Sigrid", "at": [74, 50], "facing": "S", "sprite": "young_woman", "role": "talk", "lines": ["People stood right here to photograph the bridge tower between the warehouses. Every single day.", "I sketch it every morning from the same cobble. The day I skip, the tower looks fainter. So I don't skip."]},
     {"id": "nyc_du_kid", "name": "Little Bodhi", "at": [86, 33], "facing": "N", "sprite": "child_boy", "role": "kid", "lines": ["I count the cables on the bridge from the beach. I get to about two hundred and then I lose my place.", "Dad says the bridge is older than electric lights, so the fog can't find anything in it to drink."]}
   ],

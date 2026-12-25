@@ -32,7 +32,7 @@ const EXPECTED_INTERIORS: Dictionary = {
 	"pittsburgh:duquesne-incline": {
 		"floors": 2,
 		"haunted": false,
-		"sha256": "e6b0b09918eabc877f7424680ae0932ecce4f33a828278ccff26df0c4dce6609",
+		"sha256": "7e1274bab27deff85fe87a72b6d6037e98177fe71c3cdd39664d86d804edf0cf",
 	},
 	"pittsburgh:hot-metal-bridge": {
 		"floors": 1,

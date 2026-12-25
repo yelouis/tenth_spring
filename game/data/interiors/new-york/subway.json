@@ -308,7 +308,7 @@
         {
           "id": "nyc_sw_motorman",
           "name": "Horatio the Motorman",
-          "sprite": "elder_man",
+          "sprite": "horatio",
           "at": [
             6,
             3

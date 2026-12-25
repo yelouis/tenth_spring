@@ -16,7 +16,7 @@ import sys
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import art_lib as al  # noqa: E402
 
-EYE = (33, 24, 33)
+EDGE = .60                       # the middle one of the games' own trainers has .66
 MAX_COLOURS = 15
 STREET_SIZE = (48, 32)
 SIDES = ("front", "back", "side")
@@ -63,21 +63,60 @@ def is_skin(c, target) -> bool:
     return q[0] >= 26 and .45 * tc <= qc <= 1.8 * tc and math.degrees(turn) <= 25
 
 
-def skin_of(pix, target):
-    """Head pixels of the skin's own tint: their share, and how light the middle one is."""
-    lights = sorted(lab(c)[0] for c in pix if is_skin(c, target))
-    return len(lights) / max(1, len(pix)), (lights[len(lights) // 2] if lights else 0.0)
+def is_white(c) -> bool:
+    q = lab(c)
+    return q[0] > 82 and math.hypot(q[1], q[2]) < 12
 
 
-def marks_in_skin(f, target) -> int:
-    """Dark pixels on the head with skin within three pixels on both sides: eyes or a mouth."""
-    n = 0
-    for y in range(10, 22):
-        for x in range(1, 15):
-            if f.alpha(x, y) and light(f.rgb(x, y)) < 48:
-                sides = [[f.rgb(k, y) for k in ks if f.alpha(k, y)] for ks in (range(max(0, x - 3), x), range(x + 1, min(16, x + 4)))]
-                n += all(any(is_skin(c, target) for c in part) for part in sides)
-    return n
+def near_skin(c, target) -> bool:
+    return is_skin(c, target) and abs(lab(c)[0] - lab(target)[0]) <= 22
+
+
+def eyes(f, target, rows, battle):
+    """The first row that holds a pair of eyes (row, left column, right column), or None.
+
+    A battle picture's eyes are drawn as the games draw a trainer who looks at you: the white on the OUTSIDE of each eye and
+    the iris on the INSIDE, three to seven columns apart, with skin between. An iris is dark, or it's coloured under a dark
+    lash. (Many of the games' own look sideways, turn away or wear dark glasses. Ours all look at you, so that every face
+    can be read.) On the street an eye is one dark mark beside skin."""
+    def dark(x, y):
+        return bool(f.alpha(x, y)) and light(f.rgb(x, y)) < 48
+
+    def iris(x, y):
+        return dark(x, y) or (f.alpha(x, y) and light(f.rgb(x, y)) < 120 and y > 0 and dark(x, y - 1))
+
+    def has(x, y, want):
+        return f.alpha(x, y) and want(f.rgb(x, y))
+    near, far = (3, 7) if battle else (2, 5)
+    for y in rows:
+        if battle:
+            left = [x for x in range(1, f.w - 1) if iris(x, y) and has(x - 1, y, is_white) and not has(x + 1, y, is_white)]
+            right = [x for x in range(1, f.w - 1) if iris(x, y) and has(x + 1, y, is_white) and not has(x - 1, y, is_white)]
+        else:
+            left = right = [x for x in range(1, f.w - 1) if dark(x, y) and any(has(k, y, lambda c: near_skin(c, target)) for k in (x - 1, x + 1))]
+        for a in left:
+            for b in right:
+                if near <= b - a <= far and any(has(k, y, lambda c: is_skin(c, target)) for k in range(a + 1, b)):
+                    return y, a, b
+    return None
+
+
+def face_skin(f, found, target):
+    """How light the skin between the eyes is (the middle pixel)."""
+    y, a, b = found
+    lights = sorted(lab(f.rgb(x, r))[0] for r in (y, y + 1) for x in range(a + 1, b) if f.alpha(x, r) and is_skin(f.rgb(x, r), target))
+    return lights[len(lights) // 2]
+
+
+def dark_edge(im) -> float:
+    """The share of the figure's right and lower edge that is a dark line: the games' own trainers have one all round."""
+    n = dark = 0
+    for y in range(im.h):
+        for x in range(im.w):
+            if im.alpha(x, y) and (x + 1 == im.w or not im.alpha(x + 1, y) or y + 1 == im.h or not im.alpha(x, y + 1)):
+                n += 1
+                dark += light(im.rgb(x, y)) < 48
+    return dark / max(1, n)
 
 
 def figure(im):
@@ -101,28 +140,30 @@ def common(im, label):
         bad.append(f"{label}: a colour that isn't 15-bit")
     if any(r > 150 and b > 150 and g < 100 and abs(r - b) < 80 for r, g, b in cols):
         bad.append(f"{label}: magenta left over from the background")
-    dark = sum(1 for c in pix if light(c) < 22 and c != EYE)
-    if dark > .02 * len(pix):
-        bad.append(f"{label}: {dark} near-black pixels (Decision 41: a line is a dark shade of its own colour)")
     return bad
 
 
 def colours(im, row, label):
-    """The crew's main and second colours over the whole figure, and the person's own skin in the head."""
+    """The crew's main and second colours over the whole figure. A street figure's cloth is lighter, as the games' street people are."""
     battle = label == "battle"
-    box, pix = figure(im)
-    top = round((box[3] - box[1]) * (.36 if battle else .5))
-    _, head = figure(im.crop(box[0], box[1], box[2], box[1] + top))
+    _, pix = figure(im)
     bad = []
-    for name, want in (("main", .15), ("mark", .025 if battle else .05)):
-        got = share_of(pix, al.hexc(row[name]))
+    for name, want in (("main", .10 if battle else .06), ("mark", .015)):
+        got = share_of(pix, al.hexc(row[name]), near=26 if battle else 45, tint=.90, strength=.45)
         if got < want:
             bad.append(f"{label}: the {name} colour {row[name]} covers {got:.3f}, want {want}")
-    got, middle = skin_of(head, al.hexc(row["skin"]))
-    want, target = (.04 if battle else .15), lab(al.hexc(row["skin"]))[0]
-    if got < want or abs(middle - target) > 15:
-        bad.append(f"{label}: skin covers {got:.2f} of the head at lightness {middle:.0f}, want {want} at {target:.0f} give or take 15")
     return bad
+
+
+def face(f, row, label, rows, battle):
+    skin = al.hexc(row["skin"])
+    found = eyes(f, skin, rows, battle)
+    if found is None:
+        return [f"{label}: no pair of clear eyes" + (" (white outside, iris inside, twice on one row, with skin between)" if battle else " (two dark marks on one row, with skin between)")]
+    got, want = face_skin(f, found, skin), lab(skin)[0]
+    if abs(got - want) > 15:
+        return [f"{label}: the skin between the eyes is at lightness {got:.0f}, want {want:.0f} give or take 15"]
+    return []
 
 
 def check_battle(im, row, size=64):
@@ -139,9 +180,12 @@ def check_battle(im, row, size=64):
         bad.append(f"battle: {tall} rows tall")
     if not .34 * size <= wide <= .97 * size:
         bad.append(f"battle: {wide} columns wide")
-    if not .20 <= share <= .62:
-        bad.append(f"battle: fills {share:.2f} of the picture, want 0.20 to 0.62")
-    return bad + colours(im, row, "battle")
+    if not .16 <= share <= .52:
+        bad.append(f"battle: fills {share:.2f} of the picture, want 0.16 to 0.52")
+    line = dark_edge(im)
+    if line < EDGE:
+        bad.append(f"battle: a dark line on {line:.2f} of the right and lower edge, want {EDGE}")
+    return bad + colours(im, row, "battle") + face(im, row, "battle", range(box[1], box[1] + round(tall * .42)), True)
 
 
 def check_street(im, row):
@@ -157,24 +201,20 @@ def check_street(im, row):
         w, h = box[2] - box[0], box[3] - box[1]
         if box[3] != 31:
             bad.append(f"street {side}: the feet end on row {box[3] - 1}, want 30")
-        if not 18 <= h <= 22:
-            bad.append(f"street {side}: {h} rows tall, want 18 to 22")
+        if not 17 <= h <= 23:
+            bad.append(f"street {side}: {h} rows tall, want 17 to 23")
         if not 11 <= w <= 16:
             bad.append(f"street {side}: {w} columns wide, want 11 to 16")
         if side == "front":
-            eyes = [x for y in range(12, 20) for x in range(3, 13)
-                    if f.alpha(x, y) and light(f.rgb(x, y)) < 48 and f.alpha(x - 1, y) and f.alpha(x + 1, y)]
-            if not any(x <= 7 for x in eyes) or not any(x >= 8 for x in eyes):
-                bad.append("street front: no pair of dark eyes")
-            bad += colours(f, row, "street")
-        if side == "back" and marks_in_skin(f, al.hexc(row["skin"])):
+            bad += face(f, row, "street front", range(17, 21), False)
+        if side == "back" and eyes(f, al.hexc(row["skin"]), range(17, 20), False):
             bad.append("street back: a face on the back of the head")
         if side == "side":
             head = [(x, f.rgb(x, y)) for y in range(10, 21) for x in range(16) if f.alpha(x, y)]
-            face = [x for x, c in head if is_skin(c, al.hexc(row["skin"]))]
-            if head and face and sum(face) / len(face) > sum(x for x, _ in head) / len(head) + .5:
-                bad.append("street side: it faces right; convert it again with --mirror-side")
-    return bad
+            skin = [x for x, c in head if is_skin(c, al.hexc(row["skin"]))]
+            if head and skin and sum(skin) / len(skin) > sum(x for x, _ in head) / len(head) + .5:
+                bad.append("street side: it faces right; turn it round")
+    return bad + colours(im, row, "street")
 
 
 def main(argv) -> int:

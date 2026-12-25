@@ -1,4 +1,185 @@
 {
   "battle_size": 64,
-  "trainers": []
+  "trainers": [
+    {
+      "id": "hezekiah",
+      "name": "Hezekiah",
+      "city": "new-york",
+      "crew": "seawall",
+      "main": "#204870",
+      "mark": "#f07018",
+      "skin": "#6e4a30"
+    },
+    {
+      "id": "ondine",
+      "name": "Ondine",
+      "city": "new-york",
+      "crew": "seawall",
+      "main": "#204870",
+      "mark": "#f07018",
+      "skin": "#cc9468"
+    },
+    {
+      "id": "clarence",
+      "name": "Clarence",
+      "city": "new-york",
+      "crew": "seawall",
+      "main": "#204870",
+      "mark": "#f07018",
+      "skin": "#9a6840"
+    },
+    {
+      "id": "bridget",
+      "name": "Bridget",
+      "city": "new-york",
+      "crew": "tollkeepers",
+      "main": "#808088",
+      "mark": "#d8b028",
+      "skin": "#f0cca0"
+    },
+    {
+      "id": "yitzhak",
+      "name": "Yitzhak",
+      "city": "new-york",
+      "crew": "tollkeepers",
+      "main": "#808088",
+      "mark": "#d8b028",
+      "skin": "#f0cca0"
+    },
+    {
+      "id": "yevgeny",
+      "name": "Yevgeny",
+      "city": "new-york",
+      "crew": "tollkeepers",
+      "main": "#808088",
+      "mark": "#d8b028",
+      "skin": "#f4d4b0"
+    },
+    {
+      "id": "thurgood",
+      "name": "Thurgood",
+      "city": "new-york",
+      "crew": "marquee",
+      "main": "#8a1c30",
+      "mark": "#e0b830",
+      "skin": "#6e4a30"
+    },
+    {
+      "id": "mirela",
+      "name": "Mirela",
+      "city": "new-york",
+      "crew": "marquee",
+      "main": "#8a1c30",
+      "mark": "#e0b830",
+      "skin": "#cc9468"
+    },
+    {
+      "id": "winthrop",
+      "name": "Winthrop",
+      "city": "new-york",
+      "crew": "marquee",
+      "main": "#8a1c30",
+      "mark": "#e0b830",
+      "skin": "#f4d4b0"
+    },
+    {
+      "id": "ottoline",
+      "name": "Ottoline",
+      "city": "new-york",
+      "crew": "marquee",
+      "main": "#8a1c30",
+      "mark": "#e0b830",
+      "skin": "#9a6840"
+    },
+    {
+      "id": "aurora",
+      "name": "Keeper Aurora",
+      "city": "new-york",
+      "crew": "",
+      "main": "#2f8a86",
+      "mark": "#f0dca0",
+      "skin": "#9a6840"
+    },
+    {
+      "id": "margaux",
+      "name": "Keeper Margaux",
+      "city": "new-york",
+      "crew": "",
+      "main": "#6f92b4",
+      "mark": "#e8784c",
+      "skin": "#cc9468"
+    },
+    {
+      "id": "horatio",
+      "name": "Horatio the Motorman",
+      "city": "new-york",
+      "crew": "",
+      "main": "#4a4e58",
+      "mark": "#cc3c30",
+      "skin": "#6e4a30"
+    },
+    {
+      "id": "rinaldo",
+      "name": "Keeper Rinaldo",
+      "city": "philadelphia",
+      "crew": "boathouse",
+      "main": "#184474",
+      "mark": "#e8b830",
+      "skin": "#cc9468"
+    },
+    {
+      "id": "radomir",
+      "name": "Keeper Radomir",
+      "city": "pittsburgh",
+      "crew": "inclines",
+      "main": "#3a3a3e",
+      "mark": "#e0b030",
+      "skin": "#f4d4b0"
+    },
+    {
+      "id": "ottavia",
+      "name": "Keeper Ottavia",
+      "city": "pittsburgh",
+      "crew": "glasshouse",
+      "main": "#4a8a48",
+      "mark": "#e0b030",
+      "skin": "#6e4a30"
+    },
+    {
+      "id": "theo",
+      "name": "Theo Vasquez",
+      "city": "washington-dc",
+      "crew": "groundskeepers",
+      "main": "#5a8a3c",
+      "mark": "#ecdca8",
+      "skin": "#cc9468"
+    },
+    {
+      "id": "ines",
+      "name": "Keeper Ines",
+      "city": "washington-dc",
+      "crew": "rounds",
+      "main": "#283c60",
+      "mark": "#a02838",
+      "skin": "#f0cca0"
+    },
+    {
+      "id": "corwin",
+      "name": "Keeper Corwin",
+      "city": "washington-dc",
+      "crew": "rounds",
+      "main": "#283c60",
+      "mark": "#a02838",
+      "skin": "#6e4a30"
+    },
+    {
+      "id": "roscoe",
+      "name": "Keeper Roscoe",
+      "city": "washington-dc",
+      "crew": "rounds",
+      "main": "#283c60",
+      "mark": "#a02838",
+      "skin": "#f4d4b0"
+    }
+  ]
 }

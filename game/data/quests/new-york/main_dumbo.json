@@ -68,7 +68,7 @@
       "battle_id": "nyc_dumbo_aurora",
       "npc_id": "nyc_du_keeper",
       "npc_name": "Keeper Aurora",
-      "sprite": "ranger_woman",
+      "sprite": "aurora",
       "trainer_pic": 20,
       "role": "talk",
       "party_limit": 0,

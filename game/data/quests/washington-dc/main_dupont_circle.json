@@ -31,7 +31,7 @@
       "battle_id": "dc_dupont_theo",
       "npc_id": "dc_keeper_elias",
       "npc_name": "Theo Vasquez",
-      "sprite": "elder_man",
+      "sprite": "theo",
       "trainer_pic": 9,
       "role": "talk",
       "party_limit": 0,

@@ -1,12 +1,13 @@
 extends Node
 
 ## trainer_pictures_test.gd — Tenth Spring's own trainer pictures on the street and in battle (Item 232 / M305, Decision 157)
-## Contract: docs/agent_execution_guide.md §3.3, docs/design_art_direction.md §3d.
+## Contract: docs/design_art_direction.md §3d.
 
 const TrainerPictures := preload("res://world/trainer_pictures.gd")
 const PeopleSprites := preload("res://world/people_sprites.gd")
 const EmeraldBattleAnimator := preload("res://ui/emerald_battle_animator.gd")
 const AssetDB := preload("res://rom/asset_db.gd")
+const TrainerBattleService := preload("res://quests/trainer_battle_service.gd")
 
 const TEST_ROOT := "user://test/trainer_pictures_test"
 const TEST_ROM_CACHE := "user://test/trainer_pictures_test_rom"
@@ -300,8 +301,76 @@ func _check_missing_and_bad_size() -> bool:
 	return true
 
 
+func _data_files(dir_path: String, out: Array[String]) -> void:
+	for sub in DirAccess.get_directories_at(dir_path):
+		_data_files(dir_path.path_join(sub), out)
+	for fn in DirAccess.get_files_at(dir_path):
+		if fn.ends_with(".json"):
+			out.append(dir_path.path_join(fn))
+
+
+func _collect_people(v: Variant, out: Array[Dictionary]) -> void:
+	if v is Dictionary:
+		var d := v as Dictionary
+		if d.has("sprite"):
+			out.append(d)
+		for k in d:
+			_collect_people(d[k], out)
+	elif v is Array:
+		for x in (v as Array):
+			_collect_people(x, out)
+
+
+## Every trainer who has a picture wears it wherever they stand, and their battle shows it (Item 241).
+func _check_every_trainer_wears_theirs() -> bool:
+	var doc: Variant = JSON.parse_string(FileAccess.get_file_as_string(TrainerPictures.ROOT.path_join("trainers.json")))
+	var rows: Array = (doc as Dictionary).get("trainers", []) if doc is Dictionary else []
+	var id_of: Dictionary = {}
+	for row_v in rows:
+		id_of[str((row_v as Dictionary)["name"])] = str((row_v as Dictionary)["id"])
+	if id_of.size() < 20:
+		return _fail("trainers.json names %d trainers, not the twenty of the four built cities" % id_of.size())
+	var files: Array[String] = []
+	_data_files("res://data", files)
+	var fights: Dictionary = {}
+	for path in files:
+		var people: Array[Dictionary] = []
+		_collect_people(JSON.parse_string(FileAccess.get_file_as_string(path)), people)
+		for p in people:
+			var who := str(p.get("npc_name", p.get("name", "")))
+			if not id_of.has(who):
+				if TrainerPictures.has(str(p["sprite"])):
+					return _fail("%s wears %s's picture in %s" % [who, p["sprite"], path])
+				continue
+			if str(p["sprite"]) != str(id_of[who]):
+				return _fail("%s wears '%s' in %s, not their own picture" % [who, p["sprite"], path])
+			var guard: Dictionary = p["guard"] if p.get("guard") is Dictionary else {}
+			if not (p.get("team") is Array) and not (guard.get("team") is Array):
+				continue
+			var spec := {"npc_name": who, "sprite": p["sprite"], "role": p.get("role", "trainer"), "trainer_pic": p.get("trainer_pic", guard.get("trainer_pic", -1)), "battle_id": p.get("battle_id", guard.get("battle_id", "")), "team": []}
+			var shown := str(TrainerBattleService.build_battle_payload(null, spec, {"place_id": "city:new-york"}).get("trainer_sprite", ""))
+			var pic := TrainerPictures.battle_texture(shown)
+			if shown != str(id_of[who]) or pic == null or pic.get_size() != Vector2(64, 64):
+				return _fail("%s's battle in %s shows '%s'" % [who, path, shown])
+			fights[who] = int(fights.get(who, 0)) + 1
+	for who in id_of:
+		if not fights.has(who):
+			return _fail("nobody can battle %s: their picture is in the game and they aren't" % who)
+		for facing in ["S", "N", "W", "E"]:
+			var walk := TrainerPictures.street_texture(str(id_of[who]), facing)
+			if walk == null or walk.get_size() != Vector2(32, 64):
+				return _fail("%s has no street picture facing %s" % [who, facing])
+	if not TrainerPictures.reported_errors().is_empty():
+		return _fail("pictures missing: %s" % str(TrainerPictures.reported_errors()))
+	print("TRAINERS_IN_PLACE people=%d battles=%d" % [fights.size(), fights.values().reduce(func(a: int, b: int) -> int: return a + b, 0)])
+	return true
+
+
 func run_test() -> bool:
 	_cleanup()
+	if not _check_every_trainer_wears_theirs():
+		return false
+	TrainerPictures.clear_cache()
 	var fx := _setup_fixtures()
 	if not _check_street(fx):
 		return false
