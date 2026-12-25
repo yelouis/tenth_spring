@@ -548,8 +548,12 @@ static func _complete_quest(db: Object, qd: Dictionary, st: Dictionary, ctx: Dic
 		if not cc_line.is_empty(): lines.append(cc_line)
 	return {"handled": true, "quest_id": qid, "completed": true, "lines": lines, "speaker": str(qd.get("giver_name", "")), "granted_items": granted, "granted_pokemon": granted_pokemon, "flags_set": flags_set, "logs_added": logs_added, "finish_result": fin_res, "stop_follower": true}
 
+## A lever, a sign, a case or a spot on the ground has no voice: what it says is the narrator's, so it never carries the quest giver's name (F222).
+const VOICELESS_TRIGGERS: Array[String] = ["flip_switch", "interact_capstone", "interact_sign", "ordered_signs", "interact_spot", "interact_spots", "ordered_spots", "interact_stamp_set"]
+
 static func _advance_step(db: Object, qd: Dictionary, st: Dictionary, ctx: Dictionary, lines: Array[String], speaker: String = "") -> Dictionary:
 	var qid := str(qd.get("id", "")); var steps: Array = qd.get("steps", []) if qd.get("steps") is Array else []
+	var cur_idx := int(st.get("step_index", 0)); var cur_trig := str((steps[cur_idx] as Dictionary).get("trigger", "")) if cur_idx >= 0 and cur_idx < steps.size() else ""
 	var next_idx := int(st.get("step_index", 0)) + 1; var acc_day := maxi(1, int(st.get("accepted_game_day", int(ctx.get("game_day", 1)))))
 	if next_idx >= steps.size():
 		var res := _complete_quest(db, qd, st, ctx, lines)
@@ -563,7 +567,7 @@ static func _advance_step(db: Object, qd: Dictionary, st: Dictionary, ctx: Dicti
 			_save_state(db, qid, "active", maxi(0, steps.size() - 1), {}, acc_day, 0)
 		if not speaker.is_empty(): res2["speaker"] = speaker
 		return res2
-	return {"handled": true, "quest_id": qid, "completed": false, "step_index": int(upd["step_index"]), "lines": lines, "speaker": speaker if not speaker.is_empty() else str(qd.get("giver_name", ""))}
+	return {"handled": true, "quest_id": qid, "completed": false, "step_index": int(upd["step_index"]), "lines": lines, "speaker": speaker if not speaker.is_empty() or VOICELESS_TRIGGERS.has(cur_trig) else str(qd.get("giver_name", ""))}
 
 static func _activate_quest(db: Object, qd: Dictionary, ctx: Dictionary) -> Dictionary:
 	var qid := str(qd.get("id", ""))
@@ -774,6 +778,9 @@ static func on_talk_npc(db: Object, npc_id: String, ctx: Dictionary = {}) -> Dic
 			var out_tb0 := {"handled": true, "quest_id": qid, "started": true, "speaker": str(qd.get("giver_name", "")), "lines": slines}
 			if not pb0.is_empty(): out_tb0["prompt_battle"] = pb0
 			return out_tb0
+		if trig0 == "talk_npc" and str(step0.get("npc_id", "")) == npc_id and qd.has("already_lines"):
+			# Every step before the telling was done before anybody asked for it: they say so, and the reward follows (Decision 168).
+			return _advance_step(db, qd, act_st, eff_ctx, _str_lines(qd["already_lines"]), str(qd.get("giver_name", "")))
 		if trig0 == "party_check" and str(step0.get("npc_id", "")) == npc_id and bool(_check_party_condition(db, step0, eff_ctx).get("ok", false)):
 			var merged := slines.duplicate(); merged.append_array(_str_lines(step0.get("pass_lines", [])))
 			return _advance_step(db, qd, act_st, eff_ctx, merged, str(qd.get("giver_name", "")))

@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "id": "nyc_side_lights_2",
+  "kind": "side",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:greenwich-village",
+  "title": "Company in the Dark",
+  "summary": "Light the 2's dark tunnel for Prudence: find a fuse in the stopped train's cab, pull the lever, and tell Prudence.",
+  "giver_npc": "nyc_ln_2",
+  "giver_name": "Prudence",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:greenwich-village"
+    },
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:midtown"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "I count the eyes in the 2. Eleven pairs last night! They only open where there isn't any light.",
+    "If the lamps were on, I could see what the rest of them looks like. There's a lever. It just needs a fuse."
+  ],
+  "already_lines": [
+    "It was you who put the lamps on! I saw a tail. A whole tail! Then it went round the corner, and looked back at me."
+  ],
+  "reminder_lines": [
+    "Stopped train, fuse, red bulb, lever. If something's walking behind you, it's only curious. Probably."
+  ],
+  "completed_lines": [
+    "There's always one spot the lamps don't reach. That's where they all sit now. I wave at them.",
+    "They've stopped chewing the wires, did you notice? I think they like it warm."
+  ],
+  "steps": [
+    {
+      "id": "find_fuse",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:line-2",
+      "switch_id": "fuse_2",
+      "gate_id": "fuse",
+      "objective": "Find a fuse for the lamps: try the stopped train's cab in the 2's tunnel.",
+      "advance_lines": [
+        "Now for the switch box: look for a red bulb in the dark."
+      ]
+    },
+    {
+      "id": "pull_lever",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:line-2",
+      "switch_id": "lamps_2",
+      "gate_id": "lights",
+      "objective": "Fit the fuse in the 2's switch box and pull the lever.",
+      "advance_lines": [
+        "The 2's lamps are lit, and they'll stay lit. Prudence at Christopher St should hear."
+      ]
+    },
+    {
+      "id": "tell_prudence",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_ln_2",
+      "speaker": "Prudence",
+      "location_id": "new-york:line-2",
+      "objective": "Tell Prudence at Christopher St that the 2's tunnel is lit.",
+      "advance_lines": [
+        "You did it! I saw a tail. A whole tail! Then it went round the corner, and looked back at me."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 9,
+        "qty": 3
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "I was saving these for when I'm allowed down there by myself. You have them."
+    ]
+  }
+}

@@ -106,15 +106,15 @@
     {"side": "S", "at": 14, "width": 4}
   ],
   "objects": [
-    {"stamp": "int_rail_track", "at": [19, 28]},
+    {"stamp": "int_track_ramp_n", "at": [19, 28]},
     {"stamp": "int_rail_track", "at": [19, 30]},
     {"stamp": "int_rail_track", "at": [19, 32]},
-    {"stamp": "int_rail_track", "at": [19, 55]},
-    {"stamp": "int_rail_track", "at": [19, 57]},
-    {"stamp": "int_rail_track", "at": [19, 59]},
-    {"stamp": "int_subway_roof", "at": [19, 34]},
+    {"stamp": "int_subway_tail", "at": [19, 34]},
     {"stamp": "int_subway_roof", "at": [19, 43]},
     {"stamp": "int_subway_front", "at": [19, 52]},
+    {"stamp": "int_rail_track", "at": [19, 55]},
+    {"stamp": "int_rail_track", "at": [19, 57]},
+    {"stamp": "int_track_ramp_s", "at": [19, 59]},
     {"stamp": "house_s_b", "at": [23, 8]},
     {"stamp": "house_s_a__green", "at": [6, 72]}
   ],

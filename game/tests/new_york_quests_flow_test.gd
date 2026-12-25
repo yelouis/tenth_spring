@@ -1,7 +1,7 @@
 extends Node
 
 ## game/tests/new_york_quests_flow_test.gd — Item 214 (M300)
-## Verifies all 14 New York quests (8 main, 4 side, The Bicycle, and The Night the Grid Failed),
+## Verifies all 22 New York quests (8 main, 4 side, The Bicycle, The Night the Grid Failed, and the eight that light the subway's tunnels),
 ## camp growth stages 1–3 + 17 overrides, finale unlock & city completion spread,
 ## #140 fossil gift at LevelRule T, Lost and Found 6-hood gate, Truth quest in both city orders,
 ## postcards / landmark doors / haunted standalone clears, and a deterministic 1,000-trial batch.
@@ -19,6 +19,7 @@ const LevelRuleRef := preload("res://encounters/level_rule.gd")
 const CaricatureMapRef := preload("res://world/caricature/caricature_map.gd")
 const MapConstantsRef := preload("res://world/map_constants.gd")
 const FieldBagServiceRef := preload("res://inventory/field_bag_service.gd")
+const InteriorMapRef := preload("res://world/interior/interior_map.gd")
 
 const TEST_DB_PATH := "user://test/new_york_quests_flow_test.db"
 const TEST_DB_TMP := "user://test/new_york_quests_flow_test.db.tmp"
@@ -212,8 +213,8 @@ func _check_all_8_main_quests_camp_growth_and_spread() -> String:
 	if not rerr.is_empty():
 		return rerr
 	var ny_defs := QuestEngineRef.list_quest_defs(NYC_PLACE)
-	if ny_defs.size() != 14:
-		return "expected 14 New York quests, got %d" % ny_defs.size()
+	if ny_defs.size() != 22:
+		return "expected 22 New York quests, got %d" % ny_defs.size()
 	for qid in ALL_MAIN_QUEST_IDS:
 		if QuestEngineRef.get_quest_def(qid).is_empty():
 			return "missing quest def: %s" % qid
@@ -526,6 +527,65 @@ func _check_unwalked_corner() -> String:
 	return ""
 
 
+## The lamps of eight tunnels (Decision 168): a fuse, a lever, and somebody to tell. Lit before anybody asked, they thank you at once.
+func _check_lamp_quests() -> String:
+	var defs := QuestEngineRef.list_quest_defs(NYC_PLACE).filter(func(q: Dictionary) -> bool: return str(q["id"]).begins_with("nyc_side_lights_"))
+	if defs.size() != 8:
+		return "expected 8 lamp quests, got %d" % defs.size()
+	var ctx := {"place_id": NYC_PLACE, "game_day": 1}
+	for q_v in defs:
+		var q: Dictionary = q_v
+		var qid := str(q["id"])
+		var steps: Array = q["steps"]
+		var line := str((steps[0] as Dictionary)["interior_id"])
+		var levers := {}                                  # as the line's own rooms have them: switch -> the gates it opens
+		var givers := {}
+		for fl in (InteriorMapRef.load_json(InteriorMapRef.resolve_interior_path(line)).get("floors", []) as Array):
+			for sw in ((fl as Dictionary).get("switches", []) as Array):
+				levers[str((sw as Dictionary)["id"])] = (sw as Dictionary)["opens"]
+			for n in ((fl as Dictionary).get("npcs", []) as Array):
+				givers[str((n as Dictionary)["id"])] = true
+		if not givers.has(str(q["giver_npc"])) or steps.size() != 3 or str((steps[2] as Dictionary).get("npc_id", "")) != str(q["giver_npc"]):
+			return "%s: who asks should stand on %s and be the one who hears" % [qid, line]
+		for early in [false, true]:
+			var rerr := _reset_db()
+			if not rerr.is_empty():
+				return rerr
+			if bool(QuestEngineRef.on_talk_npc(DB, str(q["giver_npc"]), ctx).get("started", false)):
+				return "%s began while an end of its line was still closed" % qid
+			_open_hoods(_required_hoods(q))
+			if early:
+				for k in 2:
+					DB.mark_gate_opened(line, str((steps[k] as Dictionary)["gate_id"]))
+				var e := QuestEngineRef.on_talk_npc(DB, str(q["giver_npc"]), ctx)
+				if not bool(e.get("completed", false)) or not _lines_contain(e.get("lines", []), str((q["already_lines"] as Array)[0])) or _lines_contain(e.get("lines", []), str((q["start_lines"] as Array)[0])):
+					return "%s: lit before anybody asked, they should thank you and not ask: %s" % [qid, str(e.get("lines", []))]
+				continue
+			var st := QuestEngineRef.on_talk_npc(DB, str(q["giver_npc"]), ctx)
+			if not bool(st.get("started", false)) or str(st.get("speaker", "")) != str(q["giver_name"]):
+				return "%s didn't start with %s once both ends were open: %s" % [qid, str(q["giver_name"]), str(st)]
+			for k in 2:
+				var step: Dictionary = steps[k]
+				if not (levers.get(str(step["switch_id"]), []) as Array).has(str(step["gate_id"])):
+					return "%s step %s: no switch '%s' on %s opens '%s'" % [qid, str(step["id"]), str(step["switch_id"]), line, str(step["gate_id"])]
+				var r := QuestEngineRef.on_switch_toggled(DB, line, str(step["switch_id"]), ctx)
+				if not bool(r.get("handled", false)) or not _lines_contain(r.get("lines", []), str((step["advance_lines"] as Array)[0])) or str(r.get("speaker", "")) != "":
+					return "%s step %s: a lever should say the quest's words in nobody's name: %s" % [qid, str(step["id"]), str(r)]
+				DB.mark_gate_opened(line, str(step["gate_id"]))
+			var fin := QuestEngineRef.on_talk_npc(DB, str(q["giver_npc"]), ctx)
+			if not bool(fin.get("completed", false)) or (fin.get("granted_items", []) as Array).size() != ((q["rewards"] as Dictionary)["items"] as Array).size():
+				return "%s didn't end with its reward: %s" % [qid, str(fin)]
+	return ""
+
+
+static func _required_hoods(q: Dictionary) -> Array[String]:
+	var out: Array[String] = []
+	for r in (q.get("requires", []) as Array):
+		if str((r as Dictionary).get("type", "")) == "hood_opened":
+			out.append(str((r as Dictionary)["area_id"]))
+	return out
+
+
 func _check_truth_night_grid_failed_both_orders() -> String:
 	for visit_pit_first in [false, true]:
 		var starter := "city:pittsburgh" if visit_pit_first else NYC_PLACE
@@ -631,6 +691,7 @@ func run_test() -> bool:
 		Callable(self, "_check_all_8_main_quests_camp_growth_and_spread"),
 		Callable(self, "_check_sides_bicycle_lore_and_haunts"),
 		Callable(self, "_check_unwalked_corner"),
+		Callable(self, "_check_lamp_quests"),
 		Callable(self, "_check_truth_night_grid_failed_both_orders"),
 	]:
 		var err: String = str(fn.call())

@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "id": "nyc_side_lights_c",
+  "kind": "side",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:midtown",
+  "title": "Nobody's in Charge",
+  "summary": "Light the C's dark tunnel for Xiomara: find a fuse in the track crew's cart, pull the lever, and tell Xiomara.",
+  "giver_npc": "nyc_ln_c",
+  "giver_name": "Xiomara",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:midtown"
+    },
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:central-park-west"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Everybody wants the C lit. The Seawall, the Marquee, the Tollkeepers. So each one's waiting for the others to pay.",
+    "You're none of them. Take the fuse out of the track crew's cart, pull the lever, and don't say who asked."
+  ],
+  "already_lines": [
+    "The C's lit from end to end, and nobody's name on it. It was you, wasn't it? Don't tell me. This is from all of us."
+  ],
+  "reminder_lines": [
+    "The crew's cart, then the red bulb. If anybody stops you, you're looking for a lost glove."
+  ],
+  "completed_lines": [
+    "The Marquee says the Seawall did it. The Seawall says the Tollkeepers. I say, mind the gap.",
+    "I've seen all three crews under the same lamps this week. They nodded. Up top, they'd have fought."
+  ],
+  "steps": [
+    {
+      "id": "find_fuse",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:line-c",
+      "switch_id": "fuse_c",
+      "gate_id": "fuse",
+      "objective": "Find a fuse for the lamps: try the track crew's cart in the C's tunnel.",
+      "advance_lines": [
+        "Now for the switch box: look for a red bulb in the dark."
+      ]
+    },
+    {
+      "id": "pull_lever",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:line-c",
+      "switch_id": "lamps_c",
+      "gate_id": "lights",
+      "objective": "Fit the fuse in the C's switch box and pull the lever.",
+      "advance_lines": [
+        "The C's lamps are lit, and they'll stay lit. Xiomara at Times Sq should hear."
+      ]
+    },
+    {
+      "id": "tell_xiomara",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_ln_c",
+      "speaker": "Xiomara",
+      "location_id": "new-york:line-c",
+      "objective": "Tell Xiomara at Times Sq that the C's tunnel is lit.",
+      "advance_lines": [
+        "Lit from end to end, and nobody's name on it. That's how I like a tunnel. This is from all of us."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 2,
+        "qty": 2
+      },
+      {
+        "item_id": 26,
+        "qty": 2
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "We passed a hat round the platform. Three crews put something in, and none of them told the others."
+    ]
+  }
+}

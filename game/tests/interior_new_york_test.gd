@@ -377,10 +377,14 @@ func _check_ten_subway_lines_and_lore() -> String:
 			var p: Vector2i = pv as Vector2i
 			if p.x < 0 or p.x >= tw or p.y < 0 or p.y >= th or not InteriorTiles.is_walkable(int(t_tiles[p.y * tw + p.x])):
 				return "%s T patrol_at %s not walkable" % [iid, str(p)]
-		var non_void_cols := 0
-		for cx in range(tw):
-			if int(t_tiles[int(th / 2) * tw + cx]) != InteriorTiles.TILE_INT_VOID_BLACK:
-				non_void_cols += 1
+		var row_widths: Array[int] = []              # the corridor's own width: the middle one of its rows (a lever's alcove makes a few rows wider)
+		for cy in range(th):
+			var n_cols := 0
+			for cx in range(tw):
+				n_cols += int(int(t_tiles[cy * tw + cx]) != InteriorTiles.TILE_INT_VOID_BLACK)
+			row_widths.append(n_cols)
+		row_widths.sort()
+		var non_void_cols := row_widths[int(th / 2)]
 		if tw < InteriorMap.MIN_WIDTH or non_void_cols < 6 or non_void_cols > 9 or th < 48 or th > 96:
 			return "%s T corridor %dx%d (non_void=%d) invalid" % [iid, tw, th, non_void_cols]
 		for st_fl in [f_a, f_b]:
@@ -603,6 +607,11 @@ func _check_meta_and_live_clears() -> String:
 			_drop_interior(iv)
 			return "subway 1F mezzanine should not render dark"
 		var floors: Array = iv._compiled["floors"] as Array
+		if iid == "new-york:subway":
+			for fd_v in floors:
+				if str((fd_v as Dictionary).get("floor_id", "")) == "B1" and not bool((fd_v as Dictionary).get("dark", false)):
+					_drop_interior(iv)
+					return "subway B1 must be a dark floor"
 		var guard := 0
 		var pending_switches := true
 		while pending_switches and guard < 40:
@@ -632,7 +641,7 @@ func _check_meta_and_live_clears() -> String:
 				_drop_interior(iv)
 				return "%s stuck trying to flip remaining switches" % iid
 
-		# Navigate naturally to capstone floor & inspect capstone
+		# Navigate naturally to capstone floor & inspect capstone (the Subway's three breakers are thrown by now, so its tunnel is lit: Decision 168)
 		var spec: Dictionary = EXPECTED_INTERIORS[iid]
 		var cap_fi := int(iv._compiled["floor_by_id"].get(str(spec["cap_floor"]), -1))
 		if cap_fi < 0:
@@ -650,9 +659,9 @@ func _check_meta_and_live_clears() -> String:
 					for cx in range(base_p.x, base_p.x + sw):
 						var nav := _navigate_to_floor_zone_and_stand(iv, cap_fi, Vector2i(cx, cy))
 						if bool(nav.get("ok", false)):
-							if iid == "new-york:subway" and not iv.is_current_floor_dark():
+							if iid == "new-york:subway" and (iv.is_current_floor_dark() or not iv.is_current_floor_underground()):
 								_drop_interior(iv)
-								return "subway B1 tunnel must render dark"
+								return "subway B1 should be underground and lit once its breakers are thrown"
 							iv.get_player_walker().place_at(nav["stand"] as Vector2i, str(nav["face"]), false)
 							iv.trigger_interact_for_walker()
 							_close_dlg(iv)

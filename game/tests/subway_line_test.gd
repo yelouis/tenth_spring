@@ -195,7 +195,10 @@ func _build_line_doc(line_id: String, area1: String, at1: Array, area2: String, 
 					{"at": [3, 2], "to_floor": "A", "to": [8, 3]},
 					{"at": [3, 7], "to_floor": "B", "to": [8, 3]},
 				],
-				"warps": [], "switches": [], "npcs": [], "items": [], "signs": [], "stamps": [],
+				"warps": [], "npcs": [], "items": [], "signs": [],
+				"lights": {"gate": "lights"},                   # rule I12: every dark floor can be lit for good
+				"switches": [{"id": "lamps", "at": [6, 0], "opens": ["lights"]}],
+				"stamps": [{"stamp": "int_switch_box", "at": [6, 0]}, {"stamp": "int_tunnel_lamp", "at": [9, 3]}],
 			},
 			{
 				"floor_id": "B",

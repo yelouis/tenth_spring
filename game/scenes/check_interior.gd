@@ -1,6 +1,6 @@
 extends Node
 
-# game/scenes/check_interior.gd — Headless Interior Compiler & I1..I10 Checker Scene (Items 57, 164, 181)
+# game/scenes/check_interior.gd — Headless Interior Compiler & I1..I12 Checker Scene (Items 57, 164, 181, 242)
 # Contract: docs/implementation_plan_dc_trial.md §11.3 C & docs/agent_execution_guide.md §3.3, §5
 
 const Neighbourhoods := preload("res://world/neighbourhoods.gd")
@@ -72,7 +72,7 @@ func _ready() -> void:
 		if not bool(res.get("ok", false)):
 			any_failed = true
 			var rerrs: Dictionary = res.get("rule_errors", {})
-			for r_key in ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10"]:
+			for r_key in InteriorCheck.RULE_IDS:
 				for msg in (rerrs.get(r_key, []) as Array):
 					printerr("[FAIL] %s %s: %s" % [str(res.get("id", p)), r_key, str(msg)])
 

@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "id": "nyc_side_lights_r",
+  "kind": "side",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:the-battery",
+  "title": "A Sister on Canal Street",
+  "summary": "Light the R's dark tunnel for Mercedes: find a fuse in the stopped train's cab, pull the lever, and tell Mercedes.",
+  "giver_npc": "nyc_ln_r",
+  "giver_name": "Mercedes",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:the-battery"
+    },
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:chinatown"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "My sister's stall is at the far end of the R. One tunnel, and I've not walked it since the first winter. It's the dark.",
+    "The lamps would burn if somebody fed them. There's a switch box down there, with a red bulb. Its fuse is gone."
+  ],
+  "already_lines": [
+    "That was you? I saw them come on from here, one after another, all the way down the line."
+  ],
+  "reminder_lines": [
+    "Try the stopped train's cab for a fuse. Then look for the red bulb. You can see it a long way off, in that dark."
+  ],
+  "completed_lines": [
+    "I walked it. One lamp blinks, and something further off blinked back. I kept walking. My sister had soup on.",
+    "They'll stay lit now. The fog drinks what runs alone, and that tunnel hasn't been alone since."
+  ],
+  "steps": [
+    {
+      "id": "find_fuse",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:line-r",
+      "switch_id": "fuse_r",
+      "gate_id": "fuse",
+      "objective": "Find a fuse for the lamps: try the stopped train's cab in the R's tunnel.",
+      "advance_lines": [
+        "Now for the switch box: look for a red bulb in the dark."
+      ]
+    },
+    {
+      "id": "pull_lever",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:line-r",
+      "switch_id": "lamps_r",
+      "gate_id": "lights",
+      "objective": "Fit the fuse in the R's switch box and pull the lever.",
+      "advance_lines": [
+        "The R's lamps are lit, and they'll stay lit. Mercedes at South Ferry should hear."
+      ]
+    },
+    {
+      "id": "tell_mercedes",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_ln_r",
+      "speaker": "Mercedes",
+      "location_id": "new-york:line-r",
+      "objective": "Tell Mercedes at South Ferry that the R's tunnel is lit.",
+      "advance_lines": [
+        "Lit? All the way? I can see the second lamp from here, and the third. I'm going to see my sister."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 13,
+        "qty": 3
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "Here. I kept these for the walk I never took. They work best in the dark."
+    ]
+  }
+}

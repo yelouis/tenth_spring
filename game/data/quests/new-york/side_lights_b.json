@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "id": "nyc_side_lights_b",
+  "kind": "side",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:grand-central",
+  "title": "Someone Else's Steps",
+  "summary": "Light the B's dark tunnel for Nathaniel: find a fuse in the stopped train's cab, pull the lever, and tell Nathaniel.",
+  "giver_npc": "nyc_ln_b",
+  "giver_name": "Nathaniel",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:grand-central"
+    },
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:central-park-west"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "At night I hear somebody walking in the B. Your stride. Your boots. When I call out, it stops.",
+    "I'd sleep better with the lamps on. There's a fuse in the stopped train, and a lever by the red bulb."
+  ],
+  "already_lines": [
+    "The lamps came on and I looked straight down the tunnel. You were at the lever. So who was at the far end?"
+  ],
+  "reminder_lines": [
+    "The fuse, then the lever. And if you hear steps down there that aren't yours, don't stop to listen."
+  ],
+  "completed_lines": [
+    "It still comes at dawn. But it walks under the lamps now, one to the next, as if it's learning them.",
+    "I left a cup of tea at the end of the platform. In the morning it was empty. Rinsed, too."
+  ],
+  "steps": [
+    {
+      "id": "find_fuse",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:line-b",
+      "switch_id": "fuse_b",
+      "gate_id": "fuse",
+      "objective": "Find a fuse for the lamps: try the stopped train's cab in the B's tunnel.",
+      "advance_lines": [
+        "Now for the switch box: look for a red bulb in the dark."
+      ]
+    },
+    {
+      "id": "pull_lever",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:line-b",
+      "switch_id": "lamps_b",
+      "gate_id": "lights",
+      "objective": "Fit the fuse in the B's switch box and pull the lever.",
+      "advance_lines": [
+        "The B's lamps are lit, and they'll stay lit. Nathaniel at Grand Central should hear."
+      ]
+    },
+    {
+      "id": "tell_nathaniel",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_ln_b",
+      "speaker": "Nathaniel",
+      "location_id": "new-york:line-b",
+      "objective": "Tell Nathaniel at Grand Central that the B's tunnel is lit.",
+      "advance_lines": [
+        "There. Lamps, all the way down, and nobody under them. No. Wait. At the far end. It's gone again."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 13,
+        "qty": 2
+      },
+      {
+        "item_id": 28,
+        "qty": 1
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "For your trouble. And if that was you all along, having a joke with me, please don't tell me."
+    ]
+  }
+}

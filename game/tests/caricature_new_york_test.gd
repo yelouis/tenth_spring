@@ -37,7 +37,7 @@ const PINNED_SHA256: Dictionary = {
 	"route:new-york:pearl-street#1": "beeb05961b5d16ba31cc1bfca1549b75f68d2d337b2bfa993e72b945af053de9",
 	"route:new-york:pearl-street#2": "e454a2e2dfb20032e2c6597828bbb8550fc388cb8e02f419c9093937ba140e2c",
 	"route:new-york:brooklyn-bridge#1": "41656203d8808ea706a64b4755d4f93b294c7d32babc68c76d6b00ec384a6302",
-	"route:new-york:manhattan-bridge#1": "ed023408d4cbc1b889168fd6b5541cc1b225e33c9997ae98878cfc8bbc487316",
+	"route:new-york:manhattan-bridge#1": "7c779ff0971f3961098edb9b1adef97142cb3ccea84d80fd8ae79132ca5fbefd",
 	"route:new-york:the-bowery#1": "142ffaadbcf5947488a7134b5fcf99fc8807a994b9b79c586f9ecc54220dfb46",
 	"route:new-york:hudson-river-greenway#1": "4c5f07578c17df748091b2194a7699a1d4b9c16690c9925380eb12b8cc25e06f",
 	"route:new-york:hudson-river-greenway#2": "49ba42b39d5b430fd2e3d3d6dfcc1fc88b0bcef990c2ed010973c9aaaec59e71",

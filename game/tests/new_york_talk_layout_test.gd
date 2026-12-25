@@ -4,7 +4,7 @@ extends Node
 ## Lays out EVERY New York person's line (101 map/route/interior/subway-line people
 ## including Rosario's field_kit_lines & tool_line, 10 faction guards' battle lines),
 ## camp-growth lines (3 arriving residents + 17 overrides), alpha patrol + subway gate lines,
-## lore files (landmark_doors, postcards, calder_logs), and all 14 New York quests inside
+## lore files (landmark_doors, postcards, calder_logs), all 22 New York quests, and what the subway's levers say, inside
 ## DialogueBox at its real font & width (960x640 -> BoxPanel 720x116).
 ## Asserts every line fits <= 2 rows in both fallback font and ROM Emerald font (324 px).
 
@@ -16,7 +16,7 @@ const MAX_ROWS := 2
 const EMERALD_BODY_MAX_WIDTH := 324 # cw (336) - 12 in dialogue_box.gd:107
 
 const QUEST_LINE_ARRAY_KEYS: Array[String] = [
-	"start_lines", "start_wrong_time_lines", "reminder_lines", "completed_lines",
+	"start_lines", "already_lines", "start_wrong_time_lines", "reminder_lines", "completed_lines",
 	"advance_lines", "wrong_time_lines", "pass_lines", "fail_lines",
 	"intro_lines", "decline_lines", "win_lines", "after_win_lines",
 	"not_yet_lines", "restart_lines", "reward_lines", "first_lines", "after_lines", "lines",
@@ -108,6 +108,7 @@ func _collect_all_nyc_lines() -> Dictionary:
 	var camp_stage_npcs := 0
 	var camp_overrides_count := 0
 	var lore_files_seen: Dictionary = {}
+	var switch_lines := 0
 
 	# 1. Outdoor + route people (caricature/new-york/**)
 	var car_files: Array[String] = []
@@ -133,6 +134,11 @@ func _collect_all_nyc_lines() -> Dictionary:
 			for npc_v in ((fl_v as Dictionary).get("npcs", []) as Array):
 				if npc_v is Dictionary:
 					_append_npc_lines(entries, name_by_id, fp.get_file(), npc_v as Dictionary)
+			for sw_v in ((fl_v as Dictionary).get("switches", []) as Array):       # what a lever, a fuse box or a breaker says
+				for swk in ["needs_lines", "lines", "after_lines"]:
+					for swl in ((sw_v as Dictionary).get(swk, []) as Array):
+						switch_lines += 1
+						entries.append({"src": "%s:%s.%s" % [fp.get_file(), str((sw_v as Dictionary).get("id", "")), swk], "speaker": "", "text": str(swl).strip_edges()})
 
 	# 3. Lore files (lore/new-york/*.json)
 	var lore_files: Array[String] = []
@@ -256,6 +262,7 @@ func _collect_all_nyc_lines() -> Dictionary:
 		"entries": entries,
 		"people_count": name_by_id.size(),
 		"quest_files_count": quest_files_count,
+		"switch_lines": switch_lines,
 		"camp_growth_seen": camp_growth_seen,
 		"camp_stage_npcs": camp_stage_npcs,
 		"camp_overrides_count": camp_overrides_count,
@@ -273,9 +280,12 @@ func run_test() -> bool:
 	var camp_overrides_count := int(collected["camp_overrides_count"])
 	var lore_seen: Dictionary = collected["lore_files_seen"] as Dictionary
 
-	if people_count != 101 or quest_files_count != 14 or not camp_growth_seen or camp_stage_npcs != 3 or camp_overrides_count != 17 or entries.size() < 350 \
+	if int(collected["switch_lines"]) < 50:
+		push_error("FAIL [new_york_talk_layout_test]: only %d lines of levers and fuse boxes were read" % int(collected["switch_lines"]))
+		return false
+	if people_count != 101 or quest_files_count != 22 or not camp_growth_seen or camp_stage_npcs != 3 or camp_overrides_count != 17 or entries.size() < 350 \
 		or not lore_seen.has("postcards.json") or not lore_seen.has("landmark_doors.json") or not lore_seen.has("calder_logs.json") or not lore_seen.has("subway_lines.json"):
-		push_error("FAIL [new_york_talk_layout_test]: expected people=101(+3 camp=104) quests=14 camp_growth=true stage_npcs=3 overrides=17 lore=4 lines>=350, got people=%d quests=%d camp_growth=%s stage_npcs=%d overrides=%d lore=%s lines=%d" % [
+		push_error("FAIL [new_york_talk_layout_test]: expected people=101(+3 camp=104) quests=22 camp_growth=true stage_npcs=3 overrides=17 lore=4 lines>=350, got people=%d quests=%d camp_growth=%s stage_npcs=%d overrides=%d lore=%s lines=%d" % [
 			people_count, quest_files_count, str(camp_growth_seen), camp_stage_npcs, camp_overrides_count, str(lore_seen.keys()), entries.size(),
 		])
 		return false

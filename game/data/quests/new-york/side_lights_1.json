@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "id": "nyc_side_lights_1",
+  "kind": "side",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:the-battery",
+  "title": "The Other Way Round",
+  "summary": "Light the 1's dark tunnel for Ugo: find a fuse in the stopped train's cab, pull the lever, and tell Ugo.",
+  "giver_npc": "nyc_ln_1",
+  "giver_name": "Ugo",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:the-battery"
+    },
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:greenwich-village"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "I was on this platform when the lamps went. Not all at once. One, then the next, coming toward me down the 1.",
+    "I'd like to see them come back before I'm too old. There's a fuse in that stopped train, if you've the nerve."
+  ],
+  "already_lines": [
+    "I was sitting just here when they came on. One, then the next, going away from me. The other way round. Thank you."
+  ],
+  "reminder_lines": [
+    "The train's cab has the fuse. The box with the red bulb has the lever. Mind your step. It's a long tunnel."
+  ],
+  "completed_lines": [
+    "Ten years I've had that night in my head. Now when I shut my eyes, the lamps come on instead.",
+    "Things still move down there. Let them. They were here before the lamps, and they've learned to share."
+  ],
+  "steps": [
+    {
+      "id": "find_fuse",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:line-1",
+      "switch_id": "fuse_1",
+      "gate_id": "fuse",
+      "objective": "Find a fuse for the lamps: try the stopped train's cab in the 1's tunnel.",
+      "advance_lines": [
+        "Now for the switch box: look for a red bulb in the dark."
+      ]
+    },
+    {
+      "id": "pull_lever",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:line-1",
+      "switch_id": "lamps_1",
+      "gate_id": "lights",
+      "objective": "Fit the fuse in the 1's switch box and pull the lever.",
+      "advance_lines": [
+        "The 1's lamps are lit, and they'll stay lit. Ugo at South Ferry should hear."
+      ]
+    },
+    {
+      "id": "tell_ugo",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_ln_1",
+      "speaker": "Ugo",
+      "location_id": "new-york:line-1",
+      "objective": "Tell Ugo at South Ferry that the 1's tunnel is lit.",
+      "advance_lines": [
+        "One, then the next, then the next, going away from me. The other way round, this time. I saw it. Thank you."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 13,
+        "qty": 3
+      },
+      {
+        "item_id": 50,
+        "qty": 1
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "I've no use for these at my age. You've the whole city to walk yet."
+    ]
+  }
+}

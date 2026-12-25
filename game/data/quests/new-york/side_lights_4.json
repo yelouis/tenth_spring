@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "id": "nyc_side_lights_4",
+  "kind": "side",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:the-battery",
+  "title": "Under the River",
+  "summary": "Light the 4's dark tunnel for Nikolai: find a fuse in the stopped train's cab, pull the lever, and tell Nikolai.",
+  "giver_npc": "nyc_ln_4",
+  "giver_name": "Nikolai",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:the-battery"
+    },
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:dumbo"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "There's a whole river on top of that tunnel, and you can hear it. Most people turn back before the train.",
+    "Light would help. The switch box still has its red bulb. What it wants is a fuse."
+  ],
+  "already_lines": [
+    "The whole tunnel lit up, and I thought the river had come in. It was you? Well! Look at those walls. Bone dry."
+  ],
+  "reminder_lines": [
+    "The stopped train has a fuse box in its cab. Then find the red bulb, and the lever beside it."
+  ],
+  "completed_lines": [
+    "Eleven people crossed under the river today. I counted. Nobody had to hold anybody's hand.",
+    "One lamp never did catch. Don't stop under it. I couldn't tell you why. I only know that I don't."
+  ],
+  "steps": [
+    {
+      "id": "find_fuse",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:line-4",
+      "switch_id": "fuse_4",
+      "gate_id": "fuse",
+      "objective": "Find a fuse for the lamps: try the stopped train's cab in the 4's tunnel.",
+      "advance_lines": [
+        "Now for the switch box: look for a red bulb in the dark."
+      ]
+    },
+    {
+      "id": "pull_lever",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:line-4",
+      "switch_id": "lamps_4",
+      "gate_id": "lights",
+      "objective": "Fit the fuse in the 4's switch box and pull the lever.",
+      "advance_lines": [
+        "The 4's lamps are lit, and they'll stay lit. Nikolai at South Ferry should hear."
+      ]
+    },
+    {
+      "id": "tell_nikolai",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_ln_4",
+      "speaker": "Nikolai",
+      "location_id": "new-york:line-4",
+      "objective": "Tell Nikolai at South Ferry that the 4's tunnel is lit.",
+      "advance_lines": [
+        "Lamps, under the river! And look at those walls. Bone dry. Somebody built that well, and nobody ever saw it."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 28,
+        "qty": 1
+      },
+      {
+        "item_id": 26,
+        "qty": 2
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "From the searchers, for the next one who gets in trouble down there. Let's hope it isn't you."
+    ]
+  }
+}

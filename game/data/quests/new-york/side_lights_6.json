@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "id": "nyc_side_lights_6",
+  "kind": "side",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:chinatown",
+  "title": "What the Rails Hummed",
+  "summary": "Light the 6's dark tunnel for Isadora: find a fuse in the track crew's cart, pull the lever, and tell Isadora.",
+  "giver_npc": "nyc_ln_6",
+  "giver_name": "Isadora",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:chinatown"
+    },
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:greenwich-village"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Dr. Calder asked them to walk this tunnel every night, lamps lit, even with no trains. They told her it was a waste.",
+    "I'd like to do what she asked. There's a track crew's cart down there, and a crew never went out without a spare fuse."
+  ],
+  "already_lines": [
+    "The rails started to hum, and I thought of her. It was you, with the lever. She'd have written down the hour."
+  ],
+  "reminder_lines": [
+    "The track crew's cart first, for the fuse. Then the switch box, under the red bulb."
+  ],
+  "completed_lines": [
+    "We take turns now. One of us walks the 6 every night, end to end, the way she asked.",
+    "The old transit men come down to look at the lamps. The one who laughed at her comes the most."
+  ],
+  "steps": [
+    {
+      "id": "find_fuse",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:line-6",
+      "switch_id": "fuse_6",
+      "gate_id": "fuse",
+      "objective": "Find a fuse for the lamps: try the track crew's cart in the 6's tunnel.",
+      "advance_lines": [
+        "Now for the switch box: look for a red bulb in the dark."
+      ]
+    },
+    {
+      "id": "pull_lever",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:line-6",
+      "switch_id": "lamps_6",
+      "gate_id": "lights",
+      "objective": "Fit the fuse in the 6's switch box and pull the lever.",
+      "advance_lines": [
+        "The 6's lamps are lit, and they'll stay lit. Isadora at Canal St should hear."
+      ]
+    },
+    {
+      "id": "tell_isadora",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_ln_6",
+      "speaker": "Isadora",
+      "location_id": "new-york:line-6",
+      "objective": "Tell Isadora at Canal St that the 6's tunnel is lit.",
+      "advance_lines": [
+        "Listen. The rails are humming again, and this time there's somebody here to hear it. She'd have written down the hour."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 13,
+        "qty": 2
+      },
+      {
+        "item_id": 27,
+        "qty": 2
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "The transit men put this together. They wouldn't say what for. I think it's an apology, a bit late."
+    ]
+  }
+}

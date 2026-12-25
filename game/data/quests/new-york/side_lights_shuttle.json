@@ -1,0 +1,89 @@
+{
+  "schema": 1,
+  "id": "nyc_side_lights_shuttle",
+  "kind": "side",
+  "place_id": "city:new-york",
+  "area_id": "hood:new-york:midtown",
+  "title": "Two Stops",
+  "summary": "Light the Shuttle's dark tunnel for Yaw: find a fuse in the track crew's cart, pull the lever, and tell Yaw.",
+  "giver_npc": "nyc_ln_shuttle",
+  "giver_name": "Yaw",
+  "requires": [
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:midtown"
+    },
+    {
+      "type": "hood_opened",
+      "area_id": "hood:new-york:grand-central"
+    }
+  ],
+  "start_trigger": "talk_npc",
+  "start_lines": [
+    "Two stops. That's all it is. And in ten winters I've not once got to the second without running.",
+    "Dex Ocampo's sent word that he can feed our lamps too, if somebody fits a fuse. The track crew's cart may have one."
+  ],
+  "already_lines": [
+    "The lamps came on, so I walked to Grand Central and back. Walked, mind you. That was you? I'm obliged to you."
+  ],
+  "reminder_lines": [
+    "The crew's cart for the fuse, the red bulb for the lever. It's only two stops. How hard can it be?"
+  ],
+  "completed_lines": [
+    "Back and forth, back and forth. I'm the Shuttle now, and I've never once run late.",
+    "There's a lamp that blinks when I pass under it. I've decided it's saying hello."
+  ],
+  "steps": [
+    {
+      "id": "find_fuse",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:line-shuttle",
+      "switch_id": "fuse_shuttle",
+      "gate_id": "fuse",
+      "objective": "Find a fuse for the lamps: try the track crew's cart in the Shuttle's tunnel.",
+      "advance_lines": [
+        "Now for the switch box: look for a red bulb in the dark."
+      ]
+    },
+    {
+      "id": "pull_lever",
+      "trigger": "flip_switch",
+      "interior_id": "new-york:line-shuttle",
+      "switch_id": "lamps_shuttle",
+      "gate_id": "lights",
+      "objective": "Fit the fuse in the Shuttle's switch box and pull the lever.",
+      "advance_lines": [
+        "The Shuttle's lamps are lit, and they'll stay lit. Yaw at Times Sq should hear."
+      ]
+    },
+    {
+      "id": "tell_yaw",
+      "trigger": "talk_npc",
+      "npc_id": "nyc_ln_shuttle",
+      "speaker": "Yaw",
+      "location_id": "new-york:line-shuttle",
+      "objective": "Tell Yaw at Times Sq that the Shuttle's tunnel is lit.",
+      "advance_lines": [
+        "I walked to Grand Central and back while you were gone. Walked, mind you. With my hands in my pockets."
+      ]
+    }
+  ],
+  "rewards": {
+    "finish_neighbourhood": false,
+    "items": [
+      {
+        "item_id": 3,
+        "qty": 3
+      },
+      {
+        "item_id": 26,
+        "qty": 1
+      }
+    ],
+    "key_item_flags": [],
+    "journal_logs": [],
+    "reward_lines": [
+      "The Shuttle's lost property. Nobody's asked for these in ten years, and I've asked everybody."
+    ]
+  }
+}

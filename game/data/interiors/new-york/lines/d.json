@@ -15,9 +15,9 @@
       "grid": [
         "####################",
         "#==================#",
-        "#................d.#",
-        "#..................#",
-        "#..................#",
+        "####################",
+        "####################",
+        "#################d##",
         "#..................#",
         "#..................#",
         "#..................#",
@@ -63,7 +63,7 @@
         {
           "at": [
             17,
-            2
+            4
           ],
           "to_floor": "T",
           "to": [
@@ -76,120 +76,42 @@
       "switches": [],
       "stamps": [
         {
-          "stamp": "int_station_track",
+          "stamp": "int_steel_post",
           "at": [
-            1,
-            2
-          ]
-        },
-        {
-          "stamp": "int_station_track",
-          "at": [
-            3,
-            2
-          ]
-        },
-        {
-          "stamp": "int_station_track",
-          "at": [
-            5,
-            2
-          ]
-        },
-        {
-          "stamp": "int_station_track",
-          "at": [
-            7,
-            2
-          ]
-        },
-        {
-          "stamp": "int_station_track",
-          "at": [
-            9,
-            2
-          ]
-        },
-        {
-          "stamp": "int_station_track",
-          "at": [
-            11,
-            2
-          ]
-        },
-        {
-          "stamp": "int_station_track",
-          "at": [
-            13,
-            2
-          ]
-        },
-        {
-          "stamp": "int_subway_side",
-          "at": [
-            2,
-            1
+            4,
+            5
           ]
         },
         {
           "stamp": "int_steel_post",
           "at": [
-            3,
-            6
+            8,
+            5
           ]
         },
         {
           "stamp": "int_steel_post",
           "at": [
-            13,
-            6
+            12,
+            5
           ]
         },
         {
           "stamp": "int_platform_bench",
           "at": [
-            6,
-            7
+            13,
+            8
           ]
         },
         {
-          "stamp": "int_supply_crate",
-          "at": [
-            14,
-            9
-          ]
-        }
-      ],
-      "fixtures": [
-        {
-          "fixture": "em_wall_notice_1x1",
-          "at": [
-            12,
-            1
-          ]
-        },
-        {
-          "fixture": "em_wall_map_2x1",
-          "at": [
-            14,
-            1
-          ]
-        },
-        {
-          "fixture": "em_cot_bed_1x2",
+          "stamp": "int_litter_bin",
           "at": [
             16,
-            9
-          ]
-        },
-        {
-          "fixture": "em_cot_bed_1x2",
-          "at": [
-            17,
-            9
+            8
           ]
         }
       ],
+      "fixtures": [],
       "npcs": [
         {
           "id": "nyc_ln_d",
@@ -208,7 +130,8 @@
         }
       ],
       "items": [],
-      "signs": []
+      "signs": [],
+      "picture": "interiors/rooms/nyc_station_canal_st.png"
     },
     {
       "floor_id": "T",
@@ -243,7 +166,7 @@
       "grid": [
         " #########  ",
         " #=======#  ",
-        " #...U...#  ",
+        " #==UUU==#  ",
         " #.......#  ",
         " #.......#  ",
         " #.......#  ",
@@ -290,12 +213,24 @@
         " #.......#  ",
         " #.......#  ",
         " #.......#  ",
-        " #...d...#  ",
         " #.......#  ",
-        " #########  "
+        " #.......#  ",
+        " ###ddd###  "
       ],
       "warps": [],
       "stairs": [
+        {
+          "at": [
+            4,
+            2
+          ],
+          "to_floor": "A",
+          "to": [
+            17,
+            5
+          ],
+          "dir": "up"
+        },
         {
           "at": [
             5,
@@ -304,19 +239,55 @@
           "to_floor": "A",
           "to": [
             17,
-            3
+            5
           ],
           "dir": "up"
         },
         {
           "at": [
-            5,
-            49
+            6,
+            2
+          ],
+          "to_floor": "A",
+          "to": [
+            17,
+            5
+          ],
+          "dir": "up"
+        },
+        {
+          "at": [
+            4,
+            51
           ],
           "to_floor": "B",
           "to": [
             2,
-            3
+            5
+          ],
+          "dir": "down"
+        },
+        {
+          "at": [
+            5,
+            51
+          ],
+          "to_floor": "B",
+          "to": [
+            2,
+            5
+          ],
+          "dir": "down"
+        },
+        {
+          "at": [
+            6,
+            51
+          ],
+          "to_floor": "B",
+          "to": [
+            2,
+            5
           ],
           "dir": "down"
         }
@@ -324,168 +295,7 @@
       "switches": [],
       "stamps": [
         {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            3
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            5
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            7
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            9
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            11
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            13
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            15
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            17
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            19
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            21
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            23
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            25
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            27
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            29
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            31
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            33
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            35
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            37
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            39
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            41
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            43
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            45
-          ]
-        },
-        {
-          "stamp": "int_rail_track",
-          "at": [
-            4,
-            47
-          ]
-        },
-        {
-          "stamp": "int_subway_roof",
+          "stamp": "int_subway_tail",
           "at": [
             4,
             19
@@ -499,31 +309,17 @@
           ]
         },
         {
-          "stamp": "int_steel_post",
+          "stamp": "int_item_ball",
           "at": [
-            2,
-            7
-          ]
-        },
-        {
-          "stamp": "int_steel_post",
-          "at": [
-            8,
-            34
+            7,
+            32
           ]
         },
         {
           "stamp": "int_item_ball",
           "at": [
-            5,
-            31
-          ]
-        },
-        {
-          "stamp": "int_item_ball",
-          "at": [
-            5,
-            18
+            3,
+            17
           ]
         }
       ],
@@ -533,21 +329,22 @@
         {
           "id": "nyc_ln_d_item_1",
           "at": [
-            5,
-            31
+            7,
+            32
           ],
           "name": "{item:618}"
         },
         {
           "id": "nyc_ln_d_item_2",
           "at": [
-            5,
-            18
+            3,
+            17
           ],
           "name": "{item:618}"
         }
       ],
-      "signs": []
+      "signs": [],
+      "picture": "interiors/rooms/nyc_tunnel_d.png"
     },
     {
       "floor_id": "B",
@@ -559,9 +356,9 @@
       "grid": [
         "##################",
         "#================#",
-        "#.U..............#",
-        "#................#",
-        "#................#",
+        "##################",
+        "##################",
+        "##U###############",
         "#................#",
         "#................#",
         "#................#",
@@ -606,12 +403,12 @@
         {
           "at": [
             2,
-            2
+            4
           ],
           "to_floor": "T",
           "to": [
             5,
-            48
+            50
           ],
           "dir": "up"
         }
@@ -619,95 +416,46 @@
       "switches": [],
       "stamps": [
         {
-          "stamp": "int_station_track",
-          "at": [
-            5,
-            2
-          ]
-        },
-        {
-          "stamp": "int_station_track",
-          "at": [
-            7,
-            2
-          ]
-        },
-        {
-          "stamp": "int_station_track",
-          "at": [
-            9,
-            2
-          ]
-        },
-        {
-          "stamp": "int_station_track",
-          "at": [
-            11,
-            2
-          ]
-        },
-        {
-          "stamp": "int_station_track",
-          "at": [
-            13,
-            2
-          ]
-        },
-        {
-          "stamp": "int_station_track",
-          "at": [
-            15,
-            2
-          ]
-        },
-        {
           "stamp": "int_steel_post",
           "at": [
-            4,
+            6,
             5
           ]
         },
         {
           "stamp": "int_steel_post",
           "at": [
-            12,
+            11,
+            5
+          ]
+        },
+        {
+          "stamp": "int_steel_post",
+          "at": [
+            15,
             5
           ]
         },
         {
           "stamp": "int_platform_bench",
           "at": [
-            8,
-            6
-          ]
-        }
-      ],
-      "fixtures": [
-        {
-          "fixture": "em_wall_clock_1x1",
-          "at": [
-            6,
-            1
-          ]
-        },
-        {
-          "fixture": "em_wall_map_2x1",
-          "at": [
             11,
-            1
-          ]
-        },
-        {
-          "fixture": "em_trash_can_1x1",
-          "at": [
-            15,
             7
           ]
+        },
+        {
+          "stamp": "int_litter_bin",
+          "at": [
+            15,
+            8
+          ]
         }
       ],
+      "fixtures": [],
       "npcs": [],
       "items": [],
-      "signs": []
+      "signs": [],
+      "picture": "interiors/rooms/nyc_station_york_st.png"
     }
   ]
 }

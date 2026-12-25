@@ -371,6 +371,7 @@ EXPECTED = [
 	"item_descriptions_test",
 	"item_pictures_test",
 	"journal_screen_test",
+	"lamp_lights_test",
 	"field_bag_screen_test",
 	"garden_test",
 	"leave_prompt_test",

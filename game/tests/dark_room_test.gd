@@ -71,8 +71,9 @@ func _build_fixture_doc() -> Dictionary:
 				"grid": grid.duplicate(),
 				"warps": [],
 				"stairs": [{"at": [2, 2], "to_floor": "1F", "to": [2, 2], "dir": "up"}],
-				"switches": [],
-				"stamps": [],
+				"lights": {"gate": "lights"},                  # rule I12: every dark floor can be lit for good; here nobody has yet
+				"switches": [{"id": "lamps", "at": [17, 0], "opens": ["lights"]}],
+				"stamps": [{"stamp": "int_switch_box", "at": [17, 0]}, {"stamp": "int_tunnel_lamp", "at": [17, 11]}],
 				"npcs": [],
 				"items": [],
 				"signs": [],

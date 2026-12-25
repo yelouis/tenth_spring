@@ -49,7 +49,7 @@ ALLOWLIST = {
     # Header comment referencing DC's 21 maps.
     "game/world/caricature/caricature_walker_grid.gd": [(6, 6)],
     # Thin compatibility wrappers kept for existing DC tests (Item 179).
-    "game/world/interior/interior_map.gd": [(127, 131)],
+    "game/world/interior/interior_map.gd": [(139, 143)],
 }
 
 

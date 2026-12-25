@@ -1,7 +1,7 @@
 class_name InteriorCheck
 extends RefCounted
 
-## game/world/interior/interior_check.gd — Interior Measurement & Playable Rules I1..I10 (Items 57, 80, 81, 86, 164)
+## game/world/interior/interior_check.gd — Interior Measurement & Playable Rules I1..I12 (Items 57, 80, 81, 86, 164, 242)
 ## Contract: docs/implementation_plan_dc_trial.md §11.3 C & docs/agent_execution_guide.md §5
 
 const InteriorTiles := preload("res://world/interior/interior_tiles.gd")
@@ -9,6 +9,10 @@ const InteriorMap := preload("res://world/interior/interior_map.gd")
 const SpawnDirectorRef := preload("res://encounters/spawn_director.gd")
 const AlphaDensRef := preload("res://world/alpha_dens.gd")
 const BATTLE_BACKGROUNDS_PATH := "res://config/battle_backgrounds.json"
+
+const RULE_IDS: Array[String] = ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10", "I11", "I12"]
+const ART_ROOT := "res://assets/original/"
+const PICTURE_PX: int = 16
 
 const DIRS: Array[Vector2i] = [
 	Vector2i(0, -1),
@@ -241,7 +245,7 @@ static func check_live_return(compiled: Dictionary, gates_persist: bool = true) 
 			for sw_v in (fd.get("switches", []) as Array):
 				var sw: Dictionary = sw_v
 				var sw_at_v: Variant = InteriorMap._parse_vec2i(sw.get("at", null))
-				if sw_at_v is Vector2i and _can_interact_point(rset, f_idx, sw_at_v as Vector2i):
+				if sw_at_v is Vector2i and _needs_met(sw, open_gates) and _can_interact_point(rset, f_idx, sw_at_v as Vector2i):
 					for gid_v in (sw.get("opens", []) as Array):
 						var gid := str(gid_v)
 						if not gid.is_empty() and not open_gates.has(gid):
@@ -332,6 +336,10 @@ static func _run_multifloor_bfs(floors: Array, floor_by_id: Dictionary, open_gat
 						queue.append({"f": tfi, "p": tland})
 
 	return {"reached": reached, "block_masks": block_masks, "link_map": link_map}
+
+static func _needs_met(sw: Dictionary, open_gates: Dictionary) -> bool:
+	var needs := str(sw.get("needs", ""))
+	return needs.is_empty() or open_gates.has(needs)
 
 static func _can_interact_point(reached: Dictionary, fi: int, pt: Vector2i) -> bool:
 	if reached.has("%d:%d:%d" % [fi, pt.x, pt.y]):
@@ -462,7 +470,7 @@ static func _count_trapped(floors: Array, block_masks: Array, link_map: Array, r
 
 static func check(compiled: Dictionary) -> Dictionary:
 	var rule_errors: Dictionary = (compiled.get("rule_errors", {}) as Dictionary).duplicate(true)
-	for r_id in ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10"]:
+	for r_id in RULE_IDS:
 		if not rule_errors.has(r_id):
 			rule_errors[r_id] = []
 
@@ -590,7 +598,7 @@ static func check(compiled: Dictionary) -> Dictionary:
 				for sw_v in (fd["switches"] as Array):
 					var sw: Dictionary = sw_v
 					var sw_at_v: Variant = InteriorMap._parse_vec2i(sw.get("at", null))
-					if sw_at_v is Vector2i and _can_interact_point(rset, f_idx, sw_at_v as Vector2i):
+					if sw_at_v is Vector2i and _needs_met(sw, open_gates) and _can_interact_point(rset, f_idx, sw_at_v as Vector2i):
 						for gid_v in (sw.get("opens", []) as Array):
 							var gid := str(gid_v)
 							if not gid.is_empty() and not open_gates.has(gid):
@@ -727,8 +735,16 @@ static func check(compiled: Dictionary) -> Dictionary:
 		for err_msg in (i10_res.get("errors", []) as Array):
 			(rule_errors["I10"] as Array).append(str(err_msg))
 
+	# -------------------------------------------------------------
+	# I11: A room drawn whole has its picture, exactly as big as the room (Item 242)
+	# I12: A dark floor can be lit for good (Decision 168)
+	# -------------------------------------------------------------
+	for fd_v in floors:
+		_check_picture(fd_v as Dictionary, rule_errors["I11"] as Array)
+		_check_lights(fd_v as Dictionary, floors, rule_errors["I12"] as Array)
+
 	var failed_rules: Array[String] = []
-	for r_id in ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10"]:
+	for r_id in RULE_IDS:
 		if not (rule_errors[r_id] as Array).is_empty():
 			failed_rules.append(r_id)
 
@@ -747,6 +763,56 @@ static func check(compiled: Dictionary) -> Dictionary:
 		"rule_errors": rule_errors,
 		"compiled": compiled,
 	}
+
+static func _check_picture(fd: Dictionary, errors: Array) -> void:
+	var rel := str(fd.get("picture", ""))
+	if rel.is_empty():
+		return
+	var img := Image.new()
+	var bytes := FileAccess.get_file_as_bytes(ART_ROOT + rel)
+	if bytes.is_empty() or img.load_png_from_buffer(bytes) != OK:
+		errors.append("floor %s picture '%s' is missing" % [str(fd["floor_id"]), rel])
+		return
+	var want := Vector2i(int(fd["w"]), int(fd["h"])) * PICTURE_PX
+	if img.get_size() != want:
+		errors.append("floor %s picture '%s' is %s px, the room is %s" % [str(fd["floor_id"]), rel, str(img.get_size()), str(want)])
+
+## A dark floor names its lamps' gate, or one gate a stretch; a switch in the same building opens each; and it has a lamp for every stretch.
+static func _check_lights(fd: Dictionary, floors: Array, errors: Array) -> void:
+	var fid := str(fd["floor_id"])
+	var has_l := fd.get("lights") is Dictionary and not (fd["lights"] as Dictionary).is_empty()
+	if not has_l:
+		if bool(fd.get("dark", false)):
+			errors.append("floor %s is dark and nothing lights it: give it \"lights\", lamps and a lever" % fid)
+		return
+	if not bool(fd.get("dark", false)):
+		errors.append("floor %s has \"lights\" but is not dark" % fid)
+	var opened: Dictionary = {}
+	for f_v in floors:
+		for sw_v in ((f_v as Dictionary).get("switches", []) as Array):
+			for g in ((sw_v as Dictionary).get("opens", []) as Array):
+				opened[str(g)] = true
+	var l: Dictionary = fd["lights"]
+	var rows: Array[int] = []
+	for st_v in (fd["stamps"] as Array):
+		if str((st_v as Dictionary).get("id", "")) == "int_tunnel_lamp":
+			rows.append(((st_v as Dictionary)["at"] as Vector2i).y + 2)
+	var stretches: Array = l["stretches"] if l.get("stretches") is Array else [{"gate": l.get("gate", "lights"), "to_row": int(fd["h"]) - 1}]
+	var from_row := 0
+	for s_v in stretches:
+		var gate := str((s_v as Dictionary).get("gate", ""))
+		var to_row := int((s_v as Dictionary).get("to_row", -1))
+		if not opened.has(gate):
+			errors.append("floor %s lights wait for gate '%s', which no switch opens" % [fid, gate])
+		if not rows.any(func(r: int) -> bool: return r >= from_row and r <= to_row):
+			errors.append("floor %s has no lamp in rows %d to %d" % [fid, from_row, to_row])
+		from_row = to_row + 1
+	if from_row != int(fd["h"]):
+		errors.append("floor %s lights stop at row %d of %d" % [fid, from_row, int(fd["h"])])
+	for k in ["flicker", "dead"]:
+		for n in (l.get(k, []) as Array):
+			if int(n) < 0 or int(n) >= rows.size():
+				errors.append("floor %s '%s' names lamp %d of %d" % [fid, k, int(n), rows.size()])
 
 static func _build_i10_block_mask(floor_dict: Dictionary, open_gates: Dictionary, clear_rubble: bool, clear_boulders: bool, block_gusts: bool = false) -> PackedByteArray:
 	var w: int = int(floor_dict["w"])
@@ -856,7 +922,7 @@ static func _check_i10(floors: Array, floor_by_id: Dictionary) -> Dictionary:
 					var sfi := int(sw_entry["f"])
 					var swd: Dictionary = sw_entry["sw"]
 					var sw_at: Variant = InteriorMap._parse_vec2i(swd.get("at", null))
-					if sw_at is Vector2i and _can_interact_point(r_sw, sfi, sw_at as Vector2i):
+					if sw_at is Vector2i and _needs_met(swd, open_without_g) and _can_interact_point(r_sw, sfi, sw_at as Vector2i):
 						for og_v2 in (swd.get("opens", []) as Array):
 							var og2 := str(og_v2)
 							if not og2.is_empty() and og2 != gid and not open_without_g.has(og2):

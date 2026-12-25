@@ -38,6 +38,7 @@ const TrainerBattleServiceRef := preload("res://quests/trainer_battle_service.gd
 const AlphaPatrolRef := preload("res://world/alpha_patrol.gd")
 const AlphaDensRef := preload("res://world/alpha_dens.gd")
 const BattleTextRef := preload("res://battle/battle_text.gd")
+const LampLights := preload("res://world/interior/lamp_lights.gd")
 
 const TILE_PX: int = 32
 const STAMP_SCALE: float = 2.0
@@ -124,6 +125,8 @@ var _alpha_stair_notice_shown: bool = false
 var _alpha_rolled_this_visit: bool = false
 var _alpha_patrol_armed: bool = false
 var _alpha_roll_rng: RandomNumberGenerator = null
+var _stamp_sprites: Array[Dictionary] = [] # {"id": String, "at": Vector2i, "sprite": Sprite2D}, as drawn
+var _lamp_lights: LampLights = null
 
 var _backdrop: ColorRect = null
 var _tile_layer: TileMapLayer = null
@@ -162,13 +165,42 @@ func get_current_floor_id() -> String:
 	var floors: Array = _compiled.get("floors", [])
 	return "" if (_floor_index < 0 or _floor_index >= floors.size()) else str((floors[_floor_index] as Dictionary).get("floor_id", str(_floor_index)))
 
+## Whether the dark is drawn here. Lamps that have been lit hold it off for good, a boss's day included.
 func is_current_floor_dark() -> bool:
+	return is_current_floor_underground() and not are_lamps_lit()
+
+## A dark place as the games mean it, lamps or no lamps: what item 13 asks (F211).
+func is_current_floor_underground() -> bool:
 	var floors: Array = _compiled.get("floors", [])
 	if _floor_index < 0 or _floor_index >= floors.size():
 		return false
 	if bool((floors[_floor_index] as Dictionary).get("dark", false)):
 		return true
 	return str(_boss_here.get("kind", "")) == "patrol"
+
+func are_lamps_lit() -> bool:
+	var floors: Array = _compiled.get("floors", [])
+	return _floor_index >= 0 and _floor_index < floors.size() and LampLights.is_lit(floors[_floor_index] as Dictionary, _open_gates)
+
+func get_lamp_lights() -> LampLights:
+	return _lamp_lights
+
+## Every piece with this id on the floor, as drawn, top to bottom and then left to right.
+func get_stamp_sprites(stamp_id: String) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for row in _stamp_sprites:
+		if str(row["id"]) == stamp_id and is_instance_valid(row["sprite"]):
+			out.append(row)
+	out.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
+		var pa: Vector2i = a["at"]
+		var pb: Vector2i = b["at"]
+		return pa.x < pb.x if pa.y == pb.y else pa.y < pb.y)
+	return out
+
+## The floor as it was read from its file.
+func get_current_floor() -> Dictionary:
+	var floors: Array = _compiled.get("floors", [])
+	return floors[_floor_index] as Dictionary if _floor_index >= 0 and _floor_index < floors.size() else {}
 
 func get_darkness_canvas() -> CanvasLayer:
 	return _darkness_canvas
@@ -549,6 +581,8 @@ func _clear_scene() -> void:
 	_item_defs_by_pos.clear()
 	_npc_entries_by_pos.clear()
 	_atlas_slice_cache.clear()
+	_stamp_sprites.clear()
+	_lamp_lights = null
 
 func _load_stamp_texture(rel_path: String) -> Texture2D:
 	if _shared_stamp_tex_cache.has(rel_path):
@@ -634,6 +668,20 @@ func _rebuild_scene(cache_dir: String, force_fallback: bool) -> void:
 		var oc := o_cell as Dictionary
 		_overlay_tile_layer.set_cell(oc["pos"] as Vector2i, 0, oc["atlas"] as Vector2i)
 	add_child(_overlay_tile_layer)
+
+	# 2a. A room drawn whole: one picture as big as the room, over its tiles and under everything that stands in it
+	var picture := str(fd.get("picture", ""))
+	if not picture.is_empty():
+		var pic_tex := _load_stamp_texture(picture)
+		if pic_tex != null:
+			var pic := Sprite2D.new()
+			pic.name = "RoomPicture"
+			pic.texture = pic_tex
+			pic.centered = false
+			pic.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+			pic.scale = Vector2(STAMP_SCALE, STAMP_SCALE)
+			pic.z_index = 1
+			add_child(pic)
 
 	# 3. Dais underlay, Flat floor/wall layer, Y-sorted upright layer, and Ceiling layer
 	_floor_dais_layer = Node2D.new()
@@ -744,6 +792,7 @@ func _rebuild_scene(cache_dir: String, force_fallback: bool) -> void:
 			sp.scale = Vector2(STAMP_SCALE, STAMP_SCALE)
 			sp.set_meta("stamp_source", "fallback_stamp")
 
+		_stamp_sprites.append({"id": str(st.get("id", "")), "at": at, "sprite": sp})
 		if not gate_id.is_empty():
 			if not _gate_sprites.has(gate_id):
 				_gate_sprites[gate_id] = []
@@ -845,6 +894,13 @@ func _rebuild_scene(cache_dir: String, force_fallback: bool) -> void:
 	d_mat.shader = DarkRoomShader
 	_darkness_rect.material = d_mat
 	_darkness_canvas.add_child(_darkness_rect)
+
+	if LampLights.has_lights(fd):
+		_lamp_lights = LampLights.new()
+		_lamp_lights.name = "LampLights"
+		add_child(_lamp_lights)
+		_lamp_lights.setup(self, fd, LampLights.lit_to_row(fd, _open_gates), not _boss_here.is_empty())
+		_lamp_lights.visible = _overlays_visible
 
 	_hud_canvas = CanvasLayer.new()
 	_hud_canvas.layer = 10
@@ -1676,7 +1732,7 @@ func _try_trigger_alpha_patrol_meeting(fd: Dictionary, tile: Vector2i) -> bool:
 		"place_field_id": b_zone,
 		"battle_background": b_bg,
 		"alpha_lines": b_lines,
-		"catch_context": {"catch_rate": AlphaPatrolRef.catch_rate(), "is_dark_place": is_current_floor_dark()},
+		"catch_context": {"catch_rate": AlphaPatrolRef.catch_rate(), "is_dark_place": is_current_floor_underground()},
 		"in_distortion_field": false,
 		"is_night": time_band == "night",
 		"is_haunted_interior": false,
@@ -1878,7 +1934,7 @@ func _evaluate_indoor_step_encounter(tile: Vector2i) -> void:
 	if wild_inst == null: return
 	var door_g := _resolve_parent_door_global_tile(parent_aid)
 	var caught_cat := ("haunted_interior:" + effective_zone) if is_haunted else effective_zone
-	var e_opts := {"encounter_zone": effective_zone, "zone": effective_zone, "place_field_id": effective_zone, "catch_context": {"is_dark_place": is_current_floor_dark()}, "in_distortion_field": false, "is_night": time_band == "night", "is_haunted_interior": is_haunted, "is_water_encounter": false, "is_fishing": false, "cache_dir": _cache_dir}
+	var e_opts := {"encounter_zone": effective_zone, "zone": effective_zone, "place_field_id": effective_zone, "catch_context": {"is_dark_place": is_current_floor_underground()}, "in_distortion_field": false, "is_night": time_band == "night", "is_haunted_interior": is_haunted, "is_water_encounter": false, "is_fishing": false, "cache_dir": _cache_dir}
 	var payload := {
 		"source": "interior", "place_id": place_id, "wild_instance": wild_inst,
 		"engine_opts": e_opts,
@@ -1996,17 +2052,27 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 		return false
 	var fd: Dictionary = floors[_floor_index]
 
-	# 1. Switches (6 across DC famous interiors)
+	# 1. Switches. One may need another gate open first ("needs"), and may say its own words in place of the usual latch line.
 	for sw_v in (fd.get("switches", []) as Array):
 		if not (sw_v is Dictionary):
 			continue
 		var sw: Dictionary = sw_v
-		var sw_at: Variant = InteriorMap._parse_vec2i(sw.get("at", null))
-		if sw_at is Vector2i and (sw_at as Vector2i) == facing_tile:
+		if InteriorMap.switch_tiles(sw).has(facing_tile):
+			var needs := str(sw.get("needs", ""))
+			if not needs.is_empty() and not _open_gates.has(needs):
+				open_dialogue(sw.get("needs_lines", []) as Array)
+				return true
 			var opens: Array = sw.get("opens", []) if sw.get("opens") is Array else []
+			var after_lines: Array = sw.get("after_lines", []) if sw.get("after_lines") is Array else []
+			if not after_lines.is_empty() and opens.all(func(g: Variant) -> bool: return _open_gates.has(str(g))):
+				open_dialogue(after_lines)
+				return true
 			var opened_list: Array[String] = []
 			var db_sw = _get_db()
 			var iid_sw := str(_compiled.get("id", ""))
+			var lit_before := LampLights.lit_to_row(fd, _open_gates)
+			# The quest hears of the lever before its gates are saved as open: afterwards it would count the step as already done and say nothing (F221).
+			var qsw := QuestEngineRef.on_switch_toggled(db_sw, iid_sw, str(sw.get("id", "")), _quest_ctx())
 			for gid_v in opens:
 				var gid := str(gid_v)
 				if gid.is_empty():
@@ -2020,10 +2086,19 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 						if is_instance_valid(gsp):
 							(gsp as Sprite2D).visible = false
 			_rebuild_block_mask()
-			show_toast("A distant latch clicks open.")
+			var lit_now := LampLights.lit_to_row(fd, _open_gates)
+			if lit_now > lit_before:
+				_update_darkness_overlay()
+				if _lamp_lights != null:
+					_lamp_lights.light_up(facing_tile, lit_now)
+			var own_lines: Array = sw.get("lines", []) if sw.get("lines") is Array else []
+			if own_lines.is_empty():
+				show_toast("A distant latch clicks open.")
 			switch_toggled.emit(str(sw.get("id", "")), opened_list)
-			var qsw := QuestEngineRef.on_switch_toggled(db_sw, iid_sw, str(sw.get("id", "")), _quest_ctx())
-			if bool(qsw.get("handled", false)): _apply_quest_result(qsw)
+			if bool(qsw.get("handled", false)):
+				_apply_quest_result(qsw, "", own_lines)
+			elif not own_lines.is_empty():
+				open_dialogue(own_lines)
 			return true
 
 	# 2. Indoor Signs (100 signs across DC interiors)
@@ -2063,6 +2138,8 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 		if not bool(npc_fk.get("override", false)):
 			var qnpc := QuestEngineRef.on_talk_npc(_get_db(), str(npc.get("id", "")), _quest_ctx())
 			if bool(qnpc.get("handled", false)):
+				if str(_boss_here.get("kind", "")) == "patrol" and qnpc.get("lines") is Array:
+					(qnpc["lines"] as Array).append(BattleTextRef.alpha_line("alpha_station_warning", int(_boss_here.get("dex", 0)), _boss_here.get("lines", {}) as Dictionary))
 				_apply_quest_result(qnpc, nname)
 				return true
 		if nlines.is_empty():

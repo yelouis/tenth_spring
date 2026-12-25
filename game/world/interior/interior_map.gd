@@ -51,6 +51,18 @@ static func _ensure_stamp_lookup() -> void:
 static func is_indoor_stamp(sid: int) -> bool:
 	return TileSynth2.STAMP_TABLE.has(sid) and (sid <= 137 or str(TileSynth2.STAMP_TABLE[sid]["id"]).begins_with("int_"))
 
+## The tiles a switch answers on: its own, and the ones in "also_at" when its box is wider than a tile.
+static func switch_tiles(sw: Dictionary) -> Array[Vector2i]:
+	var out: Array[Vector2i] = []
+	var rows: Array = [sw.get("at", null)]
+	if sw.get("also_at") is Array:
+		rows.append_array(sw["also_at"] as Array)
+	for r in rows:
+		var p: Variant = _parse_vec2i(r)
+		if p is Vector2i:
+			out.append(p as Vector2i)
+	return out
+
 static func resolve_stamp_id(raw_stamp: Variant) -> int:
 	_ensure_stamp_lookup()
 	if typeof(raw_stamp) == TYPE_INT or (typeof(raw_stamp) == TYPE_FLOAT and float(raw_stamp) == floor(float(raw_stamp))):
@@ -437,6 +449,8 @@ static func compile(doc: Dictionary) -> Dictionary:
 			"theme": theme,
 			"kit": kit,
 			"dark": is_dark,
+			"picture": str(fd.get("picture", "")).strip_edges(),
+			"lights": fd.get("lights", {}),
 			"encounter_zone": encounter_zone,
 			"patrol_at": patrol_arr,
 			"w": w,
