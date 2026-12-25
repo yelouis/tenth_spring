@@ -18,7 +18,7 @@ const GbaM4aRendererRef := preload("res://rom/gba_m4a_renderer.gd")
 const NdsSdatCriesRef := preload("res://rom/nds_sdat_cries.gd")
 
 const DEFAULT_CACHE_DIR := "user://rom_cache"
-const IMPORTER_VERSION := 16
+const IMPORTER_VERSION := 17
 const MIN_BW_ITEM_ICON_TABLE_ENTRIES := 600
 const ROM_IMPORT_MANIFEST_NAME := "rom_import.json"
 const ROM_SOURCES_CFG_PATH := "user://rom_sources.cfg"

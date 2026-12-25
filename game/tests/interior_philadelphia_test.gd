@@ -17,12 +17,12 @@ const TEST_DB_PATH := "user://test/interior_philadelphia_test/test.db"
 const TEST_TMP_PATH := "user://test/interior_philadelphia_test/test.db.tmp"
 
 const PINNED_SHA256: Dictionary = {
-	"res://data/interiors/philadelphia/franklin-institute.json": "d5cc1897864085bcec56562a86029564a3b84233ce4f5470eaf78a11f397eb0d",
-	"res://data/interiors/philadelphia/independence-hall.json": "fc20ed36d262d45c466b7eb12311ed549bd21ce98278c7ed4342145ce8507d1f",
+	"res://data/interiors/philadelphia/franklin-institute.json": "c568c025b0e9b1b39d430e581b685498ccc6e21357ebe72aab7618eeddd3fa98",
+	"res://data/interiors/philadelphia/independence-hall.json": "578d0986195e10cda136583a5103a6e0a49d81ca5185b8aa39f3cad23190925e",
 	"res://data/interiors/philadelphia/museum-of-art.json": "b4968955b0df6ba779851a2cb08e7fb78697ea17245b120f1bba6c9e4b3451c5",
-	"res://data/interiors/philadelphia/reading-terminal.json": "aaeeda78c50226a4d28e019a06cf8cad20e8077c29d82a54fda51162bc660f04",
-	"res://data/interiors/philadelphia/university-city-hospital.json": "7983ef3693a732d97b3fa5dc601aa91785093a9c31074ad3c835e9b25dcc2112",
-	"res://data/interiors/philadelphia/wissahickon-mill.json": "db9b8b0a4110ac71c154a8877a68e45a3d5faebda901aa98033b75bfd943dd87",
+	"res://data/interiors/philadelphia/reading-terminal.json": "361a777cccdd0030a39de6c554fc73fb8e38543357494a1681c9a3be46ffa21a",
+	"res://data/interiors/philadelphia/university-city-hospital.json": "1c66f3ee840a0eaf160e93f54009ca44438ae8443f04122f37bd9cb1fc020a7a",
+	"res://data/interiors/philadelphia/wissahickon-mill.json": "607b85b5a605745a46bec28a8f367f000ee59baa01bb73827fb3402a28013416",
 }
 
 const EXPECTED_FLOOR_COUNTS: Dictionary = {

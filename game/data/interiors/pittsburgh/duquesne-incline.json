@@ -38,11 +38,11 @@
         {"stamp": "int_item_ball", "at": [20, 3]}
       ],
       "fixtures": [
-        {"fixture": "em_wall_window_2x1", "at": [3, 0]},
-        {"fixture": "em_wall_clock_1x1", "at": [10, 0]},
-        {"fixture": "em_wall_window_2x1", "at": [13, 0]},
-        {"fixture": "em_wall_notice_1x1", "at": [8, 6]},
-        {"fixture": "em_wall_notice_1x1", "at": [13, 6]},
+        {"fixture": "em_wall_window_2x2", "at": [3, 0]},
+        {"fixture": "em_wall_clock_1x2", "at": [10, 0]},
+        {"fixture": "em_wall_window_2x2", "at": [13, 0]},
+        {"fixture": "em_wall_notice_1x2", "at": [8, 6]},
+        {"fixture": "em_wall_notice_1x2", "at": [13, 6]},
         {"fixture": "em_wood_table_2x2", "at": [16, 9]},
         {"fixture": "em_stool_1x1", "at": [15, 10]},
         {"fixture": "em_potted_plant_1x2", "at": [0, 11]},
@@ -127,11 +127,11 @@
         {"stamp": "int_supply_crate", "at": [19, 17]}
       ],
       "fixtures": [
-        {"fixture": "em_wall_notice_1x1", "at": [7, 0]},
-        {"fixture": "em_wall_clock_1x1", "at": [10, 0]},
-        {"fixture": "em_wall_notice_1x1", "at": [7, 5]},
-        {"fixture": "em_wall_notice_1x1", "at": [14, 10]},
-        {"fixture": "em_wall_notice_1x1", "at": [7, 15]}
+        {"fixture": "em_wall_notice_1x2", "at": [7, 0]},
+        {"fixture": "em_wall_clock_1x2", "at": [10, 0]},
+        {"fixture": "em_wall_notice_1x2", "at": [7, 5]},
+        {"fixture": "em_wall_notice_1x2", "at": [14, 10]},
+        {"fixture": "em_wall_notice_1x2", "at": [7, 15]}
       ],
       "npcs": [],
       "items": [],

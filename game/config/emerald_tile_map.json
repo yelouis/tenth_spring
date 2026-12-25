@@ -2380,6 +2380,26 @@
             "metatile": 575,
             "layer": "l1"
           }
+        ],
+        [
+          {
+            "primary": "pri16",
+            "tileset": "sec47",
+            "metatile": 581,
+            "layer": "l1"
+          },
+          {
+            "primary": "pri16",
+            "tileset": "sec47",
+            "metatile": 582,
+            "layer": "l1"
+          },
+          {
+            "primary": "pri16",
+            "tileset": "sec47",
+            "metatile": 583,
+            "layer": "l1"
+          }
         ]
       ]
     },
@@ -2392,13 +2412,13 @@
       "wall_upper": {
         "primary": "pri16",
         "tileset": "sec42",
-        "metatile": 542,
+        "metatile": 596,
         "layer": "full"
       },
       "wall_lower": {
         "primary": "pri16",
         "tileset": "sec42",
-        "metatile": 550,
+        "metatile": 604,
         "layer": "full"
       },
       "partition_top_w": {
@@ -2546,40 +2566,60 @@
           {
             "primary": "pri16",
             "tileset": "sec42",
-            "metatile": 536,
-            "layer": "l1"
+            "metatile": 664,
+            "layer": "full"
           },
           {
             "primary": "pri16",
             "tileset": "sec42",
-            "metatile": 537,
-            "layer": "l1"
+            "metatile": 665,
+            "layer": "full"
           },
           {
             "primary": "pri16",
             "tileset": "sec42",
-            "metatile": 541,
-            "layer": "l1"
+            "metatile": 666,
+            "layer": "full"
           }
         ],
         [
           {
             "primary": "pri16",
             "tileset": "sec42",
-            "metatile": 552,
-            "layer": "l1"
+            "metatile": 672,
+            "layer": "full"
           },
           {
             "primary": "pri16",
             "tileset": "sec42",
-            "metatile": 553,
-            "layer": "l1"
+            "metatile": 673,
+            "layer": "full"
           },
           {
             "primary": "pri16",
             "tileset": "sec42",
-            "metatile": 557,
-            "layer": "l1"
+            "metatile": 674,
+            "layer": "full"
+          }
+        ],
+        [
+          {
+            "primary": "pri16",
+            "tileset": "sec42",
+            "metatile": 680,
+            "layer": "full"
+          },
+          {
+            "primary": "pri16",
+            "tileset": "sec42",
+            "metatile": 681,
+            "layer": "full"
+          },
+          {
+            "primary": "pri16",
+            "tileset": "sec42",
+            "metatile": 682,
+            "layer": "full"
           }
         ]
       ]
@@ -2664,36 +2704,55 @@
         ]
       ]
     },
-    "em_wall_window_2x1": {
+    "em_wall_window_2x2": {
       "w": 2,
-      "h": 1,
+      "h": 2,
       "base_rows": 0,
-      "layer": "l1",
+      "layer": "full",
       "primary": "pri16",
       "tileset": "sec42",
       "cells": [
         [
-          605,
-          606
+          542,
+          542
+        ],
+        [
+          550,
+          550
         ]
+      ],
+      "cut": [
+        0,
+        8,
+        32,
+        12
       ]
     },
-    "em_wall_window_1x1": {
+    "em_wall_window_1x2": {
       "w": 1,
-      "h": 1,
+      "h": 2,
       "base_rows": 0,
-      "layer": "l1",
+      "layer": "full",
       "primary": "pri16",
       "tileset": "sec42",
       "cells": [
         [
-          605
+          542
+        ],
+        [
+          550
         ]
+      ],
+      "cut": [
+        0,
+        8,
+        16,
+        12
       ]
     },
-    "em_wall_map_2x1": {
+    "em_wall_map_2x2": {
       "w": 2,
-      "h": 1,
+      "h": 2,
       "base_rows": 0,
       "layer": "l1",
       "primary": "pri16",
@@ -2702,12 +2761,16 @@
         [
           525,
           526
+        ],
+        [
+          533,
+          534
         ]
       ]
     },
-    "em_wall_clock_1x1": {
+    "em_wall_clock_1x2": {
       "w": 1,
-      "h": 1,
+      "h": 2,
       "base_rows": 0,
       "layer": "l1",
       "primary": "pri16",
@@ -2715,12 +2778,15 @@
       "cells": [
         [
           653
+        ],
+        [
+          661
         ]
       ]
     },
-    "em_wall_notice_1x1": {
+    "em_wall_notice_1x2": {
       "w": 1,
-      "h": 1,
+      "h": 2,
       "base_rows": 0,
       "layer": "l1",
       "primary": "pri16",
@@ -2728,6 +2794,9 @@
       "cells": [
         [
           651
+        ],
+        [
+          659
         ]
       ]
     },
@@ -2887,14 +2956,17 @@
         ]
       ]
     },
-    "em_trash_can_1x1": {
+    "em_trash_can_1x2": {
       "w": 1,
-      "h": 1,
+      "h": 2,
       "base_rows": 1,
       "layer": "l1",
       "primary": "pri16",
       "tileset": "sec43",
       "cells": [
+        [
+          622
+        ],
         [
           630
         ]
@@ -3136,19 +3208,21 @@
         ]
       ]
     },
-    "em_cot_bed_1x2": {
-      "w": 1,
+    "em_cot_bed_2x2": {
+      "w": 2,
       "h": 2,
       "base_rows": 2,
       "layer": "l1",
       "primary": "pri16",
-      "tileset": "sec42",
+      "tileset": "sec47",
       "cells": [
         [
-          649
+          602,
+          603
         ],
         [
-          657
+          610,
+          611
         ]
       ]
     }

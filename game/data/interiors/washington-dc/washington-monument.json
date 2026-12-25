@@ -41,17 +41,17 @@
         {"stamp": "int_item_ball", "at": [15, 9]}
       ],
       "fixtures": [
-        {"fixture": "em_wall_window_2x1", "at": [1, 0]},
-        {"fixture": "em_wall_clock_1x1", "at": [4, 0]},
-        {"fixture": "em_wall_window_2x1", "at": [11, 0]},
-        {"fixture": "em_wall_notice_1x1", "at": [13, 0]},
+        {"fixture": "em_wall_window_2x2", "at": [1, 0]},
+        {"fixture": "em_wall_clock_1x2", "at": [4, 0]},
+        {"fixture": "em_wall_window_2x2", "at": [11, 0]},
+        {"fixture": "em_wall_notice_1x2", "at": [13, 0]},
         {"fixture": "em_potted_tree_1x2", "at": [0, 1]},
         {"fixture": "em_potted_tree_1x2", "at": [17, 1]},
         {"fixture": "em_sofa_2x2", "at": [1, 2]},
         {"fixture": "em_sofa_2x2", "at": [14, 5]},
         {"fixture": "em_potted_plant_1x2", "at": [6, 9]},
         {"fixture": "em_potted_plant_1x2", "at": [11, 9]},
-        {"fixture": "em_trash_can_1x1", "at": [16, 10]}
+        {"fixture": "em_trash_can_1x2", "at": [16, 9]}
       ],
       "npcs": [
         {"id": "npc_monument_keeper", "name": "Watchman Odell", "at": [5, 8], "role": "warden", "text": ["The lift's been jammed since the power died. Throw the brass lever on the west side of the lobby.", "Then ride the gusts up the shaft. From the top you can see exactly where the city stops."]}
@@ -100,8 +100,8 @@
         {"stamp": "int_item_ball", "at": [15, 11]}
       ],
       "fixtures": [
-        {"fixture": "em_wall_notice_1x1", "at": [8, 0]},
-        {"fixture": "em_wall_notice_1x1", "at": [11, 0]},
+        {"fixture": "em_wall_notice_1x2", "at": [8, 0]},
+        {"fixture": "em_wall_notice_1x2", "at": [11, 0]},
         {"fixture": "em_potted_plant_1x2", "at": [0, 10]},
         {"fixture": "em_potted_plant_1x2", "at": [17, 10]}
       ],
@@ -148,7 +148,7 @@
         {"stamp": "int_item_ball", "at": [2, 8]}
       ],
       "fixtures": [
-        {"fixture": "em_wall_notice_1x1", "at": [13, 0]},
+        {"fixture": "em_wall_notice_1x2", "at": [13, 0]},
         {"fixture": "em_pc_desk_2x2", "at": [15, 1]},
         {"fixture": "em_chair_green_1x1", "at": [15, 3]},
         {"fixture": "em_sofa_2x2", "at": [2, 4]},

@@ -57,12 +57,12 @@
         {"stamp": "int_item_ball", "at": [17, 4]}
       ],
       "fixtures": [
-        {"fixture": "em_wall_window_2x1", "at": [7, 0]},
-        {"fixture": "em_wall_clock_1x1", "at": [11, 0]},
-        {"fixture": "em_wall_window_2x1", "at": [14, 0]},
-        {"fixture": "em_wall_notice_1x1", "at": [8, 6]},
-        {"fixture": "em_wall_notice_1x1", "at": [8, 12]},
-        {"fixture": "em_wall_notice_1x1", "at": [8, 18]},
+        {"fixture": "em_wall_window_2x2", "at": [7, 0]},
+        {"fixture": "em_wall_clock_1x2", "at": [11, 0]},
+        {"fixture": "em_wall_window_2x2", "at": [14, 0]},
+        {"fixture": "em_wall_notice_1x2", "at": [8, 6]},
+        {"fixture": "em_wall_notice_1x2", "at": [8, 12]},
+        {"fixture": "em_wall_notice_1x2", "at": [8, 18]},
         {"fixture": "em_chair_e_1x1", "at": [8, 3]}
       ],
       "npcs": [

@@ -51,11 +51,11 @@
         {"stamp": "int_plaster_rubble", "at": [6, 12]}
       ],
       "fixtures": [
-        {"fixture": "em_wall_notice_1x1", "at": [2, 0]},
-        {"fixture": "em_wall_notice_1x1", "at": [18, 0]},
+        {"fixture": "em_wall_notice_1x2", "at": [2, 0]},
+        {"fixture": "em_wall_notice_1x2", "at": [18, 0]},
         {"fixture": "em_wood_table_2x2", "at": [3, 2]},
-        {"fixture": "em_trash_can_1x1", "at": [15, 2]},
-        {"fixture": "em_trash_can_1x1", "at": [4, 12]}
+        {"fixture": "em_trash_can_1x2", "at": [15, 1]},
+        {"fixture": "em_trash_can_1x2", "at": [4, 11]}
       ],
       "npcs": [],
       "items": [

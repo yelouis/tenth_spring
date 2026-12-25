@@ -15,12 +15,12 @@ const CACHE_EMPTY := "user://test/interior_dc_empty"
 const CACHE_EMERALD := "user://test/interior_dc_emerald"
 
 const PINNED_SHA256: Dictionary = {
-	"res://data/interiors/washington-dc/air-and-space.json": "dea06c5b83ba12a33d23ef0a7f1f3d3cbf9b89809967ee982dfb1d0c80ab4a2e",
-	"res://data/interiors/washington-dc/georgetown-ruins.json": "6f904549ed3df750c15c14774d0cdff8576edb68abdf300e8f5d6769ada558b6",
-	"res://data/interiors/washington-dc/library-of-congress.json": "035b14fab42caf2d33f37267f34e67f1bc5d2649204a255e548f7b73abeb2275",
-	"res://data/interiors/washington-dc/lincoln-memorial.json": "55caa4252e626f683957f80fb147d8c629b3b7d314057e556b63af5400735eda",
-	"res://data/interiors/washington-dc/washington-monument.json": "a5195228c20b7ff8eaa280793e5ce5736c1b8bea5bde17bf235aff78b2efbe7d",
-	"res://data/interiors/washington-dc/woodley-vet.json": "90055e096d0815c611704a8bd11a03bdd117151f9b6600e534ff7a2b90951dd9",
+	"res://data/interiors/washington-dc/air-and-space.json": "7f55998d9adcc0369141d404ed06a5ca97a120f0e483016cd7cc96d50bafd095",
+	"res://data/interiors/washington-dc/georgetown-ruins.json": "b5626485170040452178a66e42bc68b87a16f3d9904cacc2b7f7f73baea3196b",
+	"res://data/interiors/washington-dc/library-of-congress.json": "119b780ac510144350778bb9690837b50d6ac140dd9f635e3331764d81dc4887",
+	"res://data/interiors/washington-dc/lincoln-memorial.json": "4d46d54ced9dd6e0200dea77c663f846cbb447de09af88e8440188d96ee060ac",
+	"res://data/interiors/washington-dc/washington-monument.json": "380843b6453f1e830f603d1941dd4dd90be0dc1a03581bc2a12d2cc64205e45a",
+	"res://data/interiors/washington-dc/woodley-vet.json": "fee3562ce2a552aa30c0b1d747c94f0ee7080e1e292b93b608c3152249ad4318",
 }
 
 const EXPECTED_FLOOR_COUNTS: Dictionary = {

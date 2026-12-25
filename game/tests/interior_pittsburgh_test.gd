@@ -22,27 +22,27 @@ const EXPECTED_INTERIORS: Dictionary = {
 	"pittsburgh:carrie-stoves": {
 		"floors": 1,
 		"haunted": true,
-		"sha256": "920bbc3c97570e9ff0123648576daba4baa2584c36e4af9531deda8e139a011c",
+		"sha256": "baa490450d6f82d5ca00f83ac8b3cf059ce12aadd95450fe277e971f19ce262a",
 	},
 	"pittsburgh:cathedral-of-learning": {
 		"floors": 3,
 		"haunted": false,
-		"sha256": "21b7dae85db7d318a7fc88f7c0a057bb415d18da59618e6e09ef36be8e473a4c",
+		"sha256": "a8562947d0564771796f806959caacd181542938d0e1f6d3726ec817e670496f",
 	},
 	"pittsburgh:duquesne-incline": {
 		"floors": 2,
 		"haunted": false,
-		"sha256": "7e1274bab27deff85fe87a72b6d6037e98177fe71c3cdd39664d86d804edf0cf",
+		"sha256": "9bd8f06611d66f458a14aecd51d6bba403c81692ff81feaf7b2e92168dc0eef6",
 	},
 	"pittsburgh:hot-metal-bridge": {
 		"floors": 1,
 		"haunted": false,
-		"sha256": "69e6c8eaead95b3cc0843e36b7c6c19324b323d4c357d59ae0c4cca26d146051",
+		"sha256": "301669b37eac3ce356636a2c8327ca4d00d2b0f39a55b4639fc6576ec1ea2267",
 	},
 	"pittsburgh:oakland-hospital": {
 		"floors": 1,
 		"haunted": true,
-		"sha256": "434e67d6a3e51689d0b81e6823d98f0281cae0e144d4e292073fb23edd766805",
+		"sha256": "d3660c63b5af64e91c77e8c9c1c8181f0c40df4ff63015939c5090bd0f4edce9",
 	},
 }
 

@@ -51,7 +51,7 @@
       "fixtures": [
         {"fixture": "em_space_drawer_1x2", "at": [0, 0]},
         {"fixture": "em_space_console_2x2", "at": [1, 0]},
-        {"fixture": "em_wall_map_2x1", "at": [3, 0]},
+        {"fixture": "em_wall_map_2x2", "at": [3, 0]},
         {"fixture": "em_space_drawer_1x2", "at": [7, 0]},
         {"fixture": "em_space_window_1x2", "at": [8, 0]},
         {"fixture": "em_space_window_1x2", "at": [9, 0]},

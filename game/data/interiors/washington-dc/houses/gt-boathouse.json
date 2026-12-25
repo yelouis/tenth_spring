@@ -52,14 +52,14 @@
       ],
       "fixtures": [
         {
-          "fixture": "em_wall_map_2x1",
+          "fixture": "em_wall_map_2x2",
           "at": [
             2,
             0
           ]
         },
         {
-          "fixture": "em_wall_notice_1x1",
+          "fixture": "em_wall_notice_1x2",
           "at": [
             6,
             0

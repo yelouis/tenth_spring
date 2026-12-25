@@ -767,22 +767,17 @@ static func _draw_fixture16(img: Image, ox: int, oy: int, fx_id: String, cx: int
 			_fill_rect16(img, ox, oy, 1 if cx == 0 else 0, 0, 15, 6, fcol)
 			_fill_rect16(img, ox, oy, 3 if cx == 0 else 0, 0, 13, 4, art)
 	elif fx_id.begins_with("em_wall_window"):
-		_fill_rect16(img, ox, oy, 1, 5, 14, 9, cream)
-		_fill_rect16(img, ox, oy, 2, 6, 12, 7, Color8(122, 192, 244, 255))
-		_fill_rect16(img, ox, oy, 3, 7, 4, 3, Color8(224, 246, 255, 255))
-	elif fx_id == "em_wall_map_2x1":
-		_fill_rect16(img, ox, oy, 1 if cx == 0 else 0, 6, 15, 8, dark)
-		_fill_rect16(img, ox, oy, 2 if cx == 0 else 0, 7, 14, 6, Color8(124, 198, 136, 255))
-		_fill_rect16(img, ox, oy, 5, 8, 4, 3, Color8(216, 198, 118, 255))
-	elif fx_id == "em_wall_clock_1x1":
-		_fill_rect16(img, ox, oy, 4, 5, 8, 8, Color8(152, 162, 186, 255))
-		_fill_rect16(img, ox, oy, 5, 6, 6, 6, cream)
-		_fill_rect16(img, ox, oy, 7, 7, 1, 3, dark)
-		_fill_rect16(img, ox, oy, 8, 9, 2, 1, Color8(192, 64, 64, 255))
-	elif fx_id == "em_wall_notice_1x1":
-		_fill_rect16(img, ox, oy, 4, 5, 8, 8, dark)
-		_fill_rect16(img, ox, oy, 5, 6, 6, 6, cream)
-		_fill_rect16(img, ox, oy, 6, 8, 4, 1, Color8(120, 130, 148, 255))
+		_fill_rect16(img, ox, oy, 0, 8 if cy == 0 else 0, 15, 8 if cy == 0 else 4, cream)
+		_fill_rect16(img, ox, oy, 1, 9 if cy == 0 else 0, 13, 7 if cy == 0 else 2, Color8(122, 192, 244, 255))
+	elif fx_id == "em_wall_map_2x2":
+		_fill_rect16(img, ox, oy, 3 if cx == 0 else 0, 9 if cy == 0 else 0, 13, 7 if cy == 0 else 6, dark)
+		_fill_rect16(img, ox, oy, 5 if cx == 0 else 0, 11 if cy == 0 else 0, 11, 5 if cy == 0 else 4, Color8(124, 198, 136, 255))
+	elif fx_id == "em_wall_clock_1x2":
+		_fill_rect16(img, ox, oy, 3, 10 if cy == 0 else 0, 10, 6 if cy == 0 else 3, Color8(152, 162, 186, 255))
+		_fill_rect16(img, ox, oy, 5, 12 if cy == 0 else 0, 6, 4 if cy == 0 else 1, cream)
+	elif fx_id == "em_wall_notice_1x2":
+		_fill_rect16(img, ox, oy, 1, 10 if cy == 0 else 0, 14, 6 if cy == 0 else 8, dark)
+		_fill_rect16(img, ox, oy, 2, 11 if cy == 0 else 0, 12, 5 if cy == 0 else 7, cream)
 	elif fx_id.begins_with("em_chair"):
 		var seat := Color8(88, 178, 96, 255) if fx_id == "em_chair_green_1x1" else Color8(216, 128, 98, 255)
 		_fill_rect16(img, ox, oy, 4, 4, 8, 9, dark)
@@ -830,14 +825,13 @@ static func _draw_fixture16(img: Image, ox: int, oy: int, fx_id: String, cx: int
 		_fill_rect16(img, ox, oy, 2 if cx == 0 else 0, 3 if cy == 0 else 0, 13, 12 if cy == 1 else 16, Color8(214, 210, 198, 255))
 		if cy == 1:
 			_fill_rect16(img, ox, oy, 3 if cx == 0 else 2, 4, 10, 6, Color8(136, 156, 176, 255) if cx == 1 else Color8(88, 92, 104, 255))
-	elif fx_id == "em_cot_bed_1x2":
-		_fill_rect16(img, ox, oy, 2, 2 if cy == 0 else 0, 12, 14, dark)
-		_fill_rect16(img, ox, oy, 3, 3 if cy == 0 else 0, 10, 12, Color8(232, 234, 240, 255) if cy == 0 else Color8(102, 154, 212, 255))
+	elif fx_id == "em_cot_bed_2x2":
+		_fill_rect16(img, ox, oy, 4 if cx == 0 else 0, 2 if cy == 0 else 0, 12, 14, dark)
+		_fill_rect16(img, ox, oy, 5 if cx == 0 else 0, 3 if cy == 0 else 0, 11, 12, Color8(232, 234, 240, 255) if cy == 0 else Color8(102, 154, 212, 255))
+	elif fx_id == "em_trash_can_1x2":
+		_fill_rect16(img, ox, oy, 1, 8 if cy == 0 else 0, 14, 8 if cy == 0 else 7, Color8(132, 138, 150, 255))
 		if cy == 0:
-			_fill_rect16(img, ox, oy, 4, 5, 8, 5, Color8(244, 246, 250, 255))
-	elif fx_id == "em_trash_can_1x1":
-		_fill_rect16(img, ox, oy, 4, 3, 8, 11, Color8(132, 138, 150, 255))
-		_fill_rect16(img, ox, oy, 5, 4, 6, 2, Color8(194, 200, 212, 255))
+			_fill_rect16(img, ox, oy, 2, 9, 12, 2, Color8(194, 200, 212, 255))
 	elif fx_id == "em_medicine_shelf_2x3" or fx_id == "em_medicine_cabinet_2x2":
 		var is_tall := (fx_id == "em_medicine_shelf_2x3")
 		var max_cy := 2 if is_tall else 1

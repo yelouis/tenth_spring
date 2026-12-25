@@ -53,14 +53,14 @@
       ],
       "fixtures": [
         {"fixture": "em_wall_pilaster_1x2", "at": [2, 0]},
-        {"fixture": "em_wall_window_2x1", "at": [5, 0]},
-        {"fixture": "em_wall_clock_1x1", "at": [10, 0]},
-        {"fixture": "em_wall_window_2x1", "at": [14, 0]},
+        {"fixture": "em_wall_window_2x2", "at": [5, 0]},
+        {"fixture": "em_wall_clock_1x2", "at": [10, 0]},
+        {"fixture": "em_wall_window_2x2", "at": [14, 0]},
         {"fixture": "em_wall_pilaster_1x2", "at": [20, 0]},
-        {"fixture": "em_wall_notice_1x1", "at": [7, 5]},
-        {"fixture": "em_wall_notice_1x1", "at": [14, 5]},
-        {"fixture": "em_wall_notice_1x1", "at": [7, 11]},
-        {"fixture": "em_wall_notice_1x1", "at": [14, 11]},
+        {"fixture": "em_wall_notice_1x2", "at": [7, 5]},
+        {"fixture": "em_wall_notice_1x2", "at": [14, 5]},
+        {"fixture": "em_wall_notice_1x2", "at": [7, 11]},
+        {"fixture": "em_wall_notice_1x2", "at": [14, 11]},
         {"fixture": "em_potted_plant_1x2", "at": [0, 15]},
         {"fixture": "em_potted_plant_1x2", "at": [21, 15]}
       ],
@@ -122,11 +122,11 @@
         {"stamp": "int_item_ball", "at": [20, 11]}
       ],
       "fixtures": [
-        {"fixture": "em_wall_clock_1x1", "at": [10, 0]},
+        {"fixture": "em_wall_clock_1x2", "at": [10, 0]},
         {"fixture": "em_wall_pilaster_1x2", "at": [8, 0]},
         {"fixture": "em_wall_pilaster_1x2", "at": [12, 0]},
-        {"fixture": "em_wall_window_2x1", "at": [15, 0]},
-        {"fixture": "em_wall_notice_1x1", "at": [14, 0]},
+        {"fixture": "em_wall_window_2x2", "at": [15, 0]},
+        {"fixture": "em_wall_notice_1x2", "at": [14, 0]},
         {"fixture": "em_potted_tree_1x2", "at": [0, 11]},
         {"fixture": "em_potted_tree_1x2", "at": [21, 11]}
       ],

@@ -50,15 +50,15 @@
         {"stamp": "int_plaster_rubble", "at": [8, 12]}
       ],
       "fixtures": [
-        {"fixture": "em_wall_map_2x1", "at": [1, 0]},
-        {"fixture": "em_wall_notice_1x1", "at": [14, 0]},
-        {"fixture": "em_wall_clock_1x1", "at": [16, 0]},
+        {"fixture": "em_wall_map_2x2", "at": [1, 0]},
+        {"fixture": "em_wall_notice_1x2", "at": [14, 0]},
+        {"fixture": "em_wall_clock_1x2", "at": [16, 0]},
         {"fixture": "em_medicine_shelf_2x3", "at": [4, 0]},
         {"fixture": "em_pc_desk_2x2", "at": [14, 1]},
         {"fixture": "em_medicine_shelf_2x3", "at": [17, 0]},
         {"fixture": "em_medicine_cabinet_2x2", "at": [4, 6]},
-        {"fixture": "em_cot_bed_1x2", "at": [1, 2]},
-        {"fixture": "em_trash_can_1x1", "at": [6, 11]},
+        {"fixture": "em_cot_bed_2x2", "at": [1, 2]},
+        {"fixture": "em_trash_can_1x2", "at": [6, 10]},
         {"fixture": "em_potted_plant_1x2", "at": [7, 11]},
         {"fixture": "em_potted_plant_1x2", "at": [12, 11]}
       ],

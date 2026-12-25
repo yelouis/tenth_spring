@@ -39,14 +39,14 @@
       ],
       "fixtures": [
         {
-          "fixture": "em_wall_map_2x1",
+          "fixture": "em_wall_map_2x2",
           "at": [
             5,
             0
           ]
         },
         {
-          "fixture": "em_wall_window_1x1",
+          "fixture": "em_wall_window_1x2",
           "at": [
             9,
             0
@@ -60,7 +60,7 @@
           ]
         },
         {
-          "fixture": "em_cot_bed_1x2",
+          "fixture": "em_cot_bed_2x2",
           "at": [
             10,
             2

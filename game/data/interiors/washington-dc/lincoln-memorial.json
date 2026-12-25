@@ -103,8 +103,8 @@
         {"stamp": "int_item_ball", "at": [16, 11]}
       ],
       "fixtures": [
-        {"fixture": "em_wall_notice_1x1", "at": [2, 0]},
-        {"fixture": "em_wall_notice_1x1", "at": [12, 0]},
+        {"fixture": "em_wall_notice_1x2", "at": [2, 0]},
+        {"fixture": "em_wall_notice_1x2", "at": [12, 0]},
         {"fixture": "em_potted_plant_1x2", "at": [0, 10]},
         {"fixture": "em_potted_plant_1x2", "at": [17, 10]}
       ],

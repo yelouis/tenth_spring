@@ -333,10 +333,10 @@
       ],
       "fixtures": [
         {
-          "fixture": "em_wall_notice_1x1",
+          "fixture": "em_wall_notice_1x2",
           "at": [
             8,
-            1
+            0
           ]
         }
       ],

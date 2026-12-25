@@ -52,28 +52,28 @@
           ]
         },
         {
-          "fixture": "em_wall_window_2x1",
+          "fixture": "em_wall_window_2x2",
           "at": [
             4,
             0
           ]
         },
         {
-          "fixture": "em_wall_map_2x1",
+          "fixture": "em_wall_map_2x2",
           "at": [
             7,
             0
           ]
         },
         {
-          "fixture": "em_cot_bed_1x2",
+          "fixture": "em_cot_bed_2x2",
           "at": [
             1,
             5
           ]
         },
         {
-          "fixture": "em_cot_bed_1x2",
+          "fixture": "em_cot_bed_2x2",
           "at": [
             3,
             5

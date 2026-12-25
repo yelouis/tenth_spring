@@ -59,14 +59,14 @@
           ]
         },
         {
-          "fixture": "em_wall_map_2x1",
+          "fixture": "em_wall_map_2x2",
           "at": [
             4,
             0
           ]
         },
         {
-          "fixture": "em_wall_notice_1x1",
+          "fixture": "em_wall_notice_1x2",
           "at": [
             7,
             0
@@ -87,10 +87,10 @@
           ]
         },
         {
-          "fixture": "em_trash_can_1x1",
+          "fixture": "em_trash_can_1x2",
           "at": [
             10,
-            8
+            7
           ]
         }
       ],

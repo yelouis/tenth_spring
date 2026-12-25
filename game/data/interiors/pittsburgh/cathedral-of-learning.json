@@ -43,9 +43,9 @@
         {"stamp": "int_item_ball", "at": [19, 11]}
       ],
       "fixtures": [
-        {"fixture": "em_wall_window_2x1", "at": [4, 0]},
-        {"fixture": "em_wall_clock_1x1", "at": [10, 0]},
-        {"fixture": "em_wall_window_2x1", "at": [14, 0]},
+        {"fixture": "em_wall_window_2x2", "at": [4, 0]},
+        {"fixture": "em_wall_clock_1x2", "at": [10, 0]},
+        {"fixture": "em_wall_window_2x2", "at": [14, 0]},
         {"fixture": "em_chair_e_1x1", "at": [1, 6]},
         {"fixture": "em_chair_w_1x1", "at": [5, 6]},
         {"fixture": "em_chair_e_1x1", "at": [15, 6]},
@@ -154,12 +154,12 @@
         {"stamp": "int_octagon_desk", "at": [9, 22], "capstone": true}
       ],
       "fixtures": [
-        {"fixture": "em_wall_window_2x1", "at": [3, 0]},
-        {"fixture": "em_wall_window_2x1", "at": [14, 0]},
-        {"fixture": "em_wall_notice_1x1", "at": [7, 5]},
-        {"fixture": "em_wall_notice_1x1", "at": [7, 10]},
-        {"fixture": "em_wall_notice_1x1", "at": [7, 15]},
-        {"fixture": "em_wall_notice_1x1", "at": [7, 20]},
+        {"fixture": "em_wall_window_2x2", "at": [3, 0]},
+        {"fixture": "em_wall_window_2x2", "at": [14, 0]},
+        {"fixture": "em_wall_notice_1x2", "at": [7, 5]},
+        {"fixture": "em_wall_notice_1x2", "at": [7, 10]},
+        {"fixture": "em_wall_notice_1x2", "at": [7, 15]},
+        {"fixture": "em_wall_notice_1x2", "at": [7, 20]},
         {"fixture": "em_chair_e_1x1", "at": [7, 23]}
       ],
       "npcs": [],
@@ -198,8 +198,8 @@
         {"stamp": "int_archive_bookshelf", "at": [14, 0]}
       ],
       "fixtures": [
-        {"fixture": "em_wall_window_2x1", "at": [5, 0]},
-        {"fixture": "em_wall_window_2x1", "at": [12, 0]},
+        {"fixture": "em_wall_window_2x2", "at": [5, 0]},
+        {"fixture": "em_wall_window_2x2", "at": [12, 0]},
         {"fixture": "em_chair_e_1x1", "at": [6, 5]},
         {"fixture": "em_potted_plant_1x2", "at": [0, 9]},
         {"fixture": "em_potted_plant_1x2", "at": [17, 9]}

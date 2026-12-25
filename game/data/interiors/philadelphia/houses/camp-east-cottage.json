@@ -46,21 +46,21 @@
           ]
         },
         {
-          "fixture": "em_wall_clock_1x1",
+          "fixture": "em_wall_clock_1x2",
           "at": [
             4,
             0
           ]
         },
         {
-          "fixture": "em_wall_window_2x1",
+          "fixture": "em_wall_window_2x2",
           "at": [
             6,
             0
           ]
         },
         {
-          "fixture": "em_cot_bed_1x2",
+          "fixture": "em_cot_bed_2x2",
           "at": [
             10,
             2

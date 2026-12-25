@@ -219,7 +219,19 @@ static func _render_indoor_descriptor(desc: Dictionary, indoor_decoded: Dictiona
 	var imt := int(desc.get("metatile", 0))
 	var ilayer := str(desc.get("layer", "full"))
 	var img := Gen3TilesRef.render_metatile_layer1_32(ipri, isec, imt) if ilayer == "l1" else Gen3TilesRef.render_indoor_metatile_32(ipri, isec, imt)
+	if desc.has("cut"):
+		img = _keep_only(img, desc["cut"] as Rect2i)
 	return {"ok": true, "image": img}
+
+
+## A piece the ROM draws into the wall itself (a window) is cut out by its own rectangle, so it hangs on any room's wall.
+static func _keep_only(img: Image, keep: Rect2i) -> Image:
+	var out := Image.create(img.get_width(), img.get_height(), false, Image.FORMAT_RGBA8)
+	out.fill(Color(0, 0, 0, 0))
+	var r := keep.intersection(Rect2i(Vector2i.ZERO, img.get_size()))
+	if r.has_area():
+		out.blit_rect(img, r, r.position)
+	return out
 
 
 static func _register_indoor_descriptor(
@@ -233,18 +245,18 @@ static func _register_indoor_descriptor(
 	var mt := int(desc.get("metatile", 0))
 	var lyr := str(desc.get("layer", "full"))
 	var key := "%s|%s|%d|%s" % [pri, ts, mt, lyr]
+	if desc.has("cut"):
+		key += "|" + str(desc["cut"])
 	var idx: int
 	if key_to_idx.has(key):
 		idx = int(key_to_idx[key])
 	else:
 		idx = cols + unique_descs.size()
 		key_to_idx[key] = idx
-		unique_descs.append({
-			"primary": pri,
-			"tileset": ts,
-			"metatile": mt,
-			"layer": lyr,
-		})
+		var row := {"primary": pri, "tileset": ts, "metatile": mt, "layer": lyr}
+		if desc.has("cut"):
+			row["cut"] = desc["cut"]
+		unique_descs.append(row)
 	return [idx % cols, int(idx / cols)]
 
 
@@ -318,11 +330,14 @@ static func _build_indoor_atlas_files(
 		var fsec := str(fx_spec.get("tileset", ""))
 		var flayer := str(fx_spec.get("layer", "l1"))
 		var fcells: Array = fx_spec.get("cells", [])
+		var fcut: Array = fx_spec.get("cut", [])          # [x, y, w, h] in game pixels from the piece's top left corner
 		var out_cells: Array = []
-		for row_v in fcells:
+		for cy in fcells.size():
 			var out_row: Array = []
-			for mt_v in (row_v as Array):
-				var desc := {"primary": fpri, "tileset": fsec, "metatile": int(mt_v), "layer": flayer}
+			for cx in (fcells[cy] as Array).size():
+				var desc := {"primary": fpri, "tileset": fsec, "metatile": int((fcells[cy] as Array)[cx]), "layer": flayer}
+				if fcut.size() == 4:
+					desc["cut"] = Rect2i(int(fcut[0]) * 2 - cx * tile_px, int(fcut[1]) * 2 - cy * tile_px, int(fcut[2]) * 2, int(fcut[3]) * 2)
 				out_row.append(_register_indoor_descriptor(desc, unique_descs, key_to_idx, indoor_cols))
 			out_cells.append(out_row)
 		fixtures_meta[fx_name] = {
