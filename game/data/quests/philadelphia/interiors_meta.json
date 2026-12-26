@@ -30,6 +30,19 @@
       "clear_line": "You've turned the last mirror and lit the far gallery of the Philadelphia Museum of Art."
     },
     {
+      "interior_id": "philadelphia:eastern-state",
+      "place_id": "city:philadelphia",
+      "area_id": "hood:philadelphia:fairmount",
+      "kind": "famous",
+      "required_switches": ["sw_row_lever"],
+      "required_gates": ["gate_klondike"],
+      "capstone_floor": "B1",
+      "capstone_stamp_id": 125,
+      "capstone_at": [12, 9],
+      "inspect_line": "The punishment book lies open on the table. Its last page is blank.",
+      "clear_line": "You've thrown the row lever and read the punishment book in Eastern State Penitentiary's Klondike."
+    },
+    {
       "interior_id": "philadelphia:independence-hall",
       "place_id": "city:philadelphia",
       "area_id": "hood:philadelphia:old-city",

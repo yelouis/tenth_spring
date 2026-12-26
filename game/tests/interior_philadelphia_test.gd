@@ -1,6 +1,6 @@
 extends Node
 
-## game/tests/interior_philadelphia_test.gd — Philadelphia 6 Interiors (8 Floors), SHA-256 Pins & Clear Rules (Item 183 / M245 / F170)
+## game/tests/interior_philadelphia_test.gd — Philadelphia 7 Interiors (10 Floors), SHA-256 Pins & Clear Rules (Item 183 / M245 / F170, Item 236)
 ## Contract: docs/agent_execution_guide.md §3.5, docs/implementation_plan_caricature_rollout.md §6.3, docs/content_philadelphia_talk.md §6.8
 
 const Neighbourhoods := preload("res://world/neighbourhoods.gd")
@@ -17,6 +17,7 @@ const TEST_DB_PATH := "user://test/interior_philadelphia_test/test.db"
 const TEST_TMP_PATH := "user://test/interior_philadelphia_test/test.db.tmp"
 
 const PINNED_SHA256: Dictionary = {
+	"res://data/interiors/philadelphia/eastern-state.json": "399d2912e9603635c209256b9830ba12b25152c9c184c7a007f9346ef083a7fe",
 	"res://data/interiors/philadelphia/franklin-institute.json": "c568c025b0e9b1b39d430e581b685498ccc6e21357ebe72aab7618eeddd3fa98",
 	"res://data/interiors/philadelphia/independence-hall.json": "578d0986195e10cda136583a5103a6e0a49d81ca5185b8aa39f3cad23190925e",
 	"res://data/interiors/philadelphia/museum-of-art.json": "b4968955b0df6ba779851a2cb08e7fb78697ea17245b120f1bba6c9e4b3451c5",
@@ -26,6 +27,7 @@ const PINNED_SHA256: Dictionary = {
 }
 
 const EXPECTED_FLOOR_COUNTS: Dictionary = {
+	"philadelphia:eastern-state": 2,
 	"philadelphia:franklin-institute": 2,
 	"philadelphia:independence-hall": 2,
 	"philadelphia:museum-of-art": 1,
@@ -35,6 +37,7 @@ const EXPECTED_FLOOR_COUNTS: Dictionary = {
 }
 
 const EXPECTED_CLEAR_LINES: Dictionary = {
+	"philadelphia:eastern-state": "You've thrown the row lever and read the punishment book in Eastern State Penitentiary's Klondike.",
 	"philadelphia:franklin-institute": "You've set the three counterweights and opened the case of the Franklin Institute's great clock.",
 	"philadelphia:museum-of-art": "You've turned the last mirror and lit the far gallery of the Philadelphia Museum of Art.",
 	"philadelphia:independence-hall": "You've rung the three bells and reached the desk in Independence Hall's Assembly Room.",
@@ -212,10 +215,10 @@ func _check_roster_and_ready_on() -> String:
 		return "DistortionFields.get_active_city_field returned active=true for unready city:pittsburgh"
 	return ""
 
-func _check_six_interiors_and_pins() -> String:
+func _check_seven_interiors_and_pins() -> String:
 	var paths := InteriorMap.list_place_interior_paths("city:philadelphia")
-	if paths.size() != 6:
-		return "Expected 6 Philadelphia interior JSON files, found %d" % paths.size()
+	if paths.size() != 7:
+		return "Expected 7 Philadelphia interior JSON files, found %d" % paths.size()
 	var total_floors := 0
 	for p in paths:
 		if not PINNED_SHA256.has(p):
@@ -245,15 +248,15 @@ func _check_six_interiors_and_pins() -> String:
 			_drop_interior(iv)
 			if not ok_fb or src_fb != "fallback" or fsz.x < 12 or fsz.y < 10:
 				return "Fallback InteriorView build failed on %s floor %d" % [iid, fi]
-	if total_floors != 8:
-		return "Expected 8 total Philadelphia interior floors, got %d" % total_floors
+	if total_floors != 10:
+		return "Expected 10 total Philadelphia interior floors, got %d" % total_floors
 	return _check_haunted_rendering()
 
 func _check_interiors_meta_and_live_clears() -> String:
 	InteriorClearService.load_meta(true)
 	var phl_meta_ids := InteriorClearService.list_meta_interior_ids_for_place("city:philadelphia")
-	if phl_meta_ids.size() != 5:
-		return "Expected 5 clearable Philadelphia interiors in interiors_meta.json, got %d" % phl_meta_ids.size()
+	if phl_meta_ids.size() != 6:
+		return "Expected 6 clearable Philadelphia interiors in interiors_meta.json, got %d" % phl_meta_ids.size()
 	if InteriorClearService.is_clearable_interior("philadelphia:reading-terminal"):
 		return "philadelphia:reading-terminal must NOT have a clear rule"
 
@@ -302,6 +305,17 @@ func _check_interiors_meta_and_live_clears() -> String:
 			"cap_face": "N",
 		},
 		{
+			"iid": "philadelphia:eastern-state",
+			"switches": [
+				{"stand": Vector2i(1, 11), "face": "N", "gate": "gate_klondike"},
+			],
+			"stair_approach": Vector2i(10, 2),
+			"stair_step": Vector2i(0, -1),
+			"expect_floor": 1,
+			"cap_stand": Vector2i(13, 11),
+			"cap_face": "N",
+		},
+		{
 			"iid": "philadelphia:independence-hall",
 			"switches": [
 				{"stand": Vector2i(3, 20), "face": "N", "gate": "gate_door_1"},
@@ -328,6 +342,9 @@ func _check_interiors_meta_and_live_clears() -> String:
 			"cap_face": "N",
 		},
 	]
+
+	# Nothing waits in the prison's cellar while this test walks it: alpha_den_test plays its waking days (Item 246).
+	DB.set_db_meta("alpha_dens", JSON.stringify({"eastern-state": {"caught": [784, 248]}}))
 
 	for plan in clear_plans:
 		var iid := str(plan["iid"])
@@ -396,7 +413,7 @@ func run_test() -> bool:
 	var errors: Array[String] = []
 	for err in [
 		_check_roster_and_ready_on(),
-		_check_six_interiors_and_pins(),
+		_check_seven_interiors_and_pins(),
 		_check_interiors_meta_and_live_clears(),
 	]:
 		if not err.is_empty():
@@ -405,5 +422,5 @@ func run_test() -> bool:
 	_cleanup()
 	if not errors.is_empty():
 		return false
-	print("[INTERIOR PHILADELPHIA TEST OK] 6_interiors=PASS 8_floors=PASS 5_live_clears=PASS ready_on=PASS")
+	print("[INTERIOR PHILADELPHIA TEST OK] 7_interiors=PASS 10_floors=PASS 6_live_clears=PASS ready_on=PASS")
 	return true

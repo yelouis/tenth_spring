@@ -523,7 +523,11 @@ def _build_philadelphia_fixture_city() -> dict:
                 wp_lat + 0.009,
                 wp_lon,
                 ["inner-north"],
-                [_stamp_lm("North Hall", "phl_north_hall", "philadelphia:franklin-institute"), _lm("North Plaza", "plaza")],
+                [
+                    _stamp_lm("North Hall", "phl_north_hall", "philadelphia:franklin-institute"),
+                    _stamp_lm("North Prison", "phl_north_prison", "philadelphia:eastern-state"),
+                    _lm("North Plaza", "plaza"),
+                ],
             ),
             _hood(
                 "gw-south",

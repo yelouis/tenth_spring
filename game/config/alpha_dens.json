@@ -1,5 +1,37 @@
 {
   "wake_one_day_in": 4,
   "away_days": 3,
-  "dens": []
+  "dens": [
+    {
+      "id": "eastern-state",
+      "place_id": "city:philadelphia",
+      "interior_id": "philadelphia:eastern-state",
+      "species": [
+        {
+          "dex": 784,
+          "nature": 13,
+          "evs": [4, 252, 0, 0, 0, 252],
+          "item": 247,
+          "moves": [370, 337, 89, 398]
+        },
+        {
+          "dex": 248,
+          "nature": 3,
+          "evs": [252, 252, 0, 0, 4, 0],
+          "item": 211,
+          "moves": [157, 242, 280, 89]
+        }
+      ],
+      "zone": "",
+      "battle_background": "stone_prison",
+      "lines": {
+        "alpha_warning": "It's awake today. Listen: something heavy, walking the cells under us. Don't go down unless your team can take it.",
+        "alpha_stair_notice": "The cold lifts. Something big is breathing down here, and the stones shake when it moves.",
+        "alpha_meet": "The cell doors rattle. An alpha {species:N} steps out of the dark!",
+        "alpha_no_run": "The alpha {species:N} won't let you get away!",
+        "alpha_knocked_out": "The alpha {species:N} sank back into the cells below.",
+        "alpha_caught": "The red glow fades from {species:N}. Its training stays."
+      }
+    }
+  ]
 }

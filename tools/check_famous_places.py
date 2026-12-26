@@ -26,8 +26,8 @@ US_LAT_MAX = 72.0
 US_LON_MIN = -180.0
 US_LON_MAX = -65.0
 
-KEY_PURPOSES = {"T", "W", "L", "Q"}
-VALID_PURPOSES = {"T", "W", "L", "H", "P", "Q", "R", "M"}
+KEY_PURPOSES = {"T", "W", "L", "Q", "B"}
+VALID_PURPOSES = {"T", "W", "L", "H", "P", "Q", "R", "M", "B"}
 
 VALID_REQUIRES_KEYS = {
     "dex_all",

@@ -2,7 +2,7 @@ extends Node
 
 ## game/tests/alpha_den_test.gd — Unit & Falsification Suite for Boss Dens, Catch Rate 3 & F211 (Item 235 / M308, Decisions 160 & 161)
 ## Contract: docs/design_encounters_and_haunted_zones.md §4b, docs/design_creatures_and_battles.md §9 & §9a,
-##           docs/agent_execution_guide.md §3.8
+##           docs/agent_execution_guide.md §3.8; docs/content_philadelphia_talk.md §6.9 (the live den, Item 246)
 
 const MainScript := preload("res://scenes/main.gd")
 const WorldClock := preload("res://world/world_clock.gd")
@@ -37,6 +37,16 @@ const PINNED_1_TO_60: Array = [
 	[2, 0], [5, 1], [11, 1], [15, 0], [19, 0],
 	[21, 1], [28, 1], [30, 0], [36, 0], [37, 1],
 	[41, 0], [47, 0], [49, 0], [54, 0], [59, 0],
+]
+
+## The live den (Item 246): its days with the starter city:philadelphia, as [day, 0 for the first of its pair, 1 for the second].
+const LIVE_DEN_ID := "eastern-state"
+const LIVE_INTERIOR_ID := "philadelphia:eastern-state"
+const LIVE_AREA := "hood:philadelphia:fairmount"
+const LIVE_1_TO_60: Array = [
+	[1, 1], [5, 0], [9, 0], [13, 0], [20, 0],
+	[23, 0], [28, 1], [32, 1], [35, 1], [40, 1],
+	[43, 0], [47, 0], [52, 0], [55, 0], [59, 1],
 ]
 
 func _rm_tree(path: String) -> void:
@@ -723,7 +733,106 @@ func _case_f_f211_dark_tunnel_noon_meeting() -> bool:
 	_cleanup([m])
 	return true
 
+func _say(iv: Node, stand: Vector2i, facing: String) -> Array:
+	iv.get_player_walker().place_at(stand, facing, false)
+	iv.trigger_interact_for_walker()
+	var out: Array = (iv.get_dialogue_box().get_all_lines() as Array).duplicate() if iv.get_dialogue_box().visible else []
+	iv.get_dialogue_box().close()
+	return out
+
+# (g) The live den, Eastern State Penitentiary: its days, its lever and lamps, a sleeping day and a waking one (Item 246)
+func _case_g_eastern_state_penitentiary() -> bool:
+	_reset_db(DEN_PLACE)
+	AlphaDensRef.clear_cache()
+	var den := AlphaDensRef.for_id(LIVE_DEN_ID)
+	if str(den.get("interior_id", "")) != LIVE_INTERIOR_ID or (den.get("species", []) as Array).size() != 2:
+		return _fail_clean("(g) the prison's den is missing from alpha_dens.json: %s" % str(den))
+	var pair_dex: Array = (den["species"] as Array).map(func(sp: Dictionary) -> int: return int(sp["dex"]))
+	var clk := WorldClock.new()
+	var days: Array = []
+	for d in range(1, 61):
+		clk.set_minutes((d - 1) * 1440 + 720, true)
+		var res := AlphaDensRef.today(DB, clk, den)
+		if not res.is_empty():
+			days.append([d, pair_dex.find(int(res.get("dex", 0)))])
+	if days != LIVE_1_TO_60:
+		return _fail_clean("(g) the prison's days 1..60:\n  got=%s\n  exp=%s" % [str(days), str(LIVE_1_TO_60)])
+	DB.set_db_meta("alpha_dens", "")
+
+	var p_top := _make_mon("p_live_50", 607, 50)
+	DB.save_pokemon_instance(p_top)
+	DB.set_party_slots([p_top.uid])
+	DB.save_battle_settings({"starter_chosen": 1, "starter_dex": 607})
+	DB.upsert_neighbourhood_state(LIVE_AREA, DEN_PLACE, 2, "pick", int(Time.get_unix_time_from_system()))
+	var m: Node2D = MainScript.new()
+	m.set_meta("skip_ready_boot", true)
+	add_child(m)
+	var mv: Node = m.distort_to_place(DEN_PLACE, true)
+	mv.get_world_clock().set_running(false)
+	var back := {"place_id": DEN_PLACE, "return_area_id": LIVE_AREA, "return_x": 140, "return_y": 52}
+	var lines: Dictionary = den["lines"]
+
+	# --- Day 2: asleep. The lever opens the row, the cellar's own lever lights it for good, and nothing waits. ---
+	mv.get_world_clock().set_minutes(1440 + 720, true)
+	var iv: Node = m.enter_interior_from_map(mv, LIVE_INTERIOR_ID, back)
+	if iv == null:
+		return _fail_clean("(g) couldn't enter the prison", [m])
+	var said := _say(iv, Vector2i(8, 19), "N")
+	if said.size() != 2 or said.has(str(lines["alpha_warning"])):
+		return _fail_clean("(g) on a sleeping day the guide said %s" % str(said), [m])
+	if iv.is_tile_passable_for_walker(10, 5):
+		return _fail_clean("(g) the way to the cellar is open before the row lever", [m])
+	said = _say(iv, Vector2i(1, 11), "N")
+	if said.size() != 2 or not str(said[1]).contains("one more door") or not iv.is_tile_passable_for_walker(10, 5):
+		return _fail_clean("(g) the row lever said %s, and the way is open: %s" % [str(said), str(iv.is_tile_passable_for_walker(10, 5))], [m])
+	iv.switch_floor(1, Vector2i(8, 2), "S")
+	var lamps: Object = iv.get_lamp_lights()
+	if not iv.is_current_floor_dark() or iv.get_dialogue_box().visible or lamps == null or int(lamps.lamps_burning()) != 0:
+		return _fail_clean("(g) the cellar must start dark and silent on a sleeping day", [m])
+	said = _say(iv, Vector2i(13, 6), "N")
+	lamps.call("_process", 5.0)
+	if said.size() != 2 or iv.is_current_floor_dark() or int(lamps.lamps_burning()) != 3 or int(lamps.lamp_count()) != 4:
+		return _fail_clean("(g) the cellar's lever said %s; dark %s, lamps %d of %d" % [str(said), str(iv.is_current_floor_dark()), int(lamps.lamps_burning()), int(lamps.lamp_count())], [m])
+	iv.get_player_walker().place_at(Vector2i(8, 7), "S", false)
+	_walk_dir(iv.get_player_walker(), Vector2i(0, 1), 3) # onto [8, 10], where it waits on a waking day
+	if m.is_battle_handoff_active() or iv.get_dialogue_box().visible:
+		return _fail_clean("(g) something met the player on a sleeping day", [m])
+	m.exit_interior_to_map(iv, back)
+
+	# --- Day 1: awake. The lamps are still on, and they tremble. ---
+	mv.get_world_clock().set_minutes(720, true)
+	iv = m.enter_interior_from_map(mv, LIVE_INTERIOR_ID, back)
+	said = _say(iv, Vector2i(8, 19), "N")
+	if said != [str(lines["alpha_warning"])]:
+		return _fail_clean("(g) on a waking day the guide said %s" % str(said), [m])
+	iv.set_encounter_rng_for_test(RandomNumberGenerator.new(), Callable(self, "_stub_species"), Callable(self, "_stub_move"))
+	iv.switch_floor(1, Vector2i(8, 2), "S")
+	if str(iv.get_dialogue_box().current_text()) != str(lines["alpha_stair_notice"]):
+		return _fail_clean("(g) no line on the stairs: '%s'" % str(iv.get_dialogue_box().current_text()), [m])
+	iv.get_dialogue_box().close()
+	if iv.is_current_floor_dark() or not bool(iv.get_lamp_lights().get("_tremble")):
+		return _fail_clean("(g) the cellar's lamps must stay on for good, and tremble while it is awake", [m])
+	iv.get_player_walker().place_at(Vector2i(8, 7), "S", false)
+	_walk_dir(iv.get_player_walker(), Vector2i(0, 1), 3)
+	var dex := int(pair_dex[1])
+	var met := str(iv.get_dialogue_box().current_text()) if iv.get_dialogue_box().visible else ""
+	if met != TextTokensRef.resolve(BattleTextRef.alpha_line("alpha_meet", dex, lines), ""):
+		return _fail_clean("(g) the meeting said '%s'" % met, [m])
+	iv.get_dialogue_box().close()
+	if not m.is_battle_handoff_active():
+		return _fail_clean("(g) no battle after the meeting", [m])
+	var shown: Dictionary = m.get_active_battle_scene().call("get_submenus_state") as Dictionary
+	if str(shown.get("background_id", "")) != "stone_prison":
+		return _fail_clean("(g) the battle is in front of '%s'" % str(shown.get("background_id", "")), [m])
+	var no_run: Dictionary = m.get_active_battle_engine().call("submit_player_choice", "run") as Dictionary
+	if bool(no_run.get("ok", false)) or not (no_run.get("messages", []) as Array).has(TextTokensRef.resolve(BattleTextRef.alpha_line("alpha_no_run", dex, lines), "")):
+		return _fail_clean("(g) RUN said %s" % str(no_run.get("messages", [])), [m])
+	_cleanup([m])
+	return true
+
 func run_test() -> bool:
+	if not _case_g_eastern_state_penitentiary():
+		return false
 	if not _case_a_schedule_pinned_and_bounds():
 		return false
 	if not _case_b_awake_and_sleeping_play():
@@ -736,5 +845,5 @@ func run_test() -> bool:
 		return false
 	if not _case_f_f211_dark_tunnel_noon_meeting():
 		return false
-	print("[ALPHA DEN TEST OK] a_schedule=PASS b_awake_sleep=PASS c_outcomes=PASS d_checker=PASS e_catch_rate=PASS f_f211_dark=PASS")
+	print("[ALPHA DEN TEST OK] a_schedule=PASS b_awake_sleep=PASS c_outcomes=PASS d_checker=PASS e_catch_rate=PASS f_f211_dark=PASS g_live_den=PASS")
 	return true

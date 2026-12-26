@@ -1,7 +1,7 @@
 extends Node
 
 ## game/tests/philadelphia_talk_layout_test.gd — Item 185 (M247)
-## Lays out EVERY Philadelphia person's line (86 map/interior people including Joaquin's
+## Lays out EVERY Philadelphia person's line (87 map/interior people including Joaquin's
 ## field_kit_lines & tool_line), every camp-growth line (3 arriving people + 19 overrides),
 ## and every quest line (8 main quests + The Bicycle) inside DialogueBox at its real font
 ## and width (960x640 -> BoxPanel 720x116).
@@ -76,6 +76,7 @@ func _collect_all_phl_lines() -> Dictionary:
 	var camp_growth_seen := false
 	var camp_stage_npcs := 0
 	var camp_overrides_count := 0
+	var switch_lines := 0
 
 	# 1. Outdoor people (caricature/philadelphia)
 	var car_files: Array[String] = []
@@ -126,6 +127,16 @@ func _collect_all_phl_lines() -> Dictionary:
 				var tline := str(npc.get("tool_line", "")).strip_edges()
 				if not tline.is_empty():
 					entries.append({"src": "%s:%s.tool_line" % [fp.get_file(), nid], "speaker": nname, "text": tline})
+
+	# 2b. What a lever or a switch box inside a building says
+	for fp in int_files:
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(fp))
+		for fl_v in ((parsed as Dictionary).get("floors", []) as Array if parsed is Dictionary else []):
+			for sw_v in ((fl_v as Dictionary).get("switches", []) as Array):
+				for swk in ["needs_lines", "lines", "after_lines"]:
+					for swl in ((sw_v as Dictionary).get(swk, []) as Array):
+						switch_lines += 1
+						entries.append({"src": "%s:%s.%s" % [fp.get_file(), str((sw_v as Dictionary).get("id", "")), swk], "speaker": "", "text": str(swl).strip_edges()})
 
 	# 3. Quest files & camp_growth.json (quests/philadelphia)
 	var q_files: Array[String] = []
@@ -228,6 +239,7 @@ func _collect_all_phl_lines() -> Dictionary:
 		"camp_growth_seen": camp_growth_seen,
 		"camp_stage_npcs": camp_stage_npcs,
 		"camp_overrides_count": camp_overrides_count,
+		"switch_lines": switch_lines,
 	}
 
 
@@ -240,8 +252,11 @@ func run_test() -> bool:
 	var camp_stage_npcs := int(collected["camp_stage_npcs"])
 	var camp_overrides_count := int(collected["camp_overrides_count"])
 
-	if people_count != 87 or quest_files_count != 11 or not camp_growth_seen or camp_stage_npcs != 3 or camp_overrides_count != 19 or entries.size() < 250:
-		push_error("FAIL [philadelphia_talk_layout_test]: expected people=87 quests=11 camp_growth=true stage_npcs=3 overrides=19 lines>=250, got people=%d quests=%d camp_growth=%s stage_npcs=%d overrides=%d lines=%d" % [
+	if int(collected["switch_lines"]) < 6:
+		push_error("FAIL [philadelphia_talk_layout_test]: only %d lines of levers were read" % int(collected["switch_lines"]))
+		return false
+	if people_count != 88 or quest_files_count != 11 or not camp_growth_seen or camp_stage_npcs != 3 or camp_overrides_count != 19 or entries.size() < 250:
+		push_error("FAIL [philadelphia_talk_layout_test]: expected people=88 quests=11 camp_growth=true stage_npcs=3 overrides=19 lines>=250, got people=%d quests=%d camp_growth=%s stage_npcs=%d overrides=%d lines=%d" % [
 			people_count, quest_files_count, str(camp_growth_seen), camp_stage_npcs, camp_overrides_count, entries.size(),
 		])
 		return false

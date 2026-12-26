@@ -1,0 +1,357 @@
+{
+ "schema": 1,
+ "id": "philadelphia:eastern-state",
+ "area_id": "hood:philadelphia:fairmount",
+ "title": "Eastern State Penitentiary",
+ "atmosphere": "subdued",
+ "battle_background": "stone_prison",
+ "floors": [
+  {
+   "floor_id": "1F",
+   "label": "1F — Cellblock 14",
+   "theme": "stone",
+   "kit": "stone_shrine",
+   "width": 22,
+   "height": 22,
+   "grid": [
+    "######################",
+    "#=====#===d====#=====#",
+    "#.....#........#.....#",
+    "#....................#",
+    "##########..##########",
+    "#=====#===..===#=====#",
+    "#.....#........#.....#",
+    "#....................#",
+    "#######........#######",
+    "#=====#........#=====#",
+    "#.....#........#.....#",
+    "#....................#",
+    "#######........#######",
+    "#=====#........#=====#",
+    "#.....#........#.....#",
+    "#....................#",
+    "#######........#######",
+    "#=====#........#=====#",
+    "#....................#",
+    "#....................#",
+    "#....................#",
+    "##########DD##########"
+   ],
+   "warps": [],
+   "stairs": [
+    {
+     "at": [10, 1],
+     "to_floor": "B1",
+     "to": [8, 2],
+     "dir": "down"
+    }
+   ],
+   "switches": [
+    {
+     "id": "sw_row_lever",
+     "at": [1, 10],
+     "opens": [
+      "gate_klondike"
+     ],
+     "lines": [
+      "The lever comes down with a crash, and every door on the block swings open at once.",
+      "Somewhere under the floor, one more door answers."
+     ],
+     "after_lines": [
+      "The lever's down. Every door on the block stands open."
+     ]
+    }
+   ],
+   "stamps": [
+    {
+     "stamp": "int_metal_gate",
+     "at": [10, 4],
+     "gate_id": "gate_klondike"
+    },
+    {
+     "stamp": "int_switch_lever",
+     "at": [1, 10]
+    },
+    {
+     "stamp": "int_item_ball",
+     "at": [18, 6]
+    },
+    {
+     "stamp": "int_item_ball",
+     "at": [19, 2]
+    },
+    {
+     "stamp": "int_supply_crate",
+     "at": [1, 2]
+    },
+    {
+     "stamp": "int_wall_cobweb_crack",
+     "at": [4, 8]
+    },
+    {
+     "stamp": "int_wall_cobweb_crack",
+     "at": [18, 12]
+    },
+    {
+     "stamp": "int_wall_cobweb_crack",
+     "at": [2, 16]
+    },
+    {
+     "stamp": "int_plaster_rubble",
+     "at": [8, 9]
+    },
+    {
+     "stamp": "int_plaster_rubble",
+     "at": [13, 14]
+    },
+    {
+     "stamp": "int_plaster_rubble",
+     "at": [3, 11]
+    },
+    {
+     "stamp": "int_plaster_rubble",
+     "at": [17, 15]
+    },
+    {
+     "stamp": "int_plaster_rubble",
+     "at": [9, 2]
+    }
+   ],
+   "fixtures": [
+    {
+     "fixture": "em_wall_notice_1x2",
+     "at": [8, 4]
+    },
+    {
+     "fixture": "em_cot_bed_2x2",
+     "at": [1, 6]
+    },
+    {
+     "fixture": "em_chair_e_1x1",
+     "at": [3, 6]
+    },
+    {
+     "fixture": "em_cot_bed_2x2",
+     "at": [19, 6]
+    },
+    {
+     "fixture": "em_cot_bed_2x2",
+     "at": [19, 10]
+    },
+    {
+     "fixture": "em_wood_table_2x2",
+     "at": [1, 14]
+    },
+    {
+     "fixture": "em_cot_bed_2x2",
+     "at": [19, 14]
+    },
+    {
+     "fixture": "em_trash_can_1x2",
+     "at": [17, 17]
+    },
+    {
+     "fixture": "em_wall_notice_1x2",
+     "at": [12, 0]
+    }
+   ],
+   "npcs": [
+    {
+     "id": "phl_es_guide",
+     "name": "Guide Phineas",
+     "sprite": "gentleman",
+     "at": [8, 18],
+     "facing": "S",
+     "role": "talk",
+     "boss_warning": true,
+     "text": [
+      "I gave the tour here for years. They built it so a man would meet nobody but himself.",
+      "There's a cellar of cells under this block. They called it Klondike. Nobody was meant to see it."
+     ]
+    }
+   ],
+   "items": [
+    {
+     "id": "phl_es_1f_item_1",
+     "at": [18, 6],
+     "name": "{item:26}"
+    },
+    {
+     "id": "phl_es_1f_item_2",
+     "at": [19, 2],
+     "name": "{item:2}"
+    }
+   ],
+   "signs": [
+    {
+     "at": [8, 5],
+     "text": "Row lever, third cell down: opens every door on the block at once. Stand clear."
+    },
+    {
+     "at": [12, 1],
+     "text": "Klondike's lamps: the lever under the red bulb. Put them out when you leave."
+    }
+   ]
+  },
+  {
+   "floor_id": "B1",
+   "label": "B1 — Klondike",
+   "theme": "stone",
+   "kit": "stone_shrine",
+   "dark": true,
+   "patrol_at": [
+    [7, 10],
+    [8, 10],
+    [9, 10],
+    [10, 10]
+   ],
+   "width": 18,
+   "height": 16,
+   "grid": [
+    "##################",
+    "##===##=U==##===##",
+    "##...##....##...##",
+    "##..............##",
+    "#######....#######",
+    "##===##....##===##",
+    "##...##....##...##",
+    "##..............##",
+    "#######....#######",
+    "#======....======#",
+    "#................#",
+    "#................#",
+    "#................#",
+    "#................#",
+    "#................#",
+    "##################"
+   ],
+   "warps": [],
+   "stairs": [
+    {
+     "at": [8, 1],
+     "to_floor": "1F",
+     "to": [10, 2],
+     "dir": "up"
+    }
+   ],
+   "switches": [
+    {
+     "id": "lamps_klondike",
+     "at": [13, 5],
+     "also_at": [
+      [14, 5]
+     ],
+     "opens": [
+      "lights"
+     ],
+     "lines": [
+      "The lever's stiff with ten years of rust. You hang on it until it drops.",
+      "A lamp ticks, and catches. Then one more, further in."
+     ],
+     "after_lines": [
+      "The lever's down, and the bulb is green."
+     ]
+    }
+   ],
+   "stamps": [
+    {
+     "stamp": "int_tunnel_lamp",
+     "at": [7, 0]
+    },
+    {
+     "stamp": "int_tunnel_lamp",
+     "at": [10, 4]
+    },
+    {
+     "stamp": "int_tunnel_lamp",
+     "at": [2, 9]
+    },
+    {
+     "stamp": "int_tunnel_lamp",
+     "at": [15, 9]
+    },
+    {
+     "stamp": "int_switch_box",
+     "at": [13, 4]
+    },
+    {
+     "stamp": "int_reading_table_lamp",
+     "at": [12, 9],
+     "capstone": true
+    },
+    {
+     "stamp": "int_item_ball",
+     "at": [3, 2]
+    },
+    {
+     "stamp": "int_item_ball",
+     "at": [15, 13]
+    },
+    {
+     "stamp": "int_wall_cobweb_crack",
+     "at": [14, 4]
+    },
+    {
+     "stamp": "int_wall_cobweb_crack",
+     "at": [3, 8]
+    },
+    {
+     "stamp": "int_plaster_rubble",
+     "at": [14, 6]
+    },
+    {
+     "stamp": "int_plaster_rubble",
+     "at": [9, 5]
+    },
+    {
+     "stamp": "int_plaster_rubble",
+     "at": [4, 12]
+    },
+    {
+     "stamp": "int_plaster_rubble",
+     "at": [12, 13]
+    }
+   ],
+   "fixtures": [
+    {
+     "fixture": "em_cot_bed_2x2",
+     "at": [14, 2]
+    },
+    {
+     "fixture": "em_cot_bed_2x2",
+     "at": [2, 6]
+    }
+   ],
+   "npcs": [],
+   "items": [
+    {
+     "id": "phl_es_b1_item_1",
+     "at": [3, 2],
+     "name": "{item:13}"
+    },
+    {
+     "id": "phl_es_b1_item_2",
+     "at": [15, 13],
+     "name": "{item:50}"
+    }
+   ],
+   "signs": [],
+   "lights": {
+    "gate": "lights",
+    "flicker": [
+     1
+    ],
+    "dead": [
+     2
+    ],
+    "eyes": [
+     [3, 13],
+     [4, 6]
+    ],
+    "glow": [
+     [8, 1]
+    ]
+   }
+  }
+ ]
+}

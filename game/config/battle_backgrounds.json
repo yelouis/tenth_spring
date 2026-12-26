@@ -9,6 +9,10 @@
 		"subway_station": {
 			"backdrop": "res://assets/original/battle_bg/subway_station_backdrop.png",
 			"patch": "res://assets/original/battle_bg/subway_station_patch.png"
+		},
+		"stone_prison": {
+			"backdrop": "res://assets/original/battle_bg/stone_prison_backdrop.png",
+			"patch": "res://assets/original/battle_bg/stone_prison_patch.png"
 		}
 	},
 	"zones": {

@@ -912,6 +912,11 @@
               "interior": "philadelphia:museum-of-art"
             },
             {
+              "name": "Eastern State Penitentiary",
+              "stamp": "phl_eastern_state",
+              "interior": "philadelphia:eastern-state"
+            },
+            {
               "name": "Boathouse Row",
               "stamp": "phl_boathouse_row"
             },

@@ -307,6 +307,16 @@
           "lat": 39.9582,
           "lon": -75.1731
         }
+      },
+      {
+        "id": "philadelphia:eastern-state",
+        "name": "Eastern State Penitentiary",
+        "family": "prison",
+        "purposes": "B P H",
+        "door": {
+          "lat": 39.9683,
+          "lon": -75.1727
+        }
       }
     ],
     "neighbours": [
