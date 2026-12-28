@@ -9,6 +9,7 @@ const InteriorViewScript := preload("res://world/interior/interior_view.gd")
 const NeighbourhoodProgressRef := preload("res://world/neighbourhood_progress.gd")
 const QuestEngineRef := preload("res://quests/quest_engine.gd")
 const PokemonRef := preload("res://creatures/pokemon.gd")
+const BuildsRef := preload("res://battle/builds.gd")
 const CaricatureWalkerGridRef := preload("res://world/caricature/caricature_walker_grid.gd")
 
 const TEST_PROFILE_DIR := "user://test/item167"
@@ -193,9 +194,14 @@ func _case_outdoor_yes() -> bool:
 	for e_v in enemies:
 		if e_v is Object:
 			dexes.append(int((e_v as Object).get("dex")))
-	if dexes != [396, 506]:
+	var cdir := str((payload.get("engine_opts", {}) as Dictionary).get("cache_dir", ""))
+	var exp_dexes: Array[int] = [
+		BuildsRef.evolve_dex_for_level(396, 16, 0, cdir),
+		BuildsRef.evolve_dex_for_level(506, 16, 0, cdir),
+	]
+	if dexes != exp_dexes:
 		_cleanup([mv])
-		return _fail("outdoor_yes", "expected team dexes [396, 506], got %s" % str(dexes))
+		return _fail("outdoor_yes", "expected team dexes %s, got %s" % [str(exp_dexes), str(dexes)])
 	_cleanup([mv])
 	return true
 
