@@ -136,6 +136,9 @@ func _seed_party(levels: Array[int], specs: Array) -> Array:
 			"uid": "nyc_qflow_p_%d" % i,
 			"species_data": _fake_species(dex),
 			"caught_area_id": str(cfg.get("caught_area_id", "hood:new-york:chinatown")),
+			"guaranteed_31_ivs": 6,
+			"evs": [4, 252, 0, 0, 0, 252],
+			"nature": 3,
 		})
 		m.moves = [{"move_id": 242, "pp": 35, "pp_max": 35}]
 		DB.save_pokemon_instance(m)

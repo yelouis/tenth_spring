@@ -4,6 +4,7 @@ extends RefCounted
 ## game/quests/trainer_battle_service.gd — Map Trainer Battle Builder & Party Limiter (Item 165a / §3.10)
 
 const PokemonRef := preload("res://creatures/pokemon.gd")
+const BuildsRef := preload("res://battle/builds.gd")
 const LevelRuleRef := preload("res://encounters/level_rule.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const PcBoxServiceRef := preload("res://home/pc_box_service.gd")
@@ -66,21 +67,53 @@ static func _pick_moves_for_level(dex: int, lv: int, cache_dir: String, move_loo
 	if learned.is_empty(): learned.append(33)
 	return _build_move_list(learned.slice(maxi(0, learned.size() - 4)), cache_dir, move_lookup)
 
-static func build_trainer_team(team_defs: Array, trainer_level: int, seed_val: int = 16501, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, sp_lookup: Callable = Callable(), mv_lookup: Callable = Callable()) -> Array:
+static func build_trainer_team(
+	team_defs: Array,
+	trainer_level: int,
+	seed_val: int = 16501,
+	cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR,
+	sp_lookup: Callable = Callable(),
+	mv_lookup: Callable = Callable(),
+	extra_opts: Dictionary = {}
+) -> Array:
 	var lv := clampi(trainer_level, LevelRuleRef.trainer_level_floor(), 100)
-	var rng := RandomNumberGenerator.new(); rng.seed = seed_val; var team: Array = []
+	var evo_lookup: Callable = extra_opts.get("evolutions_lookup", Callable())
+	var ls_lookup: Callable = extra_opts.get("learnset_lookup", Callable())
+	var tm_lookup: Callable = extra_opts.get("tm_learnset_lookup", Callable())
+	var global_no_evolve := bool(extra_opts.get("no_evolve", false))
+	var global_comp := bool(extra_opts.get("competitive", false))
+	var team: Array = []
 	for i in range(team_defs.size()):
 		if not (team_defs[i] is Dictionary): continue
-		var td: Dictionary = team_defs[i] as Dictionary; var dex := clampi(int(td.get("dex", 1)), 1, 905)
+		var td: Dictionary = team_defs[i] as Dictionary
+		var base_dex := clampi(int(td.get("dex", 1)), 1, 905)
 		var mon_lv := clampi(int(td.get("level", lv)), 1, 100)
-		var sp_data: Dictionary = sp_lookup.call(dex) if sp_lookup.is_valid() else AssetDBRef.species(dex, "", cache_dir)
-		var opts := {"uid": "trainer_%d_%d_%d" % [seed_val, i, dex], "cache_dir": cache_dir, "is_shiny": false, "ability_slot": int(td.get("ability_slot", 0)), "stamina": 100}
-		if not sp_data.is_empty(): opts["species_data"] = sp_data
-		if td.has("gender"): opts["gender"] = int(td["gender"])
-		var inst: RefCounted = PokemonRef.generate_wild(dex, mon_lv, rng, opts)
+		var dex := base_dex
+		if not global_no_evolve and not bool(td.get("no_evolve", false)):
+			dex = BuildsRef.evolve_dex_for_level(base_dex, mon_lv, seed_val + i * 17, cache_dir, evo_lookup)
+		var sp_data: Dictionary = sp_lookup.call(dex) if sp_lookup.is_valid() else (AssetDBRef.species(dex, "", cache_dir) if not cache_dir.strip_edges().is_empty() else {})
+		var b_opts := {
+			"uid": "trainer_%d_%d_%d" % [seed_val, i, dex],
+			"seed": seed_val + i * 31 + dex,
+			"cache_dir": cache_dir,
+			"species_lookup": sp_lookup,
+			"move_lookup": mv_lookup,
+			"learnset_lookup": ls_lookup,
+			"tm_learnset_lookup": tm_lookup,
+			"competitive": bool(td.get("competitive", global_comp)),
+		}
+		if not sp_data.is_empty(): b_opts["species_data"] = sp_data
+		if td.has("gender"): b_opts["gender"] = int(td["gender"])
+		if td.has("nature"): b_opts["nature"] = int(td["nature"])
+		if td.has("ability_slot"): b_opts["ability_slot"] = int(td["ability_slot"])
+		if td.has("ability_id"): b_opts["ability_id"] = int(td["ability_id"])
+		if td.has("ivs") and td["ivs"] is Array: b_opts["ivs"] = td["ivs"]
+		if td.has("evs") and td["evs"] is Array: b_opts["evs"] = td["evs"]
+		if td.has("held_item_id"): b_opts["held_item_id"] = int(td["held_item_id"])
+		elif td.has("item"): b_opts["held_item_id"] = int(td["item"])
 		var cm: Array = td.get("moves", []) if td.get("moves") is Array else []
-		var built: Array[Dictionary] = _build_move_list(cm, cache_dir, mv_lookup) if not cm.is_empty() else _pick_moves_for_level(dex, mon_lv, cache_dir, mv_lookup)
-		inst.set("moves", built if not built.is_empty() else _pick_moves_for_level(dex, mon_lv, cache_dir, mv_lookup))
+		if not cm.is_empty(): b_opts["moves"] = cm
+		var inst: RefCounted = BuildsRef.build_pokemon_instance(dex, mon_lv, b_opts)
 		team.append(inst)
 	return team
 
@@ -93,7 +126,11 @@ static func build_battle_payload(db: Object, spec: Dictionary, ctx: Dictionary =
 	var bid := str(spec.get("battle_id", "quest_trainer")); var seed_val := int(ctx.get("team_seed", absi(bid.hash()) + 16500))
 	var is_faction := bool(spec.get("faction", ctx.get("faction", false)))
 	var trainer_lv := LevelRuleRef.faction_level_for_db(db) if is_faction else LevelRuleRef.trainer_level_for_db(db)
-	var enemies := build_trainer_team(spec.get("team", []) if spec.get("team") is Array else [], trainer_lv, seed_val, cdir, sp_l, mv_l)
+	var extra_build_opts := {}
+	for k in ["evolutions_lookup", "learnset_lookup", "tm_learnset_lookup", "no_evolve", "competitive"]:
+		if ctx.has(k): extra_build_opts[k] = ctx[k]
+		elif spec.has(k): extra_build_opts[k] = spec[k]
+	var enemies := build_trainer_team(spec.get("team", []) if spec.get("team") is Array else [], trainer_lv, seed_val, cdir, sp_l, mv_l, extra_build_opts)
 	var zone := str(ctx.get("zone", "residential")); var plim := maxi(0, int(spec.get("party_limit", 0)))
 	var party: Array = db.call("get_party") as Array if db_ok else []
 	var tname := str(spec.get("npc_name", "Trainer")); var tspr := str(spec.get("sprite", "")); var trole := str(spec.get("role", "talk")); var tpic := int(spec.get("trainer_pic", -1))

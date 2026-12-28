@@ -51,7 +51,7 @@ func _seed_party(levels: Array[int], areas: Array[String] = []) -> Array:
 	var rng := RandomNumberGenerator.new(); rng.seed = 165201; var uids: Array[String] = []; var out: Array = []
 	for i in range(levels.size()):
 		var dex := 396 if i == 0 else (447 if i == 1 else (506 if i == 2 else 399))
-		var m := PokemonRef.generate_wild(dex, levels[i], rng, {"uid": "qflow_p_%d" % i, "species_data": _fake_species(dex), "caught_area_id": areas[i] if i < areas.size() else "hood:washington-dc:national-mall"})
+		var m := PokemonRef.generate_wild(dex, levels[i], rng, {"uid": "qflow_p_%d" % i, "species_data": _fake_species(dex), "caught_area_id": areas[i] if i < areas.size() else "hood:washington-dc:national-mall", "guaranteed_31_ivs": 6, "evs": [4, 252, 0, 0, 0, 252], "nature": 3})
 		m.moves = [{"move_id": 89, "pp": 35, "pp_max": 35}]; DB.save_pokemon_instance(m); uids.append(m.uid); out.append(m)
 	DB.set_party_slots(uids); return out
 

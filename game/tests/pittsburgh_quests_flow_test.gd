@@ -128,6 +128,9 @@ func _seed_party(levels: Array[int], water_slot0: bool = true) -> Array:
 			"uid": "pit_qflow_p_%d" % i,
 			"species_data": _fake_species(dex),
 			"caught_area_id": "hood:pittsburgh:the-point",
+			"guaranteed_31_ivs": 6,
+			"evs": [4, 252, 0, 0, 0, 252],
+			"nature": 3,
 		})
 		m.moves = [{"move_id": 89, "pp": 35, "pp_max": 35}]
 		DB.save_pokemon_instance(m)
