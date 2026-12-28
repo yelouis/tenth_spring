@@ -72,6 +72,8 @@ static func hit_step_accuracy(
 		acc = true
 	else:
 		acc = event_core.run_event(battle, "Accuracy", defender, attacker, move, acc)
+		if not (acc is bool) and bool(battle.get("fog_bank_active")):
+			acc = maxi(1, (int(acc) * 3) / 5)
 
 	if acc is bool and bool(acc):
 		return true

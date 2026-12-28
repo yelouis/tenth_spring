@@ -125,6 +125,12 @@ var illusion: Object:
 		_illusion_ref = weakref(v) if v != null else null
 var forme_regression: bool = false
 var can_mega_evo_pid: int = 0
+var fog_swollen: bool = false
+var swollen_aura_stats: Array[String] = []
+var swollen_aura_applied: bool = false
+var swollen_veil_active: bool = false
+var swollen_veil_se_hits: int = 0
+var swollen_extra_action_used_turn: int = -1
 var _init_species_data: Dictionary = {}
 var _init_ability_id: int = 0
 
@@ -233,6 +239,24 @@ static func from_spec(
 
 	var b_alpha_mult: int = maxi(1, int(spec.get("alpha_mult", 1)))
 	b.alpha_mult = b_alpha_mult
+	b.fog_swollen = bool(spec.get("fog_swollen", false))
+	b.swollen_veil_active = b.fog_swollen
+	b.swollen_aura_applied = false
+	b.swollen_veil_se_hits = 0
+	b.swollen_extra_action_used_turn = -1
+	b.swollen_aura_stats.clear()
+	if b.fog_swollen:
+		var raw_aura: Variant = spec.get("swollen_aura_stats", [])
+		if raw_aura is Array:
+			for sv in (raw_aura as Array):
+				var sk := str(sv).strip_edges().to_lower()
+				if sk in ["atk", "def", "spa", "spd", "spe"] and not b.swollen_aura_stats.has(sk):
+					b.swollen_aura_stats.append(sk)
+					if b.swollen_aura_stats.size() >= 2:
+						break
+		if b.swollen_aura_stats.is_empty():
+			b.swollen_aura_stats.append("def")
+			b.swollen_aura_stats.append("spd")
 	var calc := StatsRef.calc_all_stats(b.base_stats, b.ivs, b.evs, b.level, b.nature, b.species_dex)
 	b.max_hp = int(calc["hp"]) * b.alpha_mult
 	if is_saved:
@@ -859,6 +883,10 @@ func set_status(status_id: int, source: Variant = null, source_effect: Variant =
 	if status == status_id:
 		if src_mv_st > 0 and b != null:
 			b.call("mark_last_move", "failed", true)
+		return false
+	if swollen_veil_active and status_id > 0 and source != self:
+		if b != null:
+			b.call("emit_event", "swollen_veil_block", {"kind": "status"}, self)
 		return false
 	if not ignore_immunities and status_id > 0:
 		var has_ab212: bool = source is Object and source.has_method("has_ability") and bool(source.call("has_ability", 212))
@@ -2023,8 +2051,10 @@ func clone_snapshot(new_side: Object) -> RefCounted:
 		"stats_raised_this_turn", "stats_lowered_this_turn", "times_attacked", "crits_landed_this_battle",
 		"damage_taken_without_fainting", "recoil_damage_taken", "stamina", "participated_in_battle",
 		"forme_regression", "can_mega_evo_pid", "_init_ability_id",
+		"fog_swollen", "swollen_aura_applied", "swollen_veil_active", "swollen_veil_se_hits", "swollen_extra_action_used_turn",
 	]:
 		c.set(k, get(k))
+	c.swollen_aura_stats = swollen_aura_stats.duplicate()
 	c.base_stats = base_stats.duplicate()
 	c.orig_base_stats = orig_base_stats.duplicate()
 	c.ivs = ivs.duplicate()

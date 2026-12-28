@@ -282,6 +282,14 @@ static func format_event(ev: Dictionary, ctx: Dictionary) -> Array[String]:
 			return _one(_fmt_boost(actor, str(ev.get("stat", "atk")), int(ev.get("amount", 1)), true, from_s))
 		"unboost":
 			return _one(_fmt_boost(actor, str(ev.get("stat", "atk")), int(ev.get("amount", 1)), false, from_s))
+		"swollen_aura":
+			return _one("Dense fog swells around %s!" % actor)
+		"swollen_veil_block":
+			return _one("The fog veil around %s blocked the effect!" % actor)
+		"swollen_veil_break":
+			return _one("The fog veil around %s shattered!" % actor)
+		"swollen_extra_action":
+			return _one("The fog surges — %s moves again!" % actor)
 		"setboost":
 			var sl: String = _stat_label(str(ev.get("stat", "atk")))
 			if from_s == "move:187":

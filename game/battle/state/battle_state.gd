@@ -65,6 +65,8 @@ var mega_allowed: Array[bool] = [true, true]
 const ALPHA_STAT_MULT: int = 4
 var is_wild: bool = false
 var is_alpha_battle: bool = false
+var fog_bank_active: bool = false
+var permanent_weather_id: int = 0
 var can_flee: bool = true
 var end_reason: String = ""
 var escape_attempts: int = 0
@@ -984,6 +986,16 @@ func boost(boost_map: Dictionary, target: Variant = null, source: Variant = null
 	var t_side: Object = (target as Object).get("side")
 	if gen > 5 and t_side != null and int(t_side.call("foe_pokemon_left")) <= 0: return false
 	var cur: Dictionary = boost_map.duplicate()
+	if bool((target as Object).get("swollen_veil_active")) and source != target:
+		var blocked_neg := false
+		for bk_chk in cur.keys():
+			if int(cur[bk_chk]) < 0:
+				cur.erase(bk_chk)
+				blocked_neg = true
+		if blocked_neg:
+			emit_event("swollen_veil_block", {"kind": "unboost"}, target)
+		if cur.is_empty():
+			return false
 	var cb: Variant = event_core.run_event(self, "ChangeBoost", target, source, effect, cur)
 	cur = cb if cb is Dictionary else {}
 	var pre_cap: Dictionary = cur.duplicate()
@@ -1079,6 +1091,8 @@ func spread_damage(damages: Array, target_array: Array, source: Variant = null, 
 					d_num = 3
 					d_den = 5
 				heal(BattleActionsRef._round_half_up_div(dealt * d_num, d_den), source, target, "drain")
+		if dealt > 0 and bool((target as Object).get("swollen_veil_active")):
+			check_swollen_veil_hp_break(target)
 		ret_vals.append(dealt)
 	if instafaint:
 		for i in range(target_array.size()):
@@ -1102,6 +1116,8 @@ func direct_damage(amount: Variant, target: Variant = null, source: Variant = nu
 	var dd_eff: Dictionary = _resolve_eff(effect)
 	var dealt: int = int((target as Object).call("damage", maxi(1, int(floor(float(amount)))), source, dd_eff))
 	if dealt > 0:
+		if bool((target as Object).get("swollen_veil_active")):
+			check_swollen_veil_hp_break(target)
 		# sim/battle.ts:2245-2251
 		var from_dd: String = format_effect_id(dd_eff)
 		if from_dd == "":
@@ -1340,6 +1356,8 @@ func run_action(action: Dictionary) -> bool:
 		"beforeTurn":
 			event_core.each_event(self, "BeforeTurn")
 		"residual":
+			if _run_swollen_extra_actions():
+				return true
 			_last_move_record = {}
 			clear_active_move(true)
 			update_speed()
@@ -1439,6 +1457,9 @@ func run_action(action: Dictionary) -> bool:
 func end_turn() -> void:
 	# sim/battle.ts:1620-1798
 	turn += 1
+	if permanent_weather_id > 0 and int(field.get("weather_id")) != permanent_weather_id:
+		field.call("set_weather", permanent_weather_id, null, null)
+		(field.get("weather_state") as Dictionary).erase("duration")
 	last_successful_move_this_turn = 0
 	for s in sides:
 		for b in s.get("active"):
@@ -1555,6 +1576,16 @@ func switch_in(pokemon: Object, pos: int, source_effect: Variant = null, is_drag
 	if weariness_enabled and WearinessRef.is_weary(int(pokemon.get("stamina"))):
 		weary_dropped = int(pokemon.call("boost_by", {"spe": -1})) != 0
 		pokemon.call("update_speed")
+	var swollen_boosts_applied: Array[String] = []
+	if bool(pokemon.get("fog_swollen")) and not bool(pokemon.get("swollen_aura_applied")):
+		pokemon.set("swollen_aura_applied", true)
+		var a_stats: Array = pokemon.get("swollen_aura_stats") as Array
+		for sv in a_stats:
+			var sk := str(sv)
+			if int(pokemon.call("boost_by", {sk: 1})) != 0:
+				swollen_boosts_applied.append(sk)
+		if not swollen_boosts_applied.is_empty():
+			pokemon.call("update_speed")
 	pokemon.set("active_turns", 0)
 	pokemon.set("active_move_actions", 0)
 	for ms in (pokemon.get("moves") as Array):
@@ -1582,6 +1613,10 @@ func switch_in(pokemon: Object, pos: int, source_effect: Variant = null, is_drag
 	emit_event("drag" if is_drag else "switch", sw_ev)
 	if weary_dropped:
 		emit_event("unboost", {"stat": "spe", "amount": 1, "from": "weariness"}, pokemon)
+	if not swollen_boosts_applied.is_empty():
+		emit_event("swollen_aura", {"stats": swollen_boosts_applied.duplicate()}, pokemon)
+		for sb_k in swollen_boosts_applied:
+			emit_event("boost", {"stat": sb_k, "amount": 1, "from": "swollen"}, pokemon)
 	pokemon.set("previously_switched_in", int(pokemon.get("previously_switched_in")) + 1)
 	if is_drag and gen >= 5:
 		run_switch(pokemon)
@@ -1856,7 +1891,7 @@ func clone_readonly_snapshot(scripted_rng: RefCounted = null) -> RefCounted:
 	for k in [
 		"gen", "turn", "request_state", "mid_turn", "active_per_half", "ended", "winner", "_effect_order",
 		"last_successful_move_this_turn", "field_effects_enabled", "place_field_id", "in_distortion_field",
-		"difficulty_id", "weariness_enabled", "is_wild", "is_alpha_battle", "can_flee", "end_reason", "escape_attempts",
+		"difficulty_id", "weariness_enabled", "is_wild", "is_alpha_battle", "fog_bank_active", "permanent_weather_id", "can_flee", "end_reason", "escape_attempts",
 		"ability_237_used", "medicine_cap", "medicine_used_count",
 	]:
 		clone.set(k, get(k))
@@ -1952,6 +1987,7 @@ func setup_wild_from_party(party_instances: Array, wild_instance: Object, settin
 	place_field_id = str(opts.get("place_field_id", opts.get("zone", enc_zone)))
 	in_distortion_field = bool(opts.get("in_distortion_field", false))
 	apply_difficulty(str(eff_settings.get("difficulty", "standard")))
+	_apply_trial_battle_opts(opts)
 	weariness_enabled = bool(opts.get("weariness_enabled", true))
 	var c_ctx: Dictionary = (opts.get("catch_context", {}) as Dictionary).duplicate(true) if opts.get("catch_context", null) is Dictionary else {}
 	if not c_ctx.has("encounter_zone"):
@@ -1974,12 +2010,17 @@ func setup_wild_from_party(party_instances: Array, wild_instance: Object, settin
 	if party_specs.is_empty():
 		return {"ok": false, "error": "empty_party_specs"}
 	var wild_spec: Dictionary = wild_instance.call("to_battle_spec", ml, _cache_dir) as Dictionary
+	if bool(opts.get("fog_swollen", false)):
+		wild_spec["fog_swollen"] = true
+		if opts.has("swollen_aura_stats") and opts["swollen_aura_stats"] is Array:
+			wild_spec["swollen_aura_stats"] = (opts["swollen_aura_stats"] as Array).duplicate()
 	if is_alpha_battle:
 		wild_spec["alpha_mult"] = ALPHA_STAT_MULT
 		if wild_spec.has("start_hp") and int(wild_spec["start_hp"]) > 0:
 			wild_spec["start_hp"] = int(wild_spec["start_hp"]) * ALPHA_STAT_MULT
 	setup_sides(party_specs, [wild_spec])
-	var enc_kind: String = "boss_legendary" if (is_alpha_battle or bool(opts.get("is_boss_legendary", false))) else "wild"
+	_apply_permanent_weather_if_set()
+	var enc_kind: String = "boss_legendary" if (is_alpha_battle or bool(opts.get("fog_swollen", false)) or bool(opts.get("is_boss_legendary", false))) else "wild"
 	return {
 		"ok": true,
 		"wild_tier": BattleAIRef.get_tier_for_encounter(difficulty_id, enc_kind),
@@ -2001,12 +2042,14 @@ func setup_trainer_from_party(party_instances: Array, enemy_instances: Array, se
 	is_alpha_battle = false
 	can_flee = false
 	var has_keystone: bool = _to_bool_setting(eff_settings.get("has_keystone", false), false)
-	mega_allowed = [has_keystone, false]
+	var enemy_mega: bool = bool(opts.get("enemy_mega_allowed", false))
+	mega_allowed = [has_keystone, enemy_mega]
 	field_effects_enabled = bool(opts["field_effects_enabled"]) if opts.has("field_effects_enabled") else _to_bool_setting(eff_settings.get("field_effects_enabled", true), true)
 	var enc_zone: String = str(opts.get("encounter_zone", opts.get("zone", opts.get("place_field_id", "")))).strip_edges()
 	place_field_id = str(opts.get("place_field_id", opts.get("zone", enc_zone)))
 	in_distortion_field = bool(opts.get("in_distortion_field", false))
 	apply_difficulty(str(eff_settings.get("difficulty", "standard")))
+	_apply_trial_battle_opts(opts)
 	weariness_enabled = bool(opts.get("weariness_enabled", true))
 	catch_context = {}
 	var ml: Callable = _move_lookup if _has_custom_move_lookup else Callable()
@@ -2021,6 +2064,7 @@ func setup_trainer_from_party(party_instances: Array, enemy_instances: Array, se
 	if party_specs.is_empty() or enemy_specs.is_empty():
 		return {"ok": false, "error": "empty_battle_specs"}
 	setup_sides(party_specs, enemy_specs)
+	_apply_permanent_weather_if_set()
 	return {
 		"ok": true,
 		"trainer_tier": BattleAIRef.get_tier_for_encounter(difficulty_id, "trainer"),
@@ -2028,6 +2072,96 @@ func setup_trainer_from_party(party_instances: Array, enemy_instances: Array, se
 		"difficulty_id": difficulty_id,
 		"field_effects_enabled": field_effects_enabled,
 	}
+
+
+func _apply_trial_battle_opts(opts: Dictionary) -> void:
+	fog_bank_active = bool(opts.get("fog_bank", false))
+	permanent_weather_id = maxi(0, int(opts.get("permanent_weather", 0)))
+	if opts.has("medicine_cap_override"):
+		var ov_cap: int = int(opts["medicine_cap_override"])
+		if ov_cap >= 0:
+			medicine_cap = ov_cap if medicine_cap < 0 else mini(medicine_cap, ov_cap)
+
+
+func _apply_permanent_weather_if_set() -> void:
+	if permanent_weather_id > 0:
+		field.call("set_weather", permanent_weather_id, null, null)
+		(field.get("weather_state") as Dictionary).erase("duration")
+
+
+func check_swollen_veil_hp_break(target: Object) -> void:
+	if target == null or not bool(target.get("swollen_veil_active")):
+		return
+	var hp_v: int = int(target.get("hp"))
+	var mhp_v: int = maxi(1, int(target.get("max_hp")))
+	if hp_v * 2 <= mhp_v:
+		target.set("swollen_veil_active", false)
+		emit_event("swollen_veil_break", {"se_hits": int(target.get("swollen_veil_se_hits")), "low_hp": true}, target)
+
+
+func record_swollen_se_hit(target: Object) -> void:
+	if target == null or not bool(target.get("swollen_veil_active")):
+		return
+	var next_hits: int = int(target.get("swollen_veil_se_hits")) + 1
+	target.set("swollen_veil_se_hits", next_hits)
+	if next_hits >= 3:
+		target.set("swollen_veil_active", false)
+		emit_event("swollen_veil_break", {"se_hits": next_hits, "low_hp": false}, target)
+
+
+func _run_swollen_extra_actions() -> bool:
+	# Design long game §4.5: fog-swollen Pokémon act twice per turn at or below half HP.
+	for s in sides:
+		var side_id: int = int(s.get("id"))
+		for b_v in (s.get("active") as Array):
+			if not (b_v is Object):
+				continue
+			var pkmn: Object = b_v as Object
+			if not bool(pkmn.get("fog_swollen")) or bool(pkmn.get("fainted")):
+				continue
+			var hp_v: int = int(pkmn.get("hp"))
+			var mhp_v: int = maxi(1, int(pkmn.get("max_hp")))
+			if hp_v <= 0 or hp_v * 2 > mhp_v:
+				continue
+			if int(pkmn.get("swollen_extra_action_used_turn")) == turn:
+				continue
+			var foe_side: Object = sides[1 - side_id] if sides.size() > 1 else null
+			var foe_act: Object = foe_side.call("active_battler") if foe_side != null else null
+			if foe_act == null or bool(foe_act.get("fainted")):
+				continue
+			pkmn.set("swollen_extra_action_used_turn", turn)
+			var pick: Dictionary = BattleAIRef.choose_action(self, side_id, BattleAIRef.TIER_BOSS_LEGENDARY, rng)
+			var mid: int = int(pick.get("move_id", 0))
+			var slot_idx: int = int(pick.get("slot", -1))
+			if mid <= 0:
+				var legal: Array = BattleAIRef.get_legal_move_slots(self, side_id)
+				if legal.is_empty():
+					continue
+				mid = int((legal[0] as Dictionary).get("move_id", 165))
+				slot_idx = int((legal[0] as Dictionary).get("slot", -1))
+			var mv_data: Dictionary = lookup_move(mid)
+			if mv_data.is_empty():
+				continue
+			emit_event("swollen_extra_action", {}, pkmn)
+			BattleActionsRef.run_move(self, mv_data, pkmn, foe_act, {"move_slot": slot_idx, "target_loc": 1})
+			for ph_s in sides:
+				for ph_b in (ph_s.get("active") as Array):
+					if ph_b != null and bool(ph_b.get("force_switch_flag")):
+						if int(ph_b.get("hp")) > 0:
+							drag_in(ph_b.get("side"), int(ph_b.get("slot")))
+						ph_b.set("force_switch_flag", false)
+			clear_active_move()
+			faint_messages()
+			if ended:
+				return true
+			check_fainted()
+			for sw_s in sides:
+				for sw_b in (sw_s.get("active") as Array):
+					if sw_b is Object and bool((sw_b as Object).call("has_switch_flag")) and can_switch(sw_s) > 0:
+						queue.push_choice(self, {"choice": "residual"})
+						make_request("switch")
+						return true
+	return false
 
 
 static func _sync_battler_moves_to_instance(battler: Object, inst: Object, restore_full_pp: bool = false) -> void:

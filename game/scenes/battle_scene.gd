@@ -149,6 +149,8 @@ var _active_dialogue_open: bool = false
 var _ghost_fog_active: bool = false
 var _ghost_fog_elapsed: float = 0.0
 var _ghost_fog_hold_alpha: float = -1.0
+var _enemy_fog_swollen: bool = false
+const SWOLLEN_SPRITE_TINT := Color(0.84, 0.86, 0.92, 1.0)
 var _end_fade_active: bool = false
 var _end_fade_elapsed: float = 0.0
 var _enqueuing_timeline: bool = false
@@ -880,10 +882,13 @@ func _apply_snapshot_background_and_cards(snap: Dictionary, cards: Dictionary, t
 	_vis_exp_px = clampi(int(floor(clampf(float(pc.get("exp_ratio", 0.0)), 0.0, 1.0) * float(EXP_BAR_PIXELS))), 0, EXP_BAR_PIXELS)
 	_render_healthbox(false, ec, final_state)
 	_render_healthbox(true, pc, final_state)
+	_enemy_fog_swollen = bool(ec.get("fog_swollen", false))
 	if trigger_ghost_intro and animations_enabled and bool(snap.get("is_ghost_encounter", false)) and _ghost_fog_hold_alpha < 0.0:
 		_ghost_fog_active = true; _ghost_fog_elapsed = 0.0; enemy_sprite.self_modulate = compute_ghost_fog_modulate(0.0)
 	elif _ghost_fog_hold_alpha >= 0.0:
 		_ghost_fog_active = false; enemy_sprite.self_modulate = compute_ghost_fog_color(_ghost_fog_hold_alpha)
+	elif _enemy_fog_swollen:
+		_ghost_fog_active = false; _ghost_fog_elapsed = 0.0; enemy_sprite.self_modulate = SWOLLEN_SPRITE_TINT
 	else:
 		_ghost_fog_active = false; _ghost_fog_elapsed = 0.0; enemy_sprite.self_modulate = Color.WHITE
 
@@ -1145,6 +1150,8 @@ func _render_status_icon(tr: TextureRect, status_label: String) -> bool:
 func _render_healthbox(is_player: bool, bd: Dictionary, final_state: bool = true) -> void:
 	var hb := player_hb if is_player else enemy_hb; var g := int(bd.get("gender", 0))
 	var nm_full := _resolve_healthbox_name(bd) + ("♂" if g == 1 else ("♀" if g == 2 else ""))
+	if not is_player and bool(bd.get("fog_swollen", false)):
+		nm_full = "Swollen " + nm_full
 	(hb.get_node("NameBox") as TextureRect).texture = EmeraldFontRef.render_text_texture(nm_full, INK_WHITE, SHADOW_DARK, "normal", 0, 0, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, _no_rom, true)
 	(hb.get_node("LevelBox") as TextureRect).texture = EmeraldFontRef.render_text_texture("%s%d" % [EmeraldFontRef.LV_TOKEN, int(bd.get("level", 1))], INK_WHITE, SHADOW_DARK, "normal", 32, 0, HORIZONTAL_ALIGNMENT_RIGHT, _cache_dir, _no_rom)
 	var hp := maxi(0, int(bd.get("hp", 0))); var mhp := maxi(1, int(bd.get("max_hp", 1)))
@@ -1535,7 +1542,7 @@ func _step_ghost_fog(delta: float) -> void:
 		var t := 1.0 if _ghost_fog_elapsed >= GHOST_FOG_DURATION_SEC - 0.0001 else clampf(_ghost_fog_elapsed / GHOST_FOG_DURATION_SEC, 0.0, 1.0)
 		enemy_sprite.self_modulate = compute_ghost_fog_modulate(t)
 		if t >= 1.0:
-			_ghost_fog_active = false; enemy_sprite.self_modulate = Color.WHITE
+			_ghost_fog_active = false; enemy_sprite.self_modulate = SWOLLEN_SPRITE_TINT if _enemy_fog_swollen else Color.WHITE
 
 func _step_end_fade(delta: float) -> void:
 	if not _end_fade_active: return

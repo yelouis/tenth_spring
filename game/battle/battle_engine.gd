@@ -627,6 +627,7 @@ func _build_battler_card(b: Object, side_idx: int) -> Dictionary:
 		"stamina": st_v, "stamina_max": st_max, "stamina_ratio": clampf(float(st_v) / float(maxi(1, st_max)), 0.0, 1.0),
 		"is_weary": WearinessRef.is_weary(st_v), "exp": exp_v, "exp_floor": exp_f, "exp_next": exp_n, "exp_ratio": exp_r,
 		"types": b.call("get_all_types"), "is_shiny": shiny, "fainted": bool(b.get("fainted")) or hp <= 0,
+		"fog_swollen": bool(b.get("fog_swollen")), "swollen_veil_active": bool(b.get("swollen_veil_active")),
 		"trapped": bool(b.get("trapped")), "can_mega_evo": side_idx == 0 and bool(battle.call("_active_can_mega_evo", battle.get("sides")[0])),
 		"sprite": resolve_sprite_target(dv, pv, fv),
 	}
@@ -789,6 +790,8 @@ func submit_player_choice(choice_str: String) -> Dictionary:
 	var opp_choice: String = ""
 	if str(s1.get("request_state")) != "":
 		opp_choice = str(BattleAIRef.choose_action(battle, 1, opponent_ai_tier, _ai_rng).get("choice", "pass"))
+		if opp_choice.begins_with("move ") and not opp_choice.ends_with(" mega") and bool(battle.call("is_mega_allowed", 1)) and bool(battle.call("_active_can_mega_evo", s1)):
+			opp_choice += " mega"
 
 	state = STATE_RESOLVE_TURN
 	var snap: Dictionary = battle.call("make_choices", trimmed, opp_choice)

@@ -705,6 +705,9 @@ static func spread_move_hit(battle: Object, targets: Array, pokemon: Object, mov
 	damage = battle.call("spread_damage", damage, targets, pokemon, move)
 	for i in range(targets.size()):
 		if _is_false(damage[i]): targets[i] = false
+		elif targets[i] is Object and bool((targets[i] as Object).get("swollen_veil_active")) and _is_num(damage[i]) and int(damage[i]) > 0:
+			if int((targets[i] as Object).call("run_effectiveness", move)) > 0:
+				battle.call("record_swollen_se_hit", targets[i])
 	damage = run_move_effects(battle, damage, targets, pokemon, move, move_data, is_secondary, is_self)
 	for i in range(targets.size()):
 		if not _is_hit_val(damage[i]): targets[i] = false

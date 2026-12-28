@@ -19,6 +19,7 @@ const DEFAULT_WILD_LEVEL_SPREAD: int = 10
 const DEFAULT_EMPTY_PARTY_LEVEL: int = 5
 const DEFAULT_FACTION_LEVEL_BONUS: int = 10
 const DEFAULT_FACTION_LEVEL_CAP: int = 74
+const DEFAULT_PARK_LEVEL_BONUS: int = 5
 const FACTION_WILD_SPREAD: int = 2
 
 
@@ -96,19 +97,34 @@ static func step_for(n: int) -> int:
 	return offset
 
 
-static func trainer_level(top: int, n: int) -> int:
-	return clampi(top + step_for(n), trainer_level_floor(), 100)
+static func park_level_bonus() -> int:
+	var cfg := _get_config()
+	if cfg != null and cfg.get("park_wild_level_bonus") != null:
+		return maxi(0, int(cfg.get("park_wild_level_bonus")))
+	return DEFAULT_PARK_LEVEL_BONUS
+
+
+static func is_park_place(place_id: String) -> bool:
+	return place_id.strip_edges().to_lower().begins_with("site:")
+
+
+static func trainer_level(top: int, n: int, is_park: bool = false) -> int:
+	var p_bonus: int = park_level_bonus() if is_park else 0
+	return clampi(top + step_for(n) + p_bonus, trainer_level_floor(), 100)
 
 
 static func wild_band(
 	t: int,
 	is_haunted_pool: bool = false,
 	time_band: String = "day",
-	haunt_stage: int = 0
+	haunt_stage: int = 0,
+	is_park: bool = false
 ) -> Vector2i:
 	var min_lv: int = maxi(2, t - wild_level_spread())
 	var max_lv: int = clampi(t, 2, 100)
 	var bonus: int = 0
+	if is_park:
+		bonus += park_level_bonus()
 	if is_haunted_pool and time_band == "night":
 		bonus += 2
 	if haunt_stage > 0:
@@ -116,11 +132,12 @@ static func wild_band(
 	return Vector2i(clampi(min_lv + bonus, 1, 100), clampi(max_lv + bonus, 1, 100))
 
 
-static func trainer_level_for_db(db) -> int:
+static func trainer_level_for_db(db, place_id: String = "") -> int:
+	var is_park: bool = is_park_place(place_id)
 	if db == null or not db.has_method("is_open") or not bool(db.call("is_open")):
-		return trainer_level(empty_party_level(), 0)
+		return trainer_level(empty_party_level(), 0, is_park)
 	var party: Array = db.call("get_party") as Array if db.has_method("get_party") else []
-	return trainer_level(party_top_level(party), cities_complete(db))
+	return trainer_level(party_top_level(party), cities_complete(db), is_park)
 
 
 static func faction_level_bonus() -> int:
@@ -177,4 +194,5 @@ static func resolve_ctx_wild_band(
 				top = party_top_level([lead_v])
 		return faction_wild_band(top)
 	var trainer_lv: int = resolve_ctx_trainer_level(ctx, caller_name)
-	return wild_band(trainer_lv, is_haunted_pool, time_band, haunt_stage)
+	var park_flag: bool = (bool(ctx.get("is_park", false)) or is_park_place(str(ctx.get("place_id", "")))) and not bool(ctx.get("trainer_level_includes_park", false))
+	return wild_band(trainer_lv, is_haunted_pool, time_band, haunt_stage, park_flag)

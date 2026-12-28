@@ -44,6 +44,7 @@
   "emptyPartyLevel": 5,
   "factionLevelBonus": 10,
   "factionLevelCap": 74,
+  "parkWildLevelBonus": 5,
   "staminaMax": 100,
   "staminaBattleCost": 4,
   "staminaFaintCost": 10,
