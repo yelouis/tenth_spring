@@ -387,6 +387,7 @@ EXPECTED = [
 	"phase6_encounters_sim_test",
 	"phase7_exploration_exit_test",
 	"phase8_battle_pillars_test",
+	"phase8_wardens_and_echo_test",
 	"philadelphia_quests_flow_test",
 	"philadelphia_talk_layout_test",
 	"pittsburgh_quests_flow_test",

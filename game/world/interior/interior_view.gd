@@ -39,6 +39,7 @@ const AlphaPatrolRef := preload("res://world/alpha_patrol.gd")
 const AlphaDensRef := preload("res://world/alpha_dens.gd")
 const BattleTextRef := preload("res://battle/battle_text.gd")
 const LampLights := preload("res://world/interior/lamp_lights.gd")
+const WardensRef := preload("res://story/wardens.gd")
 
 const TILE_PX: int = 32
 const STAMP_SCALE: float = 2.0
@@ -118,6 +119,7 @@ var _follower: RefCounted = FollowerControllerRef.new()
 var _follower_sprite: Sprite2D = null
 var _trainer_battle_prompt: Control = null
 var _pending_trainer_prompt: Dictionary = {}
+var _pending_warden_prompt: Dictionary = {}
 var _last_walk_tile: Vector2i = Vector2i(-1, -1)
 var _last_quest_result: Dictionary = {}
 var _boss_here: Dictionary = {}
@@ -2101,6 +2103,24 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 				open_dialogue(own_lines)
 			return true
 
+	# 1b. Unlocked regional Warden at landmark trigger tile (Item 251b; data-driven from wardens.json)
+	var warden_here := WardensRef.warden_at_interior_tile(_get_db(), get_interior_id(), get_current_floor_id(), facing_tile)
+	if not warden_here.is_empty():
+		var w_dlg: Dictionary = warden_here.get("dialogue", {}) as Dictionary if warden_here.get("dialogue") is Dictionary else {}
+		var is_rm := bool(warden_here.get("is_rematch", false))
+		var raw_intro: Variant = w_dlg.get("rematch_intro_lines", []) if is_rm else w_dlg.get("intro_lines", [])
+		var intro_lines: Array = raw_intro as Array if raw_intro is Array else []
+		var w_name := str(warden_here.get("name", "Warden"))
+		if not intro_lines.is_empty():
+			var dlg := open_dialogue(intro_lines, w_name)
+			if dlg != null and dlg.has_signal("closed"):
+				dlg.closed.connect(_open_warden_battle_prompt.bind(warden_here), CONNECT_ONE_SHOT)
+			else:
+				_open_warden_battle_prompt(warden_here)
+		else:
+			_open_warden_battle_prompt(warden_here)
+		return true
+
 	# 2. Indoor Signs (100 signs across DC interiors)
 	for sg_v in (fd.get("signs", []) as Array):
 		if not (sg_v is Dictionary):
@@ -2649,12 +2669,57 @@ func _open_trainer_battle_prompt(pb: Dictionary) -> void:
 	var ptext := QuestEngineRef.prompt_battle_text(pb)
 	if ptext.is_empty():
 		return
+	_pending_warden_prompt.clear()
 	_pending_trainer_prompt = pb.duplicate(true)
 	var pr := get_trainer_battle_prompt()
 	pr.call("set_battle_ui_cache", _cache_dir, _force_fallback)
 	pr.call("open_prompt", ptext, true); _sync_modal_input_lock()
 
+func _open_warden_battle_prompt(warden: Dictionary) -> void:
+	var w_dlg: Dictionary = warden.get("dialogue", {}) as Dictionary if warden.get("dialogue") is Dictionary else {}
+	var is_rm := bool(warden.get("is_rematch", false))
+	var ptext := str(w_dlg.get("rematch_prompt_text", "") if is_rm else w_dlg.get("prompt_text", "")).strip_edges()
+	if ptext.is_empty():
+		ptext = "Challenge %s?" % str(warden.get("name", "the Warden"))
+	_pending_trainer_prompt.clear()
+	_pending_warden_prompt = warden.duplicate(true)
+	var pr := get_trainer_battle_prompt()
+	pr.call("set_battle_ui_cache", _cache_dir, _force_fallback)
+	pr.call("open_prompt", ptext, true); _sync_modal_input_lock()
+
 func _on_trainer_battle_prompt_decided(accepted: bool) -> void:
+	if not _pending_warden_prompt.is_empty():
+		var w := _pending_warden_prompt.duplicate(true); _pending_warden_prompt.clear()
+		var w_dlg: Dictionary = w.get("dialogue", {}) as Dictionary if w.get("dialogue") is Dictionary else {}
+		var w_name := str(w.get("name", "Warden"))
+		if not accepted:
+			var w_decl: Variant = w_dlg.get("decline_lines", [])
+			if w_decl is Array and not (w_decl as Array).is_empty():
+				open_dialogue(w_decl as Array, w_name)
+			_sync_modal_input_lock(); return
+		var w_pid := get_place_id()
+		var w_aid := str(_compiled.get("area_id", "")).strip_edges()
+		if w_aid.is_empty():
+			w_aid = str(_return_info.get("return_area_id", "")).strip_edges()
+		if w_aid.is_empty() and not w_pid.is_empty():
+			w_aid = Neighbourhoods.finale_area_id(w_pid)
+		var w_payload: Dictionary = WardensRef.build_warden_battle_payload(_get_db(), str(w.get("id", "")), {
+			"source": "interior", "place_id": w_pid, "area_id": w_aid, "zone": "building",
+			"is_rematch": bool(w.get("is_rematch", false)),
+			"is_night": _world_clock != null and _world_clock.time_band() == "night",
+			"game_day": _current_game_day(), "cache_dir": _cache_dir, "no_rom": _force_fallback,
+			"species_lookup": _encounter_species_lookup, "move_lookup": _encounter_move_lookup,
+			"return_snapshot": {"area_id": w_aid, "interior_id": get_interior_id(), "floor_id": get_current_floor_id(), "local_tile": _player_walker.grid_pos if _player_walker != null else Vector2i.ZERO},
+		})
+		if not bool(w_payload.get("ok", false)):
+			var err_line := str(w_payload.get("line", "")).strip_edges()
+			if not err_line.is_empty():
+				open_dialogue([err_line], w_name)
+			_sync_modal_input_lock(); return
+		if not _battle_background.is_empty():
+			w_payload["battle_background"] = _battle_background
+		trainer_battle_requested.emit(w_payload)
+		return
 	var pb := _pending_trainer_prompt.duplicate(true); _pending_trainer_prompt.clear()
 	if not accepted:
 		var dlines := QuestEngineRef.prompt_battle_decline_lines(pb)

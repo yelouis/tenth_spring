@@ -1,0 +1,502 @@
+{
+  "schema_version": 1,
+  "keystone_anchor_threshold": 5,
+  "echo_anchor_threshold": 9,
+  "warden_level": 75,
+  "rematch_level": 90,
+  "wardens": [
+    {
+      "id": "warden_new_england",
+      "region": "New England",
+      "name": "Maren Ashby",
+      "specialty": "ice",
+      "place_id": "city:boston",
+      "landmark_name": "Long Wharf",
+      "interior_id": "",
+      "trigger_floor": "",
+      "trigger_tile": [],
+      "required_cities": ["city:boston", "city:providence", "city:portland"],
+      "level": 75,
+      "rematch_level": 90,
+      "trial_name": "The Long Night",
+      "trial_rule": {
+        "kind": "long_night",
+        "night_only": true,
+        "medicine_cap_override": 0
+      },
+      "anchor_id": "anchor_new_england",
+      "perk_id": "lamp",
+      "perk_label": "Lamp",
+      "perk_summary": "Your lantern reaches two tiles farther after dark.",
+      "mega_ace_dex": 460,
+      "mega_ace_item_id": 713,
+      "trainer_sprite": "elder_woman",
+      "team": [
+        {"dex": 473},
+        {"dex": 461},
+        {"dex": 131},
+        {"dex": 614},
+        {"dex": 713},
+        {"dex": 460, "held_item_id": 713}
+      ],
+      "dialogue": {
+        "intro_lines": [
+          "You walked every harbour in New England and kept your lamp lit.",
+          "My trial is the Long Night: fought after dark, with nothing from your bag."
+        ],
+        "prompt_text": "Begin Maren Ashby's trial (The Long Night: no bag items)?",
+        "decline_lines": [
+          "Check your team and return when the dark settles in."
+        ],
+        "night_locked_line": "Wait until nightfall. The Long Night is only fought after dark.",
+        "victory_lines": [
+          "Steady hands in the cold. Take New England's Anchor, and keep the lamp burning."
+        ],
+        "rematch_intro_lines": [
+          "The wind off the wharf is sharper tonight. Ready for a harder watch?"
+        ],
+        "rematch_prompt_text": "Face Maren Ashby in a rematch (The Long Night)?",
+        "rematch_victory_lines": [
+          "Even the winter gale couldn't move you. Well walked."
+        ]
+      }
+    },
+    {
+      "id": "warden_middle_atlantic",
+      "region": "Middle Atlantic",
+      "name": "Dex Ocampo",
+      "specialty": "steel",
+      "place_id": "city:new-york",
+      "landmark_name": "Grand Central Terminal",
+      "interior_id": "new-york:grand-central",
+      "trigger_floor": "1F",
+      "trigger_tile": [6, 12],
+      "required_cities": ["city:new-york", "city:philadelphia", "city:pittsburgh"],
+      "level": 75,
+      "rematch_level": 90,
+      "trial_name": "Brownout",
+      "trial_rule": {
+        "kind": "brownout",
+        "party_limit": 3
+      },
+      "anchor_id": "anchor_middle_atlantic",
+      "perk_id": "salvage",
+      "perk_label": "Salvage",
+      "perk_summary": "Find one extra item roll whenever you search a site.",
+      "mega_ace_dex": 376,
+      "mega_ace_item_id": 799,
+      "trainer_sprite": "town_man",
+      "team": [
+        {"dex": 212},
+        {"dex": 462},
+        {"dex": 530},
+        {"dex": 598},
+        {"dex": 823},
+        {"dex": 376, "held_item_id": 799}
+      ],
+      "dialogue": {
+        "intro_lines": [
+          "The crank stops and the heavy door swings wide. Dex Ocampo steps into the lamplight.",
+          "New York, Philadelphia, Pittsburgh — you held the whole Dead Grid. Now test your steel.",
+          "My trial is Brownout: you bring only your first three partners against all six of mine."
+        ],
+        "prompt_text": "Begin Dex Ocampo's trial (Brownout: 3-partner limit)?",
+        "decline_lines": [
+          "Fair enough. Put your strongest three up front and knock again when you're ready."
+        ],
+        "victory_lines": [
+          "You didn't blink when the lights dipped. Middle Atlantic's Anchor is yours.",
+          "Keep an eye on the corners when you scavenge — Salvage will stretch every run."
+        ],
+        "rematch_intro_lines": [
+          "The line's humming at full load tonight. Want to test three against my full voltage?"
+        ],
+        "rematch_prompt_text": "Face Dex Ocampo in a rematch (Brownout: 3-partner limit)?",
+        "rematch_victory_lines": [
+          "Clean work under heavy load. The concourse stays lit a little longer."
+        ]
+      }
+    },
+    {
+      "id": "warden_south_atlantic",
+      "region": "South Atlantic",
+      "name": "Lucía Reyes",
+      "specialty": "grass",
+      "place_id": "city:atlanta",
+      "landmark_name": "Atlanta Botanical Garden",
+      "interior_id": "",
+      "trigger_floor": "",
+      "trigger_tile": [],
+      "required_cities": ["city:washington-dc", "city:atlanta", "city:miami"],
+      "level": 75,
+      "rematch_level": 90,
+      "trial_name": "Rationing",
+      "trial_rule": {
+        "kind": "rationing",
+        "medicine_cap_override": 2
+      },
+      "anchor_id": "anchor_south_atlantic",
+      "perk_id": "garden",
+      "perk_label": "Garden",
+      "perk_summary": "Opens two extra berry plots back at your home garden.",
+      "mega_ace_dex": 3,
+      "mega_ace_item_id": 698,
+      "trainer_sprite": "town_woman",
+      "team": [
+        {"dex": 286},
+        {"dex": 407},
+        {"dex": 465},
+        {"dex": 598},
+        {"dex": 812},
+        {"dex": 3, "held_item_id": 698}
+      ],
+      "dialogue": {
+        "intro_lines": [
+          "You tended all three cities of the Green Tide. Roots hold where people keep walking.",
+          "My trial is Rationing: at most two healing items from your bag."
+        ],
+        "prompt_text": "Begin Lucía Reyes's trial (Rationing: max 2 healing items)?",
+        "decline_lines": [
+          "Take your time. Good harvests aren't rushed."
+        ],
+        "victory_lines": [
+          "You wasted nothing. Take South Atlantic's Anchor, and grow something that lasts."
+        ],
+        "rematch_intro_lines": [
+          "The conservatory's in full bloom again. Care to test your discipline once more?"
+        ],
+        "rematch_prompt_text": "Face Lucía Reyes in a rematch (Rationing: max 2 healing items)?",
+        "rematch_victory_lines": [
+          "Strong roots, steady hands. The garden remembers."
+        ]
+      }
+    },
+    {
+      "id": "warden_east_south_central",
+      "region": "East South Central",
+      "name": "Amos Whitlock",
+      "specialty": "fighting",
+      "place_id": "city:memphis",
+      "landmark_name": "Tom Lee Park",
+      "interior_id": "",
+      "trigger_floor": "",
+      "trigger_tile": [],
+      "required_cities": ["city:nashville", "city:memphis", "city:louisville"],
+      "level": 75,
+      "rematch_level": 90,
+      "trial_name": "The Climb",
+      "trial_rule": {
+        "kind": "the_climb",
+        "waves": 2,
+        "wave_size": 3,
+        "no_heal_between": true
+      },
+      "anchor_id": "anchor_east_south_central",
+      "perk_id": "pack",
+      "perk_label": "Pack",
+      "perk_summary": "A dropped bag waits five game days before the fog takes it.",
+      "mega_ace_dex": 448,
+      "mega_ace_item_id": 712,
+      "trainer_sprite": "elder_man",
+      "team": [
+        {"dex": 68},
+        {"dex": 286},
+        {"dex": 534},
+        {"dex": 701},
+        {"dex": 475},
+        {"dex": 448, "held_item_id": 712}
+      ],
+      "dialogue": {
+        "intro_lines": [
+          "Three cities through the Hollow Hills, and you're still upright. Good.",
+          "My trial is the Climb: two squads of three, back to back, with no rest between."
+        ],
+        "prompt_text": "Begin Amos Whitlock's trial (The Climb: two squads of 3)?",
+        "decline_lines": [
+          "Catch your breath first. The ridge isn't going anywhere."
+        ],
+        "wave_between_lines": [
+          "First three down. Keep your footing — here comes the second half of the Climb."
+        ],
+        "victory_lines": [
+          "You made the crest without folding. East South Central's Anchor is yours."
+        ],
+        "rematch_intro_lines": [
+          "Legs still up for a steeper ridge? Two squads, full pace."
+        ],
+        "rematch_prompt_text": "Face Amos Whitlock in a rematch (The Climb)?",
+        "rematch_victory_lines": [
+          "Still standing at the summit. Respect."
+        ]
+      }
+    },
+    {
+      "id": "warden_west_south_central",
+      "region": "West South Central",
+      "name": "Rosa Tamez",
+      "specialty": "fire",
+      "place_id": "city:austin",
+      "landmark_name": "Zilker Park",
+      "interior_id": "",
+      "trigger_floor": "",
+      "trigger_tile": [],
+      "required_cities": ["city:new-orleans", "city:houston", "city:austin"],
+      "level": 75,
+      "rematch_level": 90,
+      "trial_name": "Drought",
+      "trial_rule": {
+        "kind": "drought",
+        "permanent_weather": 2
+      },
+      "anchor_id": "anchor_west_south_central",
+      "perk_id": "hearth",
+      "perk_label": "Hearth",
+      "perk_summary": "Camping in the wild passes time with no ambush risk.",
+      "mega_ace_dex": 6,
+      "mega_ace_item_id": 717,
+      "trainer_sprite": "town_woman",
+      "team": [
+        {"dex": 59},
+        {"dex": 324},
+        {"dex": 609},
+        {"dex": 637},
+        {"dex": 727},
+        {"dex": 6, "held_item_id": 717}
+      ],
+      "dialogue": {
+        "intro_lines": [
+          "You crossed the Burnlands without losing the trail.",
+          "My trial is harsh heat from bell to bell — sunlight that never breaks."
+        ],
+        "prompt_text": "Begin Rosa Tamez's trial (unbroken sunlight)?",
+        "decline_lines": [
+          "Drink water, check your footing, and come back when you can take the heat."
+        ],
+        "victory_lines": [
+          "You held the fireline. Take West South Central's Anchor and travel safe."
+        ],
+        "rematch_intro_lines": [
+          "Dry wind's up across the park. Ready to run the fireline again?"
+        ],
+        "rematch_prompt_text": "Face Rosa Tamez in a rematch (unbroken sunlight)?",
+        "rematch_victory_lines": [
+          "Cool head in the glare. You've earned every mile."
+        ]
+      }
+    },
+    {
+      "id": "warden_east_north_central",
+      "region": "East North Central",
+      "name": "Ingrid Halvorsen",
+      "specialty": "water",
+      "place_id": "city:cleveland",
+      "landmark_name": "North Coast Harbor",
+      "interior_id": "",
+      "trigger_floor": "",
+      "trigger_tile": [],
+      "required_cities": ["city:chicago", "city:detroit", "city:cleveland"],
+      "level": 75,
+      "rematch_level": 90,
+      "trial_name": "Storm Season",
+      "trial_rule": {
+        "kind": "storm_season",
+        "permanent_weather": 1
+      },
+      "anchor_id": "anchor_east_north_central",
+      "perk_id": "ford",
+      "perk_label": "Ford",
+      "perk_summary": "Cross streams and narrow rivers on foot.",
+      "mega_ace_dex": 260,
+      "mega_ace_item_id": 793,
+      "trainer_sprite": "town_woman",
+      "team": [
+        {"dex": 279},
+        {"dex": 230},
+        {"dex": 121},
+        {"dex": 593},
+        {"dex": 748},
+        {"dex": 260, "held_item_id": 793}
+      ],
+      "dialogue": {
+        "intro_lines": [
+          "Three lake cities settled. Not many make it across the Inland Seas.",
+          "My trial is Storm Season: heavy rain all battle, no shelter on deck."
+        ],
+        "prompt_text": "Begin Ingrid Halvorsen's trial (Storm Season: unbroken rain)?",
+        "decline_lines": [
+          "Fasten your oilskins and come back to the pier when you're set."
+        ],
+        "victory_lines": [
+          "True bearings in rough water. Take East North Central's Anchor."
+        ],
+        "rematch_intro_lines": [
+          "Squall's rolling off Lake Erie. Care to test your sea legs again?"
+        ],
+        "rematch_prompt_text": "Face Ingrid Halvorsen in a rematch (Storm Season)?",
+        "rematch_victory_lines": [
+          "Steady helm from start to finish. Fair crossing."
+        ]
+      }
+    },
+    {
+      "id": "warden_west_north_central",
+      "region": "West North Central",
+      "name": "Calla Brandt",
+      "specialty": "flying",
+      "place_id": "city:kansas-city",
+      "landmark_name": "Union Station",
+      "interior_id": "",
+      "trigger_floor": "",
+      "trigger_tile": [],
+      "required_cities": ["city:minneapolis", "city:st-louis", "city:kansas-city"],
+      "level": 75,
+      "rematch_level": 90,
+      "trial_name": "Whiteout",
+      "trial_rule": {
+        "kind": "whiteout",
+        "permanent_weather": 4
+      },
+      "anchor_id": "anchor_west_north_central",
+      "perk_id": "wayfinder",
+      "perk_label": "Wayfinder",
+      "perk_summary": "Spotted thin spots show on your map from twice as far away.",
+      "mega_ace_dex": 18,
+      "mega_ace_item_id": 803,
+      "trainer_sprite": "town_woman",
+      "team": [
+        {"dex": 472},
+        {"dex": 398},
+        {"dex": 468},
+        {"dex": 701},
+        {"dex": 823},
+        {"dex": 18, "held_item_id": 803}
+      ],
+      "dialogue": {
+        "intro_lines": [
+          "You walked the Open Sky from north to south and read every front.",
+          "My trial is Whiteout: biting ice from the sky for the entire fight."
+        ],
+        "prompt_text": "Begin Calla Brandt's trial (Whiteout: unbroken ice storm)?",
+        "decline_lines": [
+          "Watch the barometer and return when you're ready to fly into it."
+        ],
+        "victory_lines": [
+          "Clear sight even in a whiteout. West North Central's Anchor is yours."
+        ],
+        "rematch_intro_lines": [
+          "Another front's crossing the roof. Ready to read the sky again?"
+        ],
+        "rematch_prompt_text": "Face Calla Brandt in a rematch (Whiteout)?",
+        "rematch_victory_lines": [
+          "You flew straight through the eye of it. Well done."
+        ]
+      }
+    },
+    {
+      "id": "warden_mountain",
+      "region": "Mountain",
+      "name": "Silas Vance",
+      "specialty": "ghost",
+      "place_id": "city:las-vegas",
+      "landmark_name": "The Neon Boneyard",
+      "interior_id": "",
+      "trigger_floor": "",
+      "trigger_tile": [],
+      "required_cities": ["city:las-vegas", "city:denver", "city:phoenix"],
+      "level": 75,
+      "rematch_level": 90,
+      "trial_name": "Fog Bank",
+      "trial_rule": {
+        "kind": "fog_bank",
+        "fog_bank": true
+      },
+      "anchor_id": "anchor_mountain",
+      "perk_id": "ward",
+      "perk_label": "Ward",
+      "perk_summary": "Hauntings near home grow one tick slower.",
+      "mega_ace_dex": 94,
+      "mega_ace_item_id": 695,
+      "trainer_sprite": "elder_man",
+      "team": [
+        {"dex": 429},
+        {"dex": 442},
+        {"dex": 477},
+        {"dex": 609},
+        {"dex": 887},
+        {"dex": 94, "held_item_id": 695}
+      ],
+      "dialogue": {
+        "intro_lines": [
+          "The signs in this yard remember every town that went dark. You walked past all three.",
+          "My trial is Fog Bank: thick mist blinds every strike that isn't sure."
+        ],
+        "prompt_text": "Begin Silas Vance's trial (Fog Bank: lowered accuracy)?",
+        "decline_lines": [
+          "No hurry. The quiet here has waited ten years."
+        ],
+        "victory_lines": [
+          "You found your mark through the grey. Take Mountain's Anchor."
+        ],
+        "rematch_intro_lines": [
+          "The mist is low among the neon tonight. Step back in?"
+        ],
+        "rematch_prompt_text": "Face Silas Vance in a rematch (Fog Bank)?",
+        "rematch_victory_lines": [
+          "Steady aim in the dark. The yard salutes you."
+        ]
+      }
+    },
+    {
+      "id": "warden_pacific",
+      "region": "Pacific",
+      "name": "June Okafor",
+      "specialty": "psychic",
+      "place_id": "city:los-angeles",
+      "landmark_name": "Griffith Observatory",
+      "interior_id": "",
+      "trigger_floor": "",
+      "trigger_tile": [],
+      "required_cities": ["city:san-francisco", "city:los-angeles", "city:seattle"],
+      "level": 75,
+      "rematch_level": 90,
+      "trial_name": "The Mirror",
+      "trial_rule": {
+        "kind": "the_mirror",
+        "mirror_count": 2
+      },
+      "anchor_id": "anchor_pacific",
+      "perk_id": "sight",
+      "perk_label": "Sight",
+      "perk_summary": "Landmarks within fifty miles hint when something rare stirs.",
+      "mega_ace_dex": 65,
+      "mega_ace_item_id": 718,
+      "trainer_sprite": "town_woman",
+      "team": [
+        {"dex": 196},
+        {"dex": 282},
+        {"dex": 376},
+        {"dex": 65, "held_item_id": 718}
+      ],
+      "dialogue": {
+        "intro_lines": [
+          "From this dome I watched the fog learn to copy a person. You've held the whole coast.",
+          "My trial is the Mirror: two of my partners reflect your own team, sharpened to a point."
+        ],
+        "prompt_text": "Begin June Okafor's trial (The Mirror)?",
+        "decline_lines": [
+          "Look closely at your own habits, then return to the dome."
+        ],
+        "victory_lines": [
+          "You can beat your own shadow. Take Pacific's Anchor — you'll need it for the Echo."
+        ],
+        "rematch_intro_lines": [
+          "The lens is clean tonight. Ready to face your reflection again?"
+        ],
+        "rematch_prompt_text": "Face June Okafor in a rematch (The Mirror)?",
+        "rematch_victory_lines": [
+          "Clearer every time. Go well, Walker."
+        ]
+      }
+    }
+  ]
+}

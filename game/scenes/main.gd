@@ -23,6 +23,8 @@ const FieldBagService := preload("res://inventory/field_bag_service.gd")
 const AlphaPatrolRef := preload("res://world/alpha_patrol.gd")
 const AlphaDensRef := preload("res://world/alpha_dens.gd")
 const BattleTextRef := preload("res://battle/battle_text.gd")
+const WardensRef := preload("res://story/wardens.gd")
+const EchoFinaleRef := preload("res://story/echo.gd")
 
 signal walking_battle_completed(summary: Dictionary)
 
@@ -1011,6 +1013,10 @@ func start_walking_wild_battle(source_view: Node, payload: Dictionary, host_over
 		"source_view": source_view, "host": host, "is_interior": is_interior,
 		"place_id": battle_pid,
 		"is_trainer": is_trainer, "quest_id": str(payload.get("quest_id", "")), "battle_id": str(payload.get("battle_id", "")),
+		"warden_id": str(payload.get("warden_id", e_opts.get("warden_id", ""))),
+		"warden_rematch": bool(payload.get("warden_rematch", e_opts.get("warden_rematch", false))),
+		"warden_wave": int(payload.get("warden_wave", e_opts.get("warden_wave", 0))),
+		"is_echo": bool(payload.get("is_echo", e_opts.get("is_echo", false))),
 		"wild_dex": wild_dex, "wild_inst": wild_inst, "enemy_instances": enemy_insts, "engine_opts": e_opts,
 		"commit_ctx": commit_ctx,
 		"battle_background": battle_bg,
@@ -1189,6 +1195,9 @@ func _on_walking_battle_finished(outcome: Dictionary) -> void:
 		"catch_message": "", "recovery": {},
 	}
 	if blacked_out:
+		var blackout_wid := str(ctx.get("warden_id", "")).strip_edges()
+		if not blackout_wid.is_empty():
+			WardensRef.reset_climb_wave(DB, blackout_wid)
 		if clk != null:
 			clk.set_minutes(saved_clk_min, true)
 			clk.set_running(false)
@@ -1287,6 +1296,21 @@ func _finish_walking_battle_resume(ctx: Dictionary, summary: Dictionary, pb_summ
 		var alpha_post := str(ctx.get("alpha_post_line", "")).strip_edges()
 		if not alpha_post.is_empty():
 			post_lines.append(alpha_post)
+		var warden_id_done := str(ctx.get("warden_id", "")).strip_edges()
+		var is_echo_done := bool(ctx.get("is_echo", false))
+		if int(summary.get("winner", -1)) == 0:
+			if not warden_id_done.is_empty():
+				var wres := WardensRef.record_warden_win(DB, warden_id_done, bool(ctx.get("warden_rematch", false)), int(ctx.get("warden_wave", 0)))
+				summary["warden_result"] = wres
+				for wl in (wres.get("lines", []) as Array if wres.get("lines") is Array else []):
+					if not str(wl).strip_edges().is_empty():
+						post_lines.append(str(wl))
+			elif is_echo_done:
+				var eres := EchoFinaleRef.record_echo_defeat(DB, str(ctx.get("place_id", "")))
+				summary["echo_result"] = eres
+				for el in (eres.get("lines", []) as Array if eres.get("lines") is Array else []):
+					if not str(el).strip_edges().is_empty():
+						post_lines.append(str(el))
 		var def_repel: Dictionary = ctx.get("deferred_repel_expiry", {}) as Dictionary
 		if not post_lines.is_empty() and source_view.has_method("open_dialogue"):
 			var dlg: Control = source_view.call("open_dialogue", post_lines) as Control
@@ -1297,7 +1321,7 @@ func _finish_walking_battle_resume(ctx: Dictionary, summary: Dictionary, pb_summ
 				, CONNECT_ONE_SHOT)
 		elif bool(def_repel.get("expired", false)) and source_view.has_method("show_repel_expiry_prompt"):
 			source_view.call("show_repel_expiry_prompt", def_repel)
-		if bool(ctx.get("is_trainer", false)) and int(summary.get("winner", -1)) == 0 and source_view.has_method("on_quest_trainer_battle_won"):
+		if bool(ctx.get("is_trainer", false)) and warden_id_done.is_empty() and not is_echo_done and int(summary.get("winner", -1)) == 0 and source_view.has_method("on_quest_trainer_battle_won"):
 			summary["quest_result"] = source_view.call("on_quest_trainer_battle_won", str(ctx.get("battle_id", "")), str(ctx.get("quest_id", "")))
 		MapMusic.on_battle_end()
 	_last_battle_summary = summary; walking_battle_completed.emit(summary)
