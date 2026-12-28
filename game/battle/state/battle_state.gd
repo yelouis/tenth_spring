@@ -1979,9 +1979,10 @@ func setup_wild_from_party(party_instances: Array, wild_instance: Object, settin
 		if wild_spec.has("start_hp") and int(wild_spec["start_hp"]) > 0:
 			wild_spec["start_hp"] = int(wild_spec["start_hp"]) * ALPHA_STAT_MULT
 	setup_sides(party_specs, [wild_spec])
+	var enc_kind: String = "boss_legendary" if (is_alpha_battle or bool(opts.get("is_boss_legendary", false))) else "wild"
 	return {
 		"ok": true,
-		"wild_tier": BattleAIRef.get_tier_for_encounter(difficulty_id, "wild"),
+		"wild_tier": BattleAIRef.get_tier_for_encounter(difficulty_id, enc_kind),
 		"has_keystone": has_keystone,
 		"difficulty_id": difficulty_id,
 		"field_effects_enabled": field_effects_enabled,

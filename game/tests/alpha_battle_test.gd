@@ -162,14 +162,14 @@ func _make_alpha_wild_mon(seed_val: int = 220635) -> Object:
 
 func _make_engine(rng: RefCounted = null) -> RefCounted:
 	var r: RefCounted = rng if rng != null else BattleRandomRef.create_policy({
-		"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "all_chances": "never",
+		"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "all_chances": "never", "secondary": 99,
 	})
 	return BattleEngineRef.new(r, EMPTY_CACHE_DIR, Callable(self, "_synth_species"), Callable(self, "_synth_move"))
 
 
 func _make_battle_state(rng: RefCounted = null) -> RefCounted:
 	var r: RefCounted = rng if rng != null else BattleRandomRef.create_policy({
-		"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "all_chances": "never",
+		"accuracy_mode": "always", "crit_mode": "never", "damage_roll": 100, "speed_tie": 0, "all_chances": "never", "secondary": 99,
 	})
 	return BattleStateRef.new(r, EMPTY_CACHE_DIR, Callable(self, "_synth_species"), Callable(self, "_synth_move"))
 
@@ -370,10 +370,10 @@ func _case_d_escape_rules() -> String:
 	if not bool(r_63.get("ok", false)) or not bool(r_63.get("ended", false)) or str(r_63.get("end_reason", "")) != "player_fled":
 		return "(d): item 63 failed to escape alpha battle: %s" % str(r_63)
 
-	# 5. Move #100 and player's #46 fail in alpha battle
+	# 5. Move #100 and player's #46 fail in alpha battle (item 252 lets the player survive the alpha's boss-AI OHKO at 1 HP)
 	for mid in [100, 46]:
 		var eng_m: RefCounted = _make_engine()
-		eng_m.call("start_wild_battle", [_make_player_mon(25, 100, 35, 275, [mid])], w_mon, {"field_effects_enabled": 0}, {"alpha": true, "seed": 22014 + mid})
+		eng_m.call("start_wild_battle", [_make_player_mon(25, 100, 35, 252, [mid])], w_mon, {"field_effects_enabled": 0}, {"alpha": true, "seed": 22014 + mid})
 		var rm: Dictionary = eng_m.call("submit_player_choice", "move 1")
 		if not bool(rm.get("ok", false)) or bool(rm.get("ended", false)):
 			return "(d): move %d escaped alpha battle: %s" % [mid, str(rm)]
@@ -501,6 +501,71 @@ func _case_f_non_alpha_baseline_unchanged() -> String:
 	return ""
 
 
+func _case_g_alpha_ai_tier_dispatch() -> String:
+	# Item 248: Alpha battles must dispatch boss_legendary AI tier (BOSS_LEGENDARY on standard, TACTICAL on challenging/hardcore),
+	# while non-alpha wild battles preserve their wild AI tier.
+	var checks := [
+		["standard", true, "BOSS_LEGENDARY"],
+		["challenging", true, "TACTICAL"],
+		["hardcore", true, "TACTICAL"],
+		["standard", false, "WILD"],
+		["challenging", false, "WILD"],
+		["hardcore", false, "BOSS_LEGENDARY"],
+	]
+	for row in checks:
+		var diff_id: String = str(row[0])
+		var is_alpha: bool = bool(row[1])
+		var exp_tier: String = str(row[2])
+		var eng: RefCounted = _make_engine()
+		var st: Dictionary = eng.call(
+			"start_wild_battle",
+			[_make_player_mon(25, 50)],
+			_make_alpha_wild_mon(24800 + checks.find(row)),
+			{"difficulty": diff_id, "field_effects_enabled": 0},
+			{"alpha": is_alpha, "seed": 24810 + checks.find(row)}
+		)
+		if not bool(st.get("ok", false)):
+			return "(g): start failed for diff=%s alpha=%s" % [diff_id, str(is_alpha)]
+		var got_tier: String = str(st.get("opponent_ai_tier", ""))
+		if got_tier != exp_tier:
+			return "(g): diff=%s alpha=%s tier=%s expected %s" % [diff_id, str(is_alpha), got_tier, exp_tier]
+
+	# Behavioral proof: Alpha on standard with 3 status/zero-damage moves and 1 lethal move in slot 4
+	# deterministically picks move 4 across 8 different seeds (would fail under uniform random WILD tier).
+	for s_i in range(8):
+		var prng := RandomNumberGenerator.new()
+		prng.seed = 24850 + s_i
+		var boss_mon: Object = PokemonRef.generate_wild(ALPHA_DEX, 50, prng, {
+			"uid": "alpha_ai_beh_%d" % s_i,
+			"species_data": _synth_species(ALPHA_DEX),
+			"move_lookup": Callable(self, "_synth_move"),
+			"nature": ALPHA_NATURE,
+			"guaranteed_31_ivs": 6,
+			"evs": ALPHA_EVS,
+			"ability_slot": 0,
+			"held_item_id": ALPHA_ITEM,
+			"moves": [100, 144, 470, 53],
+			"cache_dir": EMPTY_CACHE_DIR,
+		})
+		var p_mon: Object = _make_player_mon(94, 50, 35, 0, [33])
+		p_mon.set("current_hp", 20)
+		var eng_b: RefCounted = _make_engine()
+		var st_b: Dictionary = eng_b.call(
+			"start_wild_battle",
+			[p_mon],
+			boss_mon,
+			{"difficulty": "standard", "field_effects_enabled": 0},
+			{"alpha": true, "seed": 24890 + s_i}
+		)
+		if not bool(st_b.get("ok", false)):
+			return "(g): behavioral start failed seed %d" % s_i
+		var turn_res: Dictionary = eng_b.call("submit_player_choice", "move 1")
+		var opp_ch: String = str(turn_res.get("opponent_choice", ""))
+		if opp_ch != "move 4":
+			return "(g): alpha on standard picked '%s' instead of sure-KO 'move 4' on seed %d" % [opp_ch, s_i]
+	return ""
+
+
 func run_test() -> bool:
 	var cases: Array[Array] = [
 		["a_alpha_stats_and_scene", Callable(self, "_case_a_alpha_stats_and_scene")],
@@ -509,6 +574,7 @@ func run_test() -> bool:
 		["d_escape_rules", Callable(self, "_case_d_escape_rules")],
 		["e_catch_save", Callable(self, "_case_e_catch_save")],
 		["f_non_alpha_baseline_unchanged", Callable(self, "_case_f_non_alpha_baseline_unchanged")],
+		["g_alpha_ai_tier_dispatch", Callable(self, "_case_g_alpha_ai_tier_dispatch")],
 	]
 	var status: Array[String] = []
 	var failed := false
