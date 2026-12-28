@@ -345,6 +345,7 @@ EXPECTED = [
 	"dc_quests_flow_test",
 	"dc_talk_layout_test",
 	"dexnav_test",
+	"difficulty_selector_test",
 	"distort_and_resume_test",
 	"doorway_search_test",
 	"emerald_audio_render_test",

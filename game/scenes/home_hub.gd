@@ -13,10 +13,23 @@ const ExpeditionRecovery := preload("res://explore/expedition_recovery.gd")
 
 const BORDER_SELECT := Color8(255, 115, 49, 255); const BORDER_IDLE := Color8(74, 74, 98, 255)
 const FILL_SELECT := Color8(255, 250, 218, 255); const FILL_IDLE := Color8(242, 240, 224, 255); const FILL_DISABLED := Color8(186, 186, 178, 220)
+const FILL_ACTIVE_CHOICE := Color8(226, 240, 255, 255); const BORDER_ACTIVE_CHOICE := Color8(56, 116, 198, 255)
 const INK_DARK := Color8(56, 56, 62, 255); const INK_DISABLED := Color8(120, 120, 128, 255)
+const DIFFICULTY_ORDER: Array[String] = ["standard", "challenging", "hardcore"]
+const DIFFICULTY_LABELS: Dictionary = {
+	"standard": "Standard",
+	"challenging": "Challenging",
+	"hardcore": "Hardcore",
+}
+const DIFFICULTY_SUMMARIES: Dictionary = {
+	"standard": "Unlimited battle items · Standard weariness · Boss AI on alphas",
+	"challenging": "Max 3 healing items per battle · Tactical boss AI · Standard weariness",
+	"hardcore": "No healing items in battle · Heavy weariness · Smart wild & boss AI",
+}
 
 signal distort_requested()
 signal character_changed(sprite_index: int)
+signal difficulty_changed(difficulty_id: String)
 signal starter_chosen(place_id: String)
 signal party_rested(result: Dictionary)
 signal anim_cue(cue_name: String, payload: Dictionary)
@@ -29,6 +42,7 @@ signal garden_requested()
 @onready var hub_panel: PanelContainer = $UI/Panel
 @onready var distort_button: Button = $UI/Panel/VBox/DistortButton
 @onready var character_button: Button = $UI/Panel/VBox/CharacterButton
+@onready var difficulty_button: Button = $UI/Panel/VBox/DifficultyButton
 @onready var rest_button: Button = $UI/Panel/VBox/RestButton
 @onready var pc_box_button: Button = $UI/Panel/VBox/PCBoxButton
 @onready var journal_button: Button = $UI/Panel/VBox/JournalButton
@@ -37,17 +51,22 @@ signal garden_requested()
 @onready var status_label: Label = $UI/Panel/VBox/StatusLabel
 @onready var starter_pick_panel: PanelContainer = $UI/StarterPickPanel
 @onready var starter_cities_vbox: VBoxContainer = $UI/StarterPickPanel/Margin/VBox/CitiesVBox
+@onready var diff_standard_button: Button = $UI/StarterPickPanel/Margin/VBox/DifficultyButtons/DiffStandardButton
+@onready var diff_challenging_button: Button = $UI/StarterPickPanel/Margin/VBox/DifficultyButtons/DiffChallengingButton
+@onready var diff_hardcore_button: Button = $UI/StarterPickPanel/Margin/VBox/DifficultyButtons/DiffHardcoreButton
+@onready var diff_summary_label: Label = $UI/StarterPickPanel/Margin/VBox/DifficultySummaryLabel
 
 var _cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR; var _no_rom: bool = false; var _using_emerald_style: bool = false
 var _focus_index: int = 0; var _focus_buttons: Array[Button] = []
 var _dialogue_box: Control = null; var _audio: Node = null; var _last_rest_message: String = ""
+var _selected_difficulty: String = "standard"
 
 func _ready() -> void:
 	_sync_to_viewport()
 	var vp := get_viewport()
 	if vp != null and not vp.size_changed.is_connected(_sync_to_viewport):
 		vp.size_changed.connect(_sync_to_viewport)
-	for btn in [distort_button, character_button, rest_button, pc_box_button, journal_button, bag_button, garden_button]:
+	for btn in [distort_button, character_button, difficulty_button, rest_button, pc_box_button, journal_button, bag_button, garden_button, diff_standard_button, diff_challenging_button, diff_hardcore_button]:
 		if btn != null:
 			btn.focus_mode = Control.FOCUS_NONE
 			btn.mouse_entered.connect(_on_hub_button_hovered.bind(btn))
@@ -55,6 +74,14 @@ func _ready() -> void:
 		distort_button.pressed.connect(_on_distort_pressed)
 	if character_button != null:
 		character_button.pressed.connect(_on_character_pressed)
+	if difficulty_button != null:
+		difficulty_button.pressed.connect(_on_difficulty_pressed)
+	if diff_standard_button != null:
+		diff_standard_button.pressed.connect(_on_new_game_difficulty_pressed.bind("standard"))
+	if diff_challenging_button != null:
+		diff_challenging_button.pressed.connect(_on_new_game_difficulty_pressed.bind("challenging"))
+	if diff_hardcore_button != null:
+		diff_hardcore_button.pressed.connect(_on_new_game_difficulty_pressed.bind("hardcore"))
 	# Home Safehouse full rest (ExpeditionRecovery; Decision 118).
 	if rest_button != null:
 		rest_button.disabled = false
@@ -77,8 +104,10 @@ func _ready() -> void:
 		garden_button.tooltip_text = ""
 		garden_button.pressed.connect(_on_garden_pressed)
 
+	_load_difficulty_from_db()
 	_apply_emerald_chrome()
 	_refresh_character_button()
+	_refresh_difficulty_controls()
 	_refresh_starter_pick_state()
 	_update_hub_status()
 	_release_stale_focus()
@@ -125,6 +154,8 @@ func _refresh_starter_pick_state() -> void:
 		hub_panel.visible = not need_pick
 	if distort_button != null:
 		distort_button.disabled = need_pick
+	if difficulty_button != null:
+		difficulty_button.disabled = need_pick
 	if rest_button != null:
 		rest_button.disabled = need_pick
 	if pc_box_button != null:
@@ -150,10 +181,12 @@ func _refresh_starter_pick_state() -> void:
 			btn.name = "StarterCity_" + pid.replace(":", "_")
 			btn.text = pname
 			btn.focus_mode = Control.FOCUS_NONE
-			btn.custom_minimum_size = Vector2(0, 38)
+			btn.custom_minimum_size = Vector2(0, 36)
 			btn.add_theme_font_size_override("font_size", 14)
+			btn.mouse_entered.connect(_on_hub_button_hovered.bind(btn))
 			btn.pressed.connect(choose_starter_city.bind(pid))
 			starter_cities_vbox.add_child(btn)
+	_refresh_difficulty_controls()
 	_rebuild_focus_buttons()
 
 func choose_starter_city(place_id: String) -> bool:
@@ -167,11 +200,63 @@ func choose_starter_city(place_id: String) -> bool:
 		return false
 	if not db_inst.set_db_meta("starter_place", place_id):
 		return false
+	if db_inst.has_method("save_battle_settings"):
+		db_inst.save_battle_settings({"difficulty": _selected_difficulty})
 	RevealEngine.apply(db_inst)
 	_refresh_starter_pick_state()
 	_update_hub_status()
 	starter_chosen.emit(place_id)
 	return true
+
+static func _norm_difficulty(raw: String) -> String:
+	var clean := raw.strip_edges().to_lower()
+	return clean if DIFFICULTY_ORDER.has(clean) else "standard"
+
+func _load_difficulty_from_db() -> void:
+	var db_inst = _get_db()
+	if db_inst != null and db_inst.is_open() and db_inst.has_method("get_battle_settings"):
+		var st: Dictionary = db_inst.get_battle_settings() as Dictionary
+		_selected_difficulty = _norm_difficulty(str(st.get("difficulty", "standard")))
+	else:
+		_selected_difficulty = "standard"
+
+func get_selected_difficulty() -> String:
+	return _selected_difficulty
+
+func set_difficulty(diff_id: String) -> String:
+	var clean := _norm_difficulty(diff_id)
+	_selected_difficulty = clean
+	var db_inst = _get_db()
+	if db_inst != null and db_inst.is_open() and db_inst.has_method("save_battle_settings"):
+		db_inst.save_battle_settings({"difficulty": clean})
+	_refresh_difficulty_controls()
+	difficulty_changed.emit(clean)
+	return clean
+
+func cycle_difficulty() -> String:
+	var idx := DIFFICULTY_ORDER.find(_selected_difficulty)
+	var next_id := DIFFICULTY_ORDER[(idx + 1) % DIFFICULTY_ORDER.size()]
+	return set_difficulty(next_id)
+
+func _refresh_difficulty_controls() -> void:
+	var lbl := str(DIFFICULTY_LABELS.get(_selected_difficulty, "Standard"))
+	var summary := str(DIFFICULTY_SUMMARIES.get(_selected_difficulty, ""))
+	if difficulty_button != null:
+		difficulty_button.text = "Difficulty: %s" % lbl
+		difficulty_button.tooltip_text = summary
+	if diff_summary_label != null:
+		diff_summary_label.text = summary
+	_refresh_focus_visuals()
+
+func _on_difficulty_pressed() -> void:
+	if _needs_starter_pick():
+		return
+	_play_ui_sfx("menu_select", "menu_select", {"action": "difficulty"})
+	cycle_difficulty()
+
+func _on_new_game_difficulty_pressed(diff_id: String) -> void:
+	_play_ui_sfx("menu_select", "menu_select", {"action": "difficulty_pick", "difficulty": diff_id})
+	set_difficulty(diff_id)
 
 func _refresh_character_button() -> void:
 	if character_button == null:
@@ -256,16 +341,18 @@ func _release_stale_focus() -> void:
 func _rebuild_focus_buttons() -> void:
 	_focus_buttons.clear()
 	if hub_panel != null and hub_panel.visible:
-		for btn in [distort_button, character_button, rest_button, pc_box_button, journal_button, bag_button, garden_button]:
+		for btn in [distort_button, character_button, difficulty_button, rest_button, pc_box_button, journal_button, bag_button, garden_button]:
 			if btn != null and btn.visible and not btn.disabled: _focus_buttons.append(btn)
 	elif starter_pick_panel != null and starter_pick_panel.visible and starter_cities_vbox != null:
 		for ch in starter_cities_vbox.get_children():
 			if ch is Button and not (ch as Button).disabled: _focus_buttons.append(ch as Button)
+		for dbtn in [diff_standard_button, diff_challenging_button, diff_hardcore_button]:
+			if dbtn != null and dbtn.visible and not dbtn.disabled: _focus_buttons.append(dbtn)
 	_focus_index = 0 if not _focus_buttons.is_empty() else -1; _refresh_focus_visuals()
 
 func _refresh_focus_visuals() -> void:
 	var cur := get_focused_button()
-	for btn in [distort_button, character_button, rest_button, pc_box_button, journal_button, bag_button, garden_button]:
+	for btn in [distort_button, character_button, difficulty_button, rest_button, pc_box_button, journal_button, bag_button, garden_button]:
 		if btn == null: continue
 		if btn.disabled:
 			btn.add_theme_stylebox_override("disabled", _make_btn_style(FILL_DISABLED, BORDER_IDLE, 1))
@@ -274,6 +361,30 @@ func _refresh_focus_visuals() -> void:
 		var sb := _make_btn_style(FILL_SELECT if sel else FILL_IDLE, BORDER_SELECT if sel else BORDER_IDLE, 3 if sel else 2)
 		for sk in ["normal", "hover", "pressed"]: btn.add_theme_stylebox_override(sk, sb)
 		for ck in ["font_color", "font_hover_color", "font_pressed_color"]: btn.add_theme_color_override(ck, INK_DARK)
+	var diff_pairs := [
+		[diff_standard_button, "standard"],
+		[diff_challenging_button, "challenging"],
+		[diff_hardcore_button, "hardcore"],
+	]
+	for pair in diff_pairs:
+		var dbtn: Button = pair[0] as Button
+		if dbtn == null: continue
+		var is_chosen: bool = (_selected_difficulty == str(pair[1]))
+		var is_focused: bool = (dbtn == cur)
+		var fill := FILL_SELECT if is_focused else (FILL_ACTIVE_CHOICE if is_chosen else FILL_IDLE)
+		var border := BORDER_SELECT if is_focused else (BORDER_ACTIVE_CHOICE if is_chosen else BORDER_IDLE)
+		var bw := 3 if (is_focused or is_chosen) else 2
+		var sb := _make_btn_style(fill, border, bw)
+		for sk in ["normal", "hover", "pressed"]: dbtn.add_theme_stylebox_override(sk, sb)
+		for ck in ["font_color", "font_hover_color", "font_pressed_color"]: dbtn.add_theme_color_override(ck, INK_DARK)
+	if starter_cities_vbox != null:
+		for ch in starter_cities_vbox.get_children():
+			if ch is Button:
+				var cbtn := ch as Button
+				var csel := (cbtn == cur)
+				var csb := _make_btn_style(FILL_SELECT if csel else FILL_IDLE, BORDER_SELECT if csel else BORDER_IDLE, 3 if csel else 2)
+				for sk in ["normal", "hover", "pressed"]: cbtn.add_theme_stylebox_override(sk, csb)
+				for ck in ["font_color", "font_hover_color", "font_pressed_color"]: cbtn.add_theme_color_override(ck, INK_DARK)
 
 func _on_hub_button_hovered(btn: Button) -> void:
 	var idx := _focus_buttons.find(btn) if (btn != null and not btn.disabled) else -1
@@ -292,6 +403,18 @@ func _unhandled_input(event: InputEvent) -> void:
 		KEY_UP, KEY_W:
 			_focus_index = posmod(_focus_index - 1, _focus_buttons.size()); _refresh_focus_visuals()
 			_play_ui_sfx("menu_select", "menu_move", {"index": _focus_index}); get_viewport().set_input_as_handled()
+		KEY_LEFT, KEY_A:
+			if starter_pick_panel != null and starter_pick_panel.visible:
+				var di := DIFFICULTY_ORDER.find(_selected_difficulty)
+				set_difficulty(DIFFICULTY_ORDER[posmod(di - 1, DIFFICULTY_ORDER.size())])
+				_play_ui_sfx("menu_select", "menu_move", {"difficulty": _selected_difficulty})
+				get_viewport().set_input_as_handled()
+		KEY_RIGHT, KEY_D:
+			if starter_pick_panel != null and starter_pick_panel.visible:
+				var di := DIFFICULTY_ORDER.find(_selected_difficulty)
+				set_difficulty(DIFFICULTY_ORDER[posmod(di + 1, DIFFICULTY_ORDER.size())])
+				_play_ui_sfx("menu_select", "menu_move", {"difficulty": _selected_difficulty})
+				get_viewport().set_input_as_handled()
 		KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z:
 			var b := get_focused_button()
 			if b != null and not b.disabled: b.pressed.emit()
