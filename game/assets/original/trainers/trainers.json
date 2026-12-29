@@ -26,7 +26,8 @@
       "crew": "seawall",
       "main": "#204870",
       "mark": "#f07018",
-      "skin": "#9a6840"
+      "skin": "#9a6840",
+      "eyes": 1
     },
     {
       "id": "bridget",
@@ -62,7 +63,8 @@
       "crew": "marquee",
       "main": "#8a1c30",
       "mark": "#e0b830",
-      "skin": "#6e4a30"
+      "skin": "#6e4a30",
+      "eyes": 1
     },
     {
       "id": "mirela",
@@ -80,7 +82,8 @@
       "crew": "marquee",
       "main": "#8a1c30",
       "mark": "#e0b830",
-      "skin": "#f4d4b0"
+      "skin": "#f4d4b0",
+      "eyes": 1
     },
     {
       "id": "ottoline",
@@ -89,7 +92,8 @@
       "crew": "marquee",
       "main": "#8a1c30",
       "mark": "#e0b830",
-      "skin": "#9a6840"
+      "skin": "#9a6840",
+      "eyes": 1
     },
     {
       "id": "aurora",
@@ -107,7 +111,8 @@
       "crew": "",
       "main": "#6f92b4",
       "mark": "#e8784c",
-      "skin": "#cc9468"
+      "skin": "#cc9468",
+      "eyes": 1
     },
     {
       "id": "horatio",

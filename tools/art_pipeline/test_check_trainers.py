@@ -158,6 +158,33 @@ class CheckTrainersTests(unittest.TestCase):
         im.set(33, 16, WHITE)
         self.says(ct.check_battle(im, ROW), "battle: no pair of clear eyes")
 
+    def test_a_tilted_head(self) -> None:
+        """One eye may stand up to two rows higher than the other, never three (Decision 180)."""
+        for up, good in ((1, True), (2, True), (3, False)):
+            im = good_battle()
+            fill(im, 34, 16, 36, 17, SKIN)
+            im.set(34, 16 - up, INK)
+            im.set(35, 16 - up, WHITE)
+            bad = ct.check_battle(im, ROW)
+            self.assertEqual(bad == [], good, bad)
+
+    def test_a_face_from_the_side(self) -> None:
+        """One clear eye is enough only for the people whose row says so, and a dot without a white is never one."""
+        im = good_battle()
+        fill(im, 34, 16, 36, 17, SKIN)
+        self.says(ct.check_battle(im, ROW), "battle: no pair of clear eyes")
+        self.assertEqual(ct.check_battle(im, dict(ROW, eyes=1)), [])
+        im.set(27, 16, SKIN)
+        self.says(ct.check_battle(im, dict(ROW, eyes=1)), "battle: no clear eye")
+
+    def test_two_people_in_one_pose(self) -> None:
+        """A squat shape beside a tall one is fine; the same stance twice is not (Decision 180)."""
+        wide = al.Image(64, 64)
+        fill(wide, 4, 33, 60, 63, MAIN)
+        self.assertEqual(ct.check_set({"a": good_battle(), "b": wide}), [])
+        self.says(ct.check_set({"a": good_battle(), "b": moved(good_battle(), 6, 0), "c": wide}), "a and b share 1.00 of their outline")
+        self.assertEqual(ct.check_set({"a": good_battle()}), [])
+
     def test_a_coloured_iris_needs_a_lash(self) -> None:
         blue = gba((56, 88, 152))
         im = good_battle()
