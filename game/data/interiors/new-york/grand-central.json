@@ -19,10 +19,10 @@
         "#MMMMMMMMMMMMMMMMMMMM#",
         "#MMMMMMMMMMMMMMMMMMMM#",
         "##########MM##########",
-        "#=========MM=========#",
-        "#MMMdMMMMMMMMMMMMMMMM#",
+        "#===d=====MM=========#",
         "#MMMMMMMMMMMMMMMMMMMM#",
-        "#MMMdMMMMMMMMMMMMMMMM#",
+        "#MMMMMMMMMMMMMMMMMMMM#",
+        "#MMMMMMMMMMMMMMMMMMMM#",
         "######################",
         "#=================d==#",
         "#MMMMMMMMMMMMMMMMMMMM#",
@@ -52,12 +52,12 @@
         {
           "at": [
             4,
-            8
+            7
           ],
           "to_floor": "B1",
           "to": [
             18,
-            18
+            17
           ],
           "dir": "down"
         }
@@ -151,6 +151,69 @@
             20,
             18
           ]
+        },
+        {
+          "fixture": "em_potted_tree_1x2",
+          "at": [
+            1,
+            4
+          ]
+        },
+        {
+          "fixture": "em_potted_tree_1x2",
+          "at": [
+            20,
+            4
+          ]
+        },
+        {
+          "fixture": "em_sofa_2x2",
+          "at": [
+            6,
+            8
+          ]
+        },
+        {
+          "fixture": "em_sofa_2x2",
+          "at": [
+            14,
+            8
+          ]
+        },
+        {
+          "fixture": "em_trash_can_1x2",
+          "at": [
+            20,
+            7
+          ]
+        },
+        {
+          "fixture": "em_painting_meadow_2x2",
+          "at": [
+            14,
+            11
+          ]
+        },
+        {
+          "fixture": "em_trash_can_1x2",
+          "at": [
+            1,
+            12
+          ]
+        },
+        {
+          "fixture": "em_sofa_2x2",
+          "at": [
+            3,
+            14
+          ]
+        },
+        {
+          "fixture": "em_sofa_2x2",
+          "at": [
+            17,
+            15
+          ]
         }
       ],
       "npcs": [
@@ -237,10 +300,10 @@
         "#MMMMMMMMMMMMMMMMMMMM#",
         "#MMMMMMMMMMMMMMMMMMMM#",
         "##########MM##########",
-        "#=========MM=========#",
+        "#=========MM======U==#",
         "#MMMMMMMMMMMMMMMMMMMM#",
         "#MMMMMMMMMMMMMMMMMMMM#",
-        "#MMMMMMMMMMMMMMMMMUMM#",
+        "#MMMMMMMMMMMMMMMMMMMM#",
         "#MMMMMMMMMMMMMMMMMMMM#",
         "######################"
       ],
@@ -261,12 +324,12 @@
         {
           "at": [
             18,
-            19
+            16
           ],
           "to_floor": "1F",
           "to": [
             4,
-            9
+            8
           ],
           "dir": "up"
         }
@@ -365,6 +428,27 @@
             3,
             18
           ]
+        },
+        {
+          "stamp": "int_plaster_rubble",
+          "at": [
+            6,
+            8
+          ]
+        },
+        {
+          "stamp": "int_plaster_rubble",
+          "at": [
+            7,
+            13
+          ]
+        },
+        {
+          "stamp": "int_plaster_rubble",
+          "at": [
+            13,
+            19
+          ]
         }
       ],
       "fixtures": [
@@ -380,6 +464,104 @@
           "at": [
             12,
             2
+          ]
+        },
+        {
+          "fixture": "em_wall_pilaster_1x2",
+          "at": [
+            3,
+            5
+          ]
+        },
+        {
+          "fixture": "em_wall_pilaster_1x2",
+          "at": [
+            18,
+            5
+          ]
+        },
+        {
+          "fixture": "em_wall_pilaster_1x2",
+          "at": [
+            3,
+            10
+          ]
+        },
+        {
+          "fixture": "em_wall_pilaster_1x2",
+          "at": [
+            18,
+            10
+          ]
+        },
+        {
+          "fixture": "em_wall_pilaster_1x2",
+          "at": [
+            3,
+            15
+          ]
+        },
+        {
+          "fixture": "em_wall_pilaster_1x2",
+          "at": [
+            14,
+            15
+          ]
+        },
+        {
+          "fixture": "em_bookshelf_2x2",
+          "at": [
+            5,
+            1
+          ]
+        },
+        {
+          "fixture": "em_sofa_2x2",
+          "at": [
+            14,
+            7
+          ]
+        },
+        {
+          "fixture": "em_trash_can_1x2",
+          "at": [
+            1,
+            6
+          ]
+        },
+        {
+          "fixture": "em_wood_table_2x2",
+          "at": [
+            14,
+            13
+          ]
+        },
+        {
+          "fixture": "em_chair_e_1x1",
+          "at": [
+            13,
+            14
+          ]
+        },
+        {
+          "fixture": "em_trash_can_1x2",
+          "at": [
+            20,
+            11
+          ]
+        },
+        {
+          "fixture": "em_sofa_2x2",
+          "at": [
+            9,
+            18
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            20,
+            19
           ]
         }
       ],

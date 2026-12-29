@@ -127,7 +127,7 @@
         {"fixture": "em_chair_w_1x1", "at": [5, 6]},
         {"fixture": "em_bookshelf_2x2", "at": [4, 9]},
         {"fixture": "em_potted_plant_1x2", "at": [0, 9]},
-        {"fixture": "em_wall_notice_1x2", "at": [14, 7]}
+        {"fixture": "em_wall_notice_1x2", "at": [17, 7]}
       ],
       "npcs": [],
       "items": [

@@ -37,7 +37,7 @@ const EXPECTED_INTERIORS: Dictionary = {
 	"pittsburgh:hot-metal-bridge": {
 		"floors": 1,
 		"haunted": false,
-		"sha256": "301669b37eac3ce356636a2c8327ca4d00d2b0f39a55b4639fc6576ec1ea2267",
+		"sha256": "b9a8c311f2d9439238c0d2e04e273a7b20f7b810188ed1b1170e8537c29ac704",
 	},
 	"pittsburgh:oakland-hospital": {
 		"floors": 1,

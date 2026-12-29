@@ -653,6 +653,12 @@
         "metatile": 531,
         "layer": "full"
       },
+      "wall_top": {
+        "primary": "pri16",
+        "tileset": "sec41",
+        "metatile": 529,
+        "layer": "full"
+      },
       "partition_top_w": {
         "primary": "pri16",
         "tileset": "sec41",
@@ -854,6 +860,62 @@
             "layer": "l1"
           }
         ]
+      ],
+      "railing": [
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 605,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 617,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 606,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 608,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 610,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 616,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 618,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 613,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 614,
+          "layer": "l1"
+        }
       ]
     },
     "museum_tile": {
@@ -872,6 +934,12 @@
         "primary": "pri16",
         "tileset": "sec24",
         "metatile": 524,
+        "layer": "full"
+      },
+      "wall_top": {
+        "primary": "pri16",
+        "tileset": "sec24",
+        "metatile": 574,
         "layer": "full"
       },
       "partition_top_w": {
@@ -1075,6 +1143,62 @@
             "layer": "l1"
           }
         ]
+      ],
+      "railing": [
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 605,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 617,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 606,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 608,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 610,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 616,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 618,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 613,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 614,
+          "layer": "l1"
+        }
       ]
     },
     "space_tech": {
@@ -1092,7 +1216,13 @@
       "wall_lower": {
         "primary": "pri00",
         "tileset": "sec29",
-        "metatile": 697,
+        "metatile": 545,
+        "layer": "full"
+      },
+      "wall_top": {
+        "primary": "pri00",
+        "tileset": "sec29",
+        "metatile": 522,
         "layer": "full"
       },
       "partition_top_w": {
@@ -1296,6 +1426,62 @@
             "layer": "l1"
           }
         ]
+      ],
+      "railing": [
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 605,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 617,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 606,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 608,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 610,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 616,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 618,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 613,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 614,
+          "layer": "l1"
+        }
       ]
     },
     "hall_marble": {
@@ -1314,6 +1500,12 @@
         "primary": "pri16",
         "tileset": "sec43",
         "metatile": 615,
+        "layer": "full"
+      },
+      "wall_top": {
+        "primary": "pri16",
+        "tileset": "sec43",
+        "metatile": 619,
         "layer": "full"
       },
       "partition_top_w": {
@@ -1517,6 +1709,62 @@
             "layer": "l1"
           }
         ]
+      ],
+      "railing": [
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 605,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 617,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 606,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 608,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 610,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 616,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 618,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 613,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 614,
+          "layer": "l1"
+        }
       ]
     },
     "clinic_clean": {
@@ -1534,7 +1782,13 @@
       "wall_lower": {
         "primary": "pri16",
         "tileset": "sec18",
-        "metatile": 518,
+        "metatile": 531,
+        "layer": "full"
+      },
+      "wall_top": {
+        "primary": "pri16",
+        "tileset": "sec18",
+        "metatile": 591,
         "layer": "full"
       },
       "partition_top_w": {
@@ -1738,6 +1992,62 @@
             "layer": "l1"
           }
         ]
+      ],
+      "railing": [
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 605,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 617,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 606,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 608,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 610,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 616,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 618,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 613,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 614,
+          "layer": "l1"
+        }
       ]
     },
     "stone_shrine": {
@@ -1756,6 +2066,12 @@
         "primary": "pri00",
         "tileset": "sec29",
         "metatile": 759,
+        "layer": "full"
+      },
+      "wall_top": {
+        "primary": "pri00",
+        "tileset": "sec29",
+        "metatile": 748,
         "layer": "full"
       },
       "partition_top_w": {
@@ -1959,6 +2275,62 @@
             "layer": "l1"
           }
         ]
+      ],
+      "railing": [
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 605,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 617,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 606,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 608,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 610,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 616,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 618,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 613,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 614,
+          "layer": "l1"
+        }
       ]
     },
     "abandoned_wood": {
@@ -1977,6 +2349,12 @@
         "primary": "pri00",
         "tileset": "sec56",
         "metatile": 528,
+        "layer": "full"
+      },
+      "wall_top": {
+        "primary": "pri00",
+        "tileset": "sec56",
+        "metatile": 575,
         "layer": "full"
       },
       "partition_top_w": {
@@ -2180,6 +2558,62 @@
             "layer": "l1"
           }
         ]
+      ],
+      "railing": [
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 605,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 617,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 606,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 608,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 610,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 616,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 618,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 613,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 614,
+          "layer": "l1"
+        }
       ]
     },
     "cottage_wood": {
@@ -2198,6 +2632,12 @@
         "primary": "pri16",
         "tileset": "sec47",
         "metatile": 525,
+        "layer": "full"
+      },
+      "wall_top": {
+        "primary": "pri16",
+        "tileset": "sec47",
+        "metatile": 773,
         "layer": "full"
       },
       "partition_top_w": {
@@ -2401,6 +2841,62 @@
             "layer": "l1"
           }
         ]
+      ],
+      "railing": [
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 605,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 617,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 606,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 608,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 610,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 616,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 618,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 613,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 614,
+          "layer": "l1"
+        }
       ]
     },
     "cottage_rowhouse": {
@@ -2419,6 +2915,12 @@
         "primary": "pri16",
         "tileset": "sec42",
         "metatile": 604,
+        "layer": "full"
+      },
+      "wall_top": {
+        "primary": "pri16",
+        "tileset": "sec42",
+        "metatile": 520,
         "layer": "full"
       },
       "partition_top_w": {
@@ -2622,7 +3124,228 @@
             "layer": "full"
           }
         ]
+      ],
+      "railing": [
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 605,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 617,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 606,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 608,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 610,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 616,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 618,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 613,
+          "layer": "l1"
+        },
+        {
+          "primary": "pri00",
+          "tileset": "sec29",
+          "metatile": 614,
+          "layer": "l1"
+        }
       ]
+    }
+  },
+  "indoor_wall_tops": {
+    "gallery_wood": {
+      "tile": "wall_top",
+      "rim": [
+        [
+          0,
+          8
+        ],
+        [
+          1,
+          8
+        ],
+        [
+          2,
+          8
+        ]
+      ],
+      "fill": [
+        8,
+        8
+      ],
+      "top_rim": 1,
+      "band": 1
+    },
+    "museum_tile": {
+      "tile": "wall_top",
+      "rim": [
+        [
+          0,
+          8
+        ],
+        [
+          1,
+          8
+        ]
+      ],
+      "fill": [
+        8,
+        8
+      ],
+      "top_rim": 1,
+      "band": 3
+    },
+    "space_tech": {
+      "tile": "wall_top",
+      "rim": [
+        [
+          1,
+          8
+        ]
+      ],
+      "fill": [
+        8,
+        8
+      ],
+      "top_rim": 1,
+      "band": 5
+    },
+    "hall_marble": {
+      "tile": "wall_top",
+      "rim": [
+        [
+          1,
+          8
+        ]
+      ],
+      "fill": [
+        8,
+        8
+      ],
+      "top_rim": 1,
+      "band": 3
+    },
+    "clinic_clean": {
+      "tile": "wall_top",
+      "rim": [
+        [
+          1,
+          8
+        ],
+        [
+          2,
+          8
+        ]
+      ],
+      "fill": [
+        8,
+        8
+      ],
+      "top_rim": 1,
+      "band": 4
+    },
+    "stone_shrine": {
+      "tile": "wall_top",
+      "rim": [
+        [
+          0,
+          4
+        ],
+        [
+          1,
+          4
+        ]
+      ],
+      "fill": [
+        3,
+        4
+      ],
+      "top_rim": 2,
+      "band": 2
+    },
+    "abandoned_wood": {
+      "tile": "wall_top",
+      "rim": [
+        [
+          0,
+          8
+        ],
+        [
+          5,
+          8
+        ]
+      ],
+      "fill": [
+        2,
+        8
+      ],
+      "top_rim": 1,
+      "band": 4
+    },
+    "cottage_wood": {
+      "tile": "wall_top",
+      "rim": [
+        [
+          1,
+          8
+        ],
+        [
+          2,
+          8
+        ]
+      ],
+      "fill": [
+        8,
+        8
+      ],
+      "top_rim": 1,
+      "band": 4
+    },
+    "cottage_rowhouse": {
+      "tile": "wall_top",
+      "rim": [
+        [
+          0,
+          1
+        ]
+      ],
+      "fill": [
+        8,
+        1
+      ],
+      "top_rim": 1,
+      "band": 3
     }
   },
   "indoor_fixtures": {

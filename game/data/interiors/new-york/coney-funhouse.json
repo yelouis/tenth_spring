@@ -78,6 +78,41 @@
             4,
             0
           ]
+        },
+        {
+          "stamp": "int_supply_crate",
+          "at": [
+            1,
+            2
+          ]
+        },
+        {
+          "stamp": "int_supply_crate",
+          "at": [
+            16,
+            2
+          ]
+        },
+        {
+          "stamp": "int_plaster_rubble",
+          "at": [
+            5,
+            4
+          ]
+        },
+        {
+          "stamp": "int_plaster_rubble",
+          "at": [
+            6,
+            8
+          ]
+        },
+        {
+          "stamp": "int_wall_cobweb_crack",
+          "at": [
+            14,
+            5
+          ]
         }
       ],
       "fixtures": [
@@ -86,6 +121,20 @@
           "at": [
             17,
             10
+          ]
+        },
+        {
+          "fixture": "em_stool_1x1",
+          "at": [
+            6,
+            10
+          ]
+        },
+        {
+          "fixture": "em_trash_can_1x2",
+          "at": [
+            1,
+            6
           ]
         }
       ],

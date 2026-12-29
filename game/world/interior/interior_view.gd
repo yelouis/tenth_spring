@@ -133,6 +133,7 @@ var _lamp_lights: LampLights = null
 var _backdrop: ColorRect = null
 var _tile_layer: TileMapLayer = null
 var _overlay_tile_layer: TileMapLayer = null
+var _wall_tops_image: Image = null # the tops of this floor's walls, 16 px a tile, or null (WallTops)
 var _floor_dais_layer: Node2D = null
 var _floor_flat_layer: Node2D = null
 var _ysort_layer: Node2D = null
@@ -384,6 +385,10 @@ func _sample_base_world_px(world_px: Vector2, atlas_img: Image) -> Color:
 		var cell := Vector2i(int(floor(world_px.x / float(TILE_PX))), int(floor(world_px.y / float(TILE_PX))))
 		var local := Vector2i(int(floor(world_px.x)) - cell.x * TILE_PX, int(floor(world_px.y)) - cell.y * TILE_PX)
 		dst = _blend_tile_cell_px(dst, _tile_layer, atlas_img, cell, local)
+		if _wall_tops_image != null:
+			var tp := Vector2i(world_px / STAMP_SCALE)
+			if Rect2i(Vector2i.ZERO, _wall_tops_image.get_size()).has_point(tp) and _wall_tops_image.get_pixelv(tp).a > 0.0:
+				dst = _wall_tops_image.get_pixelv(tp)
 		dst = _blend_tile_cell_px(dst, _overlay_tile_layer, atlas_img, cell, local)
 	return dst
 
@@ -547,6 +552,7 @@ func _clear_scene() -> void:
 	_backdrop = null
 	_tile_layer = null
 	_overlay_tile_layer = null
+	_wall_tops_image = null
 	_floor_dais_layer = null
 	_floor_flat_layer = null
 	_ysort_layer = null
@@ -660,6 +666,19 @@ func _rebuild_scene(cache_dir: String, force_fallback: bool) -> void:
 		var bc := b_cell as Dictionary
 		_tile_layer.set_cell(bc["pos"] as Vector2i, 0, bc["atlas"] as Vector2i)
 	add_child(_tile_layer)
+
+	# the tops of walls that run up and down the screen, drawn whole with their edges
+	if WallTops.has_tops(kit_cells["parts"] as PackedByteArray):
+		_wall_tops_image = WallTops.draw_tops(w, h, kit_cells["parts"] as PackedByteArray, kit_def, _get_tile_atlas_image(), InteriorTiles.wall_top_spec(kit_id))
+	if _wall_tops_image != null:
+		var tops := Sprite2D.new()
+		tops.name = "WallTops"
+		tops.texture = ImageTexture.create_from_image(_wall_tops_image)
+		tops.centered = false
+		tops.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		tops.scale = Vector2(STAMP_SCALE, STAMP_SCALE)
+		tops.z_index = 0
+		add_child(tops)
 
 	_overlay_tile_layer = TileMapLayer.new()
 	_overlay_tile_layer.name = "IndoorOverlayTileLayer"

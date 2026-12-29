@@ -9,6 +9,7 @@ const TileAtlasBuilderRef := preload("res://rom/tile_atlas_builder.gd")
 const EmeraldBattleUiRef := preload("res://rom/emerald_battle_ui.gd")
 const GbaM4aRendererRef := preload("res://rom/gba_m4a_renderer.gd")
 const NdsSdatCriesRef := preload("res://rom/nds_sdat_cries.gd")
+const WallTopsTest := preload("res://tests/wall_tops_test.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const PlayerSpritesRef := preload("res://world/player_sprites.gd")
 const DataPackImporterRef := preload("res://rom/data_pack.gd")
@@ -424,6 +425,10 @@ func _case_env_gated_real_unified_import() -> String:
 		or int(sp.get("count", 0)) != 649 or int(sp.get("files", 0)) != 2596 or int(bi.get("count", 0)) != 649:
 		return "rom_import.json counts invalid: %s" % str(cats)
 	if not bool(iscr.call("is_cache_complete", REAL_IMPORT_CACHE)): return "real imported cache failed is_cache_complete"
+
+	AssetDBRef.clear_memory_cache()
+	var walls := WallTopsTest.real_tiles_error(REAL_IMPORT_CACHE)
+	if not walls.is_empty(): return "imported walls and railings: " + walls
 
 	AssetDBRef.clear_memory_cache()
 	var atlas: Variant = AssetDBRef.tile_atlas(REAL_IMPORT_CACHE)

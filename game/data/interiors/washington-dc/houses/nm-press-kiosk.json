@@ -66,14 +66,14 @@
           ]
         },
         {
-          "fixture": "em_chair_w_1x1",
+          "fixture": "em_chair_e_1x1",
           "at": [
             4,
             5
           ]
         },
         {
-          "fixture": "em_chair_e_1x1",
+          "fixture": "em_chair_w_1x1",
           "at": [
             7,
             5

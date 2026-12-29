@@ -60,10 +60,7 @@
         },
         {
           "fixture": "em_painting_meadow_2x2",
-          "at": [
-            4,
-            1
-          ]
+          "at": [7, 0]
         },
         {
           "fixture": "em_wood_table_2x2",
@@ -73,14 +70,14 @@
           ]
         },
         {
-          "fixture": "em_chair_w_1x1",
+          "fixture": "em_chair_e_1x1",
           "at": [
             4,
             5
           ]
         },
         {
-          "fixture": "em_chair_e_1x1",
+          "fixture": "em_chair_w_1x1",
           "at": [
             7,
             5

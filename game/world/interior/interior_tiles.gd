@@ -124,6 +124,13 @@ static func has_fixture(fixture_id: String) -> bool:
 	_ensure_cfg_loaded()
 	return _known_fixtures_cache.has(fixture_id)
 
+## Where a kit's colours for the tops of its walls are read from (WallTops.draw_tops).
+static func wall_top_spec(kit_id: String) -> Dictionary:
+	_ensure_cfg_loaded()
+	var all: Variant = _tile_map_cfg_cache.get("indoor_wall_tops", {})
+	var d: Variant = (all as Dictionary).get(kit_id, null) if all is Dictionary else null
+	return d if d is Dictionary else {}
+
 static func get_fixture_def(fixture_id: String) -> Dictionary:
 	_ensure_cfg_loaded()
 	var d: Variant = _known_fixtures_cache.get(fixture_id, null)
@@ -247,7 +254,7 @@ static func resolve_kit_cells(fd: Dictionary, kit_def: Dictionary) -> Dictionary
 	var base_cells: Array = []
 	var overlay_cells: Array = []
 	if w <= 0 or h <= 0 or tiles.size() < w * h:
-		return {"base": base_cells, "overlay": overlay_cells}
+		return {"base": base_cells, "overlay": overlay_cells, "parts": PackedByteArray()}
 
 	if kit_def.is_empty():
 		for y in range(h):
@@ -255,7 +262,7 @@ static func resolve_kit_cells(fd: Dictionary, kit_def: Dictionary) -> Dictionary
 				var cls := int(tiles[y * w + x])
 				if cls >= 0 and cls < CLASS_COUNT:
 					base_cells.append({"pos": Vector2i(x, y), "atlas": Vector2i(cls, 0)})
-		return {"base": base_cells, "overlay": overlay_cells}
+		return {"base": base_cells, "overlay": overlay_cells, "parts": PackedByteArray()}
 
 	var grid_coords: Dictionary = {}
 	var stair_mask := PackedByteArray()
@@ -316,6 +323,9 @@ static func resolve_kit_cells(fd: Dictionary, kit_def: Dictionary) -> Dictionary
 	var shw_c := _atlas_vec(kit_def.get("floor_shadow_w", [2, 0]))
 	var shnw_c := _atlas_vec(kit_def.get("floor_shadow_nw", [2, 0]))
 	var rug_mat: Variant = kit_def.get("rug_3x3", [])
+	var rail_v: Variant = kit_def.get("railing", [])
+	var rails: Array = rail_v if rail_v is Array and (rail_v as Array).size() >= WallTops.RAIL_COUNT else []
+	var parts := WallTops.parts(w, h, tiles, stair_mask)
 
 	for y in range(h):
 		for x in range(w):
@@ -327,22 +337,18 @@ static func resolve_kit_cells(fd: Dictionary, kit_def: Dictionary) -> Dictionary
 			var atlas_v := Vector2i(cls, 0)
 			if cls == TILE_INT_VOID_BLACK or cls == TILE_INT_PIT_CHASM:
 				atlas_v = void_c
-			elif cls == TILE_INT_WALL_TOP:
-				var south_cls := int(tiles[(y + 1) * w + x]) if (y + 1 < h) else TILE_INT_VOID_BLACK
-				if south_cls == TILE_INT_WALL_FACE or south_cls == TILE_INT_STAIRS_UP or south_cls == TILE_INT_STAIRS_DOWN:
+			elif WallTops.is_wall_class(cls):
+				var part := int(parts[y * w + x])
+				if part == WallTops.PART_LOWER:
+					atlas_v = wl_c
+				elif part == WallTops.PART_UPPER:
 					atlas_v = wu_c
 				else:
+					# the wall's top: WallTops draws it over these, whole and with its edges
 					var has_w_wall := (x > 0 and int(tiles[y * w + (x - 1)]) == TILE_INT_WALL_TOP)
 					var has_e_wall := (x + 1 < w and int(tiles[y * w + (x + 1)]) == TILE_INT_WALL_TOP)
-					if not has_w_wall:
-						atlas_v = pw_c
-					elif not has_e_wall:
-						atlas_v = pe_c
-					else:
-						atlas_v = ph_c
-			elif cls == TILE_INT_WALL_FACE:
-				atlas_v = wl_c
-			elif cls in [TILE_INT_FLOOR_MARBLE, TILE_INT_FLOOR_WOOD, TILE_INT_FLOOR_STONE, TILE_INT_CARPET_RUNNER]:
+					atlas_v = pw_c if not has_w_wall else (pe_c if not has_e_wall else ph_c)
+			elif cls in [TILE_INT_FLOOR_MARBLE, TILE_INT_FLOOR_WOOD, TILE_INT_FLOOR_STONE, TILE_INT_CARPET_RUNNER] or (cls == TILE_INT_RAILING and not rails.is_empty()):
 				var north_cls := int(tiles[(y - 1) * w + x]) if y > 0 else TILE_INT_VOID_BLACK
 				var west_cls := int(tiles[y * w + (x - 1)]) if x > 0 else TILE_INT_VOID_BLACK
 				var north_stair := (y > 0 and stair_mask[(y - 1) * w + x] != 0)
@@ -365,8 +371,10 @@ static func resolve_kit_cells(fd: Dictionary, kit_def: Dictionary) -> Dictionary
 					var ry_i := 0 if not rn else (2 if not rs_b else 1)
 					var rcell: Array = ((rug_mat as Array)[ry_i] as Array)[rx_i]
 					overlay_cells.append({"pos": p, "atlas": Vector2i(int(rcell[0]), int(rcell[1]))})
+				elif cls == TILE_INT_RAILING:
+					overlay_cells.append({"pos": p, "atlas": _atlas_vec(rails[WallTops.railing_piece(w, h, tiles, x, y)])})
 			base_cells.append({"pos": p, "atlas": atlas_v})
-	return {"base": base_cells, "overlay": overlay_cells}
+	return {"base": base_cells, "overlay": overlay_cells, "parts": parts}
 
 static func _atlas_vec(v: Variant) -> Vector2i:
 	if v is Array and (v as Array).size() >= 2:

@@ -71,6 +71,13 @@
             6
           ],
           "gate_id": "gate_stair"
+        },
+        {
+          "stamp": "int_supply_crate",
+          "at": [
+            1,
+            4
+          ]
         }
       ],
       "fixtures": [
@@ -100,6 +107,55 @@
           "at": [
             7,
             0
+          ]
+        },
+        {
+          "fixture": "em_trash_can_1x2",
+          "at": [
+            18,
+            1
+          ]
+        },
+        {
+          "fixture": "em_bookshelf_2x2",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "fixture": "em_wood_table_2x2",
+          "at": [
+            10,
+            3
+          ]
+        },
+        {
+          "fixture": "em_chair_e_1x1",
+          "at": [
+            9,
+            4
+          ]
+        },
+        {
+          "fixture": "em_chair_w_1x1",
+          "at": [
+            12,
+            4
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            1,
+            13
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            18,
+            13
           ]
         }
       ],
@@ -168,11 +224,11 @@
         "#................#",
         "#................#",
         "########..########",
-        "#=======..=======#",
+        "#==U====..=======#",
         "#................#",
         "#................#",
         "#................#",
-        "#..U.............#",
+        "#................#",
         "#................#",
         "##################"
       ],
@@ -193,12 +249,12 @@
         {
           "at": [
             3,
-            11
+            7
           ],
           "to_floor": "3F",
           "to": [
             3,
-            10
+            7
           ],
           "dir": "up"
         }
@@ -230,9 +286,87 @@
             6
           ],
           "gate_id": "gate_spiral"
+        },
+        {
+          "stamp": "int_supply_crate",
+          "at": [
+            1,
+            2
+          ]
+        },
+        {
+          "stamp": "int_plaster_rubble",
+          "at": [
+            11,
+            10
+          ]
+        },
+        {
+          "stamp": "int_wall_cobweb_crack",
+          "at": [
+            11,
+            6
+          ]
         }
       ],
-      "fixtures": [],
+      "fixtures": [
+        {
+          "fixture": "em_wall_map_2x2",
+          "at": [
+            4,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_window_2x2",
+          "at": [
+            9,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wood_table_2x2",
+          "at": [
+            5,
+            3
+          ]
+        },
+        {
+          "fixture": "em_chair_e_1x1",
+          "at": [
+            4,
+            4
+          ]
+        },
+        {
+          "fixture": "em_chair_w_1x1",
+          "at": [
+            7,
+            4
+          ]
+        },
+        {
+          "fixture": "em_cot_bed_2x2",
+          "at": [
+            1,
+            10
+          ]
+        },
+        {
+          "fixture": "em_trash_can_1x2",
+          "at": [
+            16,
+            7
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            16,
+            11
+          ]
+        }
+      ],
       "npcs": [],
       "items": [],
       "signs": []
@@ -251,10 +385,10 @@
         "#..............#",
         "#..............#",
         "#######..#######",
-        "#======..======#",
+        "#==d===..======#",
         "#..............#",
         "#..............#",
-        "#..d...........#",
+        "#..............#",
         "#..............#",
         "#..............#",
         "#..............#",
@@ -265,12 +399,12 @@
         {
           "at": [
             3,
-            9
+            6
           ],
           "to_floor": "2F",
           "to": [
             3,
-            2
+            8
           ],
           "dir": "down"
         }
@@ -310,9 +444,66 @@
             0
           ],
           "capstone": true
+        },
+        {
+          "stamp": "int_obs_slit_window",
+          "at": [
+            3,
+            0
+          ]
+        },
+        {
+          "stamp": "int_obs_slit_window",
+          "at": [
+            11,
+            0
+          ]
+        },
+        {
+          "stamp": "int_plaster_rubble",
+          "at": [
+            4,
+            9
+          ]
         }
       ],
-      "fixtures": [],
+      "fixtures": [
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            1,
+            1
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            14,
+            1
+          ]
+        },
+        {
+          "fixture": "em_sofa_2x2",
+          "at": [
+            6,
+            9
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            1,
+            11
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            14,
+            11
+          ]
+        }
+      ],
       "npcs": [],
       "items": [],
       "signs": []

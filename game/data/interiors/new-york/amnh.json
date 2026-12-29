@@ -84,6 +84,34 @@
             19,
             12
           ]
+        },
+        {
+          "stamp": "int_glass_case",
+          "at": [
+            4,
+            9
+          ]
+        },
+        {
+          "stamp": "int_glass_case",
+          "at": [
+            8,
+            11
+          ]
+        },
+        {
+          "stamp": "int_glass_case",
+          "at": [
+            13,
+            11
+          ]
+        },
+        {
+          "stamp": "int_glass_case",
+          "at": [
+            17,
+            9
+          ]
         }
       ],
       "fixtures": [
@@ -106,6 +134,55 @@
           "at": [
             1,
             3
+          ]
+        },
+        {
+          "fixture": "em_wall_map_2x2",
+          "at": [
+            4,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_window_2x2",
+          "at": [
+            8,
+            0
+          ]
+        },
+        {
+          "fixture": "em_wall_window_2x2",
+          "at": [
+            12,
+            0
+          ]
+        },
+        {
+          "fixture": "em_potted_tree_1x2",
+          "at": [
+            1,
+            13
+          ]
+        },
+        {
+          "fixture": "em_potted_tree_1x2",
+          "at": [
+            20,
+            13
+          ]
+        },
+        {
+          "fixture": "em_sofa_2x2",
+          "at": [
+            17,
+            6
+          ]
+        },
+        {
+          "fixture": "em_trash_can_1x2",
+          "at": [
+            20,
+            1
           ]
         }
       ],
@@ -269,9 +346,122 @@
             14
           ],
           "capstone": true
+        },
+        {
+          "stamp": "int_supply_crate",
+          "at": [
+            19,
+            8
+          ]
+        },
+        {
+          "stamp": "int_supply_crate",
+          "at": [
+            19,
+            3
+          ]
+        },
+        {
+          "stamp": "int_glass_case",
+          "at": [
+            4,
+            14
+          ]
+        },
+        {
+          "stamp": "int_glass_case",
+          "at": [
+            16,
+            14
+          ]
+        },
+        {
+          "stamp": "int_plaster_rubble",
+          "at": [
+            7,
+            9
+          ]
+        },
+        {
+          "stamp": "int_wall_cobweb_crack",
+          "at": [
+            13,
+            5
+          ]
+        },
+        {
+          "stamp": "int_undercroft_pillar",
+          "at": [
+            8,
+            8
+          ]
+        },
+        {
+          "stamp": "int_undercroft_pillar",
+          "at": [
+            13,
+            8
+          ]
         }
       ],
-      "fixtures": [],
+      "fixtures": [
+        {
+          "fixture": "em_bookshelf_2x2",
+          "at": [
+            2,
+            1
+          ]
+        },
+        {
+          "fixture": "em_bookshelf_2x2",
+          "at": [
+            4,
+            1
+          ]
+        },
+        {
+          "fixture": "em_wood_table_2x2",
+          "at": [
+            12,
+            3
+          ]
+        },
+        {
+          "fixture": "em_chair_e_1x1",
+          "at": [
+            11,
+            4
+          ]
+        },
+        {
+          "fixture": "em_chair_w_1x1",
+          "at": [
+            14,
+            4
+          ]
+        },
+        {
+          "fixture": "em_trash_can_1x2",
+          "at": [
+            20,
+            6
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            1,
+            15
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            20,
+            15
+          ]
+        }
+      ],
       "npcs": [],
       "items": [],
       "signs": []
