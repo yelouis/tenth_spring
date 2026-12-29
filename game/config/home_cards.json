@@ -1,0 +1,9 @@
+{
+  "comment": "Where is home? (Decision 170): one row for every built city. card: a 92 x 64 picture in assets/original/ui made from the city's own landmark drawings; line: what the message box says of it, at most two lines of 208 game pixels.",
+  "cards": {
+    "city:new-york": {"card": "home_card_new-york.png", "line": "Towers in the clouds, and trains\nunder the streets."},
+    "city:philadelphia": {"card": "home_card_philadelphia.png", "line": "An old bell, long steps, and a market\nunder the trains."},
+    "city:pittsburgh": {"card": "home_card_pittsburgh.png", "line": "Three rivers, and more bridges than\nanybody can count."},
+    "city:washington-dc": {"card": "home_card_washington-dc.png", "line": "White marble, cherry trees, and\na very long lawn."}
+  }
+}

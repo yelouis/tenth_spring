@@ -205,6 +205,14 @@ func get_current_floor() -> Dictionary:
 	var floors: Array = _compiled.get("floors", [])
 	return floors[_floor_index] as Dictionary if _floor_index >= 0 and _floor_index < floors.size() else {}
 
+func load_stamp_texture(rel_path: String) -> Texture2D:
+	return _load_stamp_texture(rel_path)
+
+## For a room somebody else walks in (the home): what is solid is made solid, and the walker stands among the furniture.
+func host_walker(walker: Node2D) -> void:
+	_rebuild_block_mask()
+	_ysort_layer.add_child(walker)
+
 func get_darkness_canvas() -> CanvasLayer:
 	return _darkness_canvas
 
@@ -224,6 +232,7 @@ func get_place_id() -> String:
 	if not pid.is_empty(): return pid
 	pid = Neighbourhoods.place_id_from_interior(str(_compiled.get("id", "")))
 	if not pid.is_empty(): return pid
+	if parent_aid == "home": return ""                             # the player's own room lies in no city
 	printerr("[PLACE MISSING] InteriorView.get_place_id: cannot resolve place_id for interior='%s' area='%s'" % [str(_compiled.get("id", "")), parent_aid])
 	return ""
 
@@ -642,6 +651,7 @@ func _rebuild_scene(cache_dir: String, force_fallback: bool) -> void:
 	_backdrop.position = Vector2(-2048.0, -2048.0)
 	_backdrop.size = Vector2(world_w + 4096.0, world_h + 4096.0)
 	_backdrop.z_index = -10
+	_backdrop.mouse_filter = Control.MOUSE_FILTER_IGNORE      # it reaches over the whole screen, and a click belongs to whatever is in front of the room
 	add_child(_backdrop)
 
 	# 2. Indoor base TileMapLayer + Layer-1 kit overlay (rugs)
@@ -2607,6 +2617,7 @@ func get_follower_controller() -> RefCounted: return _follower
 func get_last_quest_result() -> Dictionary: return _last_quest_result.duplicate(true)
 
 func _spawn_dynamic_npcs(fd: Dictionary, cache_dir: String, force_fallback: bool) -> void:
+	if get_place_id().is_empty(): return
 	if _ysort_layer == null: return
 	for npc in QuestEngineRef.get_dynamic_npcs_for_interior(_get_db(), get_interior_id(), str(fd.get("floor_id", str(_floor_index))), {"place_id": get_place_id()}):
 		var np_at: Variant = InteriorMap._parse_vec2i(npc.get("at", null))

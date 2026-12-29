@@ -310,6 +310,10 @@ func _finish_boot_after_rom_gate(profile: Dictionary, s_cfg: Dictionary) -> void
 				preview_node.setup_screenshot(str(s_cfg.get("screenshot_path", "")), int(s_cfg.get("frames", 10)))
 			return
 
+		if req_screen in ScreenshotConfig.FIRST_SCREENS:
+			_shoot_first_screen(req_screen, s_cfg)
+			return
+
 		var interior_id := str(s_cfg.get("interior", ""))
 		if not interior_id.is_empty():
 			var use_fallback: bool = bool(s_cfg.get("interior_fallback", false)) or bool(s_cfg.get("no_rom", false))
@@ -479,23 +483,90 @@ func _finish_boot_after_rom_gate(profile: Dictionary, s_cfg: Dictionary) -> void
 			open_demo_cb.call()
 		return
 
-	# Boot and resume (Decision 86 & Phase 4 §(j)):
-	# - if last_place / player_session is active, resume at exact saved tile (or interior) with §5 banner;
-	# - otherwise open the home hub.
-	var resume_place_id := get_resume_place_id()
-	if not resume_place_id.is_empty():
-		var resumed_view := resume_from_session()
-		if should_open_first_partner_pick_for_db(DB):
-			_open_first_partner_overlay(resumed_view)
+	open_title_screen()
+
+# --- The first screens (Decision 170): title → continue, or the opening, the walker, the home city, the first partner ---
+
+const TitleScreenRef := preload("res://ui/title_screen.gd")
+const OpeningScreenRef := preload("res://ui/opening_screen.gd")
+const HomePickScreenRef := preload("res://ui/home_pick_screen.gd")
+const JourneyService := preload("res://home/journey_service.gd")
+const FIRST_NIGHT := "Something has wandered out of the fog and into your garden. It won't leave."
+
+func open_title_screen(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, force_no_rom: bool = false) -> Node:
+	clear_current_view()
+	MapMusic.on_home(JourneyService.tune_city(DB))
+	var scr := TitleScreenRef.new()
+	add_child(scr)
+	scr.open_for_db(DB, cache_dir, force_no_rom)
+	scr.set_battle_audio(_ensure_main_battle_audio(cache_dir, force_no_rom))
+	scr.continue_chosen.connect(enter_game.bind(cache_dir, force_no_rom))
+	scr.new_journey_chosen.connect(begin_journey.bind(cache_dir, force_no_rom))
+	scr.quit_chosen.connect(func(): get_tree().quit())
+	return scr
+
+## A new journey's opening. Never for a save that has one: the title offers it CONTINUE only.
+func begin_journey(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, force_no_rom: bool = false) -> Node:
+	if not JourneyService.needs_home(DB):
+		return enter_game(cache_dir, force_no_rom)
+	clear_current_view()
+	var scr := OpeningScreenRef.new()
+	add_child(scr)
+	scr.open(cache_dir, force_no_rom, DB.get_player_sprite_index())
+	scr.set_battle_audio(_ensure_main_battle_audio(cache_dir, force_no_rom))
+	scr.finished.connect(func(idx: int, difficulty: String):
+		DB.set_player_sprite_index(idx)
+		DB.save_battle_settings({"difficulty": difficulty})
+		open_home_pick(cache_dir, force_no_rom))
+	return scr
+
+func open_home_pick(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, force_no_rom: bool = false) -> Node:
+	clear_current_view()
+	var scr := HomePickScreenRef.new()
+	add_child(scr)
+	scr.open(cache_dir, force_no_rom)
+	scr.set_battle_audio(_ensure_main_battle_audio(cache_dir, force_no_rom))
+	scr.home_chosen.connect(func(place_id: String):
+		if JourneyService.choose_home(DB, place_id):
+			enter_game(cache_dir, force_no_rom))
+	return scr
+
+## --screenshot --screen=title, opening or home_pick, demo only: the screen as a new player meets it, one picture, then out.
+func _shoot_first_screen(which: String, s_cfg: Dictionary) -> void:
+	var no_rom := bool(s_cfg.get("no_rom", false))
+	if which == "title":
+		open_title_screen(AssetDB.DEFAULT_CACHE_DIR, no_rom)
+	elif which == "home_pick":
+		open_home_pick(AssetDB.DEFAULT_CACHE_DIR, no_rom)
 	else:
-		var hub := open_home_hub()
+		clear_current_view()
+		var scr := OpeningScreenRef.new()
+		add_child(scr)
+		scr.open(AssetDB.DEFAULT_CACHE_DIR, no_rom, DB.get_player_sprite_index())
+	for _i in maxi(1, int(s_cfg.get("frames", 10))):
+		await RenderingServer.frame_post_draw
+	var path := str(s_cfg.get("screenshot_path", ""))
+	if get_viewport().get_texture().get_image().save_png(path) != OK:
+		printerr("[FAIL] Failed to save screenshot to %s" % path)
+		get_tree().quit(1)
+		return
+	print("SCREENSHOT_SAVED %s" % path.get_file())
+	get_tree().quit(0)
+
+## Boot and resume (Decision 86 & Phase 4 §(j)): the last place at the exact saved tile, or the home; a save with no home city picks one first.
+func enter_game(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, force_no_rom: bool = false) -> Node:
+	if not get_resume_place_id().is_empty():
+		var resumed_view := resume_from_session(force_no_rom)
 		if should_open_first_partner_pick_for_db(DB):
-			_open_first_partner_overlay(hub)
-		elif hub != null and hub.has_signal("starter_chosen"):
-			hub.starter_chosen.connect(func(_place_id: String):
-				if should_open_first_partner_pick_for_db(DB):
-					_open_first_partner_overlay(hub)
-			)
+			_open_first_partner_overlay(resumed_view, force_no_rom)
+		return resumed_view
+	if JourneyService.needs_home(DB):
+		return open_home_pick(cache_dir, force_no_rom)
+	var hub := open_home_hub(cache_dir, force_no_rom)
+	if should_open_first_partner_pick_for_db(DB):
+		var talk: Control = hub.call("open_dialogue", [FIRST_NIGHT])
+		talk.connect("closed", func(): _open_first_partner_overlay(hub, force_no_rom), CONNECT_ONE_SHOT)
+	return hub
 
 func _resolve_place_name(place_id: String) -> String:
 	for p_var in RevealEngine.load_places():
@@ -700,8 +771,9 @@ func clear_current_view(keep_battle_audio: bool = false) -> void:
 	for child in get_children():
 		if child is CanvasLayer:
 			child.queue_free()
-		elif child.name.begins_with("MapViewer") or child.name.begins_with("HomeHub") or child.name.begins_with("TownMap") or child.name.begins_with("InteriorView") or child.name.begins_with("BattleScene") or child.name.begins_with("BattleTransition") or child.name.begins_with("StarterPickModal") or child.name.begins_with("RomScreen"):
+		elif child.name.begins_with("MapViewer") or child.name.begins_with("HomeHub") or child.name.begins_with("TitleScreen") or child.name.begins_with("OpeningScreen") or child.name.begins_with("HomePickScreen") or child.name.begins_with("TownMap") or child.name.begins_with("InteriorView") or child.name.begins_with("BattleScene") or child.name.begins_with("BattleTransition") or child.name.begins_with("StarterPickModal") or child.name.begins_with("RomScreen"):
 			child.queue_free()
+			child.name = "Leaving"      # it stays until the frame ends, and the next screen of its kind needs its name to be cleared by
 
 func open_rom_screen(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, cfg_path: String = RomImporterRef.ROM_SOURCES_CFG_PATH, allow_test_user_dir: bool = false, gate_info: Dictionary = {}) -> Node:
 	if not ResourceLoader.exists("res://scenes/rom_screen.tscn"): return null
@@ -809,10 +881,6 @@ func open_home_hub(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, force_no_rom: 
 	if hub_scene != null:
 		var hub = hub_scene.instantiate()
 		add_child(hub)
-		if hub.has_signal("starter_chosen"):
-			var scb := Callable(MapMusic, "on_home")
-			if not hub.is_connected("starter_chosen", scb):
-				hub.connect("starter_chosen", scb)
 		if hub.has_method("set_battle_ui_cache"):
 			hub.call("set_battle_ui_cache", cache_dir, force_no_rom)
 		if hub.has_method("set_battle_audio"):

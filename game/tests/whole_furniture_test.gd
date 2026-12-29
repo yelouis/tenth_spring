@@ -82,7 +82,7 @@ func run_test() -> bool:
 			return _fail("(c) %s should be cut out of its wall: %s" % [id, str((pieces[id] as Dictionary).get("cut", []))])
 
 	# (d) and (e)
-	var paths: Array[String] = []
+	var paths: Array[String] = ["res://data/home/room.json"]
 	for pid in Neighbourhoods.city_ids():
 		paths.append_array(InteriorMap.list_all_place_interior_paths(pid))
 	var used := {}

@@ -556,6 +556,8 @@ func _test_decision_118_blackout_and_home_rest() -> bool:
 	for b in [hub.distort_button, hub.character_button, hub.rest_button, hub.pc_box_button, hub.garden_button]:
 		if b.focus_mode != Control.FOCUS_NONE: _free_nodes([hub, haudio]); return _fail("F137: %s not FOCUS_NONE" % b.name)
 	if hub.rest_button.disabled: _free_nodes([hub, haudio]); return _fail("HomeHub rest_button disabled")
+	_send_key(KEY_X)
+	if not bool(hub.call("is_menu_open")): _free_nodes([hub, haudio]); return _fail("X didn't open Home's menu")
 	for _k in range(6):
 		if hub.call("get_focused_button") == hub.rest_button: break
 		_send_key(KEY_DOWN)

@@ -162,7 +162,8 @@ func _refresh_view() -> void:
 	_msg_label.text = _prompt_text
 	if _using_emerald_style:
 		var canvas := Image.create(336, 42, false, Image.FORMAT_RGBA8); canvas.fill(Color(0, 0, 0, 0))
-		var b_img := EmeraldFontRef.render_text_image(_prompt_text, INK_DARK, SHADOW_LIGHT, "normal", 328, 16, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, false)
+		var small := EmeraldFontRef.wrap_lines(_prompt_text, 328, "normal", _cache_dir, false).size() > 2      # a long question in the small letters, three lines of them (Item 253)
+		var b_img := EmeraldFontRef.render_text_image(_prompt_text, INK_DARK, SHADOW_LIGHT, "small" if small else "normal", 328, 13 if small else 16, HORIZONTAL_ALIGNMENT_LEFT, _cache_dir, false)
 		canvas.blend_rect(b_img, Rect2i(0, 0, mini(328, b_img.get_width()), mini(42, b_img.get_height())), Vector2i(0, 2))
 		_msg_tex.texture = ImageTexture.create_from_image(canvas)
 	_choice_cursor.position = CURSOR_POS_YES if _selected_index == 0 else CURSOR_POS_NO

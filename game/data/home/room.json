@@ -1,0 +1,250 @@
+{
+  "schema": 1,
+  "id": "home:room",
+  "area_id": "home",
+  "title": "Home",
+  "atmosphere": "normal",
+  "floors": [
+    {
+      "floor_id": "1F",
+      "label": "Home",
+      "theme": "wood",
+      "kit": "cottage_rowhouse",
+      "width": 14,
+      "height": 10,
+      "grid": [
+        "##############",
+        "==============",
+        "WWWWWWWWWWWWWW",
+        "WWWWWWWWWWWWWW",
+        "WWWWRRRRRRWWWW",
+        "WWWWRRRRRRWWWW",
+        "WWWWRRRRRRWWWW",
+        "WWWWRRRRRRWWWW",
+        "WWWWWWWWWWWWWW",
+        "WWWWWWDDWWWWWW"
+      ],
+      "warps": [],
+      "stairs": [],
+      "switches": [],
+      "stamps": [
+        {
+          "stamp": "int_home_ring",
+          "at": [
+            11,
+            0
+          ]
+        }
+      ],
+      "fixtures": [
+        {
+          "fixture": "em_bookshelf_2x2",
+          "at": [
+            0,
+            1
+          ]
+        },
+        {
+          "fixture": "em_wall_window_2x2",
+          "at": [
+            2,
+            0
+          ]
+        },
+        {
+          "fixture": "em_pc_desk_2x2",
+          "at": [
+            4,
+            1
+          ]
+        },
+        {
+          "fixture": "em_wall_clock_1x2",
+          "at": [
+            6,
+            0
+          ]
+        },
+        {
+          "fixture": "em_cot_cabinet_2x2",
+          "at": [
+            7,
+            1
+          ]
+        },
+        {
+          "fixture": "em_wall_map_2x2",
+          "at": [
+            9,
+            0
+          ]
+        },
+        {
+          "fixture": "em_cot_bed_2x2",
+          "at": [
+            0,
+            4
+          ]
+        },
+        {
+          "fixture": "em_wood_table_2x2",
+          "at": [
+            6,
+            5
+          ]
+        },
+        {
+          "fixture": "em_chair_e_1x1",
+          "at": [
+            5,
+            6
+          ]
+        },
+        {
+          "fixture": "em_chair_w_1x1",
+          "at": [
+            8,
+            6
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            13,
+            1
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            13,
+            8
+          ]
+        },
+        {
+          "fixture": "em_potted_plant_1x2",
+          "at": [
+            0,
+            8
+          ]
+        }
+      ],
+      "npcs": [],
+      "items": [],
+      "signs": [
+        {
+          "at": [
+            0,
+            2
+          ],
+          "home": "journal",
+          "text": "Your Walker's Journal."
+        },
+        {
+          "at": [
+            1,
+            2
+          ],
+          "home": "journal",
+          "text": "Your Walker's Journal."
+        },
+        {
+          "at": [
+            4,
+            2
+          ],
+          "home": "pc_box",
+          "text": "The old terminal still runs."
+        },
+        {
+          "at": [
+            5,
+            2
+          ],
+          "home": "pc_box",
+          "text": "The old terminal still runs."
+        },
+        {
+          "at": [
+            7,
+            2
+          ],
+          "home": "look",
+          "text": "Your other clothes."
+        },
+        {
+          "at": [
+            8,
+            2
+          ],
+          "home": "look",
+          "text": "Your other clothes."
+        },
+        {
+          "at": [
+            9,
+            1
+          ],
+          "home": "travel",
+          "text": "The whole country, and the places the fog has left."
+        },
+        {
+          "at": [
+            10,
+            1
+          ],
+          "home": "travel",
+          "text": "The whole country, and the places the fog has left."
+        },
+        {
+          "at": [
+            11,
+            2
+          ],
+          "home": "travel",
+          "text": "The fog turns inside the old garden arch."
+        },
+        {
+          "at": [
+            12,
+            2
+          ],
+          "home": "travel",
+          "text": "The fog turns inside the old garden arch."
+        },
+        {
+          "at": [
+            0,
+            4
+          ],
+          "home": "rest",
+          "text": "Your own bed."
+        },
+        {
+          "at": [
+            1,
+            4
+          ],
+          "home": "rest",
+          "text": "Your own bed."
+        },
+        {
+          "at": [
+            0,
+            5
+          ],
+          "home": "rest",
+          "text": "Your own bed."
+        },
+        {
+          "at": [
+            1,
+            5
+          ],
+          "home": "rest",
+          "text": "Your own bed."
+        }
+      ]
+    }
+  ]
+}

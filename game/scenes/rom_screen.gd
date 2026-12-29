@@ -9,10 +9,14 @@ const RomImporterRef := preload("res://rom/importer.gd")
 
 signal import_completed(result: Dictionary)
 
-const COLOR_MUTED := Color(0.72, 0.76, 0.84, 1.0)
-const COLOR_OK := Color(0.46, 0.90, 0.56, 1.0)
-const COLOR_ERR := Color(0.98, 0.48, 0.44, 1.0)
-const COLOR_GOLD := Color(0.98, 0.86, 0.42, 1.0)
+const DawnPicture := preload("res://ui/dawn_picture.gd")
+
+const COLOR_INK := Color8(64, 60, 88)
+const COLOR_MUTED := Color8(104, 102, 132)
+const COLOR_OK := Color8(24, 120, 64)
+const COLOR_ERR := Color8(192, 48, 40)
+const COLOR_PICK := Color8(240, 136, 48)          # the games' colour for what is picked
+const COLOR_FAINT := Color8(168, 168, 188)
 
 const PREVIEW_PRESETS := {
 	"empty": {
@@ -76,7 +80,15 @@ var _nodes_bound: bool = false
 
 func _ready() -> void:
 	position = Vector2.ZERO; size = Vector2(960.0, 640.0)
-	_bind_nodes(); _release_stale_focus(); _refresh_visuals()
+	_open_dawn(); _bind_nodes(); _release_stale_focus(); _refresh_visuals()
+
+
+## The title's hill under fog, behind the board. This is the one screen that runs before the ROM's own letters and frames are there to borrow.
+func _open_dawn() -> void:
+	var dawn := DawnPicture.new()
+	dawn.scale = Vector2(4.0, 4.0)
+	add_child(dawn); move_child(dawn, 1)
+	dawn.hide_walker(); dawn.set_mood("fog")
 
 
 func _bind_nodes() -> void:
@@ -205,25 +217,20 @@ func _set_status_label(lbl: Label, text: String, col: Color) -> void:
 	if lbl != null: lbl.text = text; lbl.add_theme_color_override("font_color", col)
 
 
-func _make_btn_style(selected: bool, disabled_flag: bool, is_primary: bool) -> StyleBoxFlat:
+func _flat(bg: Color, edge: Color) -> StyleBoxFlat:
 	var sb := StyleBoxFlat.new()
-	if disabled_flag:
-		sb.bg_color = Color(0.10, 0.12, 0.16, 0.80); sb.border_color = Color(0.28, 0.32, 0.40, 0.70); sb.set_border_width_all(1)
-	elif selected:
-		sb.bg_color = Color(0.20, 0.36, 0.32, 0.98) if is_primary else Color(0.22, 0.28, 0.40, 0.98)
-		sb.border_color = COLOR_GOLD; sb.set_border_width_all(2)
-	else:
-		sb.bg_color = Color(0.14, 0.30, 0.24, 0.96) if is_primary else Color(0.12, 0.16, 0.24, 0.96)
-		sb.border_color = Color(0.40, 0.74, 0.56, 0.85) if is_primary else Color(0.36, 0.44, 0.58, 0.85)
-		sb.set_border_width_all(1)
-	sb.set_corner_radius_all(6); return sb
+	sb.bg_color = bg; sb.border_color = edge; sb.set_border_width_all(4)
+	sb.set_corner_radius_all(4); sb.corner_detail = 1; sb.anti_aliasing = false; return sb
+
+
+func _make_btn_style(selected: bool, disabled_flag: bool, is_primary: bool) -> StyleBoxFlat:
+	if disabled_flag: return _flat(Color8(228, 228, 236), Color8(200, 200, 216))
+	if selected: return _flat(Color8(255, 236, 196), COLOR_PICK)
+	return _flat(Color8(208, 240, 208) if is_primary else Color8(248, 248, 248), Color8(88, 168, 104) if is_primary else Color8(136, 128, 176))
 
 
 func _make_row_style(highlighted: bool) -> StyleBoxFlat:
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.11, 0.17, 0.98) if highlighted else Color(0.06, 0.08, 0.12, 0.96)
-	sb.border_color = COLOR_GOLD if highlighted else Color(0.30, 0.36, 0.48, 0.90)
-	sb.set_border_width_all(2); sb.set_corner_radius_all(8); return sb
+	return _flat(Color8(255, 250, 236), COLOR_PICK) if highlighted else _flat(Color8(236, 238, 248), Color8(176, 180, 208))
 
 
 func _refresh_visuals() -> void:
@@ -246,6 +253,8 @@ func _refresh_visuals() -> void:
 		var b := _action_buttons[i]
 		if b == null: continue
 		var st := _make_btn_style(not _is_importing and i == _selected_idx and not b.disabled, b.disabled, i == 2)
+		for k in ["font_color", "font_hover_color", "font_pressed_color"]: b.add_theme_color_override(k, COLOR_INK)
+		b.add_theme_color_override("font_disabled_color", COLOR_FAINT)
 		b.add_theme_stylebox_override("normal", st); b.add_theme_stylebox_override("hover", st)
 		b.add_theme_stylebox_override("pressed", st); b.add_theme_stylebox_override("disabled", _make_btn_style(false, true, i == 2))
 

@@ -1,10 +1,12 @@
 extends Node
 
 # difficulty_selector_test.gd — New Game & Home Hub Difficulty Selector Verification (Item 249)
-# Covers New Game selection, Home Hub cycling, keyboard & mouse input (F137), persistence,
-# 960x640 layout fit, and end-to-end propagation into BattleEngine & Weariness.
+# Covers the question a new journey asks, the row in Home's menu, persistence, and end-to-end propagation into BattleEngine & Weariness.
+# The windows and the mouse: first_screens_test.gd and home_room_test.gd (Decision 170).
 
 const HomeHubScene := preload("res://scenes/home_hub.tscn")
+const OpeningScreenRef := preload("res://ui/opening_screen.gd")
+const DifficultyListRef := preload("res://ui/difficulty_list.gd")
 const BattleEngineRef := preload("res://battle/battle_engine.gd")
 const BattleRandomRef := preload("res://battle/battle_random.gd")
 const PokemonRef := preload("res://creatures/pokemon.gd")
@@ -81,116 +83,70 @@ func _make_mon(uid: String, dex: int, lv: int) -> Object:
 	})
 
 
-func _case_a_new_game_ui_and_layout() -> String:
+func _press_all(node: Node, keys: Array) -> void:
+	for k in keys:
+		_send_key(node, k)
+
+
+## A new journey asks once, after the walker; what was picked is saved with the walker, never before.
+func _case_a_new_journey_asks() -> String:
 	_cleanup()
 	DB.configure_paths(TEST_DB_PATH, TEST_TMP_PATH)
 	DB.init_db()
-
+	if str(DB.get_battle_settings().get("difficulty", "")) != "standard":
+		return "(a): a new save should be 'standard', is '%s'" % str(DB.get_battle_settings().get("difficulty", ""))
 	var sv := SubViewport.new()
 	sv.size = Vector2i(960, 640)
 	add_child(sv)
-	var fake_main := Node2D.new()
-	sv.add_child(fake_main)
-	var hub: Control = HomeHubScene.instantiate()
-	fake_main.add_child(hub)
-
-	var sp_panel := hub.get_node_or_null("UI/StarterPickPanel") as PanelContainer
-	var b_std := hub.get_node_or_null("UI/StarterPickPanel/Margin/VBox/DifficultyButtons/DiffStandardButton") as Button
-	var b_chl := hub.get_node_or_null("UI/StarterPickPanel/Margin/VBox/DifficultyButtons/DiffChallengingButton") as Button
-	var b_hrc := hub.get_node_or_null("UI/StarterPickPanel/Margin/VBox/DifficultyButtons/DiffHardcoreButton") as Button
-	var sum_lbl := hub.get_node_or_null("UI/StarterPickPanel/Margin/VBox/DifficultySummaryLabel") as Label
-	if sp_panel == null or b_std == null or b_chl == null or b_hrc == null or sum_lbl == null:
-		sv.queue_free()
-		return "(a): missing New Game difficulty controls on StarterPickPanel"
-	if b_std.focus_mode != Control.FOCUS_NONE or b_chl.focus_mode != Control.FOCUS_NONE or b_hrc.focus_mode != Control.FOCUS_NONE:
-		sv.queue_free()
-		return "(a): difficulty buttons must use FOCUS_NONE (F137)"
-	if str(hub.call("get_selected_difficulty")) != "standard":
-		sv.queue_free()
-		return "(a): default difficulty expected 'standard', got '%s'" % str(hub.call("get_selected_difficulty"))
-
-	var sp_w: float = sp_panel.offset_right - sp_panel.offset_left
-	var sp_h: float = sp_panel.offset_bottom - sp_panel.offset_top
-	var sp_min := sp_panel.get_combined_minimum_size()
-	var sp_rect := Rect2(480.0 + sp_panel.offset_left, 320.0 + sp_panel.offset_top, sp_w, sp_h)
-	if sp_rect.position.x < 0.0 or sp_rect.position.y < 0.0 or sp_rect.end.x > 960.0 or sp_rect.end.y > 640.0 \
-		or sp_min.x > sp_w + 0.5 or sp_min.y > sp_h + 0.5:
-		sv.queue_free()
-		return "(a): StarterPickPanel overflows 960x640: rect=%s min=%s" % [str(sp_rect), str(sp_min)]
-
-	# Pick Hardcore on New Game, then pick starter city and verify persistence + hub layout
-	b_hrc.pressed.emit()
-	if str(hub.call("get_selected_difficulty")) != "hardcore":
-		sv.queue_free()
-		return "(a): clicking Hardcore did not select hardcore"
-	if str(DB.get_battle_settings().get("difficulty", "")) != "hardcore":
-		sv.queue_free()
-		return "(a): clicking Hardcore did not persist to battle_settings"
-	if not bool(hub.call("choose_starter_city", "city:washington-dc")):
-		sv.queue_free()
-		return "(a): choose_starter_city failed"
-
-	var hub_panel := hub.get_node_or_null("UI/Panel") as PanelContainer
-	var diff_btn := hub.get_node_or_null("UI/Panel/VBox/DifficultyButton") as Button
-	if hub_panel == null or diff_btn == null:
-		sv.queue_free()
-		return "(a): HomeHub DifficultyButton missing"
-	if diff_btn.focus_mode != Control.FOCUS_NONE:
-		sv.queue_free()
-		return "(a): HomeHub DifficultyButton must use FOCUS_NONE (F137)"
-	if diff_btn.text != "Difficulty: Hardcore":
-		sv.queue_free()
-		return "(a): expected 'Difficulty: Hardcore', got '%s'" % diff_btn.text
-	var hp_h: float = hub_panel.offset_bottom - hub_panel.offset_top
-	var hp_min := hub_panel.get_combined_minimum_size()
-	if 320.0 + hub_panel.offset_top < 0.0 or 320.0 + hub_panel.offset_bottom > 640.0 or hp_min.y > hp_h + 0.5:
-		sv.queue_free()
-		return "(a): HomeHub Panel overflows 640px: h=%.1f min=%.1f" % [hp_h, hp_min.y]
-	sv.queue_free()
+	var scr := OpeningScreenRef.new()
+	sv.add_child(scr)
+	scr.open(EMPTY_CACHE_DIR, true)
+	var got: Array = []
+	scr.finished.connect(func(idx: int, id: String): got.append([idx, id]))
+	_press_all(scr, [KEY_ESCAPE, KEY_RIGHT, KEY_ENTER])
+	if str(scr.get_stage()) != "hard" or not got.is_empty():
+		sv.free()
+		return "(a): the difficulty should be asked after the walker (stage %s, %s)" % [str(scr.get_stage()), str(got)]
+	for b in scr.find_children("Choice_*", "Button", true, false):
+		if (b as Button).focus_mode != Control.FOCUS_NONE:
+			sv.free()
+			return "(a): the rows must use FOCUS_NONE (F137)"
+	_press_all(scr, [KEY_DOWN, KEY_DOWN, KEY_ENTER])
+	sv.free()
+	if got != [[1, "hardcore"]]:
+		return "(a): the walker and the difficulty should be handed on together, got %s" % str(got)
 	return ""
 
 
-func _case_b_keyboard_cycle_and_relaunch() -> String:
-	# Reopen DB to verify persistence across relaunch
-	DB.close()
-	DB.configure_paths(TEST_DB_PATH, TEST_TMP_PATH)
-	DB.init_db()
-	if str(DB.get_battle_settings().get("difficulty", "")) != "hardcore":
-		return "(b): hardcore did not survive DB reopen"
-
+func _case_b_home_menu_and_relaunch() -> String:
 	var hub: Control = HomeHubScene.instantiate()
 	add_child(hub)
-	var diff_btn := hub.get_node_or_null("UI/Panel/VBox/DifficultyButton") as Button
-	if diff_btn == null or diff_btn.text != "Difficulty: Hardcore":
+	hub.call("open_menu")
+	_press_all(hub, [KEY_UP])                       # up from the top is the last row
+	if str((hub.call("get_focused_button") as Node).name) != "DifficultyButton" or not str(hub.call("get_help_text")).contains("STANDARD"):
+		var said := str(hub.call("get_help_text"))
 		hub.free()
-		return "(b): relaunched HomeHub button text='%s' expected 'Difficulty: Hardcore'" % (diff_btn.text if diff_btn != null else "<null>")
-
-	# Focus starts at index 0 (Distort); press DOWN twice -> Character -> DifficultyButton
-	_send_key(hub, KEY_DOWN)
-	_send_key(hub, KEY_DOWN)
-	if hub.call("get_focused_button") != diff_btn:
-		var got_n := str((hub.call("get_focused_button") as Node).name) if hub.call("get_focused_button") != null else "<null>"
+		return "(b): the last row should be DIFFICULTY and say which one is on ('%s')" % said
+	_press_all(hub, [KEY_ENTER, KEY_DOWN, KEY_X])
+	if hub.call("get_difficulty_list") != null or not bool(hub.call("is_menu_open")) or str(DB.get_battle_settings().get("difficulty", "")) != "standard":
 		hub.free()
-		return "(b): 2x KEY_DOWN focused '%s' instead of DifficultyButton" % got_n
-
-	# Press ENTER twice: hardcore -> standard -> challenging
-	_send_key(hub, KEY_ENTER)
-	if diff_btn.text != "Difficulty: Standard" or str(DB.get_battle_settings().get("difficulty", "")) != "standard":
-		hub.free()
-		return "(b): first ENTER failed: text='%s' db='%s'" % [diff_btn.text, str(DB.get_battle_settings().get("difficulty", ""))]
-	_send_key(hub, KEY_ENTER)
-	if diff_btn.text != "Difficulty: Challenging" or str(DB.get_battle_settings().get("difficulty", "")) != "challenging":
-		hub.free()
-		return "(b): second ENTER failed: text='%s' db='%s'" % [diff_btn.text, str(DB.get_battle_settings().get("difficulty", ""))]
+		return "(b): X should leave the list for the menu and change nothing"
+	_press_all(hub, [KEY_ENTER, KEY_DOWN, KEY_ENTER])
+	var line := str(hub.call("get_help_text"))
+	var open_still: bool = hub.call("get_difficulty_list") != null
 	hub.free()
-
-	# Reopen DB again and verify 'challenging' persisted
+	if open_still or not line.contains("CHALLENGING") or str(DB.get_battle_settings().get("difficulty", "")) != "challenging":
+		return "(b): the second row should be saved and said ('%s', '%s')" % [line, str(DB.get_battle_settings().get("difficulty", ""))]
 	DB.close()
 	DB.configure_paths(TEST_DB_PATH, TEST_TMP_PATH)
 	DB.init_db()
 	if str(DB.get_battle_settings().get("difficulty", "")) != "challenging":
-		return "(b): challenging did not survive DB reopen"
-	return ""
+		return "(b): challenging did not survive a relaunch"
+	hub = HomeHubScene.instantiate()
+	add_child(hub)
+	var now := str(hub.call("get_selected_difficulty"))
+	hub.free()
+	return "" if now == "challenging" else "(b): after a relaunch Home says '%s'" % now
 
 
 func _case_c_battle_engine_propagation() -> String:
@@ -245,19 +201,11 @@ func _case_c_battle_engine_propagation() -> String:
 
 
 func _case_d_text_hygiene() -> String:
-	var hub: Control = HomeHubScene.instantiate()
-	add_child(hub)
-	for diff_id in ["standard", "challenging", "hardcore"]:
-		hub.call("set_difficulty", diff_id)
-		var btn := hub.get_node_or_null("UI/Panel/VBox/DifficultyButton") as Button
-		var sum_lbl := hub.get_node_or_null("UI/StarterPickPanel/Margin/VBox/DifficultySummaryLabel") as Label
-		var texts := [btn.text if btn != null else "", btn.tooltip_text if btn != null else "", sum_lbl.text if sum_lbl != null else ""]
-		for txt in texts:
-			var low := str(txt).to_lower()
-			if low.contains("phase") or low.contains("battle_settings") or low.contains("city:"):
-				hub.free()
-				return "(d): F101 meta/raw text found in '%s'" % str(txt)
-	hub.free()
+	for row in DifficultyListRef.CHOICES:
+		var low := (str(row[1]) + " " + str(row[2])).to_lower()
+		for bad in ["phase", "battle_settings", "city:", "·", " ai"]:
+			if low.contains(bad):
+				return "(d): F101 meta/raw text '%s' found in '%s'" % [bad, low]
 	return ""
 
 
@@ -267,8 +215,8 @@ func run_test() -> bool:
 		push_error("FAIL [difficulty_selector_test]: DB.assert_test_safe failed")
 		return false
 	var cases: Array[Array] = [
-		["a_new_game_ui_and_layout", Callable(self, "_case_a_new_game_ui_and_layout")],
-		["b_keyboard_cycle_and_relaunch", Callable(self, "_case_b_keyboard_cycle_and_relaunch")],
+		["a_new_journey_asks", Callable(self, "_case_a_new_journey_asks")],
+		["b_home_menu_and_relaunch", Callable(self, "_case_b_home_menu_and_relaunch")],
 		["c_battle_engine_propagation", Callable(self, "_case_c_battle_engine_propagation")],
 		["d_text_hygiene", Callable(self, "_case_d_text_hygiene")],
 	]

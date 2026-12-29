@@ -179,6 +179,35 @@ class TestDemoScreenshotWrapper(unittest.TestCase):
         self.assertIn("--screen=board", seen[0])
         self.assertTrue(any(a.endswith("shot_board.png") for a in seen[0]))
 
+    def test_first_screens_forwarded(self):
+        """Decision 170: --screen title, opening and home_pick are passed on, and each gets a picture of its own name."""
+        import importlib.util
+        import tempfile
+        from unittest import mock
+
+        spec = importlib.util.spec_from_file_location("demo_screenshot_under_test", self.wrapper_path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+
+        for screen in ("title", "opening", "home_pick"):
+            seen = []
+
+            def fake_run(cmd, **kwargs):
+                seen.append(cmd)
+                return mock.Mock(returncode=2)
+
+            with tempfile.TemporaryDirectory() as out_dir:
+                argv = ["demo_screenshot.py", "--out-dir", out_dir, "--screen", screen]
+                with mock.patch.object(sys, "argv", argv), \
+                        mock.patch.dict(os.environ, {"TENTH_SPRING_MEMGUARD_HELD": "1"}), \
+                        mock.patch.object(module.subprocess, "run", fake_run):
+                    with self.assertRaises(SystemExit), \
+                            contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):
+                        module.main()
+            self.assertEqual(len(seen), 1)
+            self.assertIn(f"--screen={screen}", seen[0])
+            self.assertTrue(any(a.endswith(f"shot_{screen}.png") for a in seen[0]))
+
     def test_screen_city_forwarded(self):
         """Item 53: --screen city forwards --screen=city and defaults to shot_city.png."""
         import importlib.util

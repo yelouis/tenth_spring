@@ -3,59 +3,74 @@
 [ext_resource type="Script" path="res://scenes/rom_screen.gd" id="1_rom_screen"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_main"]
-bg_color = Color(0.08, 0.10, 0.15, 0.98)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.66, 0.72, 0.84, 0.85)
-corner_radius_top_left = 10
-corner_radius_top_right = 10
-corner_radius_bottom_left = 10
-corner_radius_bottom_right = 10
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
-bg_color = Color(0.14, 0.14, 0.18, 0.96)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.76, 0.66, 0.36, 0.70)
-corner_radius_top_left = 6
-corner_radius_top_right = 6
-corner_radius_bottom_left = 6
-corner_radius_bottom_right = 6
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_row"]
-bg_color = Color(0.06, 0.08, 0.12, 0.96)
-border_width_left = 2
-border_width_top = 2
-border_width_right = 2
-border_width_bottom = 2
-border_color = Color(0.30, 0.36, 0.48, 0.90)
+bg_color = Color(0.973, 0.973, 0.973, 1)
+border_width_left = 8
+border_width_top = 8
+border_width_right = 8
+border_width_bottom = 8
+border_color = Color(0.376, 0.345, 0.533, 1)
 corner_radius_top_left = 8
 corner_radius_top_right = 8
 corner_radius_bottom_left = 8
 corner_radius_bottom_right = 8
+corner_detail = 1
+anti_aliasing = false
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pbar_bg"]
-bg_color = Color(0.04, 0.05, 0.09, 1)
-border_width_left = 1
-border_width_top = 1
-border_width_right = 1
-border_width_bottom = 1
-border_color = Color(0.34, 0.40, 0.52, 0.90)
-corner_radius_top_left = 5
-corner_radius_top_right = 5
-corner_radius_bottom_left = 5
-corner_radius_bottom_right = 5
-
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pbar_fill"]
-bg_color = Color(0.28, 0.72, 0.48, 1)
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_banner"]
+bg_color = Color(1.000, 0.957, 0.816, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.878, 0.659, 0.282, 1)
 corner_radius_top_left = 4
 corner_radius_top_right = 4
 corner_radius_bottom_left = 4
 corner_radius_bottom_right = 4
+corner_detail = 1
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_row"]
+bg_color = Color(0.925, 0.933, 0.973, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.690, 0.706, 0.816, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+corner_detail = 1
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pbar_bg"]
+bg_color = Color(0.816, 0.831, 0.894, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.533, 0.533, 0.659, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+corner_detail = 1
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_pbar_fill"]
+bg_color = Color(0.408, 0.784, 0.439, 1)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(0.533, 0.533, 0.659, 1)
+corner_radius_top_left = 4
+corner_radius_top_right = 4
+corner_radius_bottom_left = 4
+corner_radius_bottom_right = 4
+corner_detail = 1
+anti_aliasing = false
 
 [node name="RomScreen" type="Control"]
 layout_mode = 3
@@ -68,7 +83,7 @@ script = ExtResource("1_rom_screen")
 layout_mode = 0
 offset_right = 960.0
 offset_bottom = 640.0
-color = Color(0.05, 0.07, 0.11, 1)
+color = Color(0.157, 0.125, 0.282, 1)
 
 [node name="MainPanel" type="Panel" parent="."]
 layout_mode = 0
@@ -84,7 +99,7 @@ offset_left = 28.0
 offset_top = 20.0
 offset_right = 836.0
 offset_bottom = 56.0
-theme_override_colors/font_color = Color(0.98, 0.90, 0.68, 1)
+theme_override_colors/font_color = Color(0.376, 0.282, 0.596, 1)
 theme_override_font_sizes/font_size = 24
 text = "Tenth Spring — ROM Setup"
 
@@ -94,7 +109,7 @@ offset_left = 28.0
 offset_top = 58.0
 offset_right = 836.0
 offset_bottom = 126.0
-theme_override_colors/font_color = Color(0.86, 0.90, 0.96, 1)
+theme_override_colors/font_color = Color(0.251, 0.235, 0.345, 1)
 theme_override_font_sizes/font_size = 13
 text = "Tenth Spring ships with no Nintendo game files. Select your own clean Pokémon Emerald (USA) and Pokémon Black or White (USA) files. The game verifies each file, imports the map, battle screen, music, sound effects, Pokémon pictures, box icons, and cries once locally, and never uploads or shares your files."
 autowrap_mode = 3
@@ -113,7 +128,7 @@ offset_left = 14.0
 offset_top = 6.0
 offset_right = 794.0
 offset_bottom = 28.0
-theme_override_colors/font_color = Color(0.96, 0.88, 0.62, 1)
+theme_override_colors/font_color = Color(0.471, 0.298, 0.063, 1)
 theme_override_font_sizes/font_size = 12
 text = "Both game files are needed before opening your save."
 
@@ -131,7 +146,7 @@ offset_left = 18.0
 offset_top = 10.0
 offset_right = 594.0
 offset_bottom = 34.0
-theme_override_colors/font_color = Color(0.96, 0.97, 1, 1)
+theme_override_colors/font_color = Color(0.251, 0.235, 0.345, 1)
 theme_override_font_sizes/font_size = 15
 text = "1. Game Boy Advance — Emerald (USA, clean BPEE)"
 
@@ -141,7 +156,7 @@ offset_left = 18.0
 offset_top = 36.0
 offset_right = 594.0
 offset_bottom = 56.0
-theme_override_colors/font_color = Color(0.68, 0.74, 0.84, 1)
+theme_override_colors/font_color = Color(0.408, 0.400, 0.518, 1)
 theme_override_font_sizes/font_size = 12
 text = "Provides the map, the battle screen, its music, and sound effects."
 
@@ -151,7 +166,7 @@ offset_left = 18.0
 offset_top = 60.0
 offset_right = 594.0
 offset_bottom = 106.0
-theme_override_colors/font_color = Color(0.72, 0.76, 0.84, 1)
+theme_override_colors/font_color = Color(0.408, 0.400, 0.518, 1)
 theme_override_font_sizes/font_size = 13
 text = "Not selected"
 autowrap_mode = 3
@@ -180,7 +195,7 @@ offset_left = 18.0
 offset_top = 10.0
 offset_right = 594.0
 offset_bottom = 34.0
-theme_override_colors/font_color = Color(0.96, 0.97, 1, 1)
+theme_override_colors/font_color = Color(0.251, 0.235, 0.345, 1)
 theme_override_font_sizes/font_size = 15
 text = "2. Nintendo DS — Black or White (USA, IRBO / IRAO)"
 
@@ -190,7 +205,7 @@ offset_left = 18.0
 offset_top = 36.0
 offset_right = 594.0
 offset_bottom = 56.0
-theme_override_colors/font_color = Color(0.68, 0.74, 0.84, 1)
+theme_override_colors/font_color = Color(0.408, 0.400, 0.518, 1)
 theme_override_font_sizes/font_size = 12
 text = "Provides the Pokémon pictures (649 normal and shiny), box icons, and cries."
 
@@ -200,7 +215,7 @@ offset_left = 18.0
 offset_top = 60.0
 offset_right = 594.0
 offset_bottom = 106.0
-theme_override_colors/font_color = Color(0.72, 0.76, 0.84, 1)
+theme_override_colors/font_color = Color(0.408, 0.400, 0.518, 1)
 theme_override_font_sizes/font_size = 13
 text = "Not selected"
 autowrap_mode = 3
@@ -229,16 +244,18 @@ offset_left = 18.0
 offset_top = 10.0
 offset_right = 790.0
 offset_bottom = 32.0
-theme_override_colors/font_color = Color(0.86, 0.90, 0.96, 1)
+theme_override_colors/font_color = Color(0.251, 0.235, 0.345, 1)
 theme_override_font_sizes/font_size = 13
 text = "Ready — choose both files above to enable Import."
 
 [node name="ImportProgressBar" type="ProgressBar" parent="MainPanel/ProgressPanel"]
 layout_mode = 0
 offset_left = 18.0
-offset_top = 38.0
+offset_top = 34.0
 offset_right = 790.0
 offset_bottom = 60.0
+theme_override_font_sizes/font_size = 12
+theme_override_colors/font_color = Color(0.251, 0.235, 0.345, 1)
 theme_override_styles/background = SubResource("StyleBoxFlat_pbar_bg")
 theme_override_styles/fill = SubResource("StyleBoxFlat_pbar_fill")
 value = 0.0
@@ -260,7 +277,7 @@ offset_left = 264.0
 offset_top = 526.0
 offset_right = 836.0
 offset_bottom = 554.0
-theme_override_colors/font_color = Color(0.68, 0.74, 0.84, 1)
+theme_override_colors/font_color = Color(0.408, 0.400, 0.518, 1)
 theme_override_font_sizes/font_size = 12
 text = "Up / Down or click to move  •  Enter / Space / Z to select"
 horizontal_alignment = 2

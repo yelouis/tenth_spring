@@ -260,5 +260,16 @@ func run_test() -> bool:
 		push_error("Valid --screen=hub config test failed: %s" % str(r_hub_ok))
 		return false
 
+	# 12. Decision 170: the first screens are demo-only too
+	for first in ["title", "opening", "home_pick"]:
+		var r_no: Dictionary = ScreenshotConfig.parse_args(["--screenshot=/tmp/out_test.png", "--screen=" + first], false, repo_root)
+		var r_yes: Dictionary = ScreenshotConfig.parse_args(["--demo", "--screenshot=/tmp/out_test.png", "--screen=" + first], false, repo_root)
+		if bool(r_no.get("ok", true)) or int(r_no.get("exit_code", 0)) != 2 or str(r_no.get("error", "")) != "[FAIL] --screen=%s needs --demo" % first:
+			push_error("--screen=%s without --demo failed: %s" % [first, str(r_no)])
+			return false
+		if not bool(r_yes.get("ok", false)) or str(r_yes.get("screen", "")) != first:
+			push_error("Valid --screen=%s config test failed: %s" % [first, str(r_yes)])
+			return false
+
 	print("screenshot_args_test checks passed")
 	return true

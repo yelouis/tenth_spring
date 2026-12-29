@@ -18,6 +18,7 @@ const ERR_AREA_NEEDS_DEMO: String = "[FAIL] --area needs --demo"
 const ERR_UNKNOWN_AREA: String = "[FAIL] unknown area %s"
 const ERR_CITY_NEEDS_DEMO: String = "[FAIL] --screen=city needs --demo"
 const ERR_HUB_NEEDS_DEMO: String = "[FAIL] --screen=hub needs --demo"
+const ERR_FIRST_SCREEN_NEEDS_DEMO: String = "[FAIL] --screen=%s needs --demo"
 const ERR_BATTLE_NEEDS_DEMO: String = "[FAIL] --screen=battle needs --demo"
 const ERR_STARTER_NEEDS_DEMO: String = "[FAIL] --screen=starter needs --demo"
 const ERR_ROM_SETUP_NEEDS_DEMO: String = "[FAIL] --screen=rom_setup needs --demo"
@@ -42,7 +43,8 @@ const ERR_UNSUPPORTED_WALK_SHOT: String = "[FAIL] unsupported walk-shot %s"
 
 const SUPPORTED_ZOOMS: Array = [0.0625, 0.25, 0.5, 1, 2, 3]
 const SUPPORTED_FOCUSES: Array = ["most_visited", "most_buildings", "far_buildings", "waypost", "landmark", "area"]
-const SUPPORTED_SCREENS: Array = ["map", "town_map", "board", "city", "hub", "battle", "starter", "rom_setup"]
+const SUPPORTED_SCREENS: Array = ["map", "town_map", "board", "city", "hub", "battle", "starter", "rom_setup", "title", "opening", "home_pick"]
+const FIRST_SCREENS: Array = ["title", "opening", "home_pick"]
 const SUPPORTED_ROM_STAGES: Array = ["empty", "one_chosen", "importing", "wrong_file"]
 const SUPPORTED_BATTLE_STAGES: Array = ["start", "moves", "message", "bag", "party", "catch", "end", "mega", "ghost_fog"]
 const DEFAULT_BATTLE_ZONE: String = "cemetery"
@@ -333,6 +335,8 @@ static func parse_args(user_args: Array, is_headless: bool, repo_root_override: 
 		return {"ok": false, "error": ERR_CITY_NEEDS_DEMO, "exit_code": 2}
 	if screen_str == "hub" and not has_demo:
 		return {"ok": false, "error": ERR_HUB_NEEDS_DEMO, "exit_code": 2}
+	if screen_str in FIRST_SCREENS and not has_demo:
+		return {"ok": false, "error": ERR_FIRST_SCREEN_NEEDS_DEMO % screen_str, "exit_code": 2}
 	if screen_str == "battle" and not has_demo:
 		return {"ok": false, "error": ERR_BATTLE_NEEDS_DEMO, "exit_code": 2}
 	if screen_str == "starter" and not has_demo:

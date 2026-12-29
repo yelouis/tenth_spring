@@ -229,6 +229,7 @@ const STAMP_TABLE: Dictionary = {
 	194: {"id": "int_switch_box", "kind": "prop", "path": "interiors/int_switch_box.png", "w": 2, "h": 2, "base_rows": 0, "door": null, "tiles": ["++", "++"]},
 	195: {"id": "int_repair_cart", "kind": "prop", "path": "interiors/int_repair_cart.png", "w": 2, "h": 2, "base_rows": 1, "door": null, "tiles": ["++", "##"]},
 	196: {"id": "int_litter_bin", "kind": "prop", "path": "interiors/int_litter_bin.png", "w": 1, "h": 2, "base_rows": 1, "door": null, "tiles": ["+", "#"]},
+	197: {"id": "int_home_ring", "kind": "prop", "path": "interiors/int_home_ring.png", "w": 2, "h": 3, "base_rows": 1, "door": null, "tiles": ["++", "++", "##"]},
 	198: {"id": "dc_streetcar_station", "kind": "landmark", "path": "landmarks/dc_streetcar_station.png", "w": 6, "h": 4, "base_rows": 2, "door": [3, 3], "tiles": ["++++++", "++++++", "######", "######"]},
 	199: {"id": "int_dispatch_desk", "kind": "prop", "path": "interiors/int_dispatch_desk.png", "w": 2, "h": 2, "base_rows": 1, "door": null, "tiles": ["++", "##"]},
 	138: {"id": "phl_city_hall", "kind": "landmark", "path": "landmarks/phl_city_hall.png", "w": 13, "h": 18, "base_rows": 6, "door": [6, 17], "tiles": ["......+......", "......+......", ".....+++.....", ".....+++.....", ".....+++.....", ".....+++.....", ".....+++.....", ".....+++.....", ".....+++.....", ".....+++.....", "+++..+++..+++", "+++++++++++++", "#############", "#############", "#############", "#############", "#############", "#############"]},

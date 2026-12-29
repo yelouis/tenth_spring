@@ -21,6 +21,7 @@ const InteriorViewRef := preload("res://world/interior/interior_view.gd")
 const RevealEngineRef := preload("res://world/reveal_engine.gd")
 const NeighbourhoodProgress := preload("res://world/neighbourhood_progress.gd")
 const CaricatureWalkerGrid := preload("res://world/caricature/caricature_walker_grid.gd")
+const JourneyService := preload("res://home/journey_service.gd")
 
 const MANIFEST_PATH := "res://assets/original/music/music_manifest.json"
 const MUSIC_DIR := "res://assets/original/music/"
@@ -480,20 +481,17 @@ func _test_7_home_and_rom() -> bool:
 	m.set_meta("skip_ready_boot", true)
 	add_child(m)
 
-	var hub: Node = m.open_home_hub(AssetDBRef.DEFAULT_CACHE_DIR, true)
-	if hub == null:
+	# The title of a save with no home plays a built city's tune; once the home is chosen, the home city's (Decision 170)
+	if m.open_title_screen(AssetDBRef.DEFAULT_CACHE_DIR, true) == null or str(mm.call("get_playing_id")) != str(mm.call("theme_for_home", JourneyService.tune_city(DB))):
 		_cleanup([m])
-		return _fail("home", "open_home_hub returned null")
-	if str(mm.call("get_playing_id")) != "" or str(mm.call("get_target_id")) != "":
+		return _fail("home", "the title should play %s's tune, plays '%s'" % [JourneyService.tune_city(DB), str(mm.call("get_playing_id"))])
+	mm.call("stop_all")
+	if not JourneyService.choose_home(DB, "city:washington-dc") or m.open_home_hub(AssetDBRef.DEFAULT_CACHE_DIR, true) == null:
 		_cleanup([m])
-		return _fail("home", "Home with no starter city must stay silent")
-
-	if not bool(hub.call("choose_starter_city", "city:washington-dc")):
-		_cleanup([m])
-		return _fail("home", "choose_starter_city('city:washington-dc') failed")
+		return _fail("home", "choosing Washington DC or opening Home failed")
 	if str(mm.call("get_playing_id")) != "camp_wilson_waypost" or not is_equal_approx(float(mm.call("get_volume_linear")), 1.0):
 		_cleanup([m])
-		return _fail("home", "starter_chosen must start camp_wilson_waypost")
+		return _fail("home", "Home must start its city's tune, camp_wilson_waypost")
 
 	# Hook #6: ROM screen stops map music
 	m.open_rom_screen("user://test/map_music_rom_cache", "user://test/map_music_rom.cfg", true)
@@ -559,6 +557,7 @@ func _test_9_real_map_keys() -> bool:
 		_cleanup([m])
 		return _fail("real_map", "open_home_hub failed")
 	mm.call("stop_all") # Clear Home theme to prove Distort initial "warp" connects BEFORE enable_walk_mode
+	_tap_key(KEY_X)       # Home's menu opens on DISTORT
 	_tap_key(KEY_ENTER)
 	var tm := m.get_node_or_null("TownMap")
 	_flush_queued(m)

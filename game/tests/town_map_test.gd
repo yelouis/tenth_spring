@@ -333,15 +333,16 @@ func run_test() -> bool:
 		site_store.close()
 		_cleanup()
 		return false
-	# Verify live status_label resolves starter DC to "Starter City: Washington DC" (no internal id)
+	# The sign at Home names the home city, never an internal id
 	DB.set_db_meta("starter_place", "city:washington-dc")
 	DB.insert_distort_entry("city:washington-dc", 1700000001, "starter")
 	var hub_dc = hub_scene.instantiate()
 	add_child(hub_dc)
-	var dc_status := str(hub_dc.status_label.text) if hub_dc.status_label != null else ""
+	hub_dc.open_menu()
+	var dc_status := str(hub_dc.get_sign_text())
 	hub_dc.queue_free()
-	if not dc_status.contains("Starter City: Washington DC") or dc_status.contains("city:"):
-		push_error("FAIL [F101]: HomeHub status_label should show 'Starter City: Washington DC', got '%s'" % dc_status)
+	if not dc_status.begins_with("HOME, near Washington DC") or dc_status.contains("city:"):
+		push_error("FAIL [F101]: the sign at Home should say 'HOME, near Washington DC', got '%s'" % dc_status)
 		hub.queue_free()
 		city_store.close()
 		site_store.close()

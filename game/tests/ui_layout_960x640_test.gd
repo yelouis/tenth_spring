@@ -3,7 +3,7 @@ extends Node
 ## game/tests/ui_layout_960x640_test.gd — Item 78 (Decision 81: F93, F94, F95, F96 + camp buttons)
 ## Verifies:
 ##   1. F93: WaypostBoard fits inside 960x640 (non-demo & demo modes, including Open/Go/DemoWalk/DemoFinish)
-##   2. F94: HomeHub & RoomArt size to viewport under a Node2D parent (Main) and redraw on resize
+##   2. F94: Home and "Where is home?" fill the screen under a Node2D parent (Main), with every window inside it
 ##   3. F95: WalkBannerPanel sits cleanly below WalkHudPanel with no overlap
 ##   4. F96: InteriorView.format_floor_banner_title never repeats the building title across all 95 DC interiors
 ##   5. Camp buttons: ReturnHomeButton & BoardButton stay hidden everywhere in camp while walking
@@ -11,6 +11,7 @@ extends Node
 const WaypostBoardScene := preload("res://scenes/waypost_board.tscn")
 const LampMenuScene := preload("res://scenes/lamp_menu.tscn")
 const HomeHubScene := preload("res://scenes/home_hub.tscn")
+const HomePickScreenRef := preload("res://ui/home_pick_screen.gd")
 const MapViewScene := preload("res://world/map_view.tscn")
 const InteriorViewScript := preload("res://world/interior/interior_view.gd")
 const NeighbourhoodProgress := preload("res://world/neighbourhood_progress.gd")
@@ -117,7 +118,7 @@ func run_test() -> bool:
 		return false
 	NeighbourhoodProgress.set_demo_override_for_tests(-1)
 
-	# 2. F94: HomeHub sizes to viewport even when parented to a Node2D (like Main) and resizes RoomArt.
+	# 2. F94: Home fills the 960x640 screen even under a Node2D parent (like Main), and every window of Home and of "Where is home?" lies inside it (Decision 170).
 	var sv := SubViewport.new()
 	sv.size = Vector2i(960, 640)
 	add_child(sv)
@@ -125,39 +126,28 @@ func run_test() -> bool:
 	sv.add_child(fake_main)
 	var hub: Control = HomeHubScene.instantiate()
 	fake_main.add_child(hub)
-	var room_art := hub.get_node_or_null("RoomArt") as Control
-	if room_art == null:
-		push_error("FAIL [F94]: HomeHub RoomArt missing")
-		sv.queue_free()
-		_cleanup()
-		return false
-	if not hub.size.is_equal_approx(Vector2(960.0, 640.0)):
-		push_error("FAIL [F94]: HomeHub did not size to 960x640 SubViewport under Node2D parent: hub=%s" % str(hub.size))
-		sv.queue_free()
-		_cleanup()
-		return false
-	if not room_art.size.is_equal_approx(Vector2(960.0, 640.0)):
-		push_error("FAIL [F94]: RoomArt size %s does not match HomeHub 960x640" % str(room_art.size))
-		sv.queue_free()
-		_cleanup()
-		return false
-	# Item 95: StarterPickPanel on fresh save (no starter_place) fits cleanly inside 960x640
-	var sp_panel := hub.get_node_or_null("UI/StarterPickPanel") as PanelContainer
-	if sp_panel == null or not sp_panel.visible:
-		push_error("FAIL [Item 95]: StarterPickPanel missing or hidden on fresh save")
-		sv.queue_free()
-		_cleanup()
-		return false
-	var sp_w: float = sp_panel.offset_right - sp_panel.offset_left
-	var sp_h: float = sp_panel.offset_bottom - sp_panel.offset_top
-	var sp_min := sp_panel.get_combined_minimum_size()
-	var sp_rect := Rect2(480.0 + sp_panel.offset_left, 320.0 + sp_panel.offset_top, sp_w, sp_h)
-	if sp_rect.position.x < 0.0 or sp_rect.position.y < 0.0 or sp_rect.end.x > 960.0 or sp_rect.end.y > 640.0 \
-		or sp_min.x > sp_w + 0.5 or sp_min.y > sp_h + 0.5:
-		push_error("FAIL [Item 95]: StarterPickPanel overflows 960x640: rect=%s min=%s" % [str(sp_rect), str(sp_min)])
-		sv.queue_free()
-		_cleanup()
-		return false
+	hub.call("open_menu")
+	var pick: Control = HomePickScreenRef.new()
+	fake_main.add_child(pick)
+	pick.call("open", "user://test/no_such_cache", true)
+	for scr in [hub, pick]:
+		if not (scr as Control).size.is_equal_approx(Vector2(960.0, 640.0)):
+			push_error("FAIL [F94]: %s did not size to 960x640 under a Node2D parent: %s" % [str(scr.name), str((scr as Control).size)])
+			sv.queue_free()
+			_cleanup()
+			return false
+		var windows: Array[Node] = (scr as Control).find_children("*", "NinePatchRect", true, false)
+		if windows.is_empty():
+			push_error("FAIL [F94]: %s has no window" % str(scr.name))
+			sv.queue_free()
+			_cleanup()
+			return false
+		for w in windows:
+			if not Rect2(0, 0, 960, 640).encloses((w as Control).get_global_rect()):
+				push_error("FAIL [F94]: %s's window %s runs off the screen: %s" % [str(scr.name), str(w.name), str((w as Control).get_global_rect())])
+				sv.queue_free()
+				_cleanup()
+				return false
 	sv.queue_free()
 
 	# 3. F95 + Camp Buttons: WalkBannerPanel below WalkHudPanel, ReturnHome & Board hidden while walking in camp.

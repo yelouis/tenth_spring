@@ -10,6 +10,8 @@ const EmeraldBattleUiRef := preload("res://rom/emerald_battle_ui.gd")
 const GbaM4aRendererRef := preload("res://rom/gba_m4a_renderer.gd")
 const NdsSdatCriesRef := preload("res://rom/nds_sdat_cries.gd")
 const WallTopsTest := preload("res://tests/wall_tops_test.gd")
+const HomeRoomTest := preload("res://tests/home_room_test.gd")
+const FirstScreensTest := preload("res://tests/first_screens_test.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const PlayerSpritesRef := preload("res://world/player_sprites.gd")
 const DataPackImporterRef := preload("res://rom/data_pack.gd")
@@ -386,6 +388,19 @@ func _case_rom_screen_layout_and_f137_keyboard() -> String:
 	scr.free(); return ""
 
 
+## Every window of the first screens and of Home against its own words, each asked on a new test of its own. The run with the ROMs asks
+## it with the player's letters; every other run asks it with the test's own, so that the way there is walked on every machine (F238).
+func _windows_error(cache_dir: String, no_rom: bool) -> String:
+	for scr in [HomeRoomTest, FirstScreensTest]:
+		var asker: Node = scr.new(); add_child(asker)
+		var cut := str(asker.call("real_letters_error", cache_dir, no_rom)); asker.free()
+		if not cut.is_empty(): return cut
+	return ""
+
+func _case_windows_without_a_rom() -> String:
+	return _windows_error(AssetDBRef.DEFAULT_CACHE_DIR, true)
+
+
 func _case_env_gated_real_unified_import() -> String:
 	var iscr := _imp_scr(); var mscr := _main_scr()
 	var gba_env := OS.get_environment("TENTH_SPRING_ROM_GBA").strip_edges()
@@ -429,6 +444,8 @@ func _case_env_gated_real_unified_import() -> String:
 	AssetDBRef.clear_memory_cache()
 	var walls := WallTopsTest.real_tiles_error(REAL_IMPORT_CACHE)
 	if not walls.is_empty(): return "imported walls and railings: " + walls
+	var cut := _windows_error(REAL_IMPORT_CACHE, false)
+	if not cut.is_empty(): return "windows with the ROM's own letters: " + cut
 
 	AssetDBRef.clear_memory_cache()
 	var atlas: Variant = AssetDBRef.tile_atlas(REAL_IMPORT_CACHE)
@@ -488,6 +505,7 @@ func run_test() -> bool:
 		["zero_on_demand_reads_in_asset_db", Callable(self, "_case_zero_on_demand_reads_in_asset_db")],
 		["rom_screen_layout_and_f137_keyboard", Callable(self, "_case_rom_screen_layout_and_f137_keyboard")],
 		["f142_rom_screen_updated_asset_descriptions", Callable(self, "_case_f142_rom_screen_updated_asset_descriptions")],
+		["windows_without_a_rom", Callable(self, "_case_windows_without_a_rom")],
 		["env_gated_real_unified_import", Callable(self, "_case_env_gated_real_unified_import")],
 	]:
 		var err := str((row[1] as Callable).call())

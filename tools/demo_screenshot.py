@@ -52,9 +52,9 @@ def parse_args():
     )
     parser.add_argument(
         "--screen",
-        choices=["map", "town_map", "board", "city", "hub", "battle", "starter", "rom_setup"],
+        choices=["map", "town_map", "board", "city", "hub", "battle", "starter", "rom_setup", "title", "opening", "home_pick"],
         default="map",
-        help="Screen to capture (map, town_map, board, city, hub, battle, starter, or rom_setup, default: map)."
+        help="Screen to capture (map, town_map, board, city, hub, battle, starter, rom_setup, title, opening, or home_pick, default: map)."
     )
     parser.add_argument(
         "--rom-stage",
@@ -118,7 +118,7 @@ def parse_args():
         "--resolution",
         type=str,
         default=None,
-        help="Window/capture resolution WxH (default: 960x640 for battle/starter, 1280x720 otherwise; --screenshot captures at WxH, --walk-shot keeps the scaled 960x640 view inside WxH)."
+        help="Window/capture resolution WxH (default: 960x640 for the screens laid out on it: battle, starter, rom_setup, hub, title, opening and home_pick; 1280x720 otherwise; --screenshot captures at WxH, --walk-shot keeps the scaled 960x640 view inside WxH)."
     )
     parser.add_argument(
         "--walk-bench",
@@ -196,7 +196,7 @@ def main():
     godot_wrapper = os.path.join(repo_root, "tools", "godot.py")
     resolution = args.resolution
     if not resolution:
-        resolution = "960x640" if args.screen in ("battle", "starter", "rom_setup") else "1280x720"
+        resolution = "960x640" if args.screen in ("battle", "starter", "rom_setup", "hub", "title", "opening", "home_pick") else "1280x720"
 
     if args.walk_bench:
         zooms = args.zooms if args.zooms else ["2"]
@@ -260,6 +260,8 @@ def main():
         elif args.screen == "rom_setup":
             stage_tag = f"_{args.rom_stage}" if args.rom_stage else ""
             out_png = os.path.join(real_out, f"shot_rom_setup{stage_tag}.png")
+        elif args.screen in ("title", "opening", "home_pick"):
+            out_png = os.path.join(real_out, f"shot_{args.screen}.png")
         else:
             suffix = "_cleared" if args.preview_cleared else ""
             focus_tag = ""

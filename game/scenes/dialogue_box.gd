@@ -129,7 +129,22 @@ func open_lines(lines: Array, speaker: String = "", extra_line: String = "", ext
 	_extra_color = extra_color
 	visible = true
 	_apply_style()
+	_lines = _whole_pages(_lines)
 	_refresh_view()
+
+
+## The box holds two lines of words: what needs more goes on over the next page, so nothing is ever cut (Item 253).
+func _whole_pages(lines: Array[String]) -> Array[String]:
+	if _battle_mode or not _using_emerald_style:
+		return lines
+	var out: Array[String] = []
+	for i in lines.size():
+		var style := "small" if (not _speaker.is_empty() or (i + 1 == lines.size() and not _extra_line.is_empty())) else "normal"
+		if EmeraldFontRef.wrap_lines(lines[i], 324, style, _cache_dir, _no_rom).size() <= 2:
+			out.append(lines[i])
+		else:
+			out.append_array(ScreenKit.pages_of(lines[i], 2, 324.0, style, _cache_dir, _no_rom))
+	return out
 
 
 func advance_or_close() -> bool:
@@ -199,6 +214,11 @@ func _refresh_view() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not visible:
+		return
+	if not _battle_mode and event is InputEventMouseButton and (event as InputEventMouseButton).pressed and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT:
+		var vp := get_viewport()                                 # a click that nothing in front took turns the page, as Enter does (Item 253); a battle has its own
+		if vp != null: vp.set_input_as_handled()
+		advance_or_close()
 		return
 	if event is InputEventKey:
 		var ke := event as InputEventKey

@@ -368,27 +368,28 @@ func run_test() -> bool:
 				_cleanup()
 				return false
 
-	# 4. Home Hub Character: 1 / Character: 2 toggle persists in player_profile.sprite_index (F121)
+	# 4. CLOTHES at Home changes the walker in the room and persists in player_profile.sprite_index (F121)
 	if PlayerSprites.sprite_key_for_index(0) != "player_a" or PlayerSprites.sprite_key_for_index(1) != "player_b":
 		push_error("FAIL: sprite_key_for_index expected player_a/player_b")
 		_cleanup()
 		return false
 	var hub := HomeHubScene.instantiate()
 	add_child(hub)
-	if DB.get_player_sprite_index() != 0 or hub.character_button.text != "Character: 1":
-		push_error("FAIL: Expected initial sprite_index 0 and 'Character: 1', got %d / '%s'" % [DB.get_player_sprite_index(), hub.character_button.text])
+	var home_walker: Node = hub.get_room().get_walker()
+	if DB.get_player_sprite_index() != 0 or int(home_walker.get("sprite_index")) != 0:
+		push_error("FAIL: Expected walker 0 at Home, got %d (saved %d)" % [int(home_walker.get("sprite_index")), DB.get_player_sprite_index()])
 		hub.queue_free()
 		_cleanup()
 		return false
 	hub.character_button.pressed.emit()
-	if DB.get_player_sprite_index() != 1 or hub.character_button.text != "Character: 2":
-		push_error("FAIL: HomeHub click toggle to Character: 2 failed: db=%d text='%s'" % [DB.get_player_sprite_index(), hub.character_button.text])
+	if DB.get_player_sprite_index() != 1 or int(home_walker.get("sprite_index")) != 1:
+		push_error("FAIL: CLOTHES didn't change the walker: saved %d, shown %d" % [DB.get_player_sprite_index(), int(home_walker.get("sprite_index"))])
 		hub.queue_free()
 		_cleanup()
 		return false
 	hub.character_button.pressed.emit()
-	if DB.get_player_sprite_index() != 0 or hub.character_button.text != "Character: 1":
-		push_error("FAIL: HomeHub click toggle back to Character: 1 failed: db=%d text='%s'" % [DB.get_player_sprite_index(), hub.character_button.text])
+	if DB.get_player_sprite_index() != 0 or int(home_walker.get("sprite_index")) != 0:
+		push_error("FAIL: CLOTHES didn't change the walker back: saved %d, shown %d" % [DB.get_player_sprite_index(), int(home_walker.get("sprite_index"))])
 		hub.queue_free()
 		_cleanup()
 		return false
