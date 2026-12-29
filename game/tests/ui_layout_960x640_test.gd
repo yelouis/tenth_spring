@@ -5,7 +5,7 @@ extends Node
 ##   1. F93: WaypostBoard fits inside 960x640 (non-demo & demo modes, including Open/Go/DemoWalk/DemoFinish)
 ##   2. F94: HomeHub & RoomArt size to viewport under a Node2D parent (Main) and redraw on resize
 ##   3. F95: WalkBannerPanel sits cleanly below WalkHudPanel with no overlap
-##   4. F96: InteriorView.format_floor_banner_title never repeats the building title across all 94 DC interiors
+##   4. F96: InteriorView.format_floor_banner_title never repeats the building title across all 95 DC interiors
 ##   5. Camp buttons: ReturnHomeButton & BoardButton stay hidden everywhere in camp while walking
 
 const WaypostBoardScene := preload("res://scenes/waypost_board.tscn")
@@ -213,7 +213,7 @@ func run_test() -> bool:
 		_cleanup(mv)
 		return false
 
-	# 4. F96: InteriorView banner title never repeats the building title across all 94 DC interiors.
+	# 4. F96: InteriorView banner title never repeats the building title across all 95 DC interiors.
 	var shed_fmt: String = InteriorViewScript.format_floor_banner_title("Conservatory Tool Shed", "1F — Conservatory Tool Shed")
 	if shed_fmt != "Conservatory Tool Shed — 1F":
 		push_error("FAIL [F96]: Expected 'Conservatory Tool Shed — 1F', got '%s'" % shed_fmt)
@@ -266,8 +266,8 @@ func run_test() -> bool:
 					return false
 				checked_floors += 1
 
-	if checked_interiors != 94 or checked_floors < 98:
-		push_error("FAIL [F96]: Expected 94 DC interiors (>=98 floors), checked %d (%d floors)" % [checked_interiors, checked_floors])
+	if checked_interiors != 95 or checked_floors < 100:
+		push_error("FAIL [F96]: Expected 95 DC interiors (>=100 floors), checked %d (%d floors)" % [checked_interiors, checked_floors])
 		_cleanup(mv)
 		return false
 

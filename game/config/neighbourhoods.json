@@ -143,6 +143,11 @@
               "stamp": "dc_dupont_fountain"
             },
             {
+              "name": "Old Streetcar Station",
+              "stamp": "dc_streetcar_station",
+              "interior": "dc:streetcar-station"
+            },
+            {
               "name": "the circle",
               "feature": "circle",
               "sign": "Dupont Circle"

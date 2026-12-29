@@ -75,6 +75,19 @@
       "capstone_stamp_id": 132,
       "capstone_at": [9, 2],
       "clear_line": "You've unlocked the quarantine ward and reached the Old Animal Hospital's keystone pedestal."
+    },
+    {
+      "interior_id": "dc:streetcar-station",
+      "place_id": "city:washington-dc",
+      "area_id": "hood:washington-dc:dupont-circle",
+      "kind": "famous",
+      "required_switches": ["sw_station_gate"],
+      "required_gates": ["gate_platform"],
+      "capstone_floor": "B1",
+      "capstone_stamp_id": 199,
+      "capstone_at": [24, 11],
+      "inspect_line": "The dispatcher's logbook lies open. Its last line says all cars are in. Somebody has added: not all.",
+      "clear_line": "You've opened the platform gate and read the dispatcher's logbook in the old streetcar station."
     }
   ]
 }

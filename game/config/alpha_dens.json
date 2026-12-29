@@ -32,6 +32,37 @@
         "alpha_knocked_out": "The alpha {species:N} sank back into the cells below.",
         "alpha_caught": "The red glow fades from {species:N}. Its training stays."
       }
+    },
+    {
+      "id": "streetcar-station",
+      "place_id": "city:washington-dc",
+      "interior_id": "dc:streetcar-station",
+      "species": [
+        {
+          "dex": 376,
+          "nature": 13,
+          "evs": [4, 252, 0, 0, 0, 252],
+          "item": 247,
+          "moves": [309, 428, 9, 89]
+        },
+        {
+          "dex": 149,
+          "nature": 3,
+          "evs": [4, 252, 0, 0, 0, 252],
+          "item": 211,
+          "moves": [337, 9, 245, 89]
+        }
+      ],
+      "zone": "",
+      "battle_background": "streetcar_platform",
+      "lines": {
+        "alpha_warning": "It's awake today. Put your hand on that rail: feel it hum? Don't go down unless your team can take it.",
+        "alpha_stair_notice": "The rails are humming. Something big is moving on the platform, and the lamps shake with every step.",
+        "alpha_meet": "The old streetcar rocks on its wheels. An alpha {species:N} comes round the curve!",
+        "alpha_no_run": "The alpha {species:N} won't let you get away!",
+        "alpha_knocked_out": "The alpha {species:N} went back into the tunnel.",
+        "alpha_caught": "The red glow fades from {species:N}. Its training stays."
+      }
     }
   ]
 }

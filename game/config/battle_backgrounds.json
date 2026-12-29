@@ -13,6 +13,10 @@
 		"stone_prison": {
 			"backdrop": "res://assets/original/battle_bg/stone_prison_backdrop.png",
 			"patch": "res://assets/original/battle_bg/stone_prison_patch.png"
+		},
+		"streetcar_platform": {
+			"backdrop": "res://assets/original/battle_bg/streetcar_platform_backdrop.png",
+			"patch": "res://assets/original/battle_bg/streetcar_platform_patch.png"
 		}
 	},
 	"zones": {

@@ -1,6 +1,6 @@
 extends Node
 
-# game/tests/interior_dc_test.gd — Washington DC 6 Interiors (10 Floors) Verification & SHA-256 Pins (Item 57)
+# game/tests/interior_dc_test.gd — Washington DC 7 Interiors (12 Floors) Verification & SHA-256 Pins (Items 57 and 255)
 # Contract: docs/implementation_plan_dc_trial.md §11.3 D & docs/design_neighbourhoods_and_caricature.md §7.7
 
 const InteriorMap := preload("res://world/interior/interior_map.gd")
@@ -10,6 +10,7 @@ const RomImporter := preload("res://rom/importer.gd")
 const AssetDB := preload("res://rom/asset_db.gd")
 const GbaRom := preload("res://rom/gba_rom.gd")
 const Gen3Tiles := preload("res://rom/gen3_tiles.gd")
+const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
 
 const CACHE_EMPTY := "user://test/interior_dc_empty"
 const CACHE_EMERALD := "user://test/interior_dc_emerald"
@@ -19,6 +20,7 @@ const PINNED_SHA256: Dictionary = {
 	"res://data/interiors/washington-dc/georgetown-ruins.json": "b5626485170040452178a66e42bc68b87a16f3d9904cacc2b7f7f73baea3196b",
 	"res://data/interiors/washington-dc/library-of-congress.json": "40adbb6d6a45652865906520ab9b88e28cda206c91098e53b4444061e2656c25",
 	"res://data/interiors/washington-dc/lincoln-memorial.json": "d448b2a9d456a76f7ee3daac80bcd27f7129d501894c4845332c269e4e8df39b",
+	"res://data/interiors/washington-dc/streetcar-station.json": "3587c432b447cd3d223d164d67d61916c5afe4e3bb4a89098ec7292805f7fcde",
 	"res://data/interiors/washington-dc/washington-monument.json": "380843b6453f1e830f603d1941dd4dd90be0dc1a03581bc2a12d2cc64205e45a",
 	"res://data/interiors/washington-dc/woodley-vet.json": "fee3562ce2a552aa30c0b1d747c94f0ee7080e1e292b93b608c3152249ad4318",
 }
@@ -30,6 +32,7 @@ const EXPECTED_FLOOR_COUNTS: Dictionary = {
 	"dc:lincoln-memorial": 2,
 	"dc:georgetown-ruins": 1,
 	"dc:woodley-vet": 1,
+	"dc:streetcar-station": 2,
 }
 
 func _rm_tree(path: String) -> void:
@@ -198,8 +201,8 @@ func _check_rendered_haunted_surround(cache_dir: String, force_fallback: bool) -
 func run_test() -> bool:
 	_cleanup()
 	var paths := InteriorMap.list_dc_interior_paths()
-	if paths.size() != 6:
-		return _fail("Expected 6 DC interior JSON files, found %d" % paths.size())
+	if paths.size() != 7:
+		return _fail("Expected 7 DC interior JSON files, found %d" % paths.size())
 
 	var total_floors := 0
 	var used_stamp_ids: Dictionary = {}
@@ -233,8 +236,8 @@ func run_test() -> bool:
 			var fd: Dictionary = floors[fi]
 			for st_v in (fd["stamps"] as Array):
 				var sid := int((st_v as Dictionary)["stamp_id"])
-				if sid < 110 or sid > 137:
-					return _fail("Interior %s floor %d placed stamp %d outside 110..137" % [iid, fi, sid])
+				if not str((TileSynth2.STAMP_TABLE.get(sid, {}) as Dictionary).get("path", "")).begins_with("interiors/"):
+					return _fail("Interior %s floor %d placed stamp %d, which isn't a piece for indoors" % [iid, fi, sid])
 				used_stamp_ids[sid] = true
 				if stamp_counts.has(sid):
 					stamp_counts[sid] = int(stamp_counts[sid]) + 1
@@ -250,13 +253,13 @@ func run_test() -> bool:
 			if not ok_fb or src_fb != "fallback" or fsz.x < 12 or fsz.y < 10:
 				return _fail("Fallback InteriorView build failed on %s floor %d (ok=%s src=%s size=%s)" % [iid, fi, str(ok_fb), src_fb, str(fsz)])
 
-	if total_floors != 10:
-		return _fail("Expected 10 total DC interior floors, got %d" % total_floors)
+	if total_floors != 12:
+		return _fail("Expected 12 total DC interior floors, got %d" % total_floors)
 
-	if int(stamp_counts[110]) != 11 or int(stamp_counts[114]) != 2 or int(stamp_counts[115]) != 3:
-		return _fail("Expected ROM-object counts {110:11, 114:2, 115:3}, got %s" % str(stamp_counts))
+	if int(stamp_counts[110]) != 15 or int(stamp_counts[114]) != 2 or int(stamp_counts[115]) != 3:
+		return _fail("Expected ROM-object counts {110:15, 114:2, 115:3}, got %s" % str(stamp_counts))
 
-	# Verify all 28 Tier-5 interior stamps (110..137) are placed across DC's 6 interiors
+	# Verify all 28 Tier-5 interior stamps (110..137) are placed across DC's 7 interiors
 	for sid in range(110, 138):
 		if not used_stamp_ids.has(sid):
 			return _fail("Tier-5 interior stamp %d is never placed in any DC interior" % sid)
@@ -350,13 +353,13 @@ func run_test() -> bool:
 		if not em_haunt_err.is_empty():
 			return _fail(em_haunt_err)
 
-	# Items 62, 62b & 63: Verify 6 famous interiors vs all 94 DC interiors (6 famous + 88 small houses)
+	# Items 62, 62b & 63: Verify 7 famous interiors vs all 95 DC interiors (7 famous + 88 small houses)
 	var famous_paths := InteriorMap.list_dc_interior_paths()
-	if famous_paths.size() != 6:
-		return _fail("Expected list_dc_interior_paths() == 6, got %d" % famous_paths.size())
+	if famous_paths.size() != 7:
+		return _fail("Expected list_dc_interior_paths() == 7, got %d" % famous_paths.size())
 	var all_dc_paths := InteriorMap.list_all_dc_interior_paths()
-	if all_dc_paths.size() != 94:
-		return _fail("Expected list_all_dc_interior_paths() == 94, got %d" % all_dc_paths.size())
+	if all_dc_paths.size() != 95:
+		return _fail("Expected list_all_dc_interior_paths() == 95, got %d" % all_dc_paths.size())
 	for dp in all_dc_paths:
 		var doc := InteriorMap.load_json(dp)
 		if doc.is_empty():

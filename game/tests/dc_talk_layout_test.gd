@@ -119,6 +119,17 @@ func _collect_all_dc_lines() -> Dictionary:
 							if not ln.is_empty():
 								entries.append({"src": "%s:%s.%s[%d]" % [fp.get_file(), nid, fld, li], "speaker": nname, "text": ln})
 
+	# 2b. What a lever or a switch box inside a building says (Item 255)
+	var switch_lines := 0
+	for fp in int_files:
+		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(fp))
+		for fl_v in ((parsed as Dictionary).get("floors", []) as Array if parsed is Dictionary else []):
+			for sw_v in ((fl_v as Dictionary).get("switches", []) as Array):
+				for swk in ["needs_lines", "lines", "after_lines"]:
+					for swl in ((sw_v as Dictionary).get(swk, []) as Array):
+						switch_lines += 1
+						entries.append({"src": "%s:%s.%s" % [fp.get_file(), str((sw_v as Dictionary).get("id", "")), swk], "speaker": "", "text": str(swl).strip_edges()})
+
 	# 3. Quest files & camp_growth.json (quests/washington-dc)
 	var q_files: Array[String] = []
 	_collect_json_files("res://data/quests/washington-dc", q_files)
@@ -209,15 +220,18 @@ func _collect_all_dc_lines() -> Dictionary:
 						if not spt_ln.is_empty():
 							entries.append({"src": "%s:steps[%d].spots[%d].line" % [fn, si, spi], "speaker": sspk, "text": spt_ln})
 
-	return {"entries": entries, "people_count": name_by_id.size()}
+	return {"entries": entries, "people_count": name_by_id.size(), "switch_lines": switch_lines}
 
 
 func run_test() -> bool:
 	var collected := _collect_all_dc_lines()
 	var entries: Array = collected["entries"] as Array
 	var people_count := int(collected["people_count"])
-	if people_count != 88 or entries.size() < 300:
-		push_error("FAIL [dc_talk_layout_test]: expected 88 DC map people and >=300 lines, got people=%d lines=%d" % [people_count, entries.size()])
+	if int(collected["switch_lines"]) < 6:
+		push_error("FAIL [dc_talk_layout_test]: only %d lines of levers were read" % int(collected["switch_lines"]))
+		return false
+	if people_count != 89 or entries.size() < 300:
+		push_error("FAIL [dc_talk_layout_test]: expected 89 DC map people and >=300 lines, got people=%d lines=%d" % [people_count, entries.size()])
 		return false
 
 	var dlg: Control = DialogueBoxScene.instantiate() as Control

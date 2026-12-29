@@ -431,6 +431,16 @@
           "lat": 38.8893,
           "lon": -77.0502
         }
+      },
+      {
+        "id": "dc:streetcar-station",
+        "name": "Old Streetcar Station",
+        "family": "station",
+        "purposes": "B P H",
+        "door": {
+          "lat": 38.9096,
+          "lon": -77.0434
+        }
       }
     ],
     "neighbours": [

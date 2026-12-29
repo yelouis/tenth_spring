@@ -13,7 +13,7 @@ const PINNED_SHA256: Dictionary = {
 	"camp:washington-dc": "3c8869350cc9de22714888ff9c0ed03fdb56bcf5842ec9f1b2935fab5f5ce20a",
 	"hood:washington-dc:national-mall": "62b75a38331069034a3d15a4d909c2e8c62abbd19c18a4a1ae9ff76f9dc68c28",
 	"hood:washington-dc:tidal-basin": "2a749d96240a7bc8e3554d7922930cba47643894ca97f40a0f9754ca7605b437",
-	"hood:washington-dc:dupont-circle": "69100d8f13e126694ab2aa0dee0b1a068301690c40f6977fef8fb93db9c4f74e",
+	"hood:washington-dc:dupont-circle": "e4336308562fd3c85526e6c53b92622011cab80fdb56016bec511d7c386993fa",
 	"hood:washington-dc:capitol-hill": "1c08c409621db10ee17eddba7f7ec369cfc0dccdb32ff63f416bb1512c5907d7",
 	"hood:washington-dc:union-station": "e0d995b279e5310da785d1955d10da72b99b9ac8f9fafe2b9c9a8395db5ce0e2",
 	"hood:washington-dc:georgetown": "e31d84d67373cb586e54ec7587ff0e7c4c176916646d251fcbc280515091f347",

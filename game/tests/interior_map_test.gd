@@ -247,19 +247,20 @@ func run_test() -> bool:
 	if (res_i7a.get("failed_rules", []) as Array).has("I4"):
 		return _fail("I7a falsifier should pass I4 (rubble treated clearable) while failing I7, got: %s" % str(res_i7a))
 
-	# Falsifier I7b: without gate persistence (5c6b2f2 behavior), exact 62 tiles trap the player
-	# across DC's 94 interiors (Lincoln 26, Georgetown Ruins 18, Woodley Vet 18; Monument is 0
+	# Falsifier I7b: without gate persistence (5c6b2f2 behavior), exact 209 tiles trap the player
+	# across DC's 95 interiors (Lincoln 26, Georgetown Ruins 18, Woodley Vet 18, the streetcar station's platform 147; Monument is 0
 	# after F154/Item 164 moved 1F's stairs behind gate_monument_lift so 3F's warp pad reaches 1F lobby,
 	# matching Library of Congress); with gate persistence (Item 80), 0 tiles trap before or after relaunch.
 	var expected_5c6b2f2 := {
 		"dc:lincoln-memorial": 26,
 		"dc:georgetown-ruins": 18,
 		"dc:woodley-vet": 18,
+		"dc:streetcar-station": 147,
 	}
 	var total_nonpersist := 0
 	var dc_paths := InteriorMap.list_all_dc_interior_paths()
-	if dc_paths.size() != 94:
-		return _fail("Expected 94 DC interior paths for I7 check, got %d" % dc_paths.size())
+	if dc_paths.size() != 95:
+		return _fail("Expected 95 DC interior paths for I7 check, got %d" % dc_paths.size())
 	for dp in dc_paths:
 		var ddoc := InteriorMap.load_json(dp)
 		var dcomp := InteriorMap.compile(ddoc)
@@ -276,8 +277,8 @@ func run_test() -> bool:
 			return _fail("I7b (Item 80 persist) failed on %s: got %d/%d" % [
 				did, int(r_new.get("trapped_before", -1)), int(r_new.get("trapped_after", -1))
 			])
-	if total_nonpersist != 62:
-		return _fail("I7b expected exact 62 trapped tiles under 5c6b2f2 non-persist rules, got %d" % total_nonpersist)
+	if total_nonpersist != 209:
+		return _fail("I7b expected exact 209 trapped tiles under 5c6b2f2 non-persist rules, got %d" % total_nonpersist)
 
 	# ------------------------------------------------------------------
 	# 4. ▶ Item 81 / F100 Rule I8 Falsifiers (every indoor item has non-empty "name")
@@ -307,8 +308,8 @@ func run_test() -> bool:
 				var nm8 := str((it8 as Dictionary).get("name", "")).strip_edges()
 				if nm8.is_empty():
 					return _fail("DC interior %s has item with empty name: %s" % [dp8, str(it8)])
-	if total_dc_indoor_items != 50:
-		return _fail("Expected 50 DC indoor items checked by I8, got %d" % total_dc_indoor_items)
+	if total_dc_indoor_items != 54:
+		return _fail("Expected 54 DC indoor items checked by I8, got %d" % total_dc_indoor_items)
 
 	# ------------------------------------------------------------------
 	# 5. ▶ Item 86 / F111 Rule I9 Falsifiers (every indoor person has non-empty "text" array)
@@ -335,7 +336,7 @@ func run_test() -> bool:
 				var tv9: Variant = (npc9 as Dictionary).get("text", null)
 				if not (tv9 is Array) or (tv9 as Array).is_empty():
 					return _fail("DC interior %s has NPC without text: %s" % [dp9, str(npc9)])
-	if total_dc_indoor_npcs != 25:
-		return _fail("Expected 25 DC indoor NPCs checked by I9, got %d" % total_dc_indoor_npcs)
+	if total_dc_indoor_npcs != 26:
+		return _fail("Expected 26 DC indoor NPCs checked by I9, got %d" % total_dc_indoor_npcs)
 
 	return true

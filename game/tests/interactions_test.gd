@@ -520,7 +520,7 @@ func run_test() -> bool:
 			_cleanup([mv2, main2])
 			return false
 
-	# 12. Item 81 / F100: ALL 50 DC indoor items show real names (never "Found Item!") and persist item_name in DB
+	# 12. Item 81 / F100: ALL 54 DC indoor items show real names (never "Found Item!") and persist item_name in DB
 	var picked_indoor := 0
 	for ipath in InteriorMap.list_all_dc_interior_paths():
 		var idoc := InteriorMap.load_json(ipath)
@@ -579,8 +579,8 @@ func run_test() -> bool:
 				picked_indoor += 1
 			remove_child(iv_p)
 			iv_p.free()
-	if picked_indoor != 50:
-		push_error("FAIL [F100]: Expected 50 DC indoor items verified, got %d" % picked_indoor)
+	if picked_indoor != 54:
+		push_error("FAIL [F100]: Expected 54 DC indoor items verified, got %d" % picked_indoor)
 		_cleanup([mv2, main2])
 		return false
 
@@ -924,8 +924,8 @@ func run_test() -> bool:
 		if srcs.size() > 1:
 			dup_errors.append("x%d '%s' (%s)" % [srcs.size(), str(lt_k), ", ".join(PackedStringArray(srcs))])
 
-	if indoor_npcs_checked != 25 or outdoor_people_checked < 45:
-		push_error("FAIL [F111]: Expected 25 indoor NPCs (>=45 outdoor), checked indoor=%d outdoor=%d" % [indoor_npcs_checked, outdoor_people_checked])
+	if indoor_npcs_checked != 26 or outdoor_people_checked < 45:
+		push_error("FAIL [F111]: Expected 26 indoor NPCs (>=45 outdoor), checked indoor=%d outdoor=%d" % [indoor_npcs_checked, outdoor_people_checked])
 		_cleanup([mv3, main3])
 		return false
 	if not dup_errors.is_empty():

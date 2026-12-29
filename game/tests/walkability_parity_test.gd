@@ -260,8 +260,8 @@ func run_test() -> bool:
 	if total_openings_checked != 44: # 22 aligned links * 2 ends = 44 map openings
 		push_error("FAIL: Expected 44 map openings across DC, checked %d" % total_openings_checked)
 		return false
-	if unique_interiors_checked.size() != 94 or total_door_tiles_checked != 119:
-		push_error("FAIL: Expected 94 unique DC interiors (119 door tiles), checked %d interiors (%d door tiles)" % [unique_interiors_checked.size(), total_door_tiles_checked])
+	if unique_interiors_checked.size() != 95 or total_door_tiles_checked != 120:
+		push_error("FAIL: Expected 95 unique DC interiors (120 door tiles), checked %d interiors (%d door tiles)" % [unique_interiors_checked.size(), total_door_tiles_checked])
 		return false
 	if total_lamps_checked != 9:
 		push_error("FAIL: Expected 9 lamp arrivals across DC, checked %d" % total_lamps_checked)

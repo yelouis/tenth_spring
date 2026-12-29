@@ -3,7 +3,7 @@ extends Node
 ## game/tests/interior_puzzles_and_clear_test.gd — Item 164 (M225 / P7-4 / Decision 123 / F154)
 ## Covers: Owen Bell field kit, Curator Lin no-kit hint, EmeraldYesNoPrompt Yes/No, outdoor brush/rock &
 ## indoor rubble clearing + reload persistence, boulders untouched, all 6 DC interiors cleared headlessly
-## (Monument via new 1F gate + 2F wind shaft), I10a/I10b on all 94 DC interiors + pre-F154 Monument falsifiers,
+## (Monument via new 1F gate + 2F wind shaft), I10a/I10b on all 95 DC interiors + pre-F154 Monument falsifiers,
 ## leave-prompt numbers, and 1,000-trial exploration stress batch (seed 202616402).
 
 const MainScript := preload("res://scenes/main.gd")
@@ -156,7 +156,7 @@ func _drop_interior(iv: InteriorView) -> void:
 
 
 func _run_i10_checks() -> bool:
-	var six_seen := 0; var house_seen := 0
+	var famous_seen := 0; var house_seen := 0
 	for ipath in InteriorMap.list_all_dc_interior_paths():
 		var doc := InteriorMap.load_json(ipath); var iid := str(doc.get("id", ""))
 		var res := InteriorCheck.check(InteriorMap.compile(doc))
@@ -165,10 +165,10 @@ func _run_i10_checks() -> bool:
 		var summary := InteriorCheck.format_summary(res)
 		if not bool(res.get("ok", false)) or not bool(res["i10a_ok"]) or not bool(res["i10b_ok"]) or not summary.contains("I10=PASS"):
 			push_error("FAIL [I10]: %s failed: %s" % [iid, summary]); return false
-		if DC_SIX_INTERIORS.has(iid): six_seen += 1
-		else: house_seen += 1
-	if six_seen != 6 or house_seen != 88:
-		push_error("FAIL [I10]: expected 6+88 DC interiors, got %d+%d" % [six_seen, house_seen]); return false
+		if ipath.contains("/houses/"): house_seen += 1
+		else: famous_seen += 1
+	if famous_seen != 7 or house_seen != 88:
+		push_error("FAIL [I10]: expected 7+88 DC interiors, got %d+%d" % [famous_seen, house_seen]); return false
 
 	var wm_orig := InteriorMap.load_json(InteriorMap.resolve_interior_path("dc:washington-monument"))
 	var old_both: Dictionary = wm_orig.duplicate(true)
@@ -190,7 +190,7 @@ func _run_i10_checks() -> bool:
 	if not bool(res_2f["i10a_ok"]) or bool(res_2f["i10b_ok"]):
 		push_error("FAIL [I10 falsifier 2F]: %s" % InteriorCheck.format_summary(res_2f)); return false
 
-	print("[ITEM164_I10] 6_signature=PASS 88_houses=PASS falsifier_old_monument=FAIL(I10a,I10b)")
+	print("[ITEM164_I10] 7_signature=PASS 88_houses=PASS falsifier_old_monument=FAIL(I10a,I10b)")
 	return true
 
 

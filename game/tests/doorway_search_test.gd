@@ -1,7 +1,7 @@
 extends Node
 
 ## game/tests/doorway_search_test.gd — Item 162 (P7-2) Doorway Search, Item Tables,
-## 405 DC Pickups, Old-Save Back-Grant, and 1,000-Trial Exploration Stress Batch.
+## 409 DC Pickups, Old-Save Back-Grant, and 1,000-Trial Exploration Stress Batch.
 ## Contract: docs/agent_execution_guide.md §3.6–§3.7; Phase 7 plan §3, §4.1, §4.6.
 
 const AssetDBRef := preload("res://rom/asset_db.gd")
@@ -285,7 +285,7 @@ func run_test() -> bool:
 		if not (lr2.get("finds", []) as Array).is_empty() or llines2.size() != 1 or str(llines2[0]) != str(llines1[0]) or _bag_total() != mid_bag:
 			return _fail("Landmark 2nd interact failed for %s" % str(lm["site_key"]))
 
-	# 7. All 405 DC pickups reach bag (136 balls + 219 hidden + 49 indoor items + 1 move_scroll_533).
+	# 7. All 409 DC pickups reach bag (136 balls + 219 hidden + 53 indoor items, the old station's four among them, + 1 move_scroll_533).
 	_reset_db()
 	var n_balls := 0; var n_hidden := 0; var n_indoor := 0; var mv_cls2: Script = MapViewScript
 	for aid_v in compiled_dc.keys():
@@ -314,8 +314,8 @@ func run_test() -> bool:
 				if (flag_k.is_empty() and iiid <= 0) or not bool((BagSvc.call("collect_pickup_atomic", DB, InteriorView.indoor_item_key(int_id, fid, it_d), int_id, "indoor", raw_nm, iiid, flag_k, AssetDBRef.DEFAULT_CACHE_DIR, 1) as Dictionary).get("collected", false)):
 					return _fail("Indoor pickup failed in %s" % int_id)
 				n_indoor += 1
-	if n_balls != 136 or n_hidden != 219 or n_indoor != 50 or _bag_total() != 404 or not DB.has_key_item_flag("move_scroll_533"):
-		return _fail("405 pickup totals mismatch: b=%d h=%d i=%d bag=%d" % [n_balls, n_hidden, n_indoor, _bag_total()])
+	if n_balls != 136 or n_hidden != 219 or n_indoor != 54 or _bag_total() != 408 or not DB.has_key_item_flag("move_scroll_533"):
+		return _fail("409 pickup totals mismatch: b=%d h=%d i=%d bag=%d" % [n_balls, n_hidden, n_indoor, _bag_total()])
 
 	# 8. One-time old-save back-grant (pickups_granted_v1) on a v10 save copy with collected rows.
 	_reset_db()
@@ -364,6 +364,6 @@ func run_test() -> bool:
 	var stress_err := _run_exploration_stress_batch(SearchSvc, BagSvc, compiled_dc, ord_sites, lm_sites)
 	if not stress_err.is_empty(): return _fail(stress_err)
 
-	print("[DOORWAY SEARCH TEST PASS] 263 sites, 5 landmarks, 405 pickups, back-grant, live MapView/InteriorView, 1000-trial batch OK")
+	print("[DOORWAY SEARCH TEST PASS] 263 sites, 5 landmarks, 409 pickups, back-grant, live MapView/InteriorView, 1000-trial batch OK")
 	_cleanup()
 	return true

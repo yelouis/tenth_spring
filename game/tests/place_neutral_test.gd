@@ -243,7 +243,7 @@ func _check_dc_unchanged() -> String:
 	if DoorwaySearchServiceRef.resolve_loot_tier(DB, "hood:washington-dc:lincoln-memorial", "civic", "city:washington-dc") != 3: return "DC Lincoln tier != 3"
 	if DoorwaySearchServiceRef.resolve_loot_tier(DB, "hood:washington-dc:dupont-circle", "hardware", "city:washington-dc") != 1: return "DC Dupont tier != 1"
 	if str(JournalServiceRef.get_postcards(DB, "city:washington-dc").get("completion_label", "")) != "0/3 Washington DC Postcards": return "DC postcard label mismatch"
-	if int(JournalServiceRef.get_familiarity_and_interiors(DB, "city:washington-dc").get("total_interiors", -1)) != 6: return "DC total_interiors != 6"
+	if int(JournalServiceRef.get_familiarity_and_interiors(DB, "city:washington-dc").get("total_interiors", -1)) != 7: return "DC total_interiors != 7"
 	for sname in DC_LANDMARK_LINES.keys():
 		if DoorwaySearchServiceRef.landmark_door_line(InteriorMapRef.resolve_stamp_id(str(sname))) != str(DC_LANDMARK_LINES[sname]): return "DC landmark door '%s' mismatch" % str(sname)
 	var dss_scr: Script = DoorwaySearchServiceRef
@@ -254,7 +254,7 @@ func _check_dc_unchanged() -> String:
 		for npc_v in ((fl_v as Dictionary).get("npcs", []) as Array):
 			if str((npc_v as Dictionary).get("id", "")) == "npc_camp_nurse_hana" and bool((npc_v as Dictionary).get("camp_bed", false)): hana_has_bed = true
 	if not hana_has_bed: return "DC camp-infirmary npc_camp_nurse_hana missing camp_bed=true"
-	if InteriorMapRef.list_dc_interior_paths().size() != 6 or InteriorMapRef.list_all_dc_interior_paths().size() != 94: return "DC interior path wrapper counts changed"
+	if InteriorMapRef.list_dc_interior_paths().size() != 7 or InteriorMapRef.list_all_dc_interior_paths().size() != 95: return "DC interior path wrapper counts changed"
 	return ""
 
 func run_test() -> bool:

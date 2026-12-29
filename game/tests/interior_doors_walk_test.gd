@@ -1,6 +1,6 @@
 extends Node
 
-## game/tests/interior_doors_walk_test.gd — Item 72 All 94 DC Doors, Multi-Floor Stairs, Gust Slide, Switch & Indoor Resume Tests
+## game/tests/interior_doors_walk_test.gd — Item 72 All 95 DC Doors, Multi-Floor Stairs, Gust Slide, Switch & Indoor Resume Tests
 ## Contract: Decision 79; docs/implementation_plan_travel_and_time.md §(g), §(m), §(n)
 
 const MainScript := preload("res://scenes/main.gd")
@@ -150,8 +150,8 @@ func run_test() -> bool:
 				_cleanup([mv, main_node])
 				return false
 
-	if unique_interiors.size() != 94:
-		push_error("FAIL: Expected 94 unique DC interiors tested, got %d" % unique_interiors.size())
+	if unique_interiors.size() != 95:
+		push_error("FAIL: Expected 95 unique DC interiors tested, got %d" % unique_interiors.size())
 		_cleanup([mv, main_node])
 		return false
 	if not ordinary_door_tested:

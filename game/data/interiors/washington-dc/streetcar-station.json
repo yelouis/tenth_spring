@@ -1,0 +1,457 @@
+{
+ "schema": 1,
+ "id": "dc:streetcar-station",
+ "area_id": "hood:washington-dc:dupont-circle",
+ "title": "Old Streetcar Station",
+ "atmosphere": "subdued",
+ "battle_background": "streetcar_platform",
+ "floors": [
+  {
+   "floor_id": "1F",
+   "label": "1F — Ticket Hall",
+   "theme": "stone",
+   "kit": "museum_tile",
+   "width": 20,
+   "height": 12,
+   "grid": [
+    "####################",
+    "================d===",
+    "#............-.....#",
+    "#............-.....#",
+    "#............--..--#",
+    "#..................#",
+    "#..................#",
+    "#..................#",
+    "#..................#",
+    "#..................#",
+    "#..................#",
+    "#########DD#########"
+   ],
+   "warps": [],
+   "stairs": [
+    {
+     "at": [
+      16,
+      1
+     ],
+     "to_floor": "B1",
+     "to": [
+      13,
+      12
+     ],
+     "dir": "down"
+    }
+   ],
+   "picture": "interiors/rooms/dc_streetcar_hall.png",
+   "switches": [
+    {
+     "id": "sw_station_gate",
+     "at": [
+      7,
+      2
+     ],
+     "opens": [
+      "gate_platform"
+     ],
+     "lines": [
+      "The lever drops with a clank, and the platform gate folds back.",
+      "Cold air comes up the steps. It smells of iron and rain."
+     ],
+     "after_lines": [
+      "The lever's down. The gate to the platform stands open."
+     ]
+    }
+   ],
+   "stamps": [
+    {
+     "stamp": "int_metal_gate",
+     "at": [
+      15,
+      3
+     ],
+     "gate_id": "gate_platform"
+    },
+    {
+     "stamp": "int_switch_lever",
+     "at": [
+      7,
+      2
+     ]
+    },
+    {
+     "stamp": "int_item_ball",
+     "at": [
+      18,
+      3
+     ]
+    },
+    {
+     "stamp": "int_item_ball",
+     "at": [
+      1,
+      9
+     ]
+    },
+    {
+     "stamp": "int_platform_bench",
+     "at": [
+      3,
+      8
+     ]
+    },
+    {
+     "stamp": "int_platform_bench",
+     "at": [
+      14,
+      8
+     ]
+    },
+    {
+     "stamp": "int_litter_bin",
+     "at": [
+      18,
+      8
+     ]
+    }
+   ],
+   "fixtures": [
+    {
+     "fixture": "em_wall_notice_1x2",
+     "at": [
+      9,
+      0
+     ]
+    }
+   ],
+   "npcs": [
+    {
+     "id": "dc_ss_josephine",
+     "name": "Josephine",
+     "sprite": "elder_woman",
+     "at": [
+      9,
+      3
+     ],
+     "facing": "S",
+     "role": "talk",
+     "boss_warning": true,
+     "text": [
+      "My father drove this line until the city gave up its streetcars. The last car in never left. It's still down there.",
+      "The gate's lever is by the ticket window. He always said somebody would light that platform again."
+     ]
+    }
+   ],
+   "items": [
+    {
+     "id": "dc_ss_1f_item_1",
+     "at": [
+      18,
+      3
+     ],
+     "name": "{item:26}"
+    },
+    {
+     "id": "dc_ss_1f_item_2",
+     "at": [
+      1,
+      9
+     ],
+     "name": "{item:3}"
+    }
+   ],
+   "signs": [
+    {
+     "at": [
+      9,
+      1
+     ],
+     "text": "Platform lamps: the lever at the west end, under the red bulb. Mind the edge."
+    },
+    {
+     "at": [
+      11,
+      1
+     ],
+     "text": "The lines, as they were. Under the circle the tracks part, and curve round it on both sides."
+    },
+    {
+     "at": [
+      12,
+      1
+     ],
+     "text": "The lines, as they were. Under the circle the tracks part, and curve round it on both sides."
+    }
+   ]
+  },
+  {
+   "floor_id": "B1",
+   "label": "B1 — West Platform",
+   "theme": "stone",
+   "kit": "stone_shrine",
+   "dark": true,
+   "patrol_at": [
+    [
+     19,
+     8
+    ],
+    [
+     19,
+     9
+    ],
+    [
+     19,
+     10
+    ],
+    [
+     19,
+     11
+    ],
+    [
+     19,
+     12
+    ]
+   ],
+   "width": 28,
+   "height": 18,
+   "grid": [
+    "############################",
+    "############################",
+    "#########==========#########",
+    "#####==================#####",
+    "###========OOOOOO========###",
+    "#=====OOOOOOOOOOOOOOOO=====#",
+    "#===OOOOOOOOOOOOOOOOOOOO===#",
+    "#=OOOOOOOOO......OOOOOOOOO=#",
+    "#OOOOOO..............OOOOOO#",
+    "#OOO....................OOO#",
+    "#O........................O#",
+    "#..........................#",
+    "#..##......................#",
+    "#........####UU####........#",
+    "#.....################.....#",
+    "#...####################...#",
+    "#..######################..#",
+    "############################"
+   ],
+   "warps": [],
+   "stairs": [
+    {
+     "at": [
+      13,
+      13
+     ],
+     "to_floor": "1F",
+     "to": [
+      16,
+      2
+     ],
+     "dir": "up"
+    },
+    {
+     "at": [
+      14,
+      13
+     ],
+     "to_floor": "1F",
+     "to": [
+      16,
+      2
+     ],
+     "dir": "up"
+    }
+   ],
+   "picture": "interiors/rooms/dc_streetcar_platform.png",
+   "switches": [
+    {
+     "id": "lamps_streetcar",
+     "at": [
+      3,
+      12
+     ],
+     "also_at": [
+      [
+       4,
+       12
+      ]
+     ],
+     "opens": [
+      "lights"
+     ],
+     "lines": [
+      "The lever's stiff and cold. You lean on it until it drops.",
+      "One lamp ticks, and catches. Then the next, further round the curve."
+     ],
+     "after_lines": [
+      "The lever's down, and the bulb is green."
+     ]
+    }
+   ],
+   "stamps": [
+    {
+     "stamp": "int_tunnel_lamp",
+     "at": [
+      5,
+      11
+     ]
+    },
+    {
+     "stamp": "int_tunnel_lamp",
+     "at": [
+      10,
+      10
+     ]
+    },
+    {
+     "stamp": "int_tunnel_lamp",
+     "at": [
+      17,
+      10
+     ]
+    },
+    {
+     "stamp": "int_tunnel_lamp",
+     "at": [
+      23,
+      12
+     ]
+    },
+    {
+     "stamp": "int_switch_box",
+     "at": [
+      3,
+      11
+     ]
+    },
+    {
+     "stamp": "int_dispatch_desk",
+     "at": [
+      24,
+      11
+     ],
+     "capstone": true
+    },
+    {
+     "stamp": "int_item_ball",
+     "at": [
+      2,
+      15
+     ]
+    },
+    {
+     "stamp": "int_item_ball",
+     "at": [
+      26,
+      15
+     ]
+    },
+    {
+     "stamp": "int_platform_bench",
+     "at": [
+      7,
+      9
+     ]
+    },
+    {
+     "stamp": "int_platform_bench",
+     "at": [
+      21,
+      9
+     ]
+    },
+    {
+     "stamp": "int_litter_bin",
+     "at": [
+      16,
+      11
+     ]
+    },
+    {
+     "stamp": "int_plaster_rubble",
+     "at": [
+      9,
+      8
+     ]
+    },
+    {
+     "stamp": "int_plaster_rubble",
+     "at": [
+      17,
+      9
+     ]
+    },
+    {
+     "stamp": "int_plaster_rubble",
+     "at": [
+      2,
+      13
+     ]
+    },
+    {
+     "stamp": "int_plaster_rubble",
+     "at": [
+      23,
+      10
+     ]
+    }
+   ],
+   "fixtures": [],
+   "npcs": [],
+   "items": [
+    {
+     "id": "dc_ss_b1_item_1",
+     "at": [
+      2,
+      15
+     ],
+     "name": "{item:13}"
+    },
+    {
+     "id": "dc_ss_b1_item_2",
+     "at": [
+      26,
+      15
+     ],
+     "name": "{item:50}"
+    }
+   ],
+   "signs": [
+    {
+     "at": [
+      11,
+      6
+     ],
+     "text": "The last car's door stands open. It's dark in there, and the nearest seat is still warm."
+    }
+   ],
+   "lights": {
+    "gate": "lights",
+    "flicker": [
+     1
+    ],
+    "dead": [
+     3
+    ],
+    "eyes": [
+     [
+      13,
+      4
+     ],
+     [
+      26,
+      9
+     ]
+    ],
+    "glow": [
+     [
+      13,
+      13
+     ],
+     [
+      14,
+      13
+     ]
+    ]
+   }
+  }
+ ]
+}
