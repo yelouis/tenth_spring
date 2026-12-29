@@ -30,13 +30,13 @@
     "TTT.TTTTTTTTTTTTTTT.......TTTTT,TT,,TTT---------------------------------------------------------------------------------.......,,,,,TTT,TTT,,,,,,,TT.........TTT",
     "TTT...*.*.:TTTTTTTT..TTTT...,,,,,,,,TT.--.TT..TTT..TT,,,,,,,TT,TT,TT,,TTTT..TTT--......TT.TT.TT.TT..TTTT,,,,,,---,,,..--TT.TT.TT,,,,,,,,,,,,,,,,,,,TTTTT.TT..TTT",
     "TTT.....TTTTTTTTTTT.TTTTT.....,,,...TT.--.TT..TTT.TTT,,,,,,,TTTTT,TT,,TTTT..TTT--.....TTT.TTTTT.TT..TTTT,,,,,,---.....--TTTTT.TT,,,,,,,,,,,,,,,,,,TTTTTTTTT..TTT",
-    "TTT.TT.TTTTTTTTTTT:.TTT..TTTT..TT......--...TTTT..TTT,,TTTT,,,,,,,,,,,TT,,TTTT.--....TT.......TTTTT.TT,,TTTT,.---.....--.TT.TTTTT,TT,,TTTT,,,,,,,,TTTTTTTTT..TTT",
-    "TTT.TTTTTTTTTTTTTT:.TTT.TTTTT.TTT......--...TTTT..TTT,TTTTT,,,,,,,,,,,TT,,TTTT.--...TTT..*....TTTTT.TT..TTTT..---.....--TTT.TTTTT,TT,,TTTT,,,,,,,,TTTTTTTTT..TTT",
-    "TTT..TTTTTTTTTTT:*......TTT..TTTT..TT..--.........TT.,TTT,,TTTT,,TT,,,,,,,,....--...TTT..TTTT...........TT....---.TTT.--......,,TTTTT,,,,,TTTT,,TTT,.........TTT",
-    "TTT.TTTTTTTTTTTT:.......TTT.TTTTT.TTT..--.........TT.,TTT,TTTTT,TTT,,,,,,,,,...--...TTT.TTTTT...........TT....---.TTT.--......,,TTTTT,,,,,TTTT,,TTT,.........TTT",
-    "TTT...TTTTTTTTTTT.TT.,TTT,.......TTTT..--.TT.TT.TT...,,,,,TTT,,TTTT,,TT,TT,TT..--...TT..TTT..TTTT..TT.........---.TT..--...TTTT,,,,,,,,,,,TT,,TTTTTTTTTT*TT..TTT",
-    "TTT...TTTTTTTTTTT,TT,,TTT,,.....TTTTT..--.TTTTT.TT....,,,,TTT,TTTTT,TTT,TTTTT..--...TT..TTT.TTTTT.TTT.........---.TT..--..TTTTT,,,,,,,,,,,TT,,TTTTTTTTTTTTT..TTT",
-    "TTT.TT.......,TTTTTTT,TT,,TTTT.........--..TT.TTTTT.TT,,TTT,,,,,,,,TTTT,,TT,TT.--.TT........TTT,,TTTT..TT.TT..---.....--..TTT..TTTT,,,,,,,,,,,,,,TTTTTTTTTT..TTT",
+    "TTT.TT.TTTTTTTTTTT:.TTT..TTTT..TT......--...TTTT..TTT,,TTTT,,,,,,TTTTTTTTTTTTT.--....TT.......TTTTT.TT,,TTTT,.---.....--.TT.TTTTT,TT,,TTTT,,,,,,,,TTTTTTTTT..TTT",
+    "TTT.TTTTTTTTTTTTTT:.TTT.TTTTT.TTT......--...TTTT..TTT,TTTTT,,,,,,TTTTTTTTTTTTT.--...TTT..*....TTTTT.TT..TTTT..---.....--TTT.TTTTT,TT,,TTTT,,,,,,,,TTTTTTTTT..TTT",
+    "TTT..TTTTTTTTTTT:*......TTT..TTTT..TT..--.........TT.,TTT,,TTTT,,TT!.,,,,TT....--...TTT..TTTT...........TT....---.TTT.--......,,TTTTT,,,,,TTTT,,TTT,.........TTT",
+    "TTT.TTTTTTTTTTTT:.......TTT.TTTTT.TTT..--.........TT.,TTT,TTTTT,TTT...,.,TT,...--...TTT.TTTTT...........TT....---.TTT.--......,,TTTTT,,,,,TTTT,,TTT,.........TTT",
+    "TTT...TTTTTTTTTTT.TT.,TTT,.......TTTT..--.TT.TT.TT...,,,,,TTT,,TTTT......TTTT..--...TT..TTT..TTTT..TT.........---.TT..--...TTTT,,,,,,,,,,,TT,,TTTTTTTTTT*TT..TTT",
+    "TTT...TTTTTTTTTTT,TT,,TTT,,.....TTTTT..--.TTTTT.TT....,,,,TTT,TTTTTTTTT.TTTTT..--...TT..TTT.TTTTT.TTT.........---.TT..--..TTTTT,,,,,,,,,,,TT,,TTTTTTTTTTTTT..TTT",
+    "TTT.TT.......,TTTTTTT,TT,,TTTT.........--..TT.TTTTT.TT,,TTT,,,,,,TTTTTTkTTT,TT.--.TT........TTT,,TTTT..TT.TT..---.....--..TTT..TTTT,,,,,,,,,,,,,,TTTTTTTTTT..TTT",
     "TTT.TT.....,,,TTTTTTT,TT,,TTTT.........--.TTT.TTTTT.TT,,TTT,,,,,,,TTTTT,TTT,TT.--.TT....,,,,TTT,TTTTT.TTT.TT..---.....--..TTT.TTTTT,,,,,,,,,,,,,TTTTTTTTTTT..TTT",
     "TTT..TTTTT,TT,,,,,,,,,,,,,TT,.TTTT..TTT--.........TTTTT,TT,,,,,,,,,,,,,,,,,....--..TT,TT,,TTT,,,,,,,,TTTT..TT.---...TT--......TTT,,TTTT,,TT,TT,TTTTTTTTTTT...TTT",
     "TTT.TTTTTTTTT,,,,,,,,,,,,,TT,.TTTT..TTT--.........TTTTT.TT...--...............---.TTT.TT..TTT..--...TTTTT.TTT.---...TT--......TTT,TTTTT,TTT,TTTTTTTTTTTTTT...TTT",
@@ -52,13 +52,13 @@
     "TTT.......TT,,,,,,,,,,,,,,TTT,,.....TTT--.TTT,,------------------------------------------------------------------.....--TTTTT,TTT.TT........TTTTTTTTTTTTTTT,.TTT",
     "TTT..TTTTT,,,,,,,,,,TT,,TTTT,,TTT..TT..--,,,TT,------------------------------------------------------------------.....--,,,,,TTTT..TT.TT.TT..........TTTTT.,.TTT",
     "TTT.TTTTTT.,,,,,,,,,TT,,TTTT,.TTT.TTT.,--,,,TT,,,,,,.........--...TT.TTTTT....---..TTTTTT.TT...--.............---.,,,,--,,,,TTTTT.TTT.TTTTT.........TTTTTT.,.TTT",
-    "TTT.TTTTTTTTTT-TT,,,,,,,,,..TTTT..TTT,,--,,,,,,,,,,,.........--...TT.TTTTT....---..TTTTTT.TT...--...........TT---,TT,,--TT,,,,,,,,TTT..TT.TT.TT.TT*TT*.......TTT",
-    "TTT.TTTTTTTTTTTTT,,,,,,.....TTTT..TTT,,--,,,,,,,,,,,.TT......--...TT..........---.......T......--...........TT---,TT,,--TT,,,,,,,,TTT.TTT.TTTTT.TTTTT........TTT",
-    "TTT....*TTTTTTTTT,,TT.TT.TT..*....TT,,,--,,TTTT:,TT,.TT......--...TT..........---.......TTTT...--............,---,,TT,--,,TTTT,,TTT........TT.TTTTTTTT.TTTT..TTT",
-    "TTT.....TTTTTTTTT.TTT.TTTTT.......TT,,,--,TTTTT:TTT,.TT......--...TT..........---TT.....TTTT...--............,---,TTT,--,,TTTT,,TTT.......TTT.TTTTTTTTTTTTT..TTT",
-    "TTT..TTTTTTTTTTTTTTTT..TT.TT.TT.TT..,,,--,TTT,,TTTT,.........--..TTT..........---TT.....TTTTT..--........TT..,---,,,,,--,,TT,,TTTT,.TTT..TT*......TTTTTTTT...TTT",
-    "TTT.TTTTTTTTTTTTTTTTT.TTT.TTTTT.TT..,,,--,TTT,TTTTT,.........--..TTT..........---TT.....TTTTT..--........TT..,---,,,,,--,,TT,,TTTT,.TTT.TTT**.....TTTTTTTT...TTT",
-    "TTT.TTTTTTTTTTTTT..........TT.TTTTT.TT,--,,,,,,,,,,TT........--..TTTTTT.###############TTTTTT..--........TT..,---,,,,,--,,,,,,,,,,TTTT..TTT*.TTTTT.*.........TTT",
+    "TTT.TTTTTTTTTT-TT,,,,,,,,,..TTTT..TTT,,--,,,,,,,,,,,.........--...TT.TTTTT....---..TTTTTT.TT...--...........TT---,TT,,--TTTTTTTTT,TTT..TT.TT.TT.TT*TT*.......TTT",
+    "TTT.TTTTTTTTTTTTT,,,,,,.....TTTT..TTT,,--,,,,,,,,,,,.TT......--...TT..........---.......T......--...........TT---,TT,,--TTTTTTTTT,TTT.TTT.TTTTT.TTTTT........TTT",
+    "TTT....*TTTTTTTTT,,TT.TT.TT..*....TT,,,--,,TTTT:,TT,.TT......--...TT..........---.......TTTT...--............,---,,TT,--TT,,,,,TTTT........TT.TTTTTTTT.TTTT..TTT",
+    "TTT.....TTTTTTTTT.TTT.TTTTT.......TT,,,--,TTTTT:TTT,.TT......--...TT..........---TT.....TTTT...--............,---,TTT,--r..,,,!TTTT.......TTT.TTTTTTTTTTTTT..TTT",
+    "TTT..TTTTTTTTTTTTTTTT..TT.TT.TT.TT..,,,--,TTT,,TTTT,.........--..TTT..........---TT.....TTTTT..--........TT..,---,,,,,--TT..,..TTT,.TTT..TT*......TTTTTTTT...TTT",
+    "TTT.TTTTTTTTTTTTTTTTT.TTT.TTTTT.TT..,,,--,TTT,TTTTT,.........--..TTT..........---TT.....TTTTT..--........TT..,---,,,,,--TTTTTTTTTT,.TTT.TTT**.....TTTTTTTT...TTT",
+    "TTT.TTTTTTTTTTTTT..........TT.TTTTT.TT,--,,,,,,,,,,TT........--..TTTTTT.###############TTTTTT..--........TT..,---,,,,,--TTTTTTTTT,TTTT..TTT*.TTTTT.*.........TTT",
     "TTT.TTTTTTTTTTTTT.........TTT.TTTTT.TT,--,,,,,,,,,TTTTTT.....--..TTTTTT.###############TTTTTT..--........TT...---,,,,,--,,,,,,,,,,TTTT..TTT.TTTTTT.*.........TTT",
     "TTT.,,,TTTTT*........................,,--,,,,,,,,,,,.TTT.....--..TTTTTT.###############TTTTTT..--........TT...---,,TT,--,TT,TT,TT,,,....TT..TTT.*TTTTT*TTTT..TTT",
     "TTT.,,TTTTTT..=========================--====================--=========###############========--=============---=TTT,--TTT,TTTTT,,,....TT..TTT.TTTTTTTTTTT..TTT",
@@ -75,12 +75,12 @@
     "TTT.TTTTTTTT,,===..TT.......TTTTT.TT...--...TTT..............--...............---..............--............TTTT..TT.--.TT...........TTT.,TTTT,,TTTTT,,,,,,.TTT",
     "TTT.TTTTTTTT,,===.TTT.......TTTTT,TT,,.--...TTT..............--...............---..............--...........TTTTT.TTT.--TTT...........TTT.TTTTT,TTTTTT,,,,,,.TTT",
     "TTT.,,,,,,,TT,===.TTT..TTTT.,,,,,,,,,,,--.TTTT...............--!..............---..............--...........,,....TTT.--..TT..............,,,,,,TTTTTTTTTT,,.TTT",
-    "TTT.,,,,,,TTT,===.TTT.TTTTT,,,,:,,,,,,,--.TTTT.------------------------------------------------------------------.TTT.--..TT...............,,,,,TTTTTTTTTT,,.TTT",
-    "TTT.TTTT,TT,,.===.TT..TTT,,TTTT::TT,,,,--......------------------------------------------------------------------.....--...TT...........TTTT,,,,TTTTTTTTTTT,.TTT",
-    "TTT.TTTTTTT...===.TT.,TTT,TTTTT,TTT,,,,--.......!............--...............---..............--...........,,,,,.....--..TTT...........TTTT,,,,TTTTTTTTTTT,.TTT",
-    "TTT.TTTTTTTT..===...,,,,,,TTT,,TTTT,,TT--..TT................--...............---..............--...........,,TTTT....--.TT.............TT..,,,,TTTTT:,,,,,,.TTT",
-    "TTT.TTTTTTTT..===...,,,,,,TTT,TTTTT,TTT--,TTT................--...............---..............--...........,,TTTT....--TTT.............TT..,-,,TTTTT,,,,,,,.TTT",
-    "TTT.....TTTTT.===...TT,,TTT,,:,,,,,TTTT--,..TT.TT.TT.........--...............---..............--...........,,,,,,TTTT--TTT.................TT,,TTTTTTTTTT,,.TTT",
+    "TTT.,,,,,,TTT,===.TTT.TTTTTvvvvvvvTT,,,--.TTTT.------------------------------------------------------------------.TTT.--..TT...............,,,,,TTTTTTTTTT,,.TTT",
+    "TTT.TTTT,TT,,.===.TT..TTTTT.......TT,,,--......------------------------------------------------------------------.....--...TT...........TTTT,,,,TTTTTTTTTTT,.TTT",
+    "TTT.TTTTTTT...===.TT.,TTTTT!....TTTT,,,--.......!............--...............---..............--...........,,,,,.....--..TTT...........TTTT,,,,TTTTTTTTTTT,.TTT",
+    "TTT.TTTTTTTT..===...,,,,,TT.....TTTT,TT--..TT................--...............---..............--...........,,TTTT....--.TT.............TT..,,,,TTTTT:,,,,,,.TTT",
+    "TTT.TTTTTTTT..===...,,,,,TT.......TTTTT--,TTT................--...............---..............--...........,,TTTT....--TTT.............TT..,-,,TTTTT,,,,,,,.TTT",
+    "TTT.....TTTTT.===...TT,,TTTvvvvvvvTTTTT--,..TT.TT.TT.........--...............---..............--...........,,,,,,TTTT--TTT.................TT,,TTTTTTTTTT,,.TTT",
     "TTT.....TTTTT.===...TT,,TTT,,,,,:,TTTTT--,..TTTTT.TT.........--...............---..............--...........,,,,,,TTTT--TTT.,,.........,,...TT,,TTTTTTTTTT...TTT",
     "TTT.TTTT*.....===.TTTTT,TT,,TTTT:,,,,,,--,...TT.TTTTT........--.......**...**.---....**...**...--...**...**.TT,TT,,...--TT..,,.........,,.....,,,,,TTTTTTTT..TTT",
     "TTT.TTTT......===.TTTTT,TT,,TTTT,,,,,,,--,,.TTT.TTTTT........--.......**...**.---....**...**...--...**...**.TTTTT,,...--TT..,,.........,,.........TTTTTTTTT..TTT",
@@ -101,15 +101,15 @@
     "TTT..TTTTTTTT.===,,,,.........TTTT*.TTT--........,,,,,,,,,,,,,,,,,,,,,,........--.....................................--TTTT,:,:,,,,TTT,,TT,TT,TTTTT.TT......TTT",
     "TTT.TTTTTTTTT,===,,,,,,.......TTTT*.TTT---------------------------------------------------------------------------------TTTT,,,,,,,,TTT,TTT,TTTTTTTTTTT......TTT",
     "TTT......,TTTT===,,,,TT.TT.TT*.*....TT.---------------------------------------------------------------------------------TT,,TTTT:,TTT,,,,,,,,TT,TTTTTTTT.TT..TTT",
-    "TTT...,,,,TTTT===,,,TTT,TTTTT**.*...TT............,,,,,,,,,,,,,,,,,,,,,............,,,,,,,,,,,,,........................TT,,TTTT:,TTT,,,,,,,TTT,TTTTTTTTTTT..TTT",
-    "TTT.TT,TTTT,,,===,,TTTT,.TT.TT*TT.TT..!.....TTT..TTTT,,TT,TT,TT,,,,,,,TT..TTT..TTTT,,TT,,,,,,,,,,.TTTT..TTT..TTTT..........,TT,:TTTT,,TTT,,TT,,,....TTTTTTT..TTT",
-    "TTT.TTTTTTT,,,===,TTTTT,TTT.TTTTT*TT........TTT.TTTTT,TTT,TTTTT,,,,,,.TT..TTT.TTTTT,TTT,,,,,,,,,,.TTTT..TTT.TTTTT..........,TT,,TTTT,,TTT,TTT,,,....TTTTTTT,.TTT",
-    "TTT.,TT,,,,,,,===,,,,,,,,....TT*TTTTT.TT..TTT......,,TTTT,,TT,TT,TT.TT.......,TTT:,TTTT:,TT:TT,TT...*.*.TT..TTT..TTTT..TT..,,,,,,,,,TTTT,,TTT,,TTTTT....,,,,.TTT",
-    "TTT.TTT,,,,,,,===,,,,,,,,...TTT*TTTTT.TT..TTT.......TTTTT,TTT,TTTTT.TT......,,TTT,TTTTT,TTT,TTTTT,...*.*TT..TTT.TTTTT.TTT...,,,,,,,,TTTT,,TTT.TTTTTT..,,,,,,.TTT",
-    "TTT.,,,,,,,,TT===,TT,,,,,,....*.....TTTTT.TT..TTTT...,,,,,,....TT.TTTTT.TT..TTT,,,,:,,,TTTT,,TT,TT.TT.TT........TTT..TTTT..TT,TT,TT,,,,,,,TT..TTTTTTTTTT,TT,.TTT",
-    "TTT.,,,,,,,,TT===,TT,,,,,,.....*....TTTTT.TT..TTTT............TTT.TTTTT.TT..TTT,,,,,,,TTTTT,TTT,TTTTT.TT........TTT.TTTTT.TTT,TTTTT,,,....TT..TTTTTTTTTTTTT,.TTT",
-    "TTT.TT,,,,,,,,===,,,,,,,,,TTT..TTTT*.......TT.TT..TTTT..TTT...........TTTTT.TT,,TTTT,,,,,,,,,,,,,TT.TTTTT.TT..TTT........TTTT..TT.TT.TT.TT......!.TTTTTTTTT,.TTT",
-    "TTT.TT,,-,,,,,===,,,,,,-,,TTT.TTTTT.......TTT.TT..TTTT..TTT....!......TTTTT.TT,,TTTT,,,,,,,,,,,,TTT.TTTTT.TT..TTT.......TTTTT.TTT.TTTTT.TT........TTTTTTTTT,.TTT",
+    "TTT...,,,,TTTT===,,,TTT,TTTTT**.*...TT............,,,,,,,,,,,,,,,,,,,,,............,,,,,TTTTTTTTTTTT....................TT,,TTTT:,TTT,,,,,,,TTT,TTTTTTTTTTT..TTT",
+    "TTT.TT,TTTT,,,===,,TTTT,.TT.TT*TT.TT..!.....TTT..TTTT,,TT,TT,TT,,,,,,,TT..TTT..TTTT,,TT,TTTTTTTTTTTTTT..TTT..TTTT..........,TT,:TTTT,,TTT,,TT,,,....TTTTTTT..TTT",
+    "TTT.TTTTTTT,,,===,TTTTT,TTT.TTTTT*TT........TTT.TTTTT,TTT,TTTTT,,,,,,.TT..TTT.TTTTT,TTT,TT...TT...TTTT..TTT.TTTTT..........,TT,,TTTT,,TTT,TTT,,,....TTTTTTT,.TTT",
+    "TTT.,TT,,,,,,,===,,,,,,,,....TT*TTTTT.TT..TTT......,,TTTT,,TT,TT,TT.TT.......,TTT:,TTTT:TT...TT...TT*.*.TT..TTT..TTTT..TT..,,,,,,,,,TTTT,,TTT,,TTTTT....,,,,.TTT",
+    "TTT.TTT,,,,,,,===,,,,,,,,...TTT*TTTTT.TT..TTT.......TTTTT,TTT,TTTTT.TT......,,TTT,TTTTT,TT...o....TT.*.*TT..TTT.TTTTT.TTT...,,,,,,,,TTTT,,TTT.TTTTTT..,,,,,,.TTT",
+    "TTT.,,,,,,,,TT===,TT,,,,,,....*.....TTTTT.TT..TTTT...,,,,,,....TT.TTTTT.TT..TTT,,,,:,,,TTT...TT..!TTT.TT........TTT..TTTT..TT,TT,TT,,,,,,,TT..TTTTTTTTTT,TT,.TTT",
+    "TTT.,,,,,,,,TT===,TT,,,,,,.....*....TTTTT.TT..TTTT............TTT.TTTTT.TT..TTT,,,,,,,TTTT...TT...TTT.TT........TTT.TTTTT.TTT,TTTTT,,,....TT..TTTTTTTTTTTTT,.TTT",
+    "TTT.TT,,,,,,,,===,,,,,,,,,TTT..TTTT*.......TT.TT..TTTT..TTT...........TTTTT.TT,,TTTT,,,,TT.TTTTTTTTTTTTTT.TT..TTT........TTTT..TT.TT.TT.TT......!.TTTTTTTTT,.TTT",
+    "TTT.TT,,-,,,,,===,,,,,,-,,TTT.TTTTT.......TTT.TT..TTTT..TTT....!......TTTTT.TT,,TTTT,,,,TToTTTTTTTTTTTTTT.TT..TTT.......TTTTT.TTT.TTTTT.TT........TTTTTTTTT,.TTT",
     "TTT.,TTTTT,TT,===,,,,,,,TTTT..TTT..TTTT..TT.....**TTTTTTTT..TTT..TTTT........TT,TT,,,,,,,,,,,,,,,,,.....TTTTT.TT....TT.............TT.TTTTT*TT..TTT..,,,,,,,.TTT",
     "TTT.TTTTTTTTT,===,,,,,,,TTTT..TTT.TTTTT.TTT.....**:TTTTTTT-.TTT.TTTTT.......TTT,TT,,,,,,,,,,,,,,,,,,....TTTTT.TT....TT............TTT.TTTTT*TT..TTT...,,,,,,.TTT",
     "TTT..,TTTTTTTT===,TT,TT,,,,.......TTT..TTTT,,TT,TTTTTTTTTTTTTT..TTTTTTTTT..TT,,,,,,,,,,,,,,,,,,,,,,,..................TTTT..TTT**.....***.TTTTT.TTTTTTTT,TT,.TTT",
@@ -1080,24 +1080,10 @@
     },
     {
       "at": [
-        114,
-        41
-      ],
-      "item": "{item:38}"
-    },
-    {
-      "at": [
         139,
         8
       ],
       "item": "{item:2}"
-    },
-    {
-      "at": [
-        71,
-        24
-      ],
-      "item": "{item:76}"
     },
     {
       "at": [
@@ -1129,13 +1115,6 @@
     },
     {
       "at": [
-        82,
-        108
-      ],
-      "item": "{item:28}"
-    },
-    {
-      "at": [
         44,
         44
       ],
@@ -1147,13 +1126,6 @@
         76
       ],
       "item": "{item:4}"
-    },
-    {
-      "at": [
-        17,
-        61
-      ],
-      "item": "{item:17}"
     }
   ]
 }
