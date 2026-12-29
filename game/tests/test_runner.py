@@ -435,6 +435,7 @@ EXPECTED = [
 	"walkability_parity_test",
 	"walking_battle_handoff_test",
 	"wall_tops_test",
+	"map_labels_test",
 	"whole_furniture_test",
 	"world_clock_test",
 ]

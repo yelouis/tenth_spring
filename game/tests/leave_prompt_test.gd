@@ -326,8 +326,8 @@ func _case_d_dropped_bag_countdown_outdoor_and_indoor() -> bool:
 		_cleanup([mv]); return _fail("(d): " + err_o3)
 	if mv.get_bag_cache_countdown_text() != "3 DAYS":
 		_cleanup([mv]); return _fail("(d): outdoor day4 expected '3 DAYS', got '%s'" % mv.get_bag_cache_countdown_text())
-	if mv._walk_hud_label != null and mv._walk_hud_label.text.find("DAY") >= 0:
-		_cleanup([mv]); return _fail("(d): countdown leaked onto outdoor HUD: '%s'" % mv._walk_hud_label.text)
+	if str(mv.get_walk_hud_text()).find("DAY") >= 0:
+		_cleanup([mv]); return _fail("(d): countdown leaked onto outdoor HUD: '%s'" % str(mv.get_walk_hud_text()))
 	var bytes_o3: PackedByteArray = (mv.get_bag_cache_countdown_tag() as Sprite2D).texture.get_image().get_data()
 
 	# Advance to Day 5 via live day-change hook (refresh_time_of_day_and_hud)

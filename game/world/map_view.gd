@@ -327,6 +327,9 @@ const OUTDOOR_BALL_ITEM_IDS: Array[int] = [
 const DISTORTION_TINT_COLOR := Color(0.46, 0.22, 0.66, 0.16)
 const DISTORTION_BORDER_COLOR := Color(0.76, 0.50, 0.96, 0.48)
 const DISTORTION_BORDER_WIDTH_PX := 4.0
+## The labels over the map stand this far from the screen's edges.
+const PLATES_SIDE := 10.0
+const PLATES_TOP := 6.0
 const DISTORTION_CHIP_INK := Color8(82, 42, 122, 255)
 const DISTORTION_CHIP_SHADOW := Color8(222, 210, 232, 255)
 const DISTORTION_CHIP_DIAMOND := Color8(148, 82, 206, 255)
@@ -334,11 +337,8 @@ const DISTORTION_CHIP_DIAMOND := Color8(148, 82, 206, 255)
 var _distortion_field_layer: Node2D = null
 var _distortion_field_shape: DistortionFieldShape = null
 var _distortion_field_visible_rects: Array[Rect2] = []
-var _distortion_field_chip_panel: PanelContainer = null
-var _distortion_field_chip_tex: TextureRect = null
-var _distortion_field_chip: Label = null
+var _distortion_field_chip_panel: MapPlate = null
 var _distortion_field_chip_text: String = ""
-var _distortion_field_chip_emerald: bool = false
 var _active_distortion_field: Dictionary = {}
 var _distortion_field_manual: bool = false
 var _last_dist_day: int = -1
@@ -385,18 +385,15 @@ var _active_route_id: String = ""
 var _route_time_accum_milli: int = 0
 var _route_time_charged_min: int = 0
 var _route_idle_seconds: float = 0.0
-var _toast_panel: PanelContainer = null
-var _toast_label: Label = null
+var _toast_panel: MapPlate = null
 var _toast_timer: float = 0.0
 var _last_toast_text: String = ""
-var _banner_panel: PanelContainer = null
-var _banner_label: Label = null
+var _banner_panel: MapPlate = null
 var _banner_timer: float = 0.0
 var _last_banner_text: String = ""
 var _time_of_day_layer: CanvasLayer = null
 var _time_of_day_rect: ColorRect = null
-var _walk_hud_panel: PanelContainer = null
-var _walk_hud_label: Label = null
+var _walk_hud_panel: MapPlate = null
 var _all_lamp_world_tiles: Array[Vector2] = []
 var _time_of_day_override_min: float = -1.0
 var _cached_neighbourhood_states: Dictionary = {}
@@ -1143,122 +1140,28 @@ func set_route_crossing_state(origin_area_id: String, route_id: String, accum_mi
 	_route_time_charged_min = maxi(0, charged_min)
 	_route_idle_seconds = 0.0
 
+## The labels over the map: the time and the place at the top left, the Distortion Field's hours at the top right, news under them in
+## the middle, and short messages at the bottom. Each is a window as large as its words (Item 254).
 func _init_walk_banners(attr_ui: Node) -> void:
 	if _banner_panel == null:
-		_banner_panel = PanelContainer.new()
-		_banner_panel.name = "WalkBannerPanel"
-		_banner_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_banner_panel.anchor_left = 0.5
-		_banner_panel.anchor_right = 0.5
-		_banner_panel.anchor_top = 0.0
-		_banner_panel.anchor_bottom = 0.0
-		_banner_panel.offset_left = -360.0
-		_banner_panel.offset_right = 360.0
-		_banner_panel.offset_top = 50.0
-		_banner_panel.offset_bottom = 88.0
-		var bstyle := StyleBoxFlat.new()
-		bstyle.bg_color = Color(0.08, 0.11, 0.17, 0.90)
-		bstyle.border_width_left = 1
-		bstyle.border_width_top = 1
-		bstyle.border_width_right = 1
-		bstyle.border_width_bottom = 1
-		bstyle.border_color = Color(0.55, 0.72, 0.92, 0.85)
-		bstyle.corner_radius_top_left = 6
-		bstyle.corner_radius_top_right = 6
-		bstyle.corner_radius_bottom_left = 6
-		bstyle.corner_radius_bottom_right = 6
-		bstyle.content_margin_left = 14.0
-		bstyle.content_margin_right = 14.0
-		bstyle.content_margin_top = 6.0
-		bstyle.content_margin_bottom = 6.0
-		_banner_panel.add_theme_stylebox_override("panel", bstyle)
-		_banner_label = Label.new()
-		_banner_label.name = "WalkBannerLabel"
-		_banner_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_banner_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_banner_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_banner_label.add_theme_font_size_override("font_size", 14)
-		_banner_label.add_theme_color_override("font_color", Color(0.96, 0.98, 1.0, 1.0))
-		_banner_panel.add_child(_banner_label)
-		_banner_panel.visible = false
-		attr_ui.add_child(_banner_panel)
-
+		_banner_panel = MapPlate.add_to(attr_ui, "WalkBannerPanel", MapPlate.Hang.MIDDLE, Vector2(0, PLATES_TOP + 48.0), _data_cache_dir, _force_no_rom)
+		_banner_panel.most = 860.0
 	if _toast_panel == null:
-		_toast_panel = PanelContainer.new()
-		_toast_panel.name = "WalkToastPanel"
-		_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_toast_panel.anchor_left = 0.5
-		_toast_panel.anchor_right = 0.5
-		_toast_panel.anchor_top = 1.0
-		_toast_panel.anchor_bottom = 1.0
-		_toast_panel.offset_left = -310.0
-		_toast_panel.offset_right = 310.0
-		_toast_panel.offset_top = -62.0
-		_toast_panel.offset_bottom = -24.0
-		var tstyle := StyleBoxFlat.new()
-		tstyle.bg_color = Color(0.10, 0.12, 0.18, 0.90)
-		tstyle.border_width_left = 1
-		tstyle.border_width_top = 1
-		tstyle.border_width_right = 1
-		tstyle.border_width_bottom = 1
-		tstyle.border_color = Color(0.82, 0.68, 0.36, 0.85)
-		tstyle.corner_radius_top_left = 5
-		tstyle.corner_radius_top_right = 5
-		tstyle.corner_radius_bottom_left = 5
-		tstyle.corner_radius_bottom_right = 5
-		tstyle.content_margin_left = 12.0
-		tstyle.content_margin_right = 12.0
-		tstyle.content_margin_top = 5.0
-		tstyle.content_margin_bottom = 5.0
-		_toast_panel.add_theme_stylebox_override("panel", tstyle)
-		_toast_label = Label.new()
-		_toast_label.name = "WalkToastLabel"
-		_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_toast_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_toast_label.add_theme_font_size_override("font_size", 13)
-		_toast_label.add_theme_color_override("font_color", Color(0.98, 0.94, 0.82, 1.0))
-		_toast_panel.add_child(_toast_label)
-		_toast_panel.visible = false
-		attr_ui.add_child(_toast_panel)
+		_toast_panel = MapPlate.add_to(attr_ui, "WalkToastPanel", MapPlate.Hang.MIDDLE, Vector2(0, -24.0), _data_cache_dir, _force_no_rom)
+		_toast_panel.most = 860.0
 
 func _init_walk_hud(attr_ui: Node) -> void:
-	_walk_hud_panel = attr_ui.get_node_or_null("WalkHudPanel") as PanelContainer
 	if _walk_hud_panel == null:
-		_walk_hud_panel = PanelContainer.new()
-		_walk_hud_panel.name = "WalkHudPanel"
-		_walk_hud_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_walk_hud_panel.anchor_left = 0.0
-		_walk_hud_panel.anchor_right = 0.0
-		_walk_hud_panel.anchor_top = 0.0
-		_walk_hud_panel.anchor_bottom = 0.0
-		_walk_hud_panel.offset_left = 10.0
-		_walk_hud_panel.offset_top = 10.0
-		_walk_hud_panel.offset_right = 430.0
-		_walk_hud_panel.offset_bottom = 42.0
-		var hstyle := StyleBoxFlat.new()
-		hstyle.bg_color = Color(0.08, 0.10, 0.16, 0.86)
-		hstyle.border_width_left = 1
-		hstyle.border_width_top = 1
-		hstyle.border_width_right = 1
-		hstyle.border_width_bottom = 1
-		hstyle.border_color = Color(0.70, 0.76, 0.86, 0.75)
-		hstyle.corner_radius_top_left = 5
-		hstyle.corner_radius_top_right = 5
-		hstyle.corner_radius_bottom_left = 5
-		hstyle.corner_radius_bottom_right = 5
-		hstyle.content_margin_left = 10.0
-		hstyle.content_margin_right = 10.0
-		hstyle.content_margin_top = 4.0
-		hstyle.content_margin_bottom = 4.0
-		_walk_hud_panel.add_theme_stylebox_override("panel", hstyle)
-		_walk_hud_label = Label.new()
-		_walk_hud_label.name = "WalkHudLabel"
-		_walk_hud_label.add_theme_font_size_override("font_size", 13)
-		_walk_hud_label.add_theme_color_override("font_color", Color(0.96, 0.97, 0.99, 1.0))
-		_walk_hud_panel.add_child(_walk_hud_label)
-		_walk_hud_panel.visible = false
-		attr_ui.add_child(_walk_hud_panel)
+		_walk_hud_panel = MapPlate.add_to(attr_ui, "WalkHudPanel", MapPlate.Hang.LEFT, Vector2(PLATES_SIDE, PLATES_TOP), _data_cache_dir, _force_no_rom)
+
+## The bar on the left leaves the field's hours their room and wraps when a place's name is too long for that; news starts under both.
+func _lay_out_plates() -> void:
+	if _walk_hud_panel == null or _banner_panel == null or _distortion_field_chip_panel == null: return
+	var chip_top := 36.0 if (_demo_badge != null and _demo_badge.visible) else PLATES_TOP
+	_distortion_field_chip_panel.at = Vector2(-PLATES_SIDE, chip_top)
+	var chip_w := _distortion_field_chip_panel.get_combined_minimum_size().x + PLATES_SIDE if _distortion_field_chip_panel.visible else 0.0
+	_walk_hud_panel.most = 960.0 - PLATES_SIDE * 2.0 - chip_w
+	_banner_panel.at = Vector2(0, maxf(PLATES_TOP + 44.0, maxf(_walk_hud_panel.below(), _distortion_field_chip_panel.below())) + 4.0)
 
 func _init_time_of_day_overlay() -> void:
 	_time_of_day_layer = get_node_or_null("TimeOfDayLayer") as CanvasLayer
@@ -1357,9 +1260,7 @@ func _get_cached_neighbourhood_states() -> Dictionary:
 	return _cached_neighbourhood_states
 
 func get_walk_hud_text() -> String:
-	if _walk_hud_label != null:
-		return _walk_hud_label.text
-	return ""
+	return _walk_hud_panel.text if _walk_hud_panel != null else ""
 
 func _band_display_name(band: String) -> String:
 	match band:
@@ -1407,8 +1308,7 @@ func refresh_time_of_day_and_hud() -> void:
 				padded_lamps[i] = near_lamps[i] if i < near_lamps.size() else Vector2(-999999.0, -999999.0)
 			sm.set_shader_parameter("lamp_world_tiles", padded_lamps)
 
-	if _walk_hud_panel != null and _walk_hud_label != null:
-		_walk_hud_panel.visible = _walk_mode_active
+	if _walk_hud_panel != null:
 		if _walk_mode_active:
 			var disp_min: int = posmod(int(round(_time_of_day_override_min)) if _time_of_day_override_min >= 0.0 else _world_clock.minute_of_day(), WorldClock.MINUTES_PER_DAY)
 			var clock_str := "%02d:%02d" % [int(disp_min / 60), disp_min % 60]
@@ -1418,7 +1318,8 @@ func refresh_time_of_day_and_hud() -> void:
 			if _area_kind(_current_walk_area_id) != "camp" and not _current_walk_area_id.is_empty():
 				var band_vec: Vector2i = _hud_wild_band(band_str)
 				hud_line += " · Wild Lv. %d–%d" % [band_vec.x, band_vec.y]
-			_walk_hud_label.text = hud_line
+			_walk_hud_panel.text = hud_line
+		_walk_hud_panel.visible = _walk_mode_active
 	if _is_caricature_place and not _distortion_field_manual:
 		var eff_epoch: int = _world_clock.game_epoch_minutes
 		var cur_day: int = floori(float(maxi(0, eff_epoch)) / float(DistortionFields.DURATION_MINUTES))
@@ -1427,24 +1328,22 @@ func refresh_time_of_day_and_hud() -> void:
 		var cur_rev: int = int(db_c.neighbourhood_state_revision) if (db_c != null and "neighbourhood_state_revision" in db_c) else -1
 		if cur_day != _last_dist_day or cur_hl != _last_dist_hour_left or cur_rev != _last_dist_ns_rev:
 			refresh_city_distortion_field(false)
-	_position_distortion_field_chip()
+	_lay_out_plates()
 	if _walk_mode_active and _world_clock.day_number() != _last_bag_cache_check_day:
 		sync_bag_cache_state(not _screenshot_mode)
 
 func show_toast(msg: String, duration: float = 4.0) -> void:
 	_last_toast_text = msg
 	_toast_timer = maxf(0.5, duration)
-	if _toast_label != null:
-		_toast_label.text = msg
 	if _toast_panel != null:
+		_toast_panel.text = msg
 		_toast_panel.visible = not msg.is_empty()
 
 func show_banner(msg: String, duration: float = 5.0) -> void:
 	_last_banner_text = msg
 	_banner_timer = maxf(0.5, duration)
-	if _banner_label != null:
-		_banner_label.text = msg
 	if _banner_panel != null:
+		_banner_panel.text = msg
 		_banner_panel.visible = not msg.is_empty()
 
 func hide_banner() -> void:
@@ -5300,76 +5199,18 @@ func _make_distortion_field_shape(node_name: String) -> DistortionFieldShape:
 	return shape
 
 func _init_distortion_field_chip(attr_ui: CanvasLayer) -> void:
-	_distortion_field_chip_panel = attr_ui.get_node_or_null("DistortionFieldChipPanel") as PanelContainer
-	if _distortion_field_chip_panel == null:
-		_distortion_field_chip_panel = PanelContainer.new(); _distortion_field_chip_panel.name = "DistortionFieldChipPanel"
-		_distortion_field_chip_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_distortion_field_chip_panel.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_distortion_field_chip_panel.anchor_left = 1.0; _distortion_field_chip_panel.anchor_right = 1.0
-		_distortion_field_chip_panel.anchor_top = 0.0; _distortion_field_chip_panel.anchor_bottom = 0.0
-		_distortion_field_chip_panel.visible = false
-		var m := MarginContainer.new(); m.name = "Margin"; m.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_distortion_field_chip_panel.add_child(m)
-		_distortion_field_chip_tex = TextureRect.new(); _distortion_field_chip_tex.name = "EmeraldChipTex"
-		_distortion_field_chip_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		_distortion_field_chip_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-		_distortion_field_chip_tex.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-		_distortion_field_chip_tex.stretch_mode = TextureRect.STRETCH_KEEP_CENTERED
-		m.add_child(_distortion_field_chip_tex)
-		_distortion_field_chip = Label.new(); _distortion_field_chip.name = "DistortionFieldChip"
-		_distortion_field_chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_distortion_field_chip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		_distortion_field_chip.add_theme_font_size_override("font_size", 12)
-		_distortion_field_chip.add_theme_color_override("font_color", Color(0.95, 0.89, 1.0, 1.0))
-		m.add_child(_distortion_field_chip); attr_ui.add_child(_distortion_field_chip_panel)
-	else:
-		_distortion_field_chip = _distortion_field_chip_panel.find_child("DistortionFieldChip", true, false) as Label
-		_distortion_field_chip_tex = _distortion_field_chip_panel.find_child("EmeraldChipTex", true, false) as TextureRect
-
-func _position_distortion_field_chip() -> void:
-	if _distortion_field_chip_panel == null: return
-	var top_y := 36.0 if (_demo_badge != null and _demo_badge.visible) else 8.0
-	var tw: int = EmeraldFont.measure_text(_distortion_field_chip_text, "small", _data_cache_dir, _force_no_rom)
-	var w := clampf(float(tw * 2 + 56), 232.0, 360.0)
-	_distortion_field_chip_panel.offset_right = -10.0; _distortion_field_chip_panel.offset_left = -10.0 - w
-	_distortion_field_chip_panel.offset_top = top_y; _distortion_field_chip_panel.offset_bottom = top_y + 36.0
+	if _distortion_field_chip_panel != null: return
+	_distortion_field_chip_panel = MapPlate.add_to(attr_ui, "DistortionFieldChipPanel", MapPlate.Hang.RIGHT, Vector2(-PLATES_SIDE, PLATES_TOP), _data_cache_dir, _force_no_rom)
+	_distortion_field_chip_panel.ink = DISTORTION_CHIP_INK
+	_distortion_field_chip_panel.ink_shadow = DISTORTION_CHIP_SHADOW
+	_distortion_field_chip_panel.mark = DISTORTION_CHIP_DIAMOND
 
 func _render_distortion_field_chip(txt: String) -> void:
 	_distortion_field_chip_text = txt
-	if _distortion_field_chip != null: _distortion_field_chip.text = txt
 	if _distortion_field_chip_panel == null: return
-	if txt.is_empty():
-		_distortion_field_chip_panel.visible = false; _distortion_field_chip_emerald = false; return
-	var frame_sb: StyleBoxTexture = null if _force_no_rom else DialogueBoxRef._get_scaled_frame_style(_data_cache_dir, 2)
-	_distortion_field_chip_emerald = (frame_sb != null and EmeraldFont.has_rom_font(_data_cache_dir, _force_no_rom))
-	var m := _distortion_field_chip_panel.get_node_or_null("Margin") as MarginContainer
-	if _distortion_field_chip_emerald and _distortion_field_chip_tex != null:
-		_distortion_field_chip_panel.add_theme_stylebox_override("panel", frame_sb)
-		if m != null:
-			for k in ["margin_left", "margin_right"]: m.add_theme_constant_override(k, 14)
-			for k in ["margin_top", "margin_bottom"]: m.add_theme_constant_override(k, 8)
-		var tw: int = maxi(16, EmeraldFont.measure_text(txt, "small", _data_cache_dir, false))
-		var cw := tw + 12; var ch := 12
-		var img := Image.create(cw, ch, false, Image.FORMAT_RGBA8); img.fill(Color(0, 0, 0, 0))
-		for dy in range(-3, 4):
-			var span := 3 - absi(dy)
-			for dx in range(-span, span + 1): img.set_pixel(3 + dx, 5 + dy, DISTORTION_CHIP_DIAMOND)
-		var t_img := EmeraldFont.render_text_image(txt, DISTORTION_CHIP_INK, DISTORTION_CHIP_SHADOW, "small", tw + 4, 12, HORIZONTAL_ALIGNMENT_LEFT, _data_cache_dir, false)
-		img.blend_rect(t_img, Rect2i(0, 0, mini(tw + 2, t_img.get_width()), mini(ch, t_img.get_height())), Vector2i(10, 0))
-		img.resize(cw * 2, ch * 2, Image.INTERPOLATE_NEAREST)
-		_distortion_field_chip_tex.texture = ImageTexture.create_from_image(img); _distortion_field_chip_tex.visible = true
-		if _distortion_field_chip != null: _distortion_field_chip.visible = false
-	else:
-		var fb := StyleBoxFlat.new(); fb.bg_color = Color(0.18, 0.10, 0.28, 0.90); fb.border_color = Color(0.76, 0.50, 0.96, 0.92)
-		for k in ["border_width_left", "border_width_top", "border_width_right", "border_width_bottom"]: fb.set(k, 2)
-		for k in ["corner_radius_top_left", "corner_radius_top_right", "corner_radius_bottom_left", "corner_radius_bottom_right"]: fb.set(k, 5)
-		_distortion_field_chip_panel.add_theme_stylebox_override("panel", fb)
-		if m != null:
-			for k in ["margin_left", "margin_right"]: m.add_theme_constant_override(k, 10)
-			for k in ["margin_top", "margin_bottom"]: m.add_theme_constant_override(k, 4)
-		if _distortion_field_chip_tex != null: _distortion_field_chip_tex.visible = false
-		if _distortion_field_chip != null: _distortion_field_chip.visible = true
-	_position_distortion_field_chip(); _distortion_field_chip_panel.visible = true
+	_distortion_field_chip_panel.text = txt
+	_distortion_field_chip_panel.visible = not txt.is_empty()
+	_lay_out_plates()
 
 func _reposition_distortion_field_rects() -> void:
 	if _distortion_field_layer == null: return
@@ -5417,7 +5258,6 @@ func refresh_city_distortion_field(clear_manual: bool = true) -> Dictionary:
 
 func get_active_distortion_field() -> Dictionary: return _active_distortion_field.duplicate(true)
 func get_distortion_field_chip_panel() -> PanelContainer: return _distortion_field_chip_panel
-func is_distortion_chip_emerald_styled() -> bool: return _distortion_field_chip_emerald
 
 func get_distortion_field_shape() -> Node2D:
 	return _distortion_field_shape

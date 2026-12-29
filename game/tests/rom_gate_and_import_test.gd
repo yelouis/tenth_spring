@@ -10,6 +10,7 @@ const EmeraldBattleUiRef := preload("res://rom/emerald_battle_ui.gd")
 const GbaM4aRendererRef := preload("res://rom/gba_m4a_renderer.gd")
 const NdsSdatCriesRef := preload("res://rom/nds_sdat_cries.gd")
 const WallTopsTest := preload("res://tests/wall_tops_test.gd")
+const MapLabelsTest := preload("res://tests/map_labels_test.gd")
 const HomeRoomTest := preload("res://tests/home_room_test.gd")
 const FirstScreensTest := preload("res://tests/first_screens_test.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
@@ -388,10 +389,10 @@ func _case_rom_screen_layout_and_f137_keyboard() -> String:
 	scr.free(); return ""
 
 
-## Every window of the first screens and of Home against its own words, each asked on a new test of its own. The run with the ROMs asks
+## Every window of the first screens, of Home and over the map against its own words, each asked on a new test of its own. The run with the ROMs asks
 ## it with the player's letters; every other run asks it with the test's own, so that the way there is walked on every machine (F238).
 func _windows_error(cache_dir: String, no_rom: bool) -> String:
-	for scr in [HomeRoomTest, FirstScreensTest]:
+	for scr in [HomeRoomTest, FirstScreensTest, MapLabelsTest]:
 		var asker: Node = scr.new(); add_child(asker)
 		var cut := str(asker.call("real_letters_error", cache_dir, no_rom)); asker.free()
 		if not cut.is_empty(): return cut

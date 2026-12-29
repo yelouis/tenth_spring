@@ -87,8 +87,7 @@ var _item_sprites_by_pos: Dictionary = {} # Vector2i -> Sprite2D
 var _item_defs_by_pos: Dictionary = {} # Vector2i -> Dictionary
 var _npc_entries_by_pos: Dictionary = {} # Vector2i -> Dictionary {"sprite": Sprite2D, "npc": Dictionary}
 var _block_mask: PackedByteArray = PackedByteArray()
-var _toast_panel: PanelContainer = null
-var _toast_label: Label = null
+var _toast_panel: MapPlate = null
 var _toast_timer: float = 0.0
 var _last_toast_text: String = ""
 var _dialogue_box: Control = null
@@ -144,8 +143,7 @@ var _darkness_canvas: CanvasLayer = null
 var _darkness_rect: ColorRect = null
 var _overlays_visible: bool = true
 var _tint_rect: ColorRect = null
-var _banner: PanelContainer = null
-var _title_label: Label = null
+var _banner: MapPlate = null
 
 var _screenshot_active: bool = false
 var _screenshot_path: String = ""
@@ -571,9 +569,7 @@ func _clear_scene() -> void:
 	_darkness_rect = null
 	_tint_rect = null
 	_banner = null
-	_title_label = null
 	_toast_panel = null
-	_toast_label = null
 	_dialogue_box = null
 	_player_walker = null
 	_bag_cache_marker_sprite = null
@@ -938,55 +934,12 @@ func _rebuild_scene(cache_dir: String, force_fallback: bool) -> void:
 	_hud_canvas.visible = _overlays_visible
 	add_child(_hud_canvas)
 
-	_banner = PanelContainer.new()
-	_banner.position = Vector2(12.0, 10.0)
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = Color(0.08, 0.10, 0.14, 0.84)
-	sb.border_color = Color(0.42, 0.48, 0.60, 0.90)
-	sb.set_border_width_all(1)
-	sb.set_corner_radius_all(4)
-	sb.content_margin_left = 10.0
-	sb.content_margin_right = 10.0
-	sb.content_margin_top = 4.0
-	sb.content_margin_bottom = 4.0
-	_banner.add_theme_stylebox_override("panel", sb)
-
-	_title_label = Label.new()
-	_title_label.text = format_floor_banner_title(str(_compiled.get("title", "")), str(fd.get("label", "")))
-	_title_label.add_theme_color_override("font_color", Color(0.94, 0.95, 0.98, 1.0))
-	_title_label.add_theme_font_size_override("font_size", 14)
-	_banner.add_child(_title_label)
-	_hud_canvas.add_child(_banner)
-
-	_toast_panel = PanelContainer.new()
-	_toast_panel.name = "InteriorToastPanel"
-	_toast_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_toast_panel.anchor_left = 0.5
-	_toast_panel.anchor_right = 0.5
-	_toast_panel.anchor_top = 1.0
-	_toast_panel.anchor_bottom = 1.0
-	_toast_panel.offset_left = -260.0
-	_toast_panel.offset_right = 260.0
-	_toast_panel.offset_top = -58.0
-	_toast_panel.offset_bottom = -22.0
-	var tsb := StyleBoxFlat.new()
-	tsb.bg_color = Color(0.09, 0.11, 0.17, 0.92)
-	tsb.border_color = Color(0.82, 0.68, 0.36, 0.85)
-	tsb.set_border_width_all(1)
-	tsb.set_corner_radius_all(5)
-	tsb.content_margin_left = 12.0
-	tsb.content_margin_right = 12.0
-	tsb.content_margin_top = 5.0
-	tsb.content_margin_bottom = 5.0
-	_toast_panel.add_theme_stylebox_override("panel", tsb)
-	_toast_label = Label.new()
-	_toast_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_toast_label.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_toast_label.add_theme_color_override("font_color", Color(0.98, 0.94, 0.82, 1.0))
-	_toast_label.add_theme_font_size_override("font_size", 13)
-	_toast_panel.add_child(_toast_label)
-	_toast_panel.visible = false
-	_hud_canvas.add_child(_toast_panel)
+	_banner = MapPlate.add_to(_hud_canvas, "InteriorBanner", MapPlate.Hang.LEFT, Vector2(10.0, 6.0), _cache_dir, _force_fallback)
+	_banner.most = 940.0
+	_banner.text = format_floor_banner_title(str(_compiled.get("title", "")), str(fd.get("label", "")))
+	_banner.visible = not _banner.text.is_empty()
+	_toast_panel = MapPlate.add_to(_hud_canvas, "InteriorToastPanel", MapPlate.Hang.MIDDLE, Vector2(0.0, -22.0), _cache_dir, _force_fallback)
+	_toast_panel.most = 860.0
 	_update_darkness_overlay()
 
 static func format_floor_banner_title(title: String, floor_label: String) -> String:
@@ -1013,9 +966,8 @@ static func format_floor_banner_title(title: String, floor_label: String) -> Str
 func show_toast(msg: String, duration: float = 3.5) -> void:
 	_last_toast_text = msg
 	_toast_timer = maxf(0.5, duration)
-	if _toast_label != null:
-		_toast_label.text = msg
 	if _toast_panel != null:
+		_toast_panel.text = msg
 		_toast_panel.visible = not msg.is_empty()
 
 func _load_collected_indoor_items() -> void:

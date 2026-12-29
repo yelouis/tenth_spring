@@ -269,9 +269,9 @@ func run_test() -> bool:
 		iv.queue_free()
 		_cleanup(mv)
 		return false
-	if iv._title_label == null or iv._title_label.text != "Conservatory Tool Shed — 1F":
+	if iv._banner == null or iv._banner.text != "Conservatory Tool Shed — 1F":
 		push_error("FAIL [F96]: InteriorView title label is '%s', expected 'Conservatory Tool Shed — 1F'" % [
-			iv._title_label.text if iv._title_label != null else "<null>"
+			iv._banner.text if iv._banner != null else "<null>"
 		])
 		iv.queue_free()
 		_cleanup(mv)
