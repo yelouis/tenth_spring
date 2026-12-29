@@ -149,4 +149,17 @@ func run_test() -> bool:
 	var g := CityPlanCheck.check(CITY, maps, {MIDTOWN: one})
 	if not ("G1" in (g["failed_rules"] as Array)):
 		return _fail("one stand-in in a new city must fail G1, got %s" % str(g["failed_rules"]))
+
+	# F235: a wall runs right up to the small tree, cracked rock or boulder that stands in its gap. It has no end of its own there.
+	for letter in ["k", "r", "o"]:
+		var gap := _with(maps, MIDTOWN, func(m: Dictionary) -> void: _put(m, spot % mw - 1, spot / mw, "^"); _put(m, spot % mw, spot / mw, letter); _put(m, spot % mw + 1, spot / mw, "^"))
+		var made := CaricatureMap.compile(area, gap[MIDTOWN])
+		var sides := {}
+		for cell in Neighbourhoods.block_cells(area):
+			var t: PackedByteArray = CaricatureMap.cell_result(made, cell, area)["tiles"]
+			for i in range(3, t.size() - 3, 3):
+				if (i / 3) % 32 in range(1, 31) and t[i] in [TileSynth2.TILE_CUT_TREE, TileSynth2.TILE_SMASH_ROCK, TileSynth2.TILE_BOULDER] and t[i - 3] == TileSynth2.TILE_CLIFF and t[i + 3] == TileSynth2.TILE_CLIFF:
+					sides = {"west": t[i - 1] & 2, "east": t[i + 5] & 8}
+		if sides != {"west": 2, "east": 8}:
+			return _fail("the wall beside '%s' should run up to it on both sides, got %s" % [letter, str(sides)])
 	return true

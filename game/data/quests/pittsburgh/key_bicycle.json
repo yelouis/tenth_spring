@@ -29,7 +29,7 @@
       "id": "find_strip_chain",
       "trigger": "search_site",
       "speaker": "Bike Shop Doorway",
-      "site_key": "hood:pittsburgh:strip-district:77,61",
+      "site_key": "hood:pittsburgh:strip-district:92,105",
       "area_id": "hood:pittsburgh:strip-district",
       "quest_step_only": true,
       "objective": "Search the boarded bike shop on Smallman Street, in the Strip District, for a drive chain.",

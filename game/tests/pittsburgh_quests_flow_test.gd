@@ -25,7 +25,7 @@ const TEST_DB_TMP := "user://test/pittsburgh_quests_flow_test.db.tmp"
 const BATCH_SEED := 202620701
 const BATCH_TRIALS := 1000
 const PIT_PLACE := "city:pittsburgh"
-const PIT_BIKE_SITE_KEY := "hood:pittsburgh:strip-district:77,61"
+const PIT_BIKE_SITE_KEY := "hood:pittsburgh:strip-district:92,105"
 
 const ALL_MAIN_QUEST_IDS: Array[String] = [
 	"pit_main_the_point",
@@ -243,11 +243,11 @@ func _check_all_8_main_quests_camp_growth_and_spread() -> String:
 	var ns_st := QuestEngineRef.on_talk_npc(DB, "pit_ns_dorota", {"place_id": PIT_PLACE, "game_day": 1})
 	if not bool(ns_st.get("started", false)):
 		return "Q2 Every Bridge did not start"
-	var ns_wrong := QuestEngineRef.on_interact_sign(DB, "hood:pittsburgh:north-shore", Vector2i(53, 94), {"place_id": PIT_PLACE, "game_day": 1})
+	var ns_wrong := QuestEngineRef.on_interact_sign(DB, "hood:pittsburgh:north-shore", Vector2i(56, 91), {"place_id": PIT_PLACE, "game_day": 1})
 	if not bool(ns_wrong.get("reset", false)) or int(ns_wrong.get("seq_idx", -1)) != 0:
 		return "Q2 wrong first plate did not reset"
-	for p_x in [45, 53, 61, 69, 77, 85]:
-		QuestEngineRef.on_interact_sign(DB, "hood:pittsburgh:north-shore", Vector2i(p_x, 94), {"place_id": PIT_PLACE, "game_day": 1})
+	for p_at in [Vector2i(45, 95), Vector2i(56, 91), Vector2i(66, 90), Vector2i(76, 93), Vector2i(86, 93), Vector2i(97, 93)]:
+		QuestEngineRef.on_interact_sign(DB, "hood:pittsburgh:north-shore", p_at, {"place_id": PIT_PLACE, "game_day": 1})
 	var ns_fin := QuestEngineRef.on_talk_npc(DB, "pit_ns_dorota", {"place_id": PIT_PLACE, "game_day": 1})
 	if ns_fin.has("prompt_battle"):
 		return "Q2 Every Bridge must have no battle"
@@ -341,10 +341,10 @@ func _check_all_8_main_quests_camp_growth_and_spread() -> String:
 	var sp_st := QuestEngineRef.on_talk_npc(DB, "pit_sk_gardener", {"place_id": PIT_PLACE, "game_day": 2})
 	if not bool(sp_st.get("started", false)):
 		return "Q6 The Glasshouse did not start"
-	var sp_wrong := QuestEngineRef.on_interact_sign(DB, "hood:pittsburgh:schenley-park", Vector2i(55, 50), {"place_id": PIT_PLACE, "game_day": 2})
+	var sp_wrong := QuestEngineRef.on_interact_sign(DB, "hood:pittsburgh:schenley-park", Vector2i(42, 37), {"place_id": PIT_PLACE, "game_day": 2})
 	if not bool(sp_wrong.get("reset", false)):
 		return "Q6 west stove first did not reset"
-	for st_pt in [Vector2i(72, 50), Vector2i(55, 50)]:
+	for st_pt in [Vector2i(58, 34), Vector2i(42, 37)]:
 		QuestEngineRef.on_interact_sign(DB, "hood:pittsburgh:schenley-park", st_pt, {"place_id": PIT_PLACE, "game_day": 2})
 	var sp_pr := QuestEngineRef.on_talk_npc(DB, "pit_sk_keeper", {"place_id": PIT_PLACE, "game_day": 2})
 	if not (sp_pr.get("prompt_battle") is Dictionary):
@@ -469,9 +469,9 @@ func _check_bicycle_and_lore_and_haunts() -> String:
 	if str(pcs0.get("completion_label", "")) != "0/3 Pittsburgh Postcards":
 		return "initial postcard label mismatch: %s" % str(pcs0.get("completion_label", ""))
 	for pc_pt in [
-		["hood:pittsburgh:mount-washington", Vector2i(79, 44)],
-		["hood:pittsburgh:strip-district", Vector2i(69, 48)],
-		["hood:pittsburgh:the-point", Vector2i(68, 60)],
+		["hood:pittsburgh:mount-washington", Vector2i(75, 47)],
+		["hood:pittsburgh:strip-district", Vector2i(50, 61)],
+		["hood:pittsburgh:the-point", Vector2i(24, 65)],
 	]:
 		var pr := QuestEngineRef.try_interact_postcard(DB, str(pc_pt[0]), pc_pt[1] as Vector2i, {"place_id": PIT_PLACE, "game_day": 1})
 		if not bool(pr.get("handled", false)) or not bool(pr.get("newly_found", false)) or (pr.get("lines", []) as Array).is_empty():
@@ -556,10 +556,10 @@ func _run_batch(seed_val: int) -> Dictionary:
 	var h := 2166136261
 	var bands := ["dawn", "day", "dusk", "night"]
 	var plates := [
-		Vector2i(45, 94), Vector2i(53, 94), Vector2i(61, 94),
-		Vector2i(69, 94), Vector2i(77, 94), Vector2i(85, 94),
+		Vector2i(45, 95), Vector2i(56, 91), Vector2i(66, 90),
+		Vector2i(76, 93), Vector2i(86, 93), Vector2i(97, 93),
 	]
-	var stoves := [Vector2i(72, 50), Vector2i(55, 50)]
+	var stoves := [Vector2i(58, 34), Vector2i(42, 37)]
 	for t in range(BATCH_TRIALS):
 		var op := rng.randi_range(0, 3)
 		var tag := 0

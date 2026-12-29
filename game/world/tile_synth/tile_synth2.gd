@@ -232,6 +232,17 @@ const STAMP_TABLE: Dictionary = {
 	197: {"id": "int_home_ring", "kind": "prop", "path": "interiors/int_home_ring.png", "w": 2, "h": 3, "base_rows": 1, "door": null, "tiles": ["++", "++", "##"]},
 	198: {"id": "dc_streetcar_station", "kind": "landmark", "path": "landmarks/dc_streetcar_station.png", "w": 6, "h": 4, "base_rows": 2, "door": [3, 3], "tiles": ["++++++", "++++++", "######", "######"]},
 	199: {"id": "int_dispatch_desk", "kind": "prop", "path": "interiors/int_dispatch_desk.png", "w": 2, "h": 2, "base_rows": 1, "door": null, "tiles": ["++", "##"]},
+	215: {"id": "city_block_6x17_a", "kind": "block", "path": "buildings/city_block_6x17_a.png", "w": 6, "h": 17, "base_rows": 17, "door": [2, 16], "door_cols": [2]},
+	216: {"id": "city_block_8x13_a", "kind": "block", "path": "buildings/city_block_8x13_a.png", "w": 8, "h": 13, "base_rows": 13, "door": [3, 12], "door_cols": [3]},
+	217: {"id": "city_block_9x12_a", "kind": "block", "path": "buildings/city_block_9x12_a.png", "w": 9, "h": 12, "base_rows": 12, "door": [4, 11], "door_cols": [4]},
+	218: {"id": "city_block_8x10_b", "kind": "block", "path": "buildings/city_block_8x10_b.png", "w": 8, "h": 10, "base_rows": 10, "door": [3, 9], "door_cols": [3]},
+	219: {"id": "city_block_15x13_b", "kind": "block", "path": "buildings/city_block_15x13_b.png", "w": 15, "h": 13, "base_rows": 13, "door": [7, 12], "door_cols": [7]},
+	220: {"id": "city_block_19x13_a", "kind": "block", "path": "buildings/city_block_19x13_a.png", "w": 19, "h": 13, "base_rows": 13, "door": [9, 12], "door_cols": [9]},
+	221: {"id": "city_block_14x7_a", "kind": "block", "path": "buildings/city_block_14x7_a.png", "w": 14, "h": 7, "base_rows": 7, "door": [6, 6], "door_cols": [6]},
+	222: {"id": "city_block_12x7_a", "kind": "block", "path": "buildings/city_block_12x7_a.png", "w": 12, "h": 7, "base_rows": 7, "door": [6, 6], "door_cols": [6]},
+	223: {"id": "city_block_13x10_a", "kind": "block", "path": "buildings/city_block_13x10_a.png", "w": 13, "h": 10, "base_rows": 10, "door": [6, 9], "door_cols": [6]},
+	224: {"id": "city_block_6x13_a", "kind": "block", "path": "buildings/city_block_6x13_a.png", "w": 6, "h": 13, "base_rows": 13, "door": [2, 12], "door_cols": [2]},
+	225: {"id": "city_block_11x10_a", "kind": "block", "path": "buildings/city_block_11x10_a.png", "w": 11, "h": 10, "base_rows": 10, "door": [5, 9], "door_cols": [5]},
 	138: {"id": "phl_city_hall", "kind": "landmark", "path": "landmarks/phl_city_hall.png", "w": 13, "h": 18, "base_rows": 6, "door": [6, 17], "tiles": ["......+......", "......+......", ".....+++.....", ".....+++.....", ".....+++.....", ".....+++.....", ".....+++.....", ".....+++.....", ".....+++.....", ".....+++.....", "+++..+++..+++", "+++++++++++++", "#############", "#############", "#############", "#############", "#############", "#############"]},
 	139: {"id": "phl_reading_terminal", "kind": "landmark", "path": "landmarks/phl_reading_terminal.png", "w": 13, "h": 8, "base_rows": 4, "door": [6, 7], "tiles": ["+++++++++++++", "+++++++++++++", "+++++++++++++", "+++++++++++++", "#############", "#############", "#############", "#############"]},
 	140: {"id": "phl_chinatown_gate", "kind": "landmark", "path": "landmarks/phl_chinatown_gate.png", "w": 7, "h": 6, "base_rows": 2, "door": null, "tiles": ["..+++..", ".+++++.", "+++++++", "+++++++", "+++.+++", "++#.#++"]},
@@ -3480,7 +3491,8 @@ static func _get_mask_family(cls: int) -> Array:
 		TILE_FENCE:
 			return [TILE_FENCE]
 		TILE_CLIFF:
-			return [TILE_CLIFF, TILE_STAIRS]
+			# A small tree, cracked rock, boulder or ledge stands IN the wall's gap: the wall runs right up to it (F235)
+			return [TILE_CLIFF, TILE_STAIRS, TILE_CUT_TREE, TILE_SMASH_ROCK, TILE_BOULDER, TILE_LEDGE]
 		_:
 			return []
 

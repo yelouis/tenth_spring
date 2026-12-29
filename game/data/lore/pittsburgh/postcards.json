@@ -12,8 +12,8 @@
       "area_id": "hood:pittsburgh:mount-washington",
       "location_id": "hood:pittsburgh:mount-washington",
       "at": [
-        79,
-        44
+        75,
+        47
       ],
       "spot_label": "Grandview Avenue Overlook",
       "title": "Postcard — The View from Mount Washington",
@@ -28,8 +28,8 @@
       "area_id": "hood:pittsburgh:strip-district",
       "location_id": "hood:pittsburgh:strip-district",
       "at": [
-        69,
-        48
+        50,
+        61
       ],
       "spot_label": "Penn Avenue Stalls",
       "title": "Postcard — The Strip District",
@@ -44,8 +44,8 @@
       "area_id": "hood:pittsburgh:the-point",
       "location_id": "hood:pittsburgh:the-point",
       "at": [
-        68,
-        60
+        24,
+        65
       ],
       "spot_label": "Point Fountain Plaza",
       "title": "Postcard — Point State Park",

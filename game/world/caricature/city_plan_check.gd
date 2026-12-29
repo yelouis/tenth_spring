@@ -5,7 +5,7 @@ extends RefCounted
 ## Every other map rule looks at one map. These look at a whole city laid out on its grid, and at one map beside another:
 ##   C1  the ground carries over: where two maps meet, water meets water and a road stays the same road
 ##   C2  a town is not a box: its land leaves some of the rectangle round it empty
-##   C3  no two neighbourhoods share a street plan
+##   C3  no two neighbourhoods share a street plan (the roads and paths themselves: a city is paved from wall to wall, and paving is not a plan)
 ##   C4  no two neighbourhoods have the same things on the same tiles
 ##   C5  no scattered ground: a tile of paving, path, sand or grass has a neighbour of its own kind
 ##   C6  a sign says something once in a map, and in at most three maps of its city
@@ -17,7 +17,7 @@ const Neighbourhoods := preload("res://world/neighbourhoods.gd")
 
 const TILE_MAP_PATH := "res://config/emerald_tile_map.json"
 const CELL := 32
-const STREETS := "=#-"
+const STREETS := "=-"
 const CLOSED := "T~F^"
 const GROUND := "=#-:.,"
 const MAX_WATER_STOPS := 2
@@ -216,7 +216,7 @@ static func _box_share(map: Dictionary) -> float:
 	return 0.0 if t.is_empty() else float(t.size()) / float(_box(t).get_area())
 
 
-## The town's street tiles, measured from the middle of the box round the town.
+## The town's road and path tiles, measured from the middle of the box round the town.
 static func _plan(map: Dictionary) -> Dictionary:
 	var town := _town_tiles(map)
 	var box := _box(town)
@@ -323,10 +323,17 @@ static func stand_ins(compiled: Dictionary, area: Dictionary) -> int:
 	var n := 0
 	for rc in range(rows):
 		for cc in range(int(compiled["cols"])):
-			var b: PackedByteArray = CaricatureMap.cell_result(compiled, Vector2i(org.x + cc, org.y + rows - 1 - rc), area).get("tiles", PackedByteArray())
+			var cell := Vector2i(org.x + cc, org.y + rows - 1 - rc)
+			var res := CaricatureMap.cell_result(compiled, cell, area)
+			var b: PackedByteArray = res.get("tiles", PackedByteArray())
+			# Behind a landmark's gaps the game draws the ground from the map's own letters (Item 228), so that is the piece to look for there.
+			var under: PackedByteArray = res.get("under_tiles", PackedByteArray())
+			var box := CaricatureMap.build_stamp_box_mask(cell, res.get("stamps", [])) if under.size() == b.size() else PackedByteArray()
 			for i in range(0, b.size(), 3):
-				var kinds: Dictionary = _pieces.get(str(b[i]), {})
-				if b[i] in [4, 7, 8, 10, 15] and not (kinds.get("0", {}) as Dictionary).has(str(b[i + 2])):
+				if not b[i] in [4, 7, 8, 10, 15]:
+					continue
+				var g := under if not box.is_empty() and box[i / 3] == 1 else b
+				if not ((_pieces.get(str(g[i]), {}) as Dictionary).get("0", {}) as Dictionary).has(str(g[i + 2])):
 					n += 1
 	return n
 

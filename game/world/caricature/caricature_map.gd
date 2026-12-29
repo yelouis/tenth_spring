@@ -1533,6 +1533,12 @@ static func cell_result(compiled: Dictionary, cell: Vector2i, area: Dictionary) 
 				var skind_c := str(TileSynth2.get_stamp_def(sid_c).get("kind", ""))
 				if skind_c == "landmark" or skind_c == "prop":
 					has_landmark_or_prop = true
+				elif skind_c == "house" or skind_c == "block":
+					# An ordinary building on paving needs its own ground too, for the see-through edge of its picture.
+					var g_all: PackedByteArray = compiled.get("ground_class", PackedByteArray())
+					var foot: int = (agy + sh - 1 - cell_r0 + base_y) * w + (agx - cell_c0 + base_x)
+					if foot >= 0 and foot < g_all.size() and g_all[foot] in [TileSynth2.TILE_PLAZA, TileSynth2.TILE_ROAD, TileSynth2.TILE_PATH]:
+						has_landmark_or_prop = true
 
 	# S2 (Decision 76 & Decision 77): Synthesize underlying map ground tiles ONLY for cells that
 	# hold a landmark or prop stamp so other cells pay zero second-pass cost.

@@ -16,26 +16,26 @@ const EXPECTED_PENDING_AREAS: Dictionary = {}
 
 # Populate from first Godot run after Item 204 stamps merge onto main.
 const PINNED_SHA256: Dictionary = {
-	"camp:pittsburgh": "f15eef250ac9d0f3d94d50346a9dd7d09cd32d4469cee0e36d59c59204092c1f",
-	"hood:pittsburgh:the-point": "7c7ee225cc2b39f5681b3df54915ffa5995fc5a639d15e738501905050d9497f",
-	"hood:pittsburgh:north-shore": "2284c1e5ba9f8e7a880f64a5152b41301f05ef7e403f29a710b41acdc95075a1",
-	"hood:pittsburgh:mount-washington": "c41319016fdb9cc076d44e40881c0f9ebe73251b8d9349caac1dcf7af6d76e7c",
-	"hood:pittsburgh:strip-district": "448d0f3695b8f787141e53c31e5837cde615119593bbaa5050b68c8e5ebe4e4b",
-	"hood:pittsburgh:oakland": "68774fb283087904e50614c60ae910d73d995b1fcd28a4314c9b9daee82ed89d",
-	"hood:pittsburgh:schenley-park": "dca9a669a19ab93ecc0c8f285a5c97a9aee7134a5d5afb70392f07d27c85939b",
-	"hood:pittsburgh:carrie-furnace": "732f92fa2997d67e8b5a2993bceb452ee0b0d31fabdf33a3625686ddb1c11324",
-	"hood:pittsburgh:south-side-flats": "debf5f8367148a21f85f7148c6dc8b48b3a06a6b21b17e34fa4a11f7e85487f7",
-	"route:pittsburgh:fort-duquesne-bridge#1": "da4cfe194c8aed73819474dc9083048d0a9708e9f35ac2e30cd1ce3d4dc02f29",
-	"route:pittsburgh:fort-pitt-bridge#1": "d50e4a537f6888582e482942e67221c563f678a4c10d79336e91545899fc22c5",
-	"route:pittsburgh:penn-avenue#1": "5869b99b8038dcadb57af735c367e77a18c9778387f98ecc6256f1404edc8233",
-	"route:pittsburgh:16th-street-bridge#1": "34429b4b7b64858c99c7ccf53ee8e1d5503fb998fedbb1ef7161715b93d9f0c1",
-	"route:pittsburgh:bigelow-boulevard#1": "618a790611ff554e7697a82eef5b740d37539d23d57c2aea3d4b25815b2fdf15",
-	"route:pittsburgh:forbes-avenue#1": "7e5a1d3dbc8e048c546a40afb73d65d8d22c026a6d58814a224d5981a45811f9",
-	"route:pittsburgh:birmingham-bridge#1": "3af83b5c8b9a045845f9d514c21077d611a4389ae44a7d815b72f8056105bdfa",
-	"route:pittsburgh:carson-street#1": "438ae36cea3600697041d7cfe819cc382fa9dd6ef6cf8a51f31c614284a4b4a9",
-	"route:pittsburgh:junction-hollow#1": "31d8fe1d64a7fa18e04e36fbf1a278ae00d68bbdb50067b4b6906272e0f8938b",
-	"route:pittsburgh:second-avenue#1": "223fa83b7ac729fef2571eb0560587253f670de9c609ba780ae72ddfe3940645",
-	"route:pittsburgh:second-avenue#2": "f6151baa66cdf41e3b63c22d1cdbd9120f2c8c3492935ce24dba67150aa6425f",
+	"camp:pittsburgh": "5087a99c61d9c3f5529c24701b0ca820c033abd7ff69031ecc07690932bd05d6",
+	"hood:pittsburgh:the-point": "9bc92ea02748404eecba9b123eab4965a7370d754400de874a3098b5f1448c62",
+	"hood:pittsburgh:north-shore": "96f4ae0fe9a9bd50520077abec573f9c6a56d814e8cc204560c61164ea359455",
+	"hood:pittsburgh:mount-washington": "65203de63195d51e259a7a1ce0b8b86de4947d2fa3ac8670c92f674b16d97a46",
+	"hood:pittsburgh:strip-district": "9d6bab3e1bbb3ed56086346139662f39b6f997a402fae1e11713ad9f6a33bc3f",
+	"hood:pittsburgh:oakland": "937721c2f4a508d8f7df36205c1e9dc321ab0fbb96a300589b7c172011e87a07",
+	"hood:pittsburgh:schenley-park": "70422916ace59dd98e86fd9ac81fcf4b8fbb61a91858e0902adffb06b7a0755f",
+	"hood:pittsburgh:carrie-furnace": "39055f3e278ff14ae42d33fcf6c16bd6e161cb93bc53deae0e6bd039049c7663",
+	"hood:pittsburgh:south-side-flats": "69c59fba6db8661c676bcfe913c98f40a5b453e1c0a49a4f6c384310b3849854",
+	"route:pittsburgh:fort-duquesne-bridge#1": "54a23534fde29b4084c117eabb55d431bfad03bc0f64ee67c79e92f7c9bd003b",
+	"route:pittsburgh:fort-pitt-bridge#1": "15cd4b1adb6d39ee4effb4df25744e58d05f7c483b10da1b995f89e2e533f54d",
+	"route:pittsburgh:penn-avenue#1": "0b10d3198152071522cc0591f09ea723e71a1c0adb9d1aee04db54b49d13dc00",
+	"route:pittsburgh:16th-street-bridge#1": "69b2b63e7a6989609bea5a88ea542a36d75f0ac7e3b897dad4ed08f1b56d05cf",
+	"route:pittsburgh:bigelow-boulevard#1": "814321bbdab9a85396b2f4a7e1d196116033c01649cdbe6fc7ecbcecce2c5a0b",
+	"route:pittsburgh:forbes-avenue#1": "c8aa977cf2a9c77d62c19f3e019c7c94ae4ad74294ab3f55f72d9e1f10092f94",
+	"route:pittsburgh:birmingham-bridge#1": "1d5a63ae4b4c256f33c009fca78159c04938d9080e39acabe7f04b9192099856",
+	"route:pittsburgh:carson-street#1": "852bfa11fdf77bb58ff637a088ecb571746d43e2cb8bafb96ac013cca0a95696",
+	"route:pittsburgh:junction-hollow#1": "4792c5950cd88bff71f537bc526804cbf72b5bd88ba19174472e4794ee1a44c0",
+	"route:pittsburgh:second-avenue#1": "7961f75dc7edca15fa4269461429e7aa53f92170ea96c7b5b673c3d2d520dc10",
+	"route:pittsburgh:second-avenue#2": "71bfb84d0ad5394aade034afb328db1528b0175b83796f33cf78e7535a61eb24",
 }
 
 
@@ -78,7 +78,7 @@ func _find_open_town_floor(compiled: Dictionary, map_dict: Dictionary, town_rect
 	if lp is Array and (lp as Array).size() == 2:
 		for dy in range(-1, 2):
 			used[Vector2i(int(lp[0]), int(lp[1]) + dy)] = true
-	for y in range(ry0 + 2, ry1 - 2):
+	for y in range(ry0, ry1):
 		var rstr := str(rows_arr[y])
 		for x in range(rx0 + 2, rx1 - 2):
 			var ch := rstr[x]
@@ -92,7 +92,11 @@ func _check_t6_falsifiers(sd_area: Dictionary, sd_map: Dictionary, sd_comp: Dict
 	if town_rects.is_empty():
 		push_error("caricature_pittsburgh_test: strip-district missing town rects for falsifiers")
 		return false
-	var spot := _find_open_town_floor(sd_comp, sd_map, town_rects[0] as Array)
+	var spot := Vector2i(-1, -1)
+	for rect_v in town_rects:
+		spot = _find_open_town_floor(sd_comp, sd_map, rect_v as Array)
+		if spot.x >= 0:
+			break
 	if spot.x < 0:
 		push_error("caricature_pittsburgh_test: could not locate open town tile in strip-district for falsifiers")
 		return false
@@ -313,27 +317,27 @@ func _check_pit_house_and_landmark_contracts(compiled_by_id: Dictionary) -> bool
 		push_error("caricature_pittsburgh_test: pit_sd_bogdan_son missing in sd-rowhouse-flat.json")
 		return false
 
-	# Strip District boarded bike shop searchable doorway (77, 61) with no interior
+	# Strip District boarded bike shop searchable doorway (92, 105) with no interior
 	var sd_comp: Dictionary = compiled_by_id.get("hood:pittsburgh:strip-district", {})
 	var found_bike_door := false
 	for d_v in (sd_comp.get("doors", []) as Array):
 		var d: Dictionary = d_v
-		if int(d.get("x", -1)) == 77 and int(d.get("y", -1)) == 61 and str(d.get("interior", "")).is_empty() and bool(d.get("is_ordinary", false)):
+		if int(d.get("x", -1)) == 92 and int(d.get("y", -1)) == 105 and str(d.get("interior", "")).is_empty() and bool(d.get("is_ordinary", false)):
 			found_bike_door = true
 			break
 	if not found_bike_door:
-		push_error("caricature_pittsburgh_test: Strip District boarded bike shop searchable door missing at (77, 61)")
+		push_error("caricature_pittsburgh_test: Strip District boarded bike shop searchable door missing at (92, 105)")
 		return false
 
 	# North Shore 6 riverfront bridge plate quest signs west to east
 	var ns_comp: Dictionary = compiled_by_id.get("hood:pittsburgh:north-shore", {})
 	var plate_specs := [
-		[45, 94, "Fort Duquesne Bridge."],
-		[53, 94, "Roberto Clemente Bridge."],
-		[61, 94, "Andy Warhol Bridge."],
-		[69, 94, "Rachel Carson Bridge."],
-		[77, 94, "Fort Wayne Railroad Bridge."],
-		[85, 94, "16th Street Bridge."],
+		[45, 95, "Fort Duquesne Bridge."],
+		[56, 91, "Roberto Clemente Bridge."],
+		[66, 90, "Andy Warhol Bridge."],
+		[76, 93, "Rachel Carson Bridge."],
+		[86, 93, "Fort Wayne Railroad Bridge."],
+		[97, 93, "16th Street Bridge."],
 	]
 	for spec_v in plate_specs:
 		var spec: Array = spec_v
@@ -350,8 +354,8 @@ func _check_pit_house_and_landmark_contracts(compiled_by_id: Dictionary) -> bool
 	# Schenley Park 2 Phipps conservatory stove quest signs
 	var sp_comp: Dictionary = compiled_by_id.get("hood:pittsburgh:schenley-park", {})
 	var stove_specs := [
-		[72, 50, "The conservatory's east stove."],
-		[55, 50, "The conservatory's west stove."],
+		[58, 34, "The conservatory's east stove."],
+		[42, 37, "The conservatory's west stove."],
 	]
 	for st_v in stove_specs:
 		var st: Array = st_v
@@ -365,6 +369,32 @@ func _check_pit_house_and_landmark_contracts(compiled_by_id: Dictionary) -> bool
 			push_error("caricature_pittsburgh_test: Schenley Park stove sign missing at (%d, %d) for %s" % [int(st[0]), int(st[1]), str(st[2])])
 			return false
 
+	return true
+
+
+## Decision 175: a city is paved, so its ordinary buildings need the paving behind the see-through edge of their pictures. A cell with such a building
+## carries its own ground; and the larger blocks' pictures (215-225) fill exactly the tiles the table gives them.
+func _check_buildings_on_paving(compiled: Dictionary, area: Dictionary) -> bool:
+	for sid in range(215, 226):
+		var def: Dictionary = TileSynth2.STAMP_TABLE.get(sid, {})
+		var img := Image.load_from_file(ProjectSettings.globalize_path("res://assets/original/" + str(def.get("path", ""))))
+		if img == null or img.get_size() != Vector2i(int(def["w"]), int(def["h"])) * 16:
+			push_error("caricature_pittsburgh_test: stamp %d's picture doesn't fill its %s x %s tiles" % [sid, str(def.get("w")), str(def.get("h"))])
+			return false
+	var paved := 0
+	for cell in Neighbourhoods.block_cells(area):
+		var res := CaricatureMap.cell_result(compiled, cell, area)
+		var tiles: PackedByteArray = res["tiles"]
+		var under: PackedByteArray = res.get("under_tiles", PackedByteArray())
+		var houses := false
+		for i in range(0, tiles.size(), 3):
+			houses = houses or (tiles[i] == TileSynth2.TILE_STAMP and str(TileSynth2.get_stamp_def(tiles[i + 1]).get("kind", "")) in ["house", "block"])
+		if houses and under.size() == tiles.size():
+			for i in range(0, tiles.size(), 3):
+				paved += int(tiles[i] == TileSynth2.TILE_STAMP and under[i] in [TileSynth2.TILE_PLAZA, TileSynth2.TILE_ROAD, TileSynth2.TILE_PATH])
+	if paved < 1000:
+		push_error("caricature_pittsburgh_test: only %d building tiles downtown know the paving they stand on" % paved)
+		return false
 	return true
 
 
@@ -463,6 +493,10 @@ func run_test() -> bool:
 		var rc := CaricatureCheck.check_route(r_dict, compiled_by_id, measures_by_id)
 		if not bool(rc.get("ok", false)):
 			push_error("caricature_pittsburgh_test: route %s failed checks (%s): %s" % [rid, str(rc.get("failed_rules", [])), str(rc)])
+			return false
+
+	for a_var in areas:
+		if str((a_var as Dictionary).get("id", "")) == "hood:pittsburgh:the-point" and not _check_buildings_on_paving(compiled_by_id["hood:pittsburgh:the-point"], a_var):
 			return false
 
 	var cc := CaricatureCheck.check_city("city:pittsburgh", compiled_by_id)

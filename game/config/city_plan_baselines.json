@@ -59,7 +59,5 @@
     "route:philadelphia:grays-ferry#1": 1,
     "route:philadelphia:grays-ferry#2": 1
   },
-  "awaiting_redraw": [
-    "city:pittsburgh"
-  ]
+  "awaiting_redraw": []
 }

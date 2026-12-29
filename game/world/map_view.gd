@@ -885,6 +885,13 @@ func get_tile_atlas_coords(tile_buf: PackedByteArray, under_buf: PackedByteArray
 	var v: int = tile_buf[idx + 1]
 	var mask: int = tile_buf[idx + 2]
 	var tile_idx: int = floori(float(idx) / 3.0)
+	if under_buf.size() == tile_buf.size() and (cls == TileSynth2.TILE_STAMP or (cls == TileSynth2.TILE_DOOR and mask > 0)):
+		# An ordinary building on a paved street stands on the paving: its see-through edge tiles showed a rim of plain grass.
+		var under_cls: int = under_buf[idx]
+		if under_cls == TileSynth2.TILE_PLAZA or under_cls == TileSynth2.TILE_ROAD or under_cls == TileSynth2.TILE_PATH:
+			var okind := str(TileSynth2.get_stamp_def(v if cls == TileSynth2.TILE_STAMP else mask).get("kind", ""))
+			if okind == "house" or okind == "block":
+				return get_atlas_coords(under_cls, under_buf[idx + 1], under_buf[idx + 2])
 	if under_box_mask.size() == 1024:
 		if under_box_mask[tile_idx] != 0:
 			if under_buf.size() != tile_buf.size():

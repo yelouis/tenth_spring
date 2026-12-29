@@ -1254,6 +1254,22 @@ func run_test() -> bool:
 	CaricatureMap.clear_test_map_overrides()
 	Neighbourhoods.set_config_path_for_tests("")
 
+	# 20. Decision 175: an ordinary building on a paved street stands on the paving (its door too). On grass nothing changes.
+	var on := PackedByteArray([TileSynth2.TILE_STAMP, 215, 0, TileSynth2.TILE_DOOR, 0, 215])
+	for ground in [TileSynth2.TILE_PLAZA, TileSynth2.TILE_ROAD, TileSynth2.TILE_PATH, TileSynth2.TILE_GRASS]:
+		var below := PackedByteArray()
+		for i in range(2):
+			below.append_array(PackedByteArray([ground, 0, 255]))
+		var paved: Vector2i = map_view.get_atlas_coords(ground, 0, 255)
+		for i in range(2):
+			var plain: Vector2i = map_view.get_atlas_coords(on[i * 3], on[i * 3 + 1], on[i * 3 + 2])
+			var want := paved if ground != TileSynth2.TILE_GRASS else plain
+			var drawn: Vector2i = map_view.get_tile_atlas_coords(on, below, i * 3)
+			if drawn != want or (ground != TileSynth2.TILE_GRASS and paved == plain):
+				push_error("(175) ground %d under tile %d: drew %s, want %s (paving %s, without the rule %s)" % [ground, i, str(drawn), str(want), str(paved), str(plain)])
+				_cleanup(map_view, test_db_path, test_store_path, test_f43_store_path)
+				return false
+
 	_cleanup(map_view, test_db_path, test_store_path, test_f43_store_path)
 	print("PASS: map_view_test (Renderer v2, layers, shaders, Decision 72 drifting fog & route mist, overview 1/16, LRU 1024, preview-cleared, F43 North-Up, landmark atlas & tooltips, steady timeout, stamp layers verified)")
 	return true
