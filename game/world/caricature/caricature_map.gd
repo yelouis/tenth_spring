@@ -1255,6 +1255,9 @@ static func compile(area: Dictionary, map: Dictionary, world_seed: int = MapCons
 		protected_doors[Vector2i(d["x"], d["y"])] = true
 		protected_doors[Vector2i(d["x"], d["y"] + 1)] = true
 	for fix in fixtures_out:
+		if str(fix["kind"]).ends_with("_fence_v") and _railing_faces_east(cls_buf, w, int(fix["x"]), int(fix["y"])):
+			fix["mirrored"] = true
+	for fix in fixtures_out:
 		if not bool(fix.get("solid", true)):
 			continue
 		var fx0: int = fix["x"]
@@ -1460,6 +1463,16 @@ static func _write_stamp(
 		"h": sh,
 	})
 
+## An upright railing's picture stands at the right edge of its tile. Along water it has to stand on the bank it guards, so it is
+## drawn mirrored when that bank is on the left: the railing over the water with land to its west, or on land with water to its west (F237).
+static func _railing_faces_east(cls_buf: PackedByteArray, w: int, x: int, y: int) -> bool:
+	if x < 1 or x + 1 >= w:
+		return false
+	var here := cls_buf[y * w + x] == TileSynth2.TILE_WATER
+	var west := cls_buf[y * w + x - 1] == TileSynth2.TILE_WATER
+	var east := cls_buf[y * w + x + 1] == TileSynth2.TILE_WATER
+	return (not west and east) if here else (west and not east)
+
 static func cell_result(compiled: Dictionary, cell: Vector2i, area: Dictionary) -> Dictionary:
 	var w: int = int(compiled["w"])
 	var h: int = int(compiled["h"])
@@ -1486,6 +1499,14 @@ static func cell_result(compiled: Dictionary, cell: Vector2i, area: Dictionary) 
 	grid_mask.resize(total_work)
 	grid_mask.fill(0)
 
+	# What a street's edge sees: a building that stands on paving counts as that paving, so the street beside it shows no
+	# strip of grass along its wall (F240).
+	var beside := PackedByteArray()
+	beside.resize(total_work)
+	beside.fill(TileSynth2.TILE_VOID)
+	var ground_src: PackedByteArray = compiled.get("ground_class", PackedByteArray())
+	var has_ground := ground_src.size() == cls_src.size()
+
 	for r in range(TileSynth2.WORK_SIZE):
 		var my: int = base_y + (r - 4)
 		if my < 0 or my >= h:
@@ -1499,13 +1520,17 @@ static func cell_result(compiled: Dictionary, cell: Vector2i, area: Dictionary) 
 			grid_class[dst_idx] = cls_src[src_idx]
 			grid_variant[dst_idx] = var_src[src_idx]
 			grid_mask[dst_idx] = mask_src[src_idx]
+			var seen: int = cls_src[src_idx]
+			if has_ground and (seen == TileSynth2.TILE_STAMP or seen == TileSynth2.TILE_DOOR) and ground_src[src_idx] in [TileSynth2.TILE_PLAZA, TileSynth2.TILE_ROAD, TileSynth2.TILE_PATH]:
+				seen = ground_src[src_idx]
+			beside[dst_idx] = seen
 
 	var ruin_level := str(area.get("ruin_level", "near"))
 	var road_v1_thresh := _road_v1_thresh_for(ruin_level)
 	var preserve_road := bool(compiled.get("has_town_rules", false)) or str(compiled.get("kind", "")) == "route"
 
 	var output := TileSynth2.finalize_cell_output(
-		cell.x, cell.y, grid_class, grid_variant, grid_mask, world_seed, road_v1_thresh, preserve_road, true, true
+		cell.x, cell.y, grid_class, grid_variant, grid_mask, world_seed, road_v1_thresh, preserve_road, true, true, beside
 	)
 
 	# Gather every compiled stamp whose box touches this cell (§3.8 step 4, tile_synth2.gd:1664)

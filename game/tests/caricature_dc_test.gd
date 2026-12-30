@@ -10,14 +10,14 @@ const MapConstants := preload("res://world/map_constants.gd")
 const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
 
 const PINNED_SHA256: Dictionary = {
-	"camp:washington-dc": "3c8869350cc9de22714888ff9c0ed03fdb56bcf5842ec9f1b2935fab5f5ce20a",
-	"hood:washington-dc:national-mall": "b41b4a1eae03da781a80139914263fc34fc45faa69ca233803e9a234b177c6eb",
+	"camp:washington-dc": "be290a19f84f8b630275359d74fda31f0e71aeee2919f9f60cc48519f34fd9d5",
+	"hood:washington-dc:national-mall": "d0a173d9cf68277a6f77cb7fed87c1245c28c6b7e67405e9d516ec56291ba403",
 	"hood:washington-dc:tidal-basin": "b581d5286f2a1cf9e4ad66bfe4272c0a25d01aa34d7f2530ccb1dd3d54803925",
 	"hood:washington-dc:dupont-circle": "c21efb0795e8a6b6e0794fe7393d35e33f411989e8059ada61fcfefd00e74be5",
-	"hood:washington-dc:capitol-hill": "b1533f030c91dfe4ba81d914a198a703cc10912f590543b608822f1ac890a956",
-	"hood:washington-dc:union-station": "9c7f0e2f4ea86313e9e40094b9083b286322296c4567b87d7701e74fa3a74646",
-	"hood:washington-dc:georgetown": "e31d84d67373cb586e54ec7587ff0e7c4c176916646d251fcbc280515091f347",
-	"hood:washington-dc:woodley-park": "4cde9d25ab65a42d1321abef2ab3d506e770a298a46e1310d3de9caa62830179",
+	"hood:washington-dc:capitol-hill": "0234945075936cd0724b588784f8d47e52442d841e4b90d54bc6575d71a6c324",
+	"hood:washington-dc:union-station": "8b5dda34ca5cf4330d2fa76e5e17ea80d9e5903a60b4dd78e43132d5a7275c95",
+	"hood:washington-dc:georgetown": "8c36a3f79edab4fc7af9bef7c4526d691799feddb61ee896249e86e6efac1131",
+	"hood:washington-dc:woodley-park": "36a952e84e20c6d3e38a8c24eefa7cb7a869b8fc8ee1ff551fb98a8261b582ce",
 	"hood:washington-dc:lincoln-memorial": "93119ae4ed9bf8871f1954ca93198526450467716bf210b901960d4598c8b179",
 	"route:washington-dc:monument-grounds#1": "f660a2880bdc87eb1441a46ee8f1c5fb1186b40a5de92e5dce1f9b0d8d3c8e63",
 	"route:washington-dc:pennsylvania-avenue#1": "159e1dbbaf0999c6f6d29307989e5dad56db4297ea90851b650ed1ee22d59c9b",

@@ -124,6 +124,18 @@ static func resolve_texture(
 	}
 
 
+## The same picture the other way round, made once.
+static func mirrored(tex: Texture2D) -> Texture2D:
+	if tex == null:
+		return null
+	var key := "mirrored|%d" % tex.get_rid().get_id()
+	if not _rom_tex_cache.has(key):
+		var img := tex.get_image().duplicate() as Image
+		img.flip_x()
+		_rom_tex_cache[key] = ImageTexture.create_from_image(img)
+	return _rom_tex_cache[key]
+
+
 static func _get_original_texture(kind: String, tw: int, th: int) -> Texture2D:
 	if _orig_tex_cache.has(kind):
 		return _orig_tex_cache[kind]

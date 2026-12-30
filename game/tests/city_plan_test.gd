@@ -178,4 +178,57 @@ func run_test() -> bool:
 					sides = {"west": t[i - 1] & 2, "east": t[i + 5] & 8}
 		if sides != {"west": 2, "east": 8}:
 			return _fail("the wall beside '%s' should run up to it on both sides, got %s" % [letter, str(sides)])
+	return _railings_stand_on_the_bank() and _no_grass_between_a_street_and_a_building()
+
+
+## F237: an upright railing's picture stands at the right edge of its tile, so along a bank on the left it has to be mirrored.
+func _railings_stand_on_the_bank() -> bool:
+	var seen := {true: 0, false: 0}
+	for a_v in Neighbourhoods.areas_of("city:pittsburgh"):
+		var a: Dictionary = a_v
+		var made := CaricatureMap.compile(a, CaricatureMap.load_map(CaricatureMap.resolve_map_path(str(a["map"]))))
+		var cls: PackedByteArray = made["class"]
+		var w := int(made["w"])
+		for f_v in made["fixtures"]:
+			var f: Dictionary = f_v
+			var at := int(f["y"]) * w + int(f["x"])
+			if not str(f["kind"]).ends_with("_fence_v"):
+				if f.has("mirrored"):
+					return _fail("%s: only an upright railing is ever mirrored, got %s" % [a["id"], f["kind"]])
+				continue
+			var water := [cls[at - 1], cls[at], cls[at + 1]].map(func(c: int) -> bool: return c == TileSynth2.TILE_WATER)
+			if water[0] == water[2]:
+				continue
+			# With land on the left and water on the right, a railing over the water belongs at its left edge; on land it belongs at its right one.
+			var left: bool = water[2] if water[1] else water[0]
+			seen[left] += 1
+			if bool(f.get("mirrored", false)) != left:
+				return _fail("%s: the railing at %d,%d stands %s" % [a["id"], f["x"], f["y"], "out in the water, away from the bank it guards"])
+	if seen[true] < 10 or seen[false] < 10:
+		return _fail("Pittsburgh's rivers should have railings on both banks, got %s" % str(seen))
+	return true
+
+
+## F240: a street or a pavement that touches a building standing on paving has no grass edge on that side.
+func _no_grass_between_a_street_and_a_building() -> bool:
+	var paved := [TileSynth2.TILE_PLAZA, TileSynth2.TILE_ROAD]
+	var seen := 0
+	for id in ["hood:pittsburgh:north-shore", "hood:pittsburgh:the-point"]:
+		var a := Neighbourhoods.area(id)
+		var made := CaricatureMap.compile(a, CaricatureMap.load_map(CaricatureMap.resolve_map_path(str(a["map"]))))
+		var ground: PackedByteArray = made["ground_class"]
+		var cls: PackedByteArray = made["class"]
+		var w := int(made["w"])
+		var origin: Vector2i = made["origin"]
+		for cell in Neighbourhoods.block_cells(a):
+			var t: PackedByteArray = CaricatureMap.cell_result(made, cell, a)["tiles"]
+			for i in 1024:
+				var at := ((origin.y + int(made["rows"]) - 1 - cell.y) * 32 + i / 32) * w + (cell.x - origin.x) * 32 + i % 32
+				if t[i * 3] != TileSynth2.TILE_ROAD or at < w or cls[at - w] != TileSynth2.TILE_STAMP or not (ground[at - w] in paved):
+					continue
+				seen += 1
+				if (t[i * 3 + 2] & 1) == 0:
+					return _fail("%s: the street at %d,%d shows a strip of grass along the building above it" % [id, at % w, at / w])
+	if seen < 10:
+		return _fail("two of Pittsburgh's neighbourhoods should have streets right under buildings, got %d tiles" % seen)
 	return true

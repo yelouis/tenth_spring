@@ -4674,6 +4674,8 @@ func _render_cell_stamps(cx: int, cy: int, item: Dictionary) -> void:
 		var fkind := str(f.get("kind", ""))
 		var resolved := OutdoorFixtures.resolve_texture(fkind, _force_no_rom, _tile_cache_dir)
 		var ftex: Texture2D = resolved.get("texture", null)
+		if bool(f.get("mirrored", false)):
+			ftex = OutdoorFixtures.mirrored(ftex)
 		var fw: int = int(f.get("w", resolved.get("tile_w", 1)))
 		var fh: int = int(f.get("h", resolved.get("tile_h", 1)))
 		var fbr: int = mini(fh, maxi(0, int(f.get("base_rows", resolved.get("base_rows", 1)))))
