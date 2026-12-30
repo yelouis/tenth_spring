@@ -50,32 +50,50 @@ class PatternAndAllowlistTests(unittest.TestCase):
         for rel, body in cases.items():
             self.assertEqual(cpn.check_text(rel, body), [], msg=f"false hit in {rel}")
 
-    def test_allowlist_line_range_boundaries(self):
-        al = {"game/example/foo.gd": [(3, 4)]}
+    def test_allowlist_names_a_declaration(self):
+        al = {"game/example/foo.gd": ("DEMO", "_start_demo")}
         text = "\n".join([
             "extends RefCounted",
-            'var bad_before := "city:washington-dc"',
-            'var ok_start := "city:washington-dc"',
-            'var ok_end := "dc:camp-infirmary"',
-            'var bad_after := "city:washington-dc"',
-        ])
-        failures = cpn.check_text("game/example/foo.gd", text, allowlist=al)
-        self.assertEqual(len(failures), 2)
-        self.assertIn("game/example/foo.gd:2", failures[0])
-        self.assertIn("game/example/foo.gd:5", failures[1])
-
-    def test_open_ended_allowlist_range(self):
-        al = {"game/scenes/main.gd": [(4, None)]}
-        text = "\n".join([
-            "extends Node2D",
-            "# line 2",
+            "## the first city, Washington DC",
+            "const DEMO := {",
+            '\t"hood:washington-dc:georgetown": 1,',
+            "}",
             'var bad := "city:washington-dc"',
-            'var ok_4 := "city:washington-dc"',
-            'var ok_5 := "dc:brownstone"',
+            "static func _start_demo() -> void:",
+            '\tload_place("city:washington-dc")',
+            "",
+            "# a note between two functions",
+            '\tload_place("dc:camp-infirmary")',
+            "func play() -> void:",
+            '\tload_place("city:washington-dc")',
         ])
-        failures = cpn.check_text("game/scenes/main.gd", text, allowlist=al)
+        found = [f.split(": ")[0].split(":")[1] for f in (x.replace("[PLACE NEUTRAL FAIL] ", "") for x in cpn.check_text("game/example/foo.gd", text, allowlist=al))]
+        self.assertEqual(found, ["2", "6", "13"])
+
+    def test_a_line_added_above_changes_nothing(self):
+        """Six items moved a line number by hand because something was added above it."""
+        for rel in ("game/world/map_view.gd", "game/world/interior/interior_map.gd", "game/explore/field_obstacle_service.gd"):
+            text = cpn.read_text(REPO_ROOT, rel)
+            self.assertEqual(cpn.check_text(rel, text), [], msg=rel)
+            first, rest = text.split("\n", 1)
+            self.assertEqual(cpn.check_text(rel, first + "\n" + "# one more line\n" * 9 + rest), [], msg=rel)
+
+    def test_a_city_named_at_the_end_of_the_main_scene(self):
+        """Everything after main.gd's line 1365 used to be allowed."""
+        rel = "game/scenes/main.gd"
+        text = cpn.read_text(REPO_ROOT, rel)
+        failures = cpn.check_text(rel, text + '\nfunc open_first_city() -> void:\n\tload_place("city:washington-dc")\n')
         self.assertEqual(len(failures), 1)
-        self.assertIn("game/scenes/main.gd:3", failures[0])
+        self.assertIn("in open_first_city", failures[0])
+
+    def test_a_row_that_allows_nothing_fails(self):
+        used = set()
+        al = {"game/a.gd": ("demo", "gone"), "game/b.gd": None}
+        cpn.check_text("game/a.gd", 'func demo() -> void:\n\tplay("city:washington-dc")\n', allowlist=al, used=used)
+        rows = cpn.stale_rows(al, used)
+        self.assertEqual(len(rows), 2)
+        self.assertIn("game/a.gd gone", rows[0])
+        self.assertIn("game/b.gd (whole file)", rows[1])
 
     def test_scope_excludes_tests_and_non_gd(self):
         self.assertTrue(cpn.is_in_scope("game/quests/quest_engine.gd"))

@@ -3,7 +3,8 @@
 
 Scans every `.gd` file under `game/` (excluding `game/tests/`) for:
   `washington-dc`, `washington_dc`, `Washington DC`, `"dc:`, or `'dc:`
-outside the explicit file-and-line-range allow-list below.
+outside the declarations the allow-list below names. It names a function or a constant, never a line number: a number
+moves with every edit above it, and six items had to move one by hand (Item 264).
 
 Modes:
   (default)       every `.gd` file under `game/` on disk (excluding `game/tests/`)
@@ -25,32 +26,26 @@ BASE_FORBIDDEN_PATTERN = r'washington-dc|washington_dc|Washington DC|"dc:|\'dc:'
 DEFAULT_REPO_ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 ROSTER_REL_PATH = "game/config/neighbourhoods.json"
 
-# Explicit file-by-file, inclusive line-range allow-list (end=None means through EOF).
-# Keep narrow; remove entries as later items retire them (e.g. tile_synth2.gd in round T).
+# file -> the top-level declarations in it that may name a city, or None for the whole file.
+# Keep narrow. A row that allows nothing fails too, so it goes with the code it was for.
 ALLOWLIST = {
-    # Developer-only demo/benchmark paths (--walk-bench, --walk-shot, demo videos).
-    "game/scenes/main.gd": [(1365, None)],
-    "game/world/map_view.gd": [(1556, 1556)],
-    "game/scenes/measure_synth.gd": [(1, None)],
+    # Developer-only demo and benchmark paths (--walk-bench, --walk-shot, demo videos).
+    "game/scenes/main.gd": (
+        "_ensure_dc_demo_areas", "_start_walk_bench", "_start_walk_shot", "_start_tall_grass_demo", "_start_p6_walk_battle_video",
+        "_start_p6_street_pokemon_video", "_start_p6_dexnav_video", "_tick_p6_dexnav_video", "_start_p6_pc_box_video", "_tick_p6_pc_box_video",
+        "_start_p6_post_battle_video",
+    ),
+    "game/world/map_view.gd": ("find_walk_bench_plan",),
+    "game/scenes/measure_synth.gd": None,
     # DC's grandfathered caricature baselines.
-    "game/world/caricature/caricature_check.gd": [
-        (70, 75),
-        (128, 149),
-        (1125, 1125),
-        (1489, 1489),
-    ],
-    # Street-accurate builder and stamp table (retired in round T).
-    "game/world/tile_synth/tile_synth2.gd": [(1, None)],
-    # Curator Lin's DC field-kit reminder (Owen Bell retired in Item 188).
-    "game/explore/field_obstacle_service.gd": [(19, 19)],
-    # DC's own move scroll id (dc_lincoln_b1_sacred).
-    "game/inventory/field_bag_service.gd": [(369, 369), (397, 397)],
-    "game/world/interior/interior_view.gd": [(877, 877)],
-    # Header comment referencing DC's 21 maps.
-    "game/world/caricature/caricature_walker_grid.gd": [(6, 6)],
+    "game/world/caricature/caricature_check.gd": ("DC_CLIFF_2_3_BASELINE", "DC_WATER_BASELINE"),
+    # Curator Lin's DC field-kit reminder.
+    "game/explore/field_obstacle_service.gd": ("CURATOR_LIN_INTERIOR_ID",),
     # Thin compatibility wrappers kept for existing DC tests (Item 179).
-    "game/world/interior/interior_map.gd": [(139, 143)],
+    "game/world/interior/interior_map.gd": ("list_dc_interior_paths", "list_all_dc_interior_paths"),
 }
+
+DECLARATION_RE = re.compile(r"^(?:@\w+(?:\([^)]*\))?\s+)*(?:static\s+)?(?:func|const|var|enum|class|signal)\s+(\w+)")
 
 
 def is_in_scope(rel_path):
@@ -63,26 +58,44 @@ def is_in_scope(rel_path):
     return True
 
 
-def is_line_allowed(rel_path, line_no, allowlist=None):
-    """True when (rel_path, line_no) falls inside an allow-listed inclusive range."""
-    table = ALLOWLIST if allowlist is None else allowlist
-    rel = rel_path.replace(os.sep, "/")
-    for start, end in table.get(rel, ()):
-        if line_no >= start and (end is None or line_no <= end):
-            return True
-    return False
+def declarations(text):
+    """For each line, the name of the top-level declaration it belongs to ("" above the first)."""
+    name = ""
+    out = []
+    for line in text.splitlines():
+        match = DECLARATION_RE.match(line)
+        if match:
+            name = match.group(1)
+        out.append(name)
+    return out
 
 
-def check_text(rel_path, text, allowlist=None, forbidden_re=None):
-    """Return list of `[PLACE NEUTRAL FAIL]` lines for one file."""
+def check_text(rel_path, text, allowlist=None, forbidden_re=None, used=None):
+    """Return list of `[PLACE NEUTRAL FAIL]` lines for one file. `used` collects the allow-list rows that let something through."""
     rel = rel_path.replace(os.sep, "/")
     rx = FORBIDDEN_RE if forbidden_re is None else forbidden_re
+    table = ALLOWLIST if allowlist is None else allowlist
+    allowed = table.get(rel, ())
     failures = []
-    for line_no, line in enumerate(text.splitlines(), 1):
-        match = rx.search(line)
-        if match and not is_line_allowed(rel, line_no, allowlist):
-            failures.append(f"[PLACE NEUTRAL FAIL] {rel}:{line_no}: {line.strip()}")
+    for line_no, (line, name) in enumerate(zip(text.splitlines(), declarations(text)), 1):
+        if not rx.search(line):
+            continue
+        if allowed is None or name in allowed:
+            if used is not None:
+                used.add((rel, "" if allowed is None else name))
+            continue
+        failures.append(f"[PLACE NEUTRAL FAIL] {rel}:{line_no}: {line.strip()} (in {name or 'the head of the file'}: read the city from the place being played)")
     return failures
+
+
+def stale_rows(allowlist, used):
+    """Allow-list rows that let nothing through any more."""
+    out = []
+    for rel, names in allowlist.items():
+        for name in [""] if names is None else names:
+            if (rel, name) not in used:
+                out.append(f"[PLACE NEUTRAL FAIL] the allow-list's row {rel} {name or '(whole file)'} allows nothing: take it out of tools/check_place_neutral.py")
+    return out
 
 
 def _git(repo_root, args):
@@ -179,13 +192,17 @@ def run(repo_root, rev=None, allowlist=None):
     paths = list_paths(repo_root, rev=rev)
     rx = build_forbidden_re(load_roster_city_slugs(repo_root, rev=rev))
     failures = []
+    used = set()
     scanned = 0
     for rel in paths:
         text = read_text(repo_root, rel, rev=rev)
         if text is None:
             continue
         scanned += 1
-        failures.extend(check_text(rel, text, allowlist=allowlist, forbidden_re=rx))
+        failures.extend(check_text(rel, text, allowlist=allowlist, forbidden_re=rx, used=used))
+    # Only of the whole game as it is now: an old commit, or a test's own small folder, never had these rows.
+    if rev is None and allowlist is None and os.path.realpath(repo_root) == os.path.realpath(DEFAULT_REPO_ROOT):
+        failures.extend(stale_rows(ALLOWLIST, used))
     return scanned, failures
 
 

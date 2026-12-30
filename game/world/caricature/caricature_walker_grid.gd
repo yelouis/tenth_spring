@@ -3,7 +3,7 @@ extends RefCounted
 
 ## game/world/caricature/caricature_walker_grid.gd — Shared Runtime Walkability & Seam Oracle (Items 69–70)
 ## Shares CaricatureCheck._in_play_bounds, TileSynth2.is_walkable, solid_mask, TileSynth2.can_jump_ledge,
-## and CaricatureCheck's 22-link opening seam alignment across all 21 Washington DC maps.
+## and CaricatureCheck's 22-link opening seam alignment across all 21 maps of the first city.
 ## Contract: docs/implementation_plan_travel_and_time.md §(d), §(e), §(i)
 
 const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
