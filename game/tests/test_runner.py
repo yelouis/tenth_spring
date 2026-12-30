@@ -853,7 +853,7 @@ def main():
 		sys.exit(1)
 	print("[PLACE NEUTRAL TESTS OK] Place-neutral code check and unit tests passed.\n")
 
-	# Item 263: no more functions that nothing calls.
+	# Item 263: no more functions that nothing calls, or plain engine boxes.
 	no_more_check_path = os.path.join(repo_root, "tools", "check_no_more.py")
 	no_more_test_path = os.path.join(repo_root, "tools", "test_check_no_more.py")
 	if not os.path.exists(no_more_check_path) or not os.path.exists(no_more_test_path):

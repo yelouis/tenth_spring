@@ -69,6 +69,19 @@ class UnusedTests(unittest.TestCase):
         self.assertFalse(cnm.in_scope("tools/grid.py"))
 
 
+# --- boxes ---
+class BoxTests(unittest.TestCase):
+    def test_plain_boxes_in_code_and_in_a_scene(self):
+        files = {
+            "game/scenes/home_hub.tscn": '[node name="A" type="Button" parent="."]\n[node name="B" type="Control" parent="."]\n',
+            "game/ui/list.gd": "var l := Label.new()\nvar s := StyleBoxFlat.new()\n# Label.new()\nvar t := TextureRect.new()\n",
+        }
+        self.assertEqual(hits(files, "boxes"), {"game/scenes/home_hub.tscn": ["Button"], "game/ui/list.gd": ["Label", "StyleBoxFlat"]})
+
+    def test_the_kits_may(self):
+        self.assertEqual(hits({"game/ui/screen_kit.gd": "var l := Label.new()\n", "game/ui/map_plate.gd": "var l := Label.new()\n"}, "boxes"), {})
+
+
 # --- all rules ---
 class ExceptionTests(unittest.TestCase):
     def line(self, note):
@@ -136,6 +149,11 @@ class RealMistakeTests(unittest.TestCase):
         self.assertEqual(code, 1)
         for name in ("has_perk()", "build_echo_battle_payload()"):
             self.assertIn(name, out)
+
+    def test_six_plain_boxes_on_the_old_home(self):
+        code, out = self.against_parent("64830a8")
+        self.assertEqual(code, 1)
+        self.assertIn("boxes game/scenes/home_hub.tscn has 19, and had 13", out)
 
     def test_a_clean_change_passes(self):
         for rev in ("1d99ee4", "e8a81a1"):

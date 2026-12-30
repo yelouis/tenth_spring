@@ -346,5 +346,33 @@
   "used_globalize_fallback",
   "validate_landmark_stamps",
   "will_switch"
- ]
+ ],
+ "boxes": {
+  "game/scenes/battle_scene.gd": 1,
+  "game/scenes/dialogue_box.tscn": 6,
+  "game/scenes/home_hub.gd": 1,
+  "game/scenes/lamp_menu.gd": 5,
+  "game/scenes/lamp_menu.tscn": 5,
+  "game/scenes/move_learn_prompt.gd": 1,
+  "game/scenes/pc_box_screen.gd": 1,
+  "game/scenes/rom_screen.gd": 1,
+  "game/scenes/rom_screen.tscn": 25,
+  "game/scenes/starter_pick_modal.gd": 1,
+  "game/scenes/starter_pick_modal.tscn": 3,
+  "game/scenes/town_map.gd": 3,
+  "game/scenes/town_map.tscn": 1,
+  "game/scenes/waypost_board.gd": 11,
+  "game/scenes/waypost_board.tscn": 5,
+  "game/ui/dexnav_bar.gd": 1,
+  "game/ui/difficulty_list.gd": 1,
+  "game/ui/emerald_party_bag_views.gd": 1,
+  "game/ui/emerald_yes_no_prompt.gd": 6,
+  "game/ui/field_bag_screen.gd": 2,
+  "game/ui/garden_screen.gd": 2,
+  "game/ui/home_pick_screen.gd": 2,
+  "game/ui/journal_screen.gd": 2,
+  "game/ui/opening_screen.gd": 1,
+  "game/ui/title_screen.gd": 1,
+  "game/world/map_view.tscn": 12
+ }
 }
