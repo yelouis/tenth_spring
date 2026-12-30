@@ -60,5 +60,8 @@
     "route:philadelphia:grays-ferry#2": 1
   },
   "awaiting_redraw": [],
-  "no_puzzles": {}
+  "no_puzzles": {},
+  "dead_stairs": {
+    "city:washington-dc": 4
+  }
 }

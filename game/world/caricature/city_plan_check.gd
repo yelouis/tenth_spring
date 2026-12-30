@@ -11,10 +11,12 @@ extends RefCounted
 ##   C6  a sign says something once in a map, and in at most three maps of its city
 ##   C7  there is something to find: a neighbourhood shows at least six item balls, and a street or a camp at least one
 ##   C8  there is something to work out: a neighbourhood has at least two of a small tree, a cracked rock and a boulder in somebody's way
+##   C9  a flight of stairs leads somewhere: there is ground at both of its ends (F242)
 ##   G1  no ground the games' own art has no piece for (a path, road, pond or fence one tile across, a pier not two wide)
 
 const CaricatureMap := preload("res://world/caricature/caricature_map.gd")
 const Neighbourhoods := preload("res://world/neighbourhoods.gd")
+const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
 
 const TILE_MAP_PATH := "res://config/emerald_tile_map.json"
 const CELL := 32
@@ -31,11 +33,12 @@ const MIN_BALLS_IN_HOOD := 6
 const MIN_BALLS_ELSEWHERE := 1
 const PUZZLES := "kro"
 const MIN_PUZZLES_IN_HOOD := 2
+const STAIRS := "sS"
 const PLAN_SHIFT := 4
 const PLAN_SPAN := 256
 const DIRS: Array[Vector2i] = [Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0)]
 
-## Maps drawn before these rules, and approved as they stand: {borders, boxes, signs, stand_ins, awaiting_redraw, no_puzzles}. A number in it may fall,
+## Maps drawn before these rules, and approved as they stand: {borders, boxes, signs, stand_ins, awaiting_redraw, no_puzzles, dead_stairs}. A number in it may fall,
 ## never rise, and a new city gets no row. A city awaiting its redraw is held to C1 alone; its row goes with the redraw.
 const BEFORE_PATH := "res://config/city_plan_baselines.json"
 
@@ -151,6 +154,15 @@ static func check(place_id: String, maps: Dictionary = {}, stand_ins: Dictionary
 	elif out["few_puzzles"] < most_without:
 		failed.append("C8")
 		notes.append("C8 %s: %d neighbourhoods have nothing to work out, and its row in %s allows %d: lower the row" % [place_id, out["few_puzzles"], BEFORE_PATH, most_without])
+
+	out["dead_stairs"] = 0
+	for id in maps:
+		out["dead_stairs"] += _dead_stairs(id, maps[id], notes)
+	var most_dead := int(before()["dead_stairs"].get(place_id, 0))
+	if out["dead_stairs"] != most_dead:
+		failed.append("C9")
+	if out["dead_stairs"] < most_dead:
+		notes.append("C9 %s: %d flights lead nowhere, and its row in %s allows %d: lower the row" % [place_id, out["dead_stairs"], BEFORE_PATH, most_dead])
 
 	out["stand_ins"] = 0
 	for id in stand_ins:
@@ -333,6 +345,39 @@ static func _repeated_signs(place_id: String, maps: Dictionary, notes: Array[Str
 	return bad
 
 
+## C9. Flights of stairs with no ground at one of their ends. A flight runs either up the map or across it, and something to work out may stand in its way.
+static func _dead_stairs(id: String, map: Dictionary, notes: Array[String]) -> int:
+	var rows: Array = map["rows"]
+	var seen := {}
+	var dead := 0
+	for y in range(rows.size()):
+		for x in range(str(rows[y]).length()):
+			if not STAIRS.contains(str(rows[y])[x]) or seen.has(Vector2i(x, y)):
+				continue
+			var flight: Array[Vector2i] = [Vector2i(x, y)]
+			seen[Vector2i(x, y)] = true
+			var open := {}
+			var i := 0
+			while i < flight.size():
+				for d in DIRS:
+					var n: Vector2i = flight[i] + d
+					if n.y < 0 or n.y >= rows.size() or n.x < 0 or n.x >= str(rows[n.y]).length():
+						continue
+					var letter := str(rows[n.y])[n.x]
+					if STAIRS.contains(letter):
+						if not seen.has(n):
+							seen[n] = true
+							flight.append(n)
+					elif PUZZLES.contains(letter) or TileSynth2.is_walkable(int((CaricatureMap.TERRAIN_MAP.get(letter, {}) as Dictionary).get("cls", TileSynth2.TILE_VOID))):
+						open[d] = true
+				i += 1
+			if (open.has(Vector2i.UP) and open.has(Vector2i.DOWN)) or (open.has(Vector2i.LEFT) and open.has(Vector2i.RIGHT)):
+				continue
+			dead += 1
+			notes.append("C9 %s: the stairs at %d,%d lead nowhere. Open the ground at their foot and at their top, or take them away" % [id, x, y])
+	return dead
+
+
 ## G1. Ground tiles the games' own art has no piece for: the game draws them with a stand-in, which nobody should ever see.
 static func stand_ins(compiled: Dictionary, area: Dictionary) -> int:
 	if _pieces.is_empty():
@@ -361,6 +406,6 @@ static func line(r: Dictionary) -> String:
 	var status := "PASS" if bool(r["ok"]) else ("FAIL " + ",".join(PackedStringArray(r["failed_rules"])))
 	if bool(r.get("awaiting_redraw", false)):
 		return "CARICATURE_PLAN %s borders_broken=%d/%d awaiting_redraw %s" % [r["place_id"], r["borders_broken"], r["borders"], status]
-	return "CARICATURE_PLAN %s borders_broken=%d/%d boxes=%d same_plan=%.2f same_things=%.2f lone_ground=%.3f signs_repeated=%d few_balls=%d few_puzzles=%d stand_ins=%d %s" % [
-		r["place_id"], r["borders_broken"], r["borders"], r["boxes"], r["same_plan"], r["same_things"], r["lone_ground"], r["signs_repeated"], r["few_balls"], r["few_puzzles"], r["stand_ins"], status,
+	return "CARICATURE_PLAN %s borders_broken=%d/%d boxes=%d same_plan=%.2f same_things=%.2f lone_ground=%.3f signs_repeated=%d few_balls=%d few_puzzles=%d dead_stairs=%d stand_ins=%d %s" % [
+		r["place_id"], r["borders_broken"], r["borders"], r["boxes"], r["same_plan"], r["same_things"], r["lone_ground"], r["signs_repeated"], r["few_balls"], r["few_puzzles"], r["dead_stairs"], r["stand_ins"], status,
 	]

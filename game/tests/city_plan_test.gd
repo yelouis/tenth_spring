@@ -1,6 +1,6 @@
 extends Node
 
-## game/tests/city_plan_test.gd — A whole city's rules C1–C8 and G1 (Item 240 / M312, F214, F215, Decision 165)
+## game/tests/city_plan_test.gd — A whole city's rules C1–C9 and G1 (Item 240 / M312, F214, F215, Decision 165)
 ## Contract: docs/design_neighbourhoods_and_caricature.md §5.9.
 
 const CityPlanCheck := preload("res://world/caricature/city_plan_check.gd")
@@ -145,6 +145,26 @@ func run_test() -> bool:
 	var told := _breaks("C8", maps, "a row that allows more than there is")
 	(before["no_puzzles"] as Dictionary).erase(CITY)
 	if not told:
+		return false
+
+	# C9 (F242): each flight of a neighbourhood in turn, first with trees along its foot, then along its top; and a row that allows more than there is.
+	var burgh := "city:pittsburgh"
+	var mill := "hood:pittsburgh:carrie-furnace"
+	var hill := CityPlanCheck.maps_of(burgh)
+	for side in [-1, 1]:
+		var shut := func(m: Dictionary) -> void:
+			var was: Array = (m["rows"] as Array).duplicate()
+			for y in range(1, was.size() - 1):
+				for x in range(str(was[y]).length()):
+					if not str(was[y])[x] in "sS" and str(was[y - side])[x] in "sS":
+						_put(m, x, y, "T")
+		var r9 := CityPlanCheck.check(burgh, _with(hill, mill, shut))
+		if not ("C9" in (r9["failed_rules"] as Array)) or int(r9["dead_stairs"]) == 0 or not (r9["notes"] as Array).any(func(n9: String) -> bool: return n9.begins_with("C9 %s: the stairs at " % mill)):
+			return _fail("stairs with trees %s them must fail C9 and be named, got %s %s" % ["above" if side < 0 else "below", str(r9["failed_rules"]), str(r9["notes"])])
+	before["dead_stairs"][CITY] = 1
+	var counted := _breaks("C9", maps, "a row that allows more stairs to nowhere than there are")
+	(before["dead_stairs"] as Dictionary).erase(CITY)
+	if not counted:
 		return false
 
 	# G1: one loose road tile in the grass has no piece in the games' art, and the count says so.
