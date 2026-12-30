@@ -374,5 +374,11 @@
   "game/ui/opening_screen.gd": 1,
   "game/ui/title_screen.gd": 1,
   "game/world/map_view.tscn": 12
+ },
+ "words": {
+  "game/quests/follower_controller.gd": 3,
+  "game/quests/quest_engine.gd": 16,
+  "game/story/echo.gd": 2,
+  "game/story/wardens.gd": 2
  }
 }

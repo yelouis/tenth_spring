@@ -82,6 +82,18 @@ class BoxTests(unittest.TestCase):
         self.assertEqual(hits({"game/ui/screen_kit.gd": "var l := Label.new()\n", "game/ui/map_plate.gd": "var l := Label.new()\n"}, "boxes"), {})
 
 
+# --- words ---
+class WordsTests(unittest.TestCase):
+    def test_a_sentence_in_a_quest_or_the_story(self):
+        said = 'var l := ["Return after nightfall for this trial."]\n'
+        self.assertEqual(hits({"game/story/wardens.gd": said}, "words"), {"game/story/wardens.gd": ['"Return after nightfall for this trial."']})
+        self.assertEqual(hits({"game/ui/bag.gd": said}, "words"), {})
+
+    def test_what_only_a_builder_reads(self):
+        text = 'func _ready() -> void:\n\tpush_error("This quest file has no steps at all.")\n\tvar id := "quest_giver_done"\n'
+        self.assertEqual(hits({"game/quests/quest_engine.gd": text}, "words"), {})
+
+
 # --- all rules ---
 class ExceptionTests(unittest.TestCase):
     def line(self, note):
@@ -154,6 +166,11 @@ class RealMistakeTests(unittest.TestCase):
         code, out = self.against_parent("64830a8")
         self.assertEqual(code, 1)
         self.assertIn("boxes game/scenes/home_hub.tscn has 19, and had 13", out)
+
+    def test_the_story_spoke_from_its_code(self):
+        code, out = self.against_parent("eccd801")
+        self.assertEqual(code, 1)
+        self.assertIn("words game/story/echo.gd has 2, and had 0", out)
 
     def test_a_clean_change_passes(self):
         for rev in ("1d99ee4", "e8a81a1"):

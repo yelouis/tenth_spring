@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""tools/check_no_more.py: two habits the game already has too much of, and may not get more of (Items 263a, 263b).
+"""tools/check_no_more.py: three habits the game already has too much of, and may not get more of (Items 263a, 263b, 263c).
 
   unused  a function in the game that nothing in the game calls. Nine Wardens' perks, the fog-swollen Pokémon and the Echo's battle were built and
           tested, and no player could meet them, because only their tests called them (F230, F231).
@@ -7,6 +7,9 @@
   boxes   one of the engine's own boxes, letters or buttons on a screen (Label, Button, Panel, StyleBoxFlat, ...). The human sent back the country
           map, the first screen and Home for looking like that (F213, Decisions 170 and 181), and such a box cuts its words (F226, F229).
           Use ScreenKit.word_window(), message_box() or set_words() (game/ui/screen_kit.gd), or MapPlate over the map (game/ui/map_plate.gd).
+  words   a spoken sentence written inside the code of a quest or the story. Nobody checks it against a talk file, and the player may get a name or a
+          number that has stopped being true (F208, F218, F232).
+          Put it in the data beside the other lines (game/config/ or game/data/), in the reviewer's words (Decision 126).
 
 What was there on the day each rule came stands in tools/no_more_baseline.json. A count in it may fall and never rise. When one falls, run
   python3 -I tools/check_no_more.py --tighten
@@ -19,7 +22,7 @@ Modes:
   (default)       the files on disk
   --rev <commit>  that commit's tree
   --against <commit>  that commit's own counts stand in for the baseline: did a later change add more?
-Prints `[NO MORE OK] unused=<n> boxes=<n>` and exits 0, or one `[NO MORE FAIL]` line for each new one and exits 1.
+Prints `[NO MORE OK] unused=<n> boxes=<n> words=<n>` and exits 0, or one `[NO MORE FAIL]` line for each new one and exits 1.
 Reads no file under docs/ (standing constraint 18).
 """
 
@@ -33,16 +36,20 @@ import subprocess
 import sys
 
 BASELINE = "tools/no_more_baseline.json"
-RULES = ("unused", "boxes")
+RULES = ("unused", "boxes", "words")
 WHAT_TO_DO = {
     "unused": "nothing in the game calls it. Call it from the game, end its name in _for_test if only a test needs it, or take it out",
     "boxes": "a plain engine box. Use ScreenKit.word_window(), message_box() or set_words() (game/ui/screen_kit.gd), or MapPlate over the map (game/ui/map_plate.gd)",
+    "words": "a spoken sentence in code. Put it in the data beside the other lines (game/config/ or game/data/), in the reviewer's words",
 }
 WIDGETS = "Label|Button|PanelContainer|Panel|RichTextLabel|ProgressBar|OptionButton|ItemList|LineEdit|TextEdit|CheckBox|CheckButton|StyleBoxFlat"
 BOX_GD = re.compile(r"\b(%s)\.new\(\)" % WIDGETS)
 BOX_TSCN = re.compile(r'type="(%s)"' % WIDGETS)
 KITS = ("game/ui/screen_kit.gd", "game/ui/map_plate.gd")
+WORDS_IN = ("game/story/", "game/quests/")
 FUNC = re.compile(r"^\s*(?:static\s+)?func\s+(\w+)")
+STRING = re.compile(r'"((?:[^"\\]|\\.)*)"')
+FOR_MACHINES = re.compile(r"\b(push_error|push_warning|print|printerr|print_rich|assert)\(")
 ALLOWED = re.compile(r"#\s*allowed:\s*(\S.*?);\s*until\s+(\d{4}-\d{2}-\d{2});\s*Decision\s+\d+")
 # What the engine itself calls by name.
 ENGINE = re.compile(
@@ -81,6 +88,12 @@ def is_allowed(line, today):
         return False
 
 
+def is_sentence(text):
+    """Four words or more, begun like a sentence and ended like one."""
+    t = text.strip()
+    return bool(re.match(r"[A-Z%{“]", t)) and bool(re.search(r"[.!?…]$", t)) and len(re.findall(r"[A-Za-z’']{2,}", t)) >= 4
+
+
 def scan(files, today=None):
     """files: path -> text. Returns rule -> {path: [(line number, what)]}."""
     today = today or datetime.date.today()
@@ -104,6 +117,10 @@ def scan(files, today=None):
                 for m in (BOX_GD if gd else BOX_TSCN).finditer(code):
                     if not is_allowed(line, today):
                         found["boxes"][path].append((n, m.group(1)))
+            if gd and path.startswith(WORDS_IN) and not FOR_MACHINES.search(code) and not is_allowed(line, today):
+                for m in STRING.finditer(code):
+                    if is_sentence(m.group(1)):
+                        found["words"][path].append((n, '"%s"' % m.group(1)[:60]))
     declared = collections.Counter(name for _, _, name, _ in funcs)
     for path, n, name, allowed in funcs:
         if said[name] == declared[name] and not allowed and not name.endswith(("_for_test", "_for_tests")):
