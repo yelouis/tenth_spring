@@ -49,24 +49,6 @@ static func select_party_for_limit(party: Array, party_limit: int = 0) -> Array:
 			if sel.size() >= party_limit: break
 	return sel
 
-static func _build_move_list(move_ids: Array, cache_dir: String, move_lookup: Callable) -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for mv_v in move_ids:
-		var mid := int(mv_v); if mid <= 0: continue
-		var md: Dictionary = move_lookup.call(mid) if move_lookup.is_valid() else AssetDBRef.move(mid, cache_dir)
-		var pp := maxi(1, int(md.get("pp", 20)))
-		out.append({"move_id": mid, "pp": pp, "pp_max": pp})
-	return out
-
-static func _pick_moves_for_level(dex: int, lv: int, cache_dir: String, move_lookup: Callable) -> Array[Dictionary]:
-	var learned: Array[int] = []
-	for e_v in AssetDBRef.learnset(dex, "", cache_dir):
-		if e_v is Dictionary and int((e_v as Dictionary).get("level", 999)) <= lv:
-			var mid := int((e_v as Dictionary).get("move_id", 0))
-			if mid > 0 and not learned.has(mid): learned.append(mid)
-	if learned.is_empty(): learned.append(33)
-	return _build_move_list(learned.slice(maxi(0, learned.size() - 4)), cache_dir, move_lookup)
-
 static func build_trainer_team(
 	team_defs: Array,
 	trainer_level: int,

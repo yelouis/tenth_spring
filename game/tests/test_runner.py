@@ -853,6 +853,21 @@ def main():
 		sys.exit(1)
 	print("[PLACE NEUTRAL TESTS OK] Place-neutral code check and unit tests passed.\n")
 
+	# Item 263: no more functions that nothing calls.
+	no_more_check_path = os.path.join(repo_root, "tools", "check_no_more.py")
+	no_more_test_path = os.path.join(repo_root, "tools", "test_check_no_more.py")
+	if not os.path.exists(no_more_check_path) or not os.path.exists(no_more_test_path):
+		print("\n[NO MORE ERROR] tools/check_no_more.py or its tests are missing")
+		sys.exit(1)
+	print("=== No-More Check & Unit Tests (Item 263) ===")
+	if subprocess.run([sys.executable, "-I", no_more_check_path], cwd=repo_root).returncode != 0:
+		print("\n[NO MORE FAIL] The change adds something the game may not get more of; the lines above say what to use.")
+		sys.exit(1)
+	if subprocess.run([sys.executable, "-I", no_more_test_path], cwd=repo_root).returncode != 0:
+		print("\n[NO MORE TEST FAIL] No-more unit tests failed.")
+		sys.exit(1)
+	print("[NO MORE TESTS OK] No-more check and unit tests passed.\n")
+
 	# F167: every file translated from Showdown starts with its MIT notice (standing constraint 26).
 	notice_check_path = os.path.join(repo_root, "tools", "check_showdown_notice.py")
 	notice_test_path = os.path.join(repo_root, "tools", "test_check_showdown_notice.py")
