@@ -6,6 +6,7 @@ extends Node
 const MapViewScene := preload("res://world/map_view.tscn")
 const HomeHubScene := preload("res://scenes/home_hub.tscn")
 const InteriorViewScript := preload("res://world/interior/interior_view.gd")
+const ScreenKitRef := preload("res://ui/screen_kit.gd")
 const AssetDBRef := preload("res://rom/asset_db.gd")
 const TextTokensRef := preload("res://ui/text_tokens.gd")
 const StatsRef := preload("res://creatures/stats.gd")
@@ -238,6 +239,13 @@ func _check_b_c_d_use_give_toss_and_key_items() -> String:
 	if mhp0 <= 10 or not _audit_contains_text(bs, "10/%d" % mhp0):
 		remove_child(bs); bs.free()
 		return "(b): party list missing real max HP '10/%d' (recalc_stats regression)" % mhp0
+	# F239: every party member has its own small picture, past the last one with a box picture too
+	var far := _make_mon("fb_scr_far", 856, 20, 20, StatsRef.STATUS_NONE, 0)
+	var shown := bs.call("_party_icon_texture", far) as Texture2D
+	var own := ScreenKitRef.small_mon(far, AssetDBRef.DEFAULT_CACHE_DIR, true)
+	if shown == null or own == null or shown.get_image().get_data() != own.get_image().get_data():
+		remove_child(bs); bs.free()
+		return "(b): the party list shows a stand-in shape for species 856 instead of its small picture (F239)"
 	# Verify X backs out from party -> menu, then re-enter party
 	_send_key_to(bs, KEY_X)
 	if str(bs.call("get_mode")) != "menu":

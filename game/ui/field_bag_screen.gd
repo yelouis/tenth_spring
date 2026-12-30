@@ -10,6 +10,7 @@ const EmeraldFontRef := preload("res://ui/emerald_font.gd")
 const TextTokensRef := preload("res://ui/text_tokens.gd")
 const BattleAudioRef := preload("res://ui/battle_audio.gd")
 const ItemIconsRef := preload("res://ui/item_icons.gd")
+const ScreenKitRef := preload("res://ui/screen_kit.gd")
 const FieldBagServiceRef := preload("res://inventory/field_bag_service.gd")
 const BagActionsRef := preload("res://battle/bag_actions.gd")
 const CatchRef := preload("res://battle/catch.gd")
@@ -425,24 +426,12 @@ func _resolve_mon_name(mon: Object) -> String:
 func _mon_max_hp(mon: Object) -> int:
 	return 1 if mon == null else maxi(1, int(mon.call("get_max_hp", {}, _cache_dir)))
 
-func _party_icon_texture(dex: int) -> Texture2D:
-	var key := "%s|%d|%d" % [_cache_dir, int(_no_rom), dex]
-	if _party_icon_cache.has(key): return _party_icon_cache[key] as Texture2D
-	if not _no_rom and dex >= 1 and dex <= 649:
-		var raw := AssetDBRef.pokemon_box_icon(dex, _cache_dir, false)
-		if raw != null:
-			var img := raw.get_image()
-			if img != null and not img.is_empty() and img.get_height() >= 64 and img.get_width() >= 32:
-				var frame0 := ImageTexture.create_from_image(img.get_region(Rect2i(0, 0, 32, 32)))
-				_party_icon_cache[key] = frame0; return frame0
-			_party_icon_cache[key] = raw; return raw
-	var fb := Image.create(32, 32, false, Image.FORMAT_RGBA8); fb.fill(Color(0, 0, 0, 0))
-	var col := Color.from_hsv(fmod(float(dex) * 0.137, 1.0), 0.45, 0.78); var bdr := Color8(24, 28, 40, 255)
-	for y in range(6, 26):
-		for x in range(6, 26):
-			var d2 := (float(x) - 15.5) * (float(x) - 15.5) + (float(y) - 15.5) * (float(y) - 15.5)
-			if d2 <= 90.0: fb.set_pixel(x, y, bdr if d2 >= 68.0 else col)
-	var tex := ImageTexture.create_from_image(fb); _party_icon_cache[key] = tex; return tex
+## A party member's small picture: every species has one, from its box picture or from its big one (F239).
+func _party_icon_texture(mon: Object) -> Texture2D:
+	var key := "%s|%d|%d|%d" % [_cache_dir, int(_no_rom), int(mon.get("dex")), int(bool(mon.get("is_shiny")))]
+	if not _party_icon_cache.has(key):
+		_party_icon_cache[key] = ScreenKitRef.small_mon(mon, _cache_dir, _no_rom)
+	return _party_icon_cache[key] as Texture2D
 
 func _is_party_usable_item(iid: int) -> bool:
 	return BagActionsRef.REVIVE_ITEMS.has(iid) or BagActionsRef.HP_HEAL_AMOUNTS.has(iid) or BagActionsRef.STATUS_CURE_MAP.has(iid) or BagActionsRef.PP_ITEMS.has(iid) or FieldBagServiceRef.EV_VITAMIN_STAT_INDEX.has(iid) or iid == 51 or iid == 53
@@ -702,7 +691,7 @@ func _render_party_panel() -> void:
 		var hp := maxi(0, int(mon.get("current_hp"))); var mhp := _mon_max_hp(mon); var fnt := hp <= 0; var is_sel := (i == _party_idx)
 		_add_panel(_right_layer, r, (FILL_FAINT_SEL if is_sel else FILL_FAINT) if fnt else (FILL_HIGHLIGHT if is_sel else FILL_BUTTON), EDGE_CURSOR if is_sel else EDGE_BUTTON, 2 if is_sel else 1)
 		_party_hits.append({"rect": r, "party_idx": i})
-		_add_tex(_right_layer, Rect2(ROW_X + 12, y + 10, 48, 48), _party_icon_texture(int(mon.get("dex"))))
+		_add_tex(_right_layer, Rect2(ROW_X + 12, y + 10, 48, 48), _party_icon_texture(mon))
 		_add_text(_right_layer, "party:%d:name" % i, Rect2(ROW_X + 70, y + 10, 210, 18), _resolve_mon_name(mon), INK_WHITE, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
 		_add_text(_right_layer, "party:%d:lv" % i, Rect2(ROW_X + 70, y + 32, 90, 14), "Lv. %d" % int(mon.get("level")), INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
 		var st := int(mon.get("status"))
