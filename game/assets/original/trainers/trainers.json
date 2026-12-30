@@ -185,6 +185,80 @@
       "main": "#283c60",
       "mark": "#a02838",
       "skin": "#f4d4b0"
+    },
+    {
+      "id": "ashby",
+      "name": "Maren Ashby",
+      "warden": "warden_new_england",
+      "main": "#6fa8c8",
+      "mark": "#f0c040",
+      "skin": "#e8c0a0"
+    },
+    {
+      "id": "ocampo",
+      "name": "Dex Ocampo",
+      "warden": "warden_middle_atlantic",
+      "main": "#707880",
+      "mark": "#f0d020",
+      "skin": "#c08858"
+    },
+    {
+      "id": "reyes",
+      "name": "Lucía Reyes",
+      "warden": "warden_south_atlantic",
+      "main": "#3f8848",
+      "mark": "#d08048",
+      "skin": "#b07848"
+    },
+    {
+      "id": "whitlock",
+      "name": "Amos Whitlock",
+      "warden": "warden_east_south_central",
+      "main": "#b07830",
+      "mark": "#f0e060",
+      "skin": "#6e4a30",
+      "eyes": 1
+    },
+    {
+      "id": "tamez",
+      "name": "Rosa Tamez",
+      "warden": "warden_west_south_central",
+      "main": "#e0b030",
+      "mark": "#c04020",
+      "skin": "#b87848"
+    },
+    {
+      "id": "halvorsen",
+      "name": "Ingrid Halvorsen",
+      "warden": "warden_east_north_central",
+      "main": "#207868",
+      "mark": "#f0e8d0",
+      "skin": "#e8b898"
+    },
+    {
+      "id": "brandt",
+      "name": "Calla Brandt",
+      "warden": "warden_west_north_central",
+      "main": "#88b0d8",
+      "mark": "#f0f0f0",
+      "skin": "#e8b890"
+    },
+    {
+      "id": "vance",
+      "name": "Silas Vance",
+      "warden": "warden_mountain",
+      "main": "#8a789c",
+      "mark": "#e8c860",
+      "skin": "#dcb898"
+    },
+    {
+      "id": "okafor",
+      "name": "June Okafor",
+      "warden": "warden_pacific",
+      "main": "#303880",
+      "mark": "#d8d8f0",
+      "skin": "#6e4a30",
+      "eyes": 1
     }
   ]
 }

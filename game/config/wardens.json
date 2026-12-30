@@ -30,7 +30,7 @@
       "perk_summary": "Your lantern reaches two tiles farther after dark.",
       "mega_ace_dex": 460,
       "mega_ace_item_id": 713,
-      "trainer_sprite": "elder_woman",
+      "trainer_sprite": "ashby",
       "team": [
         {"dex": 473},
         {"dex": 461},
@@ -85,7 +85,7 @@
       "perk_summary": "Find one extra item roll whenever you search a site.",
       "mega_ace_dex": 376,
       "mega_ace_item_id": 799,
-      "trainer_sprite": "town_man",
+      "trainer_sprite": "ocampo",
       "team": [
         {"dex": 212},
         {"dex": 462},
@@ -141,7 +141,7 @@
       "perk_summary": "Opens two extra berry plots back at your home garden.",
       "mega_ace_dex": 3,
       "mega_ace_item_id": 698,
-      "trainer_sprite": "town_woman",
+      "trainer_sprite": "reyes",
       "team": [
         {"dex": 286},
         {"dex": 407},
@@ -197,7 +197,7 @@
       "perk_summary": "A dropped bag waits five game days before the fog takes it.",
       "mega_ace_dex": 448,
       "mega_ace_item_id": 712,
-      "trainer_sprite": "elder_man",
+      "trainer_sprite": "whitlock",
       "team": [
         {"dex": 68},
         {"dex": 286},
@@ -254,7 +254,7 @@
       "perk_summary": "Camping in the wild passes time with no ambush risk.",
       "mega_ace_dex": 6,
       "mega_ace_item_id": 717,
-      "trainer_sprite": "town_woman",
+      "trainer_sprite": "tamez",
       "team": [
         {"dex": 59},
         {"dex": 324},
@@ -308,7 +308,7 @@
       "perk_summary": "Cross streams and narrow rivers on foot.",
       "mega_ace_dex": 260,
       "mega_ace_item_id": 793,
-      "trainer_sprite": "town_woman",
+      "trainer_sprite": "halvorsen",
       "team": [
         {"dex": 279},
         {"dex": 230},
@@ -362,7 +362,7 @@
       "perk_summary": "Spotted thin spots show on your map from twice as far away.",
       "mega_ace_dex": 18,
       "mega_ace_item_id": 803,
-      "trainer_sprite": "town_woman",
+      "trainer_sprite": "brandt",
       "team": [
         {"dex": 472},
         {"dex": 398},
@@ -416,7 +416,7 @@
       "perk_summary": "Hauntings near home grow one tick slower.",
       "mega_ace_dex": 94,
       "mega_ace_item_id": 695,
-      "trainer_sprite": "elder_man",
+      "trainer_sprite": "vance",
       "team": [
         {"dex": 429},
         {"dex": 442},
@@ -470,7 +470,7 @@
       "perk_summary": "Landmarks within fifty miles hint when something rare stirs.",
       "mega_ace_dex": 65,
       "mega_ace_item_id": 718,
-      "trainer_sprite": "town_woman",
+      "trainer_sprite": "okafor",
       "team": [
         {"dex": 196},
         {"dex": 282},

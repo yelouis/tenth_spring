@@ -8,6 +8,7 @@ const PeopleSprites := preload("res://world/people_sprites.gd")
 const EmeraldBattleAnimator := preload("res://ui/emerald_battle_animator.gd")
 const AssetDB := preload("res://rom/asset_db.gd")
 const TrainerBattleService := preload("res://quests/trainer_battle_service.gd")
+const Wardens := preload("res://story/wardens.gd")
 
 const TEST_ROOT := "user://test/trainer_pictures_test"
 const TEST_ROM_CACHE := "user://test/trainer_pictures_test_rom"
@@ -328,8 +329,8 @@ func _check_every_trainer_wears_theirs() -> bool:
 	var id_of: Dictionary = {}
 	for row_v in rows:
 		id_of[str((row_v as Dictionary)["name"])] = str((row_v as Dictionary)["id"])
-	if id_of.size() < 20:
-		return _fail("trainers.json names %d trainers, not the twenty of the four built cities" % id_of.size())
+	if id_of.size() < 29:
+		return _fail("trainers.json names %d trainers, not the twenty of the four built cities and the nine Wardens" % id_of.size())
 	var files: Array[String] = []
 	_data_files("res://data", files)
 	var fights: Dictionary = {}
@@ -353,6 +354,19 @@ func _check_every_trainer_wears_theirs() -> bool:
 			if shown != str(id_of[who]) or pic == null or pic.get_size() != Vector2(64, 64):
 				return _fail("%s's battle in %s shows '%s'" % [who, path, shown])
 			fights[who] = int(fights.get(who, 0)) + 1
+	# A Warden stands on no map yet: they step out for their trial, so their battle comes from the Wardens' own list (Decision 184).
+	for w_v in Wardens.list_wardens():
+		var w: Dictionary = w_v
+		var name_w := str(w["name"])
+		if str(w["trainer_sprite"]) != str(id_of.get(name_w, "")):
+			return _fail("Warden %s wears '%s', not their own picture" % [name_w, w["trainer_sprite"]])
+		var pay: Dictionary = Wardens.build_warden_battle_payload(null, str(w["id"]), {"player_party": [], "is_night": true})
+		if not bool(pay.get("ok", false)) or str(pay.get("trainer_sprite", "")) != str(id_of[name_w]) or str((pay["engine_opts"] as Dictionary)["trainer_sprite"]) != str(id_of[name_w]):
+			return _fail("Warden %s's battle shows '%s'" % [name_w, pay.get("trainer_sprite", pay.get("reason", ""))])
+		var stands := TrainerPictures.battle_texture(str(id_of[name_w]))
+		if stands == null or stands.get_size() != Vector2(64, 64):
+			return _fail("Warden %s has no battle picture" % name_w)
+		fights[name_w] = 1
 	for who in id_of:
 		if not fights.has(who):
 			return _fail("nobody can battle %s: their picture is in the game and they aren't" % who)
