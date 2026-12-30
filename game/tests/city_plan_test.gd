@@ -1,6 +1,6 @@
 extends Node
 
-## game/tests/city_plan_test.gd — A whole city's rules C1–C7 and G1 (Item 240 / M312, F214, F215, Decision 165)
+## game/tests/city_plan_test.gd — A whole city's rules C1–C8 and G1 (Item 240 / M312, F214, F215, Decision 165)
 ## Contract: docs/design_neighbourhoods_and_caricature.md §5.9.
 
 const CityPlanCheck := preload("res://world/caricature/city_plan_check.gd")
@@ -129,6 +129,22 @@ func run_test() -> bool:
 		return false
 	if not _breaks("C7", _with(maps, BRIDGE, func(m: Dictionary) -> void: for y in range((m["rows"] as Array).size()): m["rows"][y] = str(m["rows"][y]).replace("!", ".")), "a street with no item ball"):
 		return false
+
+	# C8 (F234): a neighbourhood whose trees, rocks and boulders are cleared for the player; and one of a city whose row still lets it have none.
+	var town := "city:philadelphia"
+	var theirs := CityPlanCheck.maps_of(town)
+	var bare := func(m: Dictionary) -> void:
+		for y in range((m["rows"] as Array).size()):
+			m["rows"][y] = str(m["rows"][y]).replace("k", ".").replace("r", ".").replace("o", ".")
+	var r8 := CityPlanCheck.check(town, _with(theirs, "hood:philadelphia:fairmount", bare))
+	if r8["failed_rules"] != ["C8"] or not (r8["notes"] as Array).any(func(n8: String) -> bool: return n8.begins_with("C8 hood:philadelphia:fairmount: 0 ")):
+		return _fail("a neighbourhood with nothing to work out must fail C8 alone and be named, got %s %s" % [str(r8["failed_rules"]), str(r8["notes"])])
+	var better := _with(maps, MIDTOWN, func(m: Dictionary) -> void: _put(m, 0, 0, "k"); _put(m, 1, 0, "o"))
+	if not _breaks("C8", better, "a row that allows more than there is"):
+		return false
+	for id in before["no_puzzles"]:
+		if id != CITY:
+			return _fail("%s has a row that lets it have nothing to work out; only New York does, until it's drawn again (Decision 178)" % id)
 
 	# G1: one loose road tile in the grass has no piece in the games' art, and the count says so.
 	var area := Neighbourhoods.area(MIDTOWN)
