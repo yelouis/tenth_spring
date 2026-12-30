@@ -61,7 +61,5 @@
   },
   "awaiting_redraw": [],
   "no_puzzles": {},
-  "dead_stairs": {
-    "city:washington-dc": 4
-  }
+  "dead_stairs": {}
 }
