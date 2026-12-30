@@ -25,28 +25,28 @@ const ALLOWED_FACTIONS: Array[String] = ["seawall", "tollkeepers", "marquee"]
 
 # Pinned from verified Godot run (F206 + all 22 NY maps).
 const PINNED_SHA256: Dictionary = {
-	"camp:new-york": "cdc5aa355893b05a8fa263a2027087562d62be3d398973873da44f413d485a7f",
-	"hood:new-york:chinatown": "4327c77209ef3189f1f8871e464a5160c42fc72020ca8fdbc7a39855df62bbac",
-	"hood:new-york:dumbo": "bfe416df6e51392534dc039ba8cb6e75629f4c981093eb28e30a4cbfe2106eae",
-	"hood:new-york:greenwich-village": "8cfec7df453ddda34dafa9d354443d08dd9b75261cced6ae0c5c4a8b6aa37e54",
-	"hood:new-york:midtown": "12e76b4d78790983b092d2f189f9ef0044c0cdba3e788cbc2ac63aa6b9848e0a",
-	"hood:new-york:grand-central": "036195fab41b38673ba3faec414579ee5f1a841f8cd3444df10ffeefd02d10d7",
-	"hood:new-york:central-park-west": "b76d251a8e935547b91da08cf4838bf0a33201d5d1cc23db9db06b53a64b9760",
-	"hood:new-york:coney-island": "e7efdf2974cabfae94d9984b8f2bffdb99f6a99f24b43800d297767061289ac0",
-	"hood:new-york:the-battery": "59b23c2ad83f5c7b970c111b9c23a67702d7687cbc4dd964ad1b67bfecebb39c",
-	"route:new-york:pearl-street#1": "beeb05961b5d16ba31cc1bfca1549b75f68d2d337b2bfa993e72b945af053de9",
-	"route:new-york:pearl-street#2": "e454a2e2dfb20032e2c6597828bbb8550fc388cb8e02f419c9093937ba140e2c",
+	"camp:new-york": "1edc7daf1ae798f18b4f3871f1fd04e933184ad0bb14728dc47ec14779d96aed",
+	"hood:new-york:chinatown": "8fba84720488f44e6046439eca1fae740261aff2f6af30d5a303ffe1ff107dc2",
+	"hood:new-york:dumbo": "448269eae6dd3a8dcf7fb78f720354011844815b812da848ffc7205b8f856788",
+	"hood:new-york:greenwich-village": "45c99682cb7c56202b59fb8921086b24e0a6ed05d483329ddae28fff941b8279",
+	"hood:new-york:midtown": "184b521a804f0fa45922575166353c1d312ff5357ba13739949f1ace7690a41f",
+	"hood:new-york:grand-central": "08826d35c0c30377d2a4fba6a296c551623143870b20717b9b1ba462d454a663",
+	"hood:new-york:central-park-west": "f7e4393a3729fc1757dbc37b391b926122b8ee4ffa58a6d031d5b902f590f789",
+	"hood:new-york:coney-island": "98f44c09394f307c647d92046daefb49cce65e4a7adfca195a3ebf72ef834808",
+	"hood:new-york:the-battery": "e01a3023aef61d86a625d646bfe22baf91530b27413cd434b6da007e95fd3d77",
+	"route:new-york:pearl-street#1": "5d11bc3bcfa35a1d5449fa4b9cb979f6ef162050fe3e05373dfb3e74534f0327",
+	"route:new-york:pearl-street#2": "dfa80c2bc775f1ca4102383a7faa932d92216f95b08bc958dd4f4ab132ea3248",
 	"route:new-york:brooklyn-bridge#1": "41656203d8808ea706a64b4755d4f93b294c7d32babc68c76d6b00ec384a6302",
 	"route:new-york:manhattan-bridge#1": "7c779ff0971f3961098edb9b1adef97142cb3ccea84d80fd8ae79132ca5fbefd",
-	"route:new-york:the-bowery#1": "864e458173faf0350863de8cd06651068df444bc82d0f1de5f3d9990f937c03c",
-	"route:new-york:hudson-river-greenway#1": "4c5f07578c17df748091b2194a7699a1d4b9c16690c9925380eb12b8cc25e06f",
-	"route:new-york:hudson-river-greenway#2": "49ba42b39d5b430fd2e3d3d6dfcc1fc88b0bcef990c2ed010973c9aaaec59e71",
-	"route:new-york:seventh-avenue#1": "295f7e1211bf4d2571bd8312c98b67f8b77ff9a522f70f8c9278b1065503cc36",
-	"route:new-york:42nd-street#1": "29e6e2a51c331fecf5303aa6e98cf87b8498c68d1888750fe667b8814d8f2669",
-	"route:new-york:fifth-avenue#1": "337393e10ba5383489b1252ce3f48196d944ccc5ddf2ada5370e80a7467dae37",
-	"route:new-york:broadway#1": "feb92dbe73c7c957dbd84ca681de07d0454dc41d4c3708b12fb289c038c577a4",
-	"route:new-york:broadway#2": "e8afc69a64d082ac648ecc71e59c86839323bb40704ef6b4704fd08a2c2a7bde",
-	"route:new-york:ocean-parkway#1": "59c4575167faebfc0e14122e17f802b4deb7509d4f2d2a646291582e8aaf59a2",
+	"route:new-york:the-bowery#1": "4cbc6799d12058bbbc688b14b2bba870c9b8482e19986468b6490acf69dfcd74",
+	"route:new-york:hudson-river-greenway#1": "cdb072d19d74a9453d2fd23ab317e0643025246044712dec4c36092ebe6c6da0",
+	"route:new-york:hudson-river-greenway#2": "eafc84182628a865b03ec2a4dabcde6f3c5306a47b2ca57ef9c6cf5862c1bb3b",
+	"route:new-york:seventh-avenue#1": "2e8f92fa2f06388a1af9a5cb520944cc11cb49c90658e7d405614fcea6517c8f",
+	"route:new-york:42nd-street#1": "085c07894a79806ed7c6863ccbad1508bc0c68d138b61abbdc5f4b9dcb1d3a9e",
+	"route:new-york:fifth-avenue#1": "2e2bad92d32a61785315198cf05544d734310ef93be5adbfe3f4f4b14882c408",
+	"route:new-york:broadway#1": "0d4bcd078f926c094b7e9f33976e5e6492a1d8a0f681991d7fece3c3d0b42e4f",
+	"route:new-york:broadway#2": "8936b0efe24684f03f4da82f49de5a47ace696b8e123bb15c5166cb53e2095ab",
+	"route:new-york:ocean-parkway#1": "9b74553cfae2473229fb570f1d1bd1ce3617e63063d4854d6bd261fbba5a870f",
 }
 
 
@@ -287,15 +287,19 @@ func _check_houses_survivors_and_landmarks(comp_by_id: Dictionary, areas: Array)
 	if not inf_ok or not tink_ok:
 		return _fail("camp_bed or Rosario field_kit_lines/tool_line contract failed")
 
-	# Greenwich Village boarded bike shop ordinary door (29, 118), Midtown Times Sq subway, Chinatown 5 lanterns, DUMBO 3 cranks
+	# Greenwich Village boarded bike shop (an ordinary door, on the tile The Bicycle's quest names), Midtown Times Sq subway, Chinatown 5 lanterns, DUMBO 3 cranks
 	var gv_comp: Dictionary = comp_by_id["hood:new-york:greenwich-village"]
+	var bike_key := ""
+	for st_v in (JSON.parse_string(FileAccess.get_file_as_string("res://data/quests/new-york/key_bicycle.json")) as Dictionary)["steps"]:
+		if (st_v as Dictionary).has("site_key"):
+			bike_key = str(st_v["site_key"])
 	var bike_ok := false
 	for d_v in (gv_comp.get("doors", []) as Array):
 		var d: Dictionary = d_v
-		if int(d.get("x", -1)) == 29 and int(d.get("y", -1)) == 118 and str(d.get("interior", "")).is_empty() and bool(d.get("is_ordinary", false)):
+		if "hood:new-york:greenwich-village:%d,%d" % [int(d.get("x", -1)), int(d.get("y", -1))] == bike_key and str(d.get("interior", "")).is_empty() and bool(d.get("is_ordinary", false)):
 			bike_ok = true
 	if not bike_ok:
-		return _fail("Greenwich Village boarded bike shop searchable door missing at (29, 118)")
+		return _fail("Greenwich Village boarded bike shop searchable door missing at %s" % bike_key)
 
 	var ch_signs: Array = comp_by_id["hood:new-york:chinatown"].get("signs", [])
 	for lpfx in ["The Lees' window.", "The Chans' window", "The Wongs' window.", "The Ngs' window", "The Fongs' window"]:

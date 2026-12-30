@@ -36,8 +36,8 @@
           "exit_to": {
             "area_id": "hood:new-york:dumbo",
             "at": [
-              23,
-              70
+              22,
+              78
             ],
             "route_id": "route:new-york:ocean-parkway"
           }
@@ -51,8 +51,8 @@
           "exit_to": {
             "area_id": "hood:new-york:dumbo",
             "at": [
-              23,
-              70
+              22,
+              78
             ],
             "route_id": "route:new-york:ocean-parkway"
           }
@@ -383,8 +383,8 @@
           "exit_to": {
             "area_id": "hood:new-york:coney-island",
             "at": [
-              67,
-              38
+              54,
+              37
             ],
             "route_id": "route:new-york:ocean-parkway"
           }
@@ -398,8 +398,8 @@
           "exit_to": {
             "area_id": "hood:new-york:coney-island",
             "at": [
-              67,
-              38
+              54,
+              37
             ],
             "route_id": "route:new-york:ocean-parkway"
           }

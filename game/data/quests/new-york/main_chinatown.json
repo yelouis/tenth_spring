@@ -35,36 +35,36 @@
         {
           "id": "lantern_lee",
           "at": [
-            43,
-            30
+            50,
+            36
           ]
         },
         {
           "id": "lantern_chan",
           "at": [
-            52,
-            31
+            43,
+            40
           ]
         },
         {
           "id": "lantern_wong",
           "at": [
-            44,
-            50
+            49,
+            55
           ]
         },
         {
           "id": "lantern_ng",
           "at": [
-            49,
-            50
+            59,
+            52
           ]
         },
         {
           "id": "lantern_fong",
           "at": [
-            44,
-            60
+            55,
+            62
           ]
         }
       ],

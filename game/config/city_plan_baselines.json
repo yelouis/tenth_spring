@@ -60,7 +60,5 @@
     "route:philadelphia:grays-ferry#2": 1
   },
   "awaiting_redraw": [],
-  "no_puzzles": {
-    "city:new-york": 8
-  }
+  "no_puzzles": {}
 }

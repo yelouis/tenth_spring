@@ -38,8 +38,8 @@
           "exit_to": {
             "area_id": "hood:new-york:midtown",
             "at": [
-              116,
-              77
+              114,
+              76
             ],
             "route_id": "route:new-york:42nd-street"
           }
@@ -53,8 +53,8 @@
           "exit_to": {
             "area_id": "hood:new-york:midtown",
             "at": [
-              116,
-              77
+              114,
+              76
             ],
             "route_id": "route:new-york:42nd-street"
           }
@@ -507,8 +507,8 @@
           "exit_to": {
             "area_id": "hood:new-york:grand-central",
             "at": [
-              44,
-              57
+              41,
+              56
             ],
             "route_id": "route:new-york:42nd-street"
           }
@@ -522,8 +522,8 @@
           "exit_to": {
             "area_id": "hood:new-york:grand-central",
             "at": [
-              44,
-              57
+              41,
+              56
             ],
             "route_id": "route:new-york:42nd-street"
           }

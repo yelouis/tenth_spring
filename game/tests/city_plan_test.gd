@@ -95,12 +95,12 @@ func run_test() -> bool:
 	if not _breaks("C3", _with(maps, CHINATOWN, twin), "one street plan drawn twice") or not _breaks("C4", _with(maps, CHINATOWN, twin), "the same things on the same tiles"):
 		return false
 
-	# C5: a path tile dropped on every third tile of open grass.
+	# C5: a path tile dropped on every third tile of open grass and paving.
 	if not _breaks("C5", _with(maps, MIDTOWN, func(m: Dictionary) -> void:
 		var rows: Array = m["rows"]
 		for y in range(4, rows.size() - 4, 3):
 			for x in range(4, str(rows[y]).length() - 4, 3):
-				if str(rows[y])[x] == ".":
+				if str(rows[y])[x] in ".#":
 					_put(m, x, y, "-")), "scattered ground"):
 		return false
 
@@ -130,7 +130,7 @@ func run_test() -> bool:
 	if not _breaks("C7", _with(maps, BRIDGE, func(m: Dictionary) -> void: for y in range((m["rows"] as Array).size()): m["rows"][y] = str(m["rows"][y]).replace("!", ".")), "a street with no item ball"):
 		return false
 
-	# C8 (F234): a neighbourhood whose trees, rocks and boulders are cleared for the player; and one of a city whose row still lets it have none.
+	# C8 (F234): a neighbourhood whose trees, rocks and boulders are cleared for the player; and a city with a row that lets it have none, which no city may have now.
 	var town := "city:philadelphia"
 	var theirs := CityPlanCheck.maps_of(town)
 	var bare := func(m: Dictionary) -> void:
@@ -139,12 +139,13 @@ func run_test() -> bool:
 	var r8 := CityPlanCheck.check(town, _with(theirs, "hood:philadelphia:fairmount", bare))
 	if r8["failed_rules"] != ["C8"] or not (r8["notes"] as Array).any(func(n8: String) -> bool: return n8.begins_with("C8 hood:philadelphia:fairmount: 0 ")):
 		return _fail("a neighbourhood with nothing to work out must fail C8 alone and be named, got %s %s" % [str(r8["failed_rules"]), str(r8["notes"])])
-	var better := _with(maps, MIDTOWN, func(m: Dictionary) -> void: _put(m, 0, 0, "k"); _put(m, 1, 0, "o"))
-	if not _breaks("C8", better, "a row that allows more than there is"):
+	if not (before["no_puzzles"] as Dictionary).is_empty():
+		return _fail("no city may have a row that lets it have nothing to work out: every ready city has been drawn with something in every neighbourhood")
+	before["no_puzzles"][CITY] = 1
+	var told := _breaks("C8", maps, "a row that allows more than there is")
+	(before["no_puzzles"] as Dictionary).erase(CITY)
+	if not told:
 		return false
-	for id in before["no_puzzles"]:
-		if id != CITY:
-			return _fail("%s has a row that lets it have nothing to work out; only New York does, until it's drawn again (Decision 178)" % id)
 
 	# G1: one loose road tile in the grass has no piece in the games' art, and the count says so.
 	var area := Neighbourhoods.area(MIDTOWN)

@@ -7,30 +7,30 @@
     "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
     "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
     "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-    "~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~",
-    "~~~~TTTT~~~~~~~~~~~~~~TT~~~~~~~~",
-    "~~~TTTTTT~~~~~~~~~~~~~TTTT~~T~~~",
-    "TTTTTTTTTTTT~~~~TTTTTTTTTTTTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTT^^TTTTTT",
-    "TTTTTTTTTTTTTTTTTTTTTTTT^^TTTTTT",
-    "TTTTTT.TTTTTTTTTTTTTTTTTTTTTTTTT",
-    "TTTTTT....TTTTTTT......T.!TTTTTT",
-    "TTT.......TTTTTTT.........TTTTTT",
-    "TTT#######...TTTT.......#####TTT",
-    "==========....TTT......##=======",
-    "===========...TTT.##..##========",
-    "============...TTT##T##=========",
-    "=====...=====.....####==========",
-    "TTT......=====#######=====...TTT",
-    "TTTTT.....===============....TTT",
-    "TTTTTTTT...=============.....TTT",
-    "TTTTTTTT....===========....TTTTT",
-    "TTTTTTT....................TTTTT",
-    "TTTTTTT,,..................TTTTT",
-    "TTTTTT.,,,......TTT....,,,.TTTTT",
-    "TTTTTT.,,,,,..T.TTT...,,,,,TTTTT",
-    "TTTTTT.,,,,,..TTTTT...,,,,,TTTTT",
-    "TTTTTTTTTT..T.TTTTTTTTT....TTTTT",
+    "~~~~~TTTT~~~~~~~~~~~~~~~~~~~~~~~",
+    "~~~~TTTTTT~~~~~~~~~~~~TT~~~~~~~~",
+    "~~~TTTTTTTTTTT~~TTTTTTTTTT~~T~~~",
+    "TTTTTTTT^^^TTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTT^^^TTTTTTTTTTTTTTTTTTTTT",
+    "TTTTTTTTTTTT........TTTTTTTTTTTT",
+    "TTTTTTTTTTT!........TTTTTTTTTTTT",
+    "TTTTT..TTTT.........TTTTTTTTTTTT",
+    "TTT##########.......#########TTT",
+    "TTT##########.......#########TTT",
+    "===========##.......##==========",
+    "===========##.......##==========",
+    "===========##..##...##==========",
+    "=====###===###########===##=====",
+    "TTT#####===###########===####TTT",
+    "TTTTTT##=================##TTTTT",
+    "TTTTTT##=================##TTTTT",
+    "TTTTT.##=================##TTTTT",
+    "TTTTT.#####################.TTTT",
+    "TTTTTT#####################.TTTT",
+    "TTTTTT..T,,,,TT...TT....,,.TTTTT",
+    "TTTTTT,,,,,,,,TTTT.,,..T,,.TTTTT",
+    "TTTTTT,,,,,,,,TTTT.,,......TTTTT",
+    "TTTTTTTTTTTT..TTTTTTTT..TTTTTTTT",
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
     "TTTTTTTTTTTTTTTTTTTTTTTTTTTTTTTT",
@@ -42,24 +42,26 @@
     {"side": "E", "at": 14, "width": 4}
   ],
   "objects": [
-    {"stamp": "house_m_b__green", "at": [17, 11]}
+    {"stamp": "ruined_block_8x7_b", "at": [12, 9]}
   ],
   "fixtures": [
-    {"kind": "em_streetlamp", "at": [11, 20]},
-    {"kind": "em_streetlamp", "at": [4, 12]}
+    {"kind": "em_streetlamp", "at": [24, 21]},
+    {"kind": "em_streetlamp", "at": [11, 21]},
+    {"kind": "em_streetlamp", "at": [6, 12]},
+    {"kind": "em_crate_wood", "at": [17, 23]}
   ],
   "signs": [
-    {"at": [5, 18], "text": "Hudson River Greenway"},
-    {"at": [26, 18], "text": "Hudson River Greenway"}
+    {"at": [5, 17], "text": "Hudson River Greenway"},
+    {"at": [26, 17], "text": "Hudson River Greenway"}
   ],
   "people": [],
   "street_pokemon": [
-    {"at": [16, 22], "dex": 54, "zone": "waterfront"},
-    {"at": [11, 14], "dex": 418, "zone": "waterfront"},
-    {"at": [8, 25], "dex": 422, "zone": "waterfront"}
+    {"at": [15, 22], "dex": 54, "zone": "waterfront"},
+    {"at": [21, 13], "dex": 418, "zone": "waterfront"},
+    {"at": [21, 25], "dex": 422, "zone": "waterfront"}
   ],
   "hidden_items": [
-    {"at": [23, 25], "item": "{item:27}"},
-    {"at": [6, 10], "item": "{item:28}"}
+    {"at": [7, 25], "item": "{item:27}"},
+    {"at": [10, 19], "item": "{item:27}"}
   ]
 }

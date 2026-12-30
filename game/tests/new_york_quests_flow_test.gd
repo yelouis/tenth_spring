@@ -26,7 +26,10 @@ const TEST_DB_TMP := "user://test/new_york_quests_flow_test.db.tmp"
 const BATCH_SEED := 202621401
 const BATCH_TRIALS := 1000
 const NYC_PLACE := "city:new-york"
-const NYC_BIKE_SITE_KEY := "hood:new-york:greenwich-village:29,118"
+const NYC_BIKE_SITE_KEY := "hood:new-york:greenwich-village:21,117"
+
+const LANTERNS: Array[String] = ["The Lees' window", "The Chans' window", "The Wongs' window", "The Ngs' window", "The Fongs' window"]
+const CRANKS: Array[String] = ["The carousel's north crank", "The carousel's east crank", "The carousel's south crank"]
 
 const ALL_MAIN_QUEST_IDS: Array[String] = [
 	"nyc_main_chinatown",
@@ -90,6 +93,17 @@ static func _fake_move(mid: int) -> Dictionary:
 		"target": "normal",
 		"flags": ["contact"],
 	}
+
+
+## Where the signs that begin with these words stand on an area's own map: a puzzle's steps have to be on the same tiles.
+func _sign_tiles(area_id: String, texts: Array[String]) -> Array[Vector2i]:
+	var signs: Array = CaricatureMapRef.load_map(CaricatureMapRef.resolve_map_path(str(NeighbourhoodsRef.area(area_id).get("map", ""))))["signs"]
+	var out: Array[Vector2i] = []
+	for text in texts:
+		for s_v in signs:
+			if str((s_v as Dictionary)["text"]).begins_with(text):
+				out.append(Vector2i(int(s_v["at"][0]), int(s_v["at"][1])))
+	return out
 
 
 func _cleanup_test_db() -> void:
@@ -241,10 +255,10 @@ func _check_all_8_main_quests_camp_growth_and_spread() -> String:
 	var ct_st := QuestEngineRef.on_talk_npc(DB, "nyc_ct_operator", {"place_id": NYC_PLACE, "game_day": 1})
 	if not bool(ct_st.get("started", false)):
 		return "Q1 Ming-Yue did not start"
-	var l_wrong := QuestEngineRef.on_interact_sign(DB, "hood:new-york:chinatown", Vector2i(52, 31), {"place_id": NYC_PLACE, "game_day": 1})
+	var l_wrong := QuestEngineRef.on_interact_sign(DB, "hood:new-york:chinatown", _sign_tiles("hood:new-york:chinatown", LANTERNS)[1], {"place_id": NYC_PLACE, "game_day": 1})
 	if not bool(l_wrong.get("reset", false)):
 		return "Q1 wrong lantern order did not reset"
-	for pt in [Vector2i(43, 30), Vector2i(52, 31), Vector2i(44, 50), Vector2i(49, 50), Vector2i(44, 60)]:
+	for pt in _sign_tiles("hood:new-york:chinatown", LANTERNS):
 		var lr := QuestEngineRef.on_interact_sign(DB, "hood:new-york:chinatown", pt, {"place_id": NYC_PLACE, "game_day": 1})
 		if not bool(lr.get("handled", false)) or bool(lr.get("reset", false)):
 			return "Q1 lantern %s failed: %s" % [str(pt), str(lr)]
@@ -256,10 +270,10 @@ func _check_all_8_main_quests_camp_growth_and_spread() -> String:
 	var du_st := QuestEngineRef.on_talk_npc(DB, "nyc_du_mechanic", {"place_id": NYC_PLACE, "game_day": 1})
 	if not bool(du_st.get("started", false)):
 		return "Q2 Fabian did not start"
-	var c_wrong := QuestEngineRef.on_interact_sign(DB, "hood:new-york:dumbo", Vector2i(68, 31), {"place_id": NYC_PLACE, "game_day": 1})
+	var c_wrong := QuestEngineRef.on_interact_sign(DB, "hood:new-york:dumbo", _sign_tiles("hood:new-york:dumbo", CRANKS)[1], {"place_id": NYC_PLACE, "game_day": 1})
 	if not bool(c_wrong.get("reset", false)):
 		return "Q2 wrong crank order did not reset"
-	for cpt in [Vector2i(63, 27), Vector2i(68, 31), Vector2i(65, 35)]:
+	for cpt in _sign_tiles("hood:new-york:dumbo", CRANKS):
 		var cr := QuestEngineRef.on_interact_sign(DB, "hood:new-york:dumbo", cpt, {"place_id": NYC_PLACE, "game_day": 1})
 		if not bool(cr.get("handled", false)) or bool(cr.get("reset", false)):
 			return "Q2 crank %s failed: %s" % [str(cpt), str(cr)]
@@ -454,9 +468,9 @@ func _check_sides_bicycle_lore_and_haunts() -> String:
 	if str(pcs0.get("completion_label", "")) != "0/3 New York Postcards":
 		return "initial postcard label mismatch: %s" % str(pcs0)
 	for pc_pt in [
-		["hood:new-york:midtown", Vector2i(49, 60)],
-		["hood:new-york:dumbo", Vector2i(69, 46)],
-		["hood:new-york:coney-island", Vector2i(56, 63)],
+		["hood:new-york:midtown", Vector2i(51, 61)],
+		["hood:new-york:dumbo", Vector2i(69, 47)],
+		["hood:new-york:coney-island", Vector2i(55, 63)],
 	]:
 		var pr := QuestEngineRef.try_interact_postcard(DB, str(pc_pt[0]), pc_pt[1] as Vector2i, {"place_id": NYC_PLACE, "game_day": 1})
 		if not bool(pr.get("handled", false)) or not bool(pr.get("newly_found", false)):
@@ -652,8 +666,8 @@ func _run_batch(seed_val: int) -> Dictionary:
 	rng.seed = seed_val
 	var h := 2166136261
 	var bands := ["dawn", "day", "dusk", "night"]
-	var lanterns := [Vector2i(43, 30), Vector2i(52, 31), Vector2i(44, 50), Vector2i(49, 50), Vector2i(44, 60)]
-	var cranks := [Vector2i(63, 27), Vector2i(68, 31), Vector2i(65, 35)]
+	var lanterns := _sign_tiles("hood:new-york:chinatown", LANTERNS)
+	var cranks := _sign_tiles("hood:new-york:dumbo", CRANKS)
 	for t in range(BATCH_TRIALS):
 		var op := rng.randi_range(0, 3)
 		var tag := 0

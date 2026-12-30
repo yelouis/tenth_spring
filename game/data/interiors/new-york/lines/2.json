@@ -36,8 +36,8 @@
           "exit_to": {
             "area_id": "hood:new-york:greenwich-village",
             "at": [
-              83,
-              74
+              76,
+              80
             ],
             "route_id": "route:new-york:seventh-avenue"
           }
@@ -51,8 +51,8 @@
           "exit_to": {
             "area_id": "hood:new-york:greenwich-village",
             "at": [
-              83,
-              74
+              76,
+              80
             ],
             "route_id": "route:new-york:seventh-avenue"
           }
@@ -504,8 +504,8 @@
           "exit_to": {
             "area_id": "hood:new-york:midtown",
             "at": [
-              41,
-              87
+              40,
+              86
             ],
             "route_id": "route:new-york:seventh-avenue"
           }
@@ -519,8 +519,8 @@
           "exit_to": {
             "area_id": "hood:new-york:midtown",
             "at": [
-              41,
-              87
+              40,
+              86
             ],
             "route_id": "route:new-york:seventh-avenue"
           }

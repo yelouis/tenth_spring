@@ -36,8 +36,8 @@
           "exit_to": {
             "area_id": "hood:new-york:the-battery",
             "at": [
-              111,
-              45
+              116,
+              44
             ],
             "route_id": "route:new-york:pearl-street"
           }
@@ -51,8 +51,8 @@
           "exit_to": {
             "area_id": "hood:new-york:the-battery",
             "at": [
-              111,
-              45
+              116,
+              44
             ],
             "route_id": "route:new-york:pearl-street"
           }
@@ -504,7 +504,7 @@
             "area_id": "hood:new-york:chinatown",
             "at": [
               61,
-              19
+              15
             ],
             "route_id": "route:new-york:pearl-street"
           }
@@ -519,7 +519,7 @@
             "area_id": "hood:new-york:chinatown",
             "at": [
               61,
-              19
+              15
             ],
             "route_id": "route:new-york:pearl-street"
           }
