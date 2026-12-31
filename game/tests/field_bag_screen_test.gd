@@ -756,11 +756,13 @@ func _check_g_which_move_picker() -> String:
 	return ""
 
 
+## The bottom line's words, then the ones on the key the mouse can press.
 func _rendered_hint(bs: Control) -> String:
+	var said := PackedStringArray()
 	for entry in (bs.call("get_text_audit") as Array):
-		if entry is Dictionary and str((entry as Dictionary).get("source", "")) == "hint_bar":
-			return str((entry as Dictionary).get("text", ""))
-	return ""
+		if str((entry as Dictionary).get("source", "")) in ["hint_bar", "hint_bar:out"]:
+			said.append(str((entry as Dictionary).get("text", "")))
+	return "        ".join(said)
 
 
 func _check_h_give_disabled_on_key_items_and_mode_hints() -> String:

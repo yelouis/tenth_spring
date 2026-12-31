@@ -111,14 +111,14 @@ func _reset_tables() -> void:
 	DB.execute_query("DELETE FROM neighbourhood_state;")
 	DB.execute_query("DELETE FROM map_cell;")
 
-func _find_button_with_text(node: Node, substr: String) -> Button:
-	if node is Button and (node as Button).text.contains(substr):
-		return node as Button
-	for c in node.get_children():
-		var hit := _find_button_with_text(c, substr)
-		if hit != null:
-			return hit
-	return null
+## The buttons only the demo shows, whichever neighbourhood is chosen on the board.
+func _demo_buttons(board: Control) -> Array[String]:
+	var out: Array[String] = []
+	for id in (board.get_layout_rects()["rows"] as Dictionary):
+		board.at_pointer(((board.get_layout_rects()["rows"] as Dictionary)[id] as Rect2).get_center() / 2.0, "press")
+		for d in (board.get_layout_rects()["demo"] as Dictionary):
+			out.append(str(d))
+	return out
 
 func run_test() -> bool:
 	DB.configure_paths(TEST_DB_PATH, TEST_TMP_PATH)
@@ -449,7 +449,7 @@ func run_test() -> bool:
 	board.open_for_place(PLACE_DC, DB)
 
 	var ch_info_non_demo: Dictionary = board.get_row_info("hood:washington-dc:capitol-hill")
-	if bool(ch_info_non_demo.get("has_demo_finish", true)) or _find_button_with_text(board, "Mark main quest done") != null:
+	if bool(ch_info_non_demo.get("has_demo_finish", true)) or not _demo_buttons(board).is_empty():
 		push_error("FAIL [falsifier]: WaypostBoard showed 'Mark main quest done (demo)' outside a demo profile!")
 		board.queue_free()
 		_cleanup()
@@ -459,8 +459,8 @@ func run_test() -> bool:
 	NeighbourhoodProgress.set_demo_override_for_tests(1)
 	board.refresh()
 	var ch_info_demo: Dictionary = board.get_row_info("hood:washington-dc:capitol-hill")
-	var demo_btn := _find_button_with_text(board, "Mark main quest done (demo)")
-	if not bool(ch_info_demo.get("has_demo_finish", false)) or demo_btn == null:
+	var demo_btns := _demo_buttons(board)
+	if not bool(ch_info_demo.get("has_demo_finish", false)) or not demo_btns.has("DemoFinish_hood:washington-dc:capitol-hill"):
 		push_error("FAIL: WaypostBoard did not show 'Mark main quest done (demo)' in demo profile for entered neighbourhood")
 		board.queue_free()
 		_cleanup()
@@ -609,7 +609,7 @@ func run_test() -> bool:
 		r_board.queue_free()
 		_cleanup()
 		return false
-	if _find_button_with_text(r_board, "Walk ") != null:
+	if not _demo_buttons(r_board).is_empty():
 		push_error("FAIL (53) [falsifier]: Board showed 'Walk (demo)' button outside a demo profile!")
 		r_board.queue_free()
 		_cleanup()
@@ -617,9 +617,8 @@ func run_test() -> bool:
 
 	NeighbourhoodProgress.set_demo_override_for_tests(1)
 	r_board.refresh()
-	var walk_demo_btn := _find_button_with_text(r_board, "Walk Route G1-In1 (demo)")
-	var unentered_walk_btn := _find_button_with_text(r_board, "Walk Route G2-In1 (demo)")
-	if walk_demo_btn == null or unentered_walk_btn != null:
+	var walk_btns := _demo_buttons(r_board)
+	if not walk_btns.has("DemoWalk_route:fixture-routes:r-g1-in1") or walk_btns.has("DemoWalk_route:fixture-routes:r-g2-in1"):
 		push_error("FAIL (53): Expected 'Walk Route G1-In1 (demo)' present and unentered 'Walk Route G2-In1 (demo)' absent in demo mode")
 		r_board.queue_free()
 		_cleanup()

@@ -149,7 +149,7 @@ func _send_key_to(target: Node, keycode: Key) -> void:
 	ev.pressed = true
 	ev.echo = false
 	if target != null and is_instance_valid(target):
-		target.call("_unhandled_input", ev)
+		target.call("_input" if target.has_method("_input") else "_unhandled_input", ev)
 
 
 func _audit_contains(screen: Node, needle: String) -> bool:

@@ -23,14 +23,14 @@ func _cleanup(mv: Node = null) -> void:
 			DirAccess.remove_absolute(p)
 	DB.configure_paths(DB.DEFAULT_DB_PATH, DB.DEFAULT_DB_TMP_PATH)
 
-func _find_button_prefix(root: Node, prefix: String) -> Button:
-	for ch in root.get_children():
-		if ch is Button and str(ch.name).begins_with(prefix):
-			return ch as Button
-		var nested := _find_button_prefix(ch, prefix)
-		if nested != null:
-			return nested
-	return null
+## The buttons only the demo shows, whichever neighbourhood is chosen on the board.
+func _demo_buttons(board: Control) -> Array[String]:
+	var out: Array[String] = []
+	for id in (board.get_layout_rects()["rows"] as Dictionary):
+		board.at_pointer(((board.get_layout_rects()["rows"] as Dictionary)[id] as Rect2).get_center() / 2.0, "press")
+		for d in (board.get_layout_rects()["demo"] as Dictionary):
+			out.append(str(d))
+	return out
 
 func run_test() -> bool:
 	DB.configure_paths(TEST_DB_PATH, TEST_TMP_PATH)
@@ -81,7 +81,7 @@ func run_test() -> bool:
 		])
 		_cleanup(mv)
 		return false
-	if _find_button_prefix(board, "DemoWalk_") != null or _find_button_prefix(board, "DemoFinish") != null:
+	if not _demo_buttons(board).is_empty():
 		push_error("FAIL [falsifier]: Demo buttons present in WaypostBoard when non-demo!")
 		_cleanup(mv)
 		return false

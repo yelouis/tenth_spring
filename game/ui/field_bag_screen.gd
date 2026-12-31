@@ -1,16 +1,10 @@
 class_name FieldBagScreen
-extends Control
+extends "res://ui/sheet_screen.gd"
 
-## game/ui/field_bag_screen.gd — The Field Bag (Item 190 / M252, Decision 143).
-## Look A: 960x640 Emerald arrangement in PC Box dark panels, 1:1 Emerald bitmap font.
-## Six pockets in FieldBagService.UI_POCKET_ORDER; owns keyboard (F137); cached styles + sync free.
+## game/ui/field_bag_screen.gd — the Bag: six pockets, and the team when a thing is for one of them (Decisions 143 and 185)
+## The page, its windows and its letters are sheet_screen.gd's. Six pockets in FieldBagService.UI_POCKET_ORDER; it owns the keyboard while open (F137).
 
-const AssetDBRef := preload("res://rom/asset_db.gd")
-const EmeraldFontRef := preload("res://ui/emerald_font.gd")
-const TextTokensRef := preload("res://ui/text_tokens.gd")
-const BattleAudioRef := preload("res://ui/battle_audio.gd")
 const ItemIconsRef := preload("res://ui/item_icons.gd")
-const ScreenKitRef := preload("res://ui/screen_kit.gd")
 const FieldBagServiceRef := preload("res://inventory/field_bag_service.gd")
 const BagActionsRef := preload("res://battle/bag_actions.gd")
 const CatchRef := preload("res://battle/catch.gd")
@@ -18,26 +12,29 @@ const RepelServiceRef := preload("res://encounters/repel_service.gd")
 const MintsRef := preload("res://creatures/mints.gd")
 const StatsRef := preload("res://creatures/stats.gd")
 
-signal closed()
 signal pocket_changed(pocket_index: int, ui_pocket: String)
-signal anim_cue(cue_name: String, payload: Dictionary)
 
 const MODE_BROWSE := "browse"; const MODE_MENU := "menu"
 const MODE_TOSS_CONFIRM := "toss_confirm"; const MODE_PARTY := "party"; const MODE_MOVE := "move"; const MODE_MESSAGE := "message"
 
-const RECT_POCKET_HDR := Rect2(8, 8, 308, 28); const RECT_POUCH := Rect2(98, 52, 128, 128)
-const DOTS_Y := 192; const DOT_SIZE := 10; const DOT_PITCH := 20; const DOTS_X0 := 107
-const RECT_DETAIL := Rect2(8, 216, 308, 380); const RECT_LIST := Rect2(324, 8, 628, 588)
-const RECT_HINT := Rect2(8, 604, 944, 28)
-const RECT_MSG_BOX := Rect2(332, 488, 612, 100); const RECT_YESNO_BOX := Rect2(836, 408, 108, 72)
+const GROUND := Color8(120, 184, 128, 255); const STRIPE := Color8(132, 196, 140, 255)
+const HINT_INK := Color8(32, 66, 42, 255); const HINT_SHADOW := Color8(152, 210, 158, 255)
 
-const ROW_X := 336; const ROW_Y0 := 20; const ROW_W := 604; const ROW_H := 32; const ROW_PITCH := 36
-const VISIBLE_ROWS := 15
-const PARTY_ROW_H := 74; const PARTY_ROW_PITCH := 78; const PARTY_Y0 := 52
-const DETAIL_PAD_X := 12; const DETAIL_WRAP_W := 284
+const POCKET := Rect2(10, 8, 150, 28); const POUCH := Rect2(21, 44, 128, 128)
+const PREV_POCKET := Rect2(10, 8, 28, 28); const NEXT_POCKET := Rect2(132, 8, 28, 28)
+const DOTS := Vector2(43, 182); const DOT_PITCH := 16
+const LIST := Rect2(170, 8, 300, 214); const WORDS := Rect2(10, 228, 460, 66)
+const TITLE := Rect2(10, 8, 460, 28)
+const ROW_Y0 := 15; const ROW_PITCH := 20; const VISIBLE_ROWS := 10
+const MENU_ROW := 17
+const CARD := Vector2(228, 74); const CARD_PITCH := Vector2(232, 82); const CARDS := Vector2(10, 44)
+const CARD_LINE := Color8(58, 106, 132, 255); const CARD_EDGE := Color8(222, 240, 248, 255); const CARD_EDGE_SEL := Color8(255, 156, 74, 255)
+const CARD_IN := Color8(112, 176, 210, 255); const CARD_IN_SEL := Color8(140, 202, 228, 255)
+const CARD_DOWN := Color8(206, 132, 124, 255); const CARD_DOWN_SEL := Color8(224, 156, 146, 255); const CARD_SHADOW := Color8(66, 86, 108, 255)
 
 const HINT_TEXT := "Left / Right  pocket        Up / Down  choose        Enter  use, give or toss        X  close"
 const HINT_KEY_ITEMS := "Left / Right  pocket        Up / Down  choose        Enter  use        X  close"
+const HINT_MOVE := "Up / Down  choose        Enter  use        X  back"
 const HINT_PARTY_USE := "Up / Down  choose        Enter  use        X  back"
 const HINT_PARTY_GIVE := "Up / Down  choose        Enter  give        X  back"
 const MENU_ACTIONS: Array[String] = ["USE", "GIVE", "TOSS"]
@@ -47,51 +44,24 @@ const ORIGINAL_KEY_ITEMS: Array[Dictionary] = [
 	{"flag": "lift_gloves", "name": "Lift Gloves", "desc": "Heavy work gloves. Walk into a boulder to push it one step."},
 ]
 
-# PC Box dark-panel palette (design_art_direction.md §3a)
-const FILL_BG := Color8(24, 28, 40, 255); const FILL_BG_STRIPE := Color8(28, 32, 46, 255)
-const FILL_PANEL := Color8(18, 22, 34, 255); const EDGE_PANEL := Color8(110, 120, 150, 255)
-const FILL_BUTTON := Color8(44, 50, 68, 255); const EDGE_BUTTON := Color8(96, 106, 134, 255)
-const FILL_HIGHLIGHT := Color8(70, 66, 60, 255)
-const FILL_FAINT := Color8(56, 30, 34, 255); const FILL_FAINT_SEL := Color8(82, 42, 46, 255)
-const EDGE_CURSOR := Color8(255, 115, 49, 255); const RULE_COLOR := Color8(68, 76, 102, 255)
-const DOT_INACTIVE := Color8(76, 84, 110, 255)
-
-const INK_WHITE := Color8(255, 255, 255, 255); const SHADOW_DARK := Color8(40, 40, 56, 255)
-const INK_MUTED := Color8(168, 172, 190, 255); const INK_DISABLED := Color8(102, 108, 128, 255)
-const INK_ORANGE := Color8(255, 160, 88, 255)
-
-const HP_GREEN := Color8(88, 208, 120, 255); const HP_YELLOW := Color8(240, 200, 64, 255)
-const HP_RED := Color8(224, 72, 64, 255); const HP_BG := Color8(28, 32, 46, 255)
-
-const STATUS_BADGES: Dictionary = {
-	StatsRef.STATUS_PAR: {"label": "PAR", "col": Color8(208, 168, 40, 255)},
-	StatsRef.STATUS_PSN: {"label": "PSN", "col": Color8(152, 72, 168, 255)},
-	StatsRef.STATUS_TOX: {"label": "TOX", "col": Color8(120, 48, 144, 255)},
-	StatsRef.STATUS_BRN: {"label": "BRN", "col": Color8(208, 84, 52, 255)},
-	StatsRef.STATUS_FRZ: {"label": "FRZ", "col": Color8(72, 168, 216, 255)},
-	StatsRef.STATUS_SLP: {"label": "SLP", "col": Color8(112, 120, 144, 255)},
+const STATUS_WORDS: Dictionary = {
+	StatsRef.STATUS_PAR: "PAR", StatsRef.STATUS_PSN: "PSN", StatsRef.STATUS_TOX: "TOX",
+	StatsRef.STATUS_BRN: "BRN", StatsRef.STATUS_FRZ: "FRZ", StatsRef.STATUS_SLP: "SLP",
 }
 
-var _db: Object = null; var _repel_service: Object = null
-var _cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR; var _no_rom: bool = false
-var _battle_audio: Node = null; var _owned_audio: Node = null
+var _repel_service: Object = null
 
 var _mode: String = MODE_BROWSE; var _pocket_idx: int = 0
 var _sel_by_pocket: Array[int] = [0, 0, 0, 0, 0, 0]; var _scroll_by_pocket: Array[int] = [0, 0, 0, 0, 0, 0]
 var _rows_by_pocket: Array = [[], [], [], [], [], []]
 var _menu_idx: int = 0; var _toss_idx: int = 1
 var _party_action: String = "USE"; var _party_idx: int = 0; var _move_idx: int = 0; var _party_mons: Array = []
-var _message_text: String = ""; var _last_message: String = ""; var _is_open: bool = false
+var _message_text: String = ""; var _last_message: String = ""
 
-var _canvas: Control = null; var _bg_tex: TextureRect = null
-var _left_layer: Control = null; var _right_layer: Control = null
-var _overlay_layer: Control = null; var _hint_layer: Control = null
-
-var _panel_styles: Dictionary = {}; var _party_icon_cache: Dictionary = {}
-var _text_audit: Array[Dictionary] = []
+var _left_layer: Control = null; var _right_layer: Control = null; var _overlay_layer: Control = null; var _hint_layer: Control = null
+var _party_icon_cache: Dictionary = {}
 var _row_hits: Array[Dictionary] = []; var _menu_hits: Array[Dictionary] = []
 var _party_hits: Array[Dictionary] = []; var _move_hits: Array[Dictionary] = []; var _yesno_hits: Array[Dictionary] = []; var _dot_hits: Array[Dictionary] = []
-var _left_chev_rect: Rect2 = Rect2(12, 10, 24, 24); var _right_chev_rect: Rect2 = Rect2(288, 10, 24, 24)
 
 
 static func open_overlay(host: Node, db: Object, underlying_view: Node = null, opts: Dictionary = {}) -> Control:
@@ -141,88 +111,16 @@ static func open_overlay(host: Node, db: Object, underlying_view: Node = null, o
 	return screen
 
 
-func _ready() -> void:
-	position = Vector2.ZERO; size = Vector2(960.0, 640.0)
-	mouse_filter = Control.MOUSE_FILTER_STOP; focus_mode = Control.FOCUS_NONE
-	_build_root_once(); _release_stale_focus()
+func _build_page_once() -> void:
+	if _page != null: return
+	make_page(GROUND, STRIPE)
+	_left_layer = make_layer("LeftLayer"); _right_layer = make_layer("RightLayer")
+	_overlay_layer = make_layer("OverlayLayer"); _hint_layer = make_layer("HintLayer")
 
-func set_battle_audio(ba: Node) -> void: _battle_audio = ba
 func set_repel_service(rs: Object) -> void: _repel_service = rs
 
 func _emit_sfx(cue_name: String) -> void:
-	anim_cue.emit(cue_name, {"screen": "field_bag", "pocket": get_active_pocket_id(), "mode": _mode})
-	var ba := _battle_audio
-	if ba == null:
-		if _owned_audio == null:
-			_owned_audio = BattleAudioRef.new(); _owned_audio.name = "FieldBagAudio"; add_child(_owned_audio)
-		ba = _owned_audio
-	if ba != null and is_instance_valid(ba) and ba.has_method("handle_cue"):
-		ba.call("handle_cue", cue_name, {"screen": "field_bag"})
-
-func _release_stale_focus() -> void:
-	if is_inside_tree() and get_viewport() != null:
-		var owner := get_viewport().gui_get_focus_owner()
-		if owner != null: owner.release_focus()
-
-func _build_root_once() -> void:
-	if _canvas != null: return
-	_canvas = Control.new()
-	_canvas.name = "FieldBagCanvas"; _canvas.size = Vector2(960.0, 640.0)
-	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE; _canvas.focus_mode = Control.FOCUS_NONE
-	add_child(_canvas)
-	_bg_tex = TextureRect.new()
-	_bg_tex.name = "Backdrop"; _bg_tex.size = Vector2(960.0, 640.0)
-	_bg_tex.stretch_mode = TextureRect.STRETCH_TILE; _bg_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_bg_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE; _bg_tex.texture = _build_striped_bg_texture()
-	_canvas.add_child(_bg_tex)
-	_left_layer = _make_layer("LeftLayer"); _right_layer = _make_layer("RightLayer")
-	_overlay_layer = _make_layer("OverlayLayer"); _hint_layer = _make_layer("HintLayer")
-
-func _make_layer(nm: String) -> Control:
-	var c := Control.new()
-	c.name = nm; c.size = Vector2(960.0, 640.0)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.focus_mode = Control.FOCUS_NONE
-	_canvas.add_child(c); return c
-
-static func _build_striped_bg_texture() -> ImageTexture:
-	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
-	img.fill(FILL_BG); img.fill_rect(Rect2i(0, 0, 8, 4), FILL_BG_STRIPE)
-	return ImageTexture.create_from_image(img)
-
-func _get_panel_style(fill: Color, edge: Color, border_w: int = 1) -> StyleBoxFlat:
-	var key := "%s|%s|%d" % [fill.to_html(true), edge.to_html(true), border_w]
-	if _panel_styles.has(key): return _panel_styles[key] as StyleBoxFlat
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = fill; sb.border_color = edge
-	sb.set_border_width_all(maxi(1, border_w)); sb.set_corner_radius_all(1); sb.anti_aliasing = false
-	_panel_styles[key] = sb; return sb
-
-func _add_panel(parent: Control, rect: Rect2, fill: Color, edge: Color, border_w: int = 1) -> Panel:
-	var pnl := Panel.new()
-	pnl.position = rect.position; pnl.size = rect.size
-	pnl.mouse_filter = Control.MOUSE_FILTER_IGNORE; pnl.focus_mode = Control.FOCUS_NONE
-	pnl.add_theme_stylebox_override("panel", _get_panel_style(fill, edge, border_w))
-	parent.add_child(pnl); return pnl
-
-func _add_rect(parent: Control, rect: Rect2, col: Color) -> ColorRect:
-	var cr := ColorRect.new()
-	cr.position = rect.position; cr.size = rect.size; cr.color = col
-	cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(cr); return cr
-
-func _add_tex(parent: Control, rect: Rect2, tex: Texture2D) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.position = rect.position; tr.size = rect.size
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_SCALE
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr.texture = tex; parent.add_child(tr); return tr
-
-static func _fit_icon_size(tex: Texture2D, box_px: int, max_scale: int) -> Vector2i:
-	var ts := tex.get_size()
-	var tw := maxf(1.0, ts.x)
-	var th := maxf(1.0, ts.y)
-	var sc := minf(float(max_scale), minf(float(box_px) / tw, float(box_px) / th))
-	return Vector2i(maxi(1, roundi(tw * sc)), maxi(1, roundi(th * sc)))
+	sound(cue_name, "field_bag", {"pocket": get_active_pocket_id(), "mode": _mode})
 
 func _row_icon_tex(row: Dictionary) -> Texture2D:
 	var kind := str(row.get("kind", ""))
@@ -232,36 +130,13 @@ func _row_icon_tex(row: Dictionary) -> Texture2D:
 		return ItemIconsRef.icon_for(int(row.get("item_id", 0)), _cache_dir, _no_rom)
 	return null
 
-func _add_text(parent: Control, source: String, rect: Rect2, raw_text: String, fg: Color = INK_WHITE, style: String = "normal", line_height: int = 0, align: int = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = true) -> int:
-	var text := TextTokensRef.resolve(raw_text, _cache_dir)
-	var box_w := maxi(1, int(rect.size.x)); var box_h := int(rect.size.y)
-	var has_rom := EmeraldFontRef.has_rom_font(_cache_dir, _no_rom)
-	var lh := line_height if line_height > 0 else (((12 if style == "small" else 15) + 1) if has_rom else 11)
-	var lines: Array[String] = []
-	if wrap: lines = EmeraldFontRef.wrap_lines(text, box_w, style, _cache_dir, _no_rom)
-	else: lines.append(text)
-	var max_w := 0
-	for ln in lines: max_w = maxi(max_w, EmeraldFontRef.measure_text(ln, style, _cache_dir, _no_rom))
-	var cell_h := ((12 if style == "small" else 15) if has_rom else 10)
-	var measured_h := maxi(cell_h, (lines.size() - 1) * lh + cell_h)
-	_text_audit.append({
-		"source": source, "text": text, "box_w": box_w, "box_h": box_h,
-		"measured_w": max_w, "measured_h": measured_h,
-		"overflow_w": max_w > box_w, "overflow_h": box_h > 0 and measured_h > box_h,
-	})
-	var tr := TextureRect.new()
-	tr.position = rect.position; tr.stretch_mode = TextureRect.STRETCH_KEEP
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr.texture = EmeraldFontRef.render_text_texture("\n".join(lines), fg, SHADOW_DARK, style, box_w, lh, align, _cache_dir, _no_rom)
-	parent.add_child(tr); return measured_h
-
-func _clear_children(parent: Control) -> void:
-	for ch in parent.get_children():
-		parent.remove_child(ch); ch.free()
+## Its own size, or half of it for the few that are drawn larger than a row (the two key items).
+func _add_icon(parent: Control, box: Rect2, tex: Texture2D) -> void:
+	if tex != null:
+		icon_in(parent, box, tex, 1.0 if tex.get_width() <= 24 and tex.get_height() <= 24 else 0.5)
 
 func open_for_db(db: Object, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, no_rom: bool = false) -> void:
-	_db = db; _cache_dir = cache_dir if not cache_dir.strip_edges().is_empty() else AssetDBRef.DEFAULT_CACHE_DIR
-	_no_rom = no_rom; _build_root_once(); _release_stale_focus()
+	use_cache(db, cache_dir, no_rom); _build_page_once(); _release_stale_focus()
 	_pocket_idx = 0; _sel_by_pocket = [0, 0, 0, 0, 0, 0]; _scroll_by_pocket = [0, 0, 0, 0, 0, 0]
 	_mode = MODE_BROWSE; _message_text = ""; _last_message = ""; _is_open = true; visible = true
 	_reload_bag_and_party(); _render_all(); _emit_sfx("menu_confirm")
@@ -280,7 +155,6 @@ func get_menu_action() -> String: return MENU_ACTIONS[clampi(_menu_idx, 0, MENU_
 func get_toss_choice() -> String: return "YES" if _toss_idx == 0 else "NO"
 func get_party_index() -> int: return _party_idx
 func get_last_message() -> String: return _last_message
-func get_text_audit() -> Array[Dictionary]: return _text_audit.duplicate(true)
 
 func get_pocket_rows(pocket_idx: int = -1) -> Array:
 	var idx := _pocket_idx if pocket_idx < 0 else clampi(pocket_idx, 0, FieldBagServiceRef.UI_POCKET_ORDER.size() - 1)
@@ -291,18 +165,12 @@ func get_selected_row() -> Dictionary:
 	if rows.is_empty(): return {}
 	return (rows[clampi(_sel_by_pocket[_pocket_idx], 0, rows.size() - 1)] as Dictionary).duplicate(true)
 
-func get_overflow_entries() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for e in _text_audit:
-		if bool(e.get("overflow_w", false)) or bool(e.get("overflow_h", false)): out.append(e)
-	return out
-
 func is_menu_action_enabled(action_idx: int) -> bool:
 	if action_idx < 0 or action_idx >= MENU_ACTIONS.size(): return false
 	return not ((action_idx == 1 or action_idx == 2) and get_active_pocket_id() == FieldBagServiceRef.POCKET_KEY_ITEMS)
 
 func get_hint_text() -> String:
-	if _mode == MODE_MOVE: return HINT_PARTY_USE
+	if _mode == MODE_MOVE: return HINT_MOVE
 	if _mode == MODE_PARTY: return HINT_PARTY_GIVE if _party_action == "GIVE" else HINT_PARTY_USE
 	if get_active_pocket_id() == FieldBagServiceRef.POCKET_KEY_ITEMS: return HINT_KEY_ITEMS
 	return HINT_TEXT
@@ -430,7 +298,7 @@ func _mon_max_hp(mon: Object) -> int:
 func _party_icon_texture(mon: Object) -> Texture2D:
 	var key := "%s|%d|%d|%d" % [_cache_dir, int(_no_rom), int(mon.get("dex")), int(bool(mon.get("is_shiny")))]
 	if not _party_icon_cache.has(key):
-		_party_icon_cache[key] = ScreenKitRef.small_mon(mon, _cache_dir, _no_rom)
+		_party_icon_cache[key] = Kit.small_mon(mon, _cache_dir, _no_rom)
 	return _party_icon_cache[key] as Texture2D
 
 func _is_party_usable_item(iid: int) -> bool:
@@ -582,50 +450,43 @@ func _step_menu(delta: int) -> void:
 
 func _render_all() -> void:
 	_text_audit.clear(); _row_hits.clear(); _menu_hits.clear(); _party_hits.clear(); _move_hits.clear(); _yesno_hits.clear(); _dot_hits.clear()
-	for lyr in [_left_layer, _right_layer, _overlay_layer, _hint_layer]: _clear_children(lyr)
-	_render_left_column()
-	if _mode == MODE_PARTY: _render_party_panel()
-	elif _mode == MODE_MOVE: _render_move_panel()
-	else: _render_item_list_panel()
+	for lyr in [_left_layer, _right_layer, _overlay_layer, _hint_layer]: clear_layer(lyr)
+	if _mode == MODE_PARTY: _render_team()
+	elif _mode == MODE_MOVE: _render_moves()
+	else:
+		_render_pocket(); _render_list()
 	if _mode == MODE_MENU: _render_action_menu()
 	elif _mode == MODE_TOSS_CONFIRM: _render_toss_confirm()
-	elif _mode == MODE_MESSAGE: _render_message_box()
-	_render_hint_bar()
+	hint(_hint_layer, "hint_bar", get_hint_text(), HINT_INK, HINT_SHADOW)
 
-func _render_left_column() -> void:
-	_add_panel(_left_layer, RECT_POCKET_HDR, FILL_PANEL, EDGE_PANEL, 2)
-	_add_text(_left_layer, "pocket:chev_l", Rect2(14, 14, 18, 16), "<", EDGE_CURSOR, "normal", 0, HORIZONTAL_ALIGNMENT_CENTER, false)
-	_add_text(_left_layer, "pocket:title", Rect2(36, 14, 252, 16), get_active_pocket_label(), INK_WHITE, "normal", 0, HORIZONTAL_ALIGNMENT_CENTER, false)
-	_add_text(_left_layer, "pocket:chev_r", Rect2(292, 14, 18, 16), ">", EDGE_CURSOR, "normal", 0, HORIZONTAL_ALIGNMENT_CENTER, false)
-	_add_tex(_left_layer, RECT_POUCH, ItemIconsRef.pocket_pouch_texture(get_active_pocket_id(), _cache_dir, _no_rom))
+func _render_pocket() -> void:
+	window(_left_layer, POCKET, "Pocket")
+	text(_left_layer, "pocket:title", Rect2(38, 17, 94, 16), get_active_pocket_label().to_upper(), INK_BLUE, "normal", HORIZONTAL_ALIGNMENT_CENTER, false)
+	more_mark(_left_layer, Vector2(20, 18), Vector2i.LEFT); more_mark(_left_layer, Vector2(141, 18), Vector2i.RIGHT)
+	icon(_left_layer, POUCH, ItemIconsRef.pocket_pouch_texture(get_active_pocket_id(), _cache_dir, _no_rom))
 	for i in range(FieldBagServiceRef.UI_POCKET_ORDER.size()):
-		var dr := Rect2(DOTS_X0 + i * DOT_PITCH, DOTS_Y, DOT_SIZE, DOT_SIZE); var active := (i == _pocket_idx)
-		_add_panel(_left_layer, dr, EDGE_CURSOR if active else DOT_INACTIVE, EDGE_CURSOR if active else EDGE_BUTTON, 1)
-		_dot_hits.append({"rect": Rect2(dr.position.x - 4, dr.position.y - 4, dr.size.x + 8, dr.size.y + 8), "pocket_idx": i})
+		var at := DOTS + Vector2(i * DOT_PITCH, 0)
+		card(_left_layer, Rect2(at, Vector2(9, 9)), RED if i == _pocket_idx else Color.WHITE, RED if i == _pocket_idx else Color.WHITE, HINT_INK)
+		_dot_hits.append({"rect": Rect2(at - Vector2(3, 5), Vector2(DOT_PITCH, 19)), "pocket_idx": i})
+	_render_words()
 
-	_add_panel(_left_layer, RECT_DETAIL, FILL_PANEL, EDGE_PANEL, 2)
+## The window along the bottom: what the chosen thing is, or what has just happened.
+func _render_words() -> void:
+	window(_left_layer, WORDS, "Words")
+	if _mode == MODE_MESSAGE:
+		text(_left_layer, "msg:body", Rect2(22, 238, 436, 50), _message_text)
+		more_mark(_left_layer, Vector2(451, 279), Vector2i.DOWN)
+		return
 	var row := get_selected_row()
-	if row.is_empty(): return
-	var dx := int(RECT_DETAIL.position.x) + DETAIL_PAD_X; var dy := int(RECT_DETAIL.position.y) + 14
-	var kind := str(row.get("kind", ""))
-	if kind == "item" or kind == "original_key_item":
-		var is_orig_key := (kind == "original_key_item")
-		var tex := _row_icon_tex(row)
-		if tex != null:
-			var sz := _fit_icon_size(tex, 48, 2)
-			_add_tex(_left_layer, Rect2(dx + (48 - sz.x) / 2, dy + (48 - sz.y) / 2, sz.x, sz.y), tex)
-		_add_text(_left_layer, "detail:name", Rect2(dx + 56, dy + 6, DETAIL_WRAP_W - 56, 34), str(row.get("name", "")), INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
-		var sub_source := "detail:tag" if is_orig_key else "detail:qty"
-		var sub_label := "Key item" if is_orig_key else ("In bag: %d" % int(row.get("qty", 0)))
-		_add_text(_left_layer, sub_source, Rect2(dx + 56, dy + 32, DETAIL_WRAP_W - 56, 14), sub_label, INK_MUTED, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false)
-		dy += 58
-	else:
-		dy += _add_text(_left_layer, "detail:name", Rect2(dx, dy, DETAIL_WRAP_W, 20), str(row.get("name", "")), INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 10
-	_add_rect(_left_layer, Rect2(dx, dy, DETAIL_WRAP_W, 1), RULE_COLOR); dy += 12
-	_add_text(_left_layer, "detail:desc", Rect2(dx, dy, DETAIL_WRAP_W, maxi(24, int(RECT_DETAIL.end.y) - 12 - dy)), str(row.get("desc", "")), INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
+	if _mode == MODE_TOSS_CONFIRM:
+		text(_left_layer, "toss:prompt", Rect2(22, 238, 436, 50), "Throw away one {item:%d}?" % int(row.get("item_id", 0)))
+		return
+	var tex := _row_icon_tex(row)
+	_add_icon(_left_layer, Rect2(20, 238, 30, 30), tex)
+	text(_left_layer, "detail:desc", Rect2(58 if tex != null else 22, 238, 400 if tex != null else 436, 50), str(row.get("desc", "")))
 
-func _render_item_list_panel() -> void:
-	_add_panel(_right_layer, RECT_LIST, FILL_PANEL, EDGE_PANEL, 2)
+func _render_list() -> void:
+	window(_right_layer, LIST, "List")
 	var rows: Array = _rows_by_pocket[_pocket_idx] as Array
 	var sel := clampi(_sel_by_pocket[_pocket_idx], 0, maxi(0, rows.size() - 1))
 	var scr := clampi(_scroll_by_pocket[_pocket_idx], 0, maxi(0, rows.size() - VISIBLE_ROWS))
@@ -634,112 +495,91 @@ func _render_item_list_panel() -> void:
 	_scroll_by_pocket[_pocket_idx] = scr
 	for i in range(scr, mini(rows.size(), scr + VISIBLE_ROWS)):
 		var rd: Dictionary = rows[i] as Dictionary; var y := ROW_Y0 + (i - scr) * ROW_PITCH
-		var r := Rect2(ROW_X, y, ROW_W, ROW_H); var is_sel := (i == sel)
-		_add_panel(_right_layer, r, FILL_HIGHLIGHT if is_sel else FILL_BUTTON, EDGE_CURSOR if is_sel else EDGE_BUTTON, 2 if is_sel else 1)
-		_row_hits.append({"rect": r, "row_idx": i})
+		_row_hits.append({"rect": Rect2(LIST.position.x + 6, y, LIST.size.x - 12, ROW_PITCH), "row_idx": i})
 		var kind := str(rd.get("kind", ""))
-		if kind == "item" or kind == "original_key_item":
-			var is_orig_key := (kind == "original_key_item")
-			var tex := _row_icon_tex(rd)
-			if tex != null:
-				var sz := _fit_icon_size(tex, 24, 1)
-				_add_tex(_right_layer, Rect2(ROW_X + 8 + (24 - sz.x) / 2, y + (ROW_H - sz.y) / 2, sz.x, sz.y), tex)
-			_add_text(_right_layer, "row:%d:name" % i, Rect2(ROW_X + 40, y + 8, (ROW_W - 54) if is_orig_key else (ROW_W - 120), 16), str(rd.get("name", "")), INK_WHITE, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-			if not is_orig_key:
-				_add_text(_right_layer, "row:%d:qty" % i, Rect2(ROW_X + ROW_W - 76, y + 9, 64, 14), "x %d" % int(rd.get("qty", 0)), INK_WHITE if is_sel else INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_RIGHT, false)
-		else:
-			_add_text(_right_layer, "row:%d:name" % i, Rect2(ROW_X + 14, y + 8, ROW_W - 28, 16), str(rd.get("name", "")), INK_WHITE if kind != "close" else INK_MUTED, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
+		_add_icon(_right_layer, Rect2(192, y - 2, 24, 24), _row_icon_tex(rd))
+		var counted := (kind == "item")
+		text(_right_layer, "row:%d:name" % i, Rect2(220, y + 2, 190 if counted else 238, 16), str(rd.get("name", "")), INK, "normal", HORIZONTAL_ALIGNMENT_LEFT, false)
+		if counted:
+			text(_right_layer, "row:%d:qty" % i, Rect2(410, y + 2, 48, 16), "x %d" % int(rd.get("qty", 0)), INK, "normal", HORIZONTAL_ALIGNMENT_RIGHT, false)
+	arrow_at(_right_layer, Vector2(181, ROW_Y0 + (sel - scr) * ROW_PITCH))
+	if scr > 0: more_mark(_right_layer, Vector2(316, 7), Vector2i.UP)
+	if scr + VISIBLE_ROWS < rows.size(): more_mark(_right_layer, Vector2(316, 214), Vector2i.DOWN)
+
+## A small window of things to pick from, by the right edge; its bottom stays above the words.
+func _choices(labels: Array, chosen: int, top: float, source: String, usable: Callable) -> Array[Rect2]:
+	var wide := Kit.list_width(labels, "", _cache_dir, _no_rom) + 6.0
+	var tall := labels.size() * MENU_ROW + 15.0
+	var at := Vector2(LIST.end.x - wide, clampf(top, LIST.position.y, WORDS.position.y - 2.0 - tall))
+	window(_overlay_layer, Rect2(at, Vector2(wide, tall)), "Choices")
+	var out: Array[Rect2] = []
+	for i in labels.size():
+		var r := Rect2(at.x + 5, at.y + 7 + i * MENU_ROW, wide - 10, MENU_ROW)
+		text(_overlay_layer, "%s:%s" % [source, str(labels[i])], Rect2(at.x + 20, r.position.y + 2, wide - 27, 16), str(labels[i]), INK if bool(usable.call(i)) else INK_OFF, "normal", HORIZONTAL_ALIGNMENT_LEFT, false)
+		out.append(r)
+	arrow_at(_overlay_layer, Vector2(at.x + 9, at.y + 7 + chosen * MENU_ROW))
+	return out
 
 func _render_action_menu() -> void:
-	var row_y := ROW_Y0 + (_sel_by_pocket[_pocket_idx] - _scroll_by_pocket[_pocket_idx]) * ROW_PITCH
-	var mw := 124; var mh := 104; var mx := ROW_X + ROW_W - mw - 4
-	var my := clampi(row_y, 20, int(RECT_LIST.end.y) - mh - 12)
-	_add_panel(_overlay_layer, Rect2(mx, my, mw, mh), FILL_PANEL, EDGE_CURSOR, 2)
-	for ai in range(MENU_ACTIONS.size()):
-		var ar := Rect2(mx + 6, my + 6 + ai * 31, mw - 12, 28)
-		var enabled := is_menu_action_enabled(ai); var is_sel := (ai == _menu_idx and enabled)
-		_add_panel(_overlay_layer, ar, FILL_HIGHLIGHT if is_sel else FILL_BUTTON, EDGE_CURSOR if is_sel else EDGE_BUTTON, 2 if is_sel else 1)
-		_add_text(_overlay_layer, "menu:%s" % MENU_ACTIONS[ai], Rect2(ar.position.x + 8, ar.position.y + 6, ar.size.x - 16, 16), MENU_ACTIONS[ai], INK_WHITE if enabled else INK_DISABLED, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-		_menu_hits.append({"rect": ar, "action_idx": ai, "enabled": enabled})
+	var top := ROW_Y0 + (_sel_by_pocket[_pocket_idx] - _scroll_by_pocket[_pocket_idx]) * ROW_PITCH - 6
+	var rects := _choices(MENU_ACTIONS, _menu_idx, top, "menu", is_menu_action_enabled)
+	for i in rects.size():
+		_menu_hits.append({"rect": rects[i], "action_idx": i, "enabled": is_menu_action_enabled(i)})
 
 func _render_toss_confirm() -> void:
-	var prompt := "Throw away one {item:%d}?" % int(get_selected_row().get("item_id", 0))
-	_add_panel(_overlay_layer, RECT_MSG_BOX, FILL_PANEL, EDGE_PANEL, 2)
-	_add_text(_overlay_layer, "toss:prompt", Rect2(RECT_MSG_BOX.position.x + 14, RECT_MSG_BOX.position.y + 18, RECT_MSG_BOX.size.x - 28, 64), prompt, INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
-	_add_panel(_overlay_layer, RECT_YESNO_BOX, FILL_PANEL, EDGE_CURSOR, 2)
-	for ci in range(2):
-		var lbl := "YES" if ci == 0 else "NO"
-		var cr := Rect2(RECT_YESNO_BOX.position.x + 6, RECT_YESNO_BOX.position.y + 6 + ci * 31, RECT_YESNO_BOX.size.x - 12, 28)
-		var is_sel := (ci == _toss_idx)
-		_add_panel(_overlay_layer, cr, FILL_HIGHLIGHT if is_sel else FILL_BUTTON, EDGE_CURSOR if is_sel else EDGE_BUTTON, 2 if is_sel else 1)
-		_add_text(_overlay_layer, "toss:%s" % lbl, Rect2(cr.position.x + 8, cr.position.y + 6, cr.size.x - 16, 16), lbl, INK_WHITE, "normal", 0, HORIZONTAL_ALIGNMENT_CENTER, false)
-		_yesno_hits.append({"rect": cr, "choice_idx": ci})
+	var rects := _choices(["YES", "NO"], _toss_idx, WORDS.position.y, "toss", func(_i: int) -> bool: return true)
+	for i in rects.size():
+		_yesno_hits.append({"rect": rects[i], "choice_idx": i})
 
-func _render_party_panel() -> void:
-	_add_panel(_right_layer, RECT_LIST, FILL_PANEL, EDGE_PANEL, 2)
-	var iid := int(get_selected_row().get("item_id", 0))
-	var hdr := ("Give {item:%d} to whom?" if _party_action == "GIVE" else "Use {item:%d} on whom?") % iid
-	_add_text(_right_layer, "party:hdr", Rect2(ROW_X, 18, ROW_W, 18), hdr, INK_ORANGE, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-	_add_rect(_right_layer, Rect2(ROW_X, 42, ROW_W, 1), RULE_COLOR)
-	if _party_mons.is_empty():
-		_add_text(_right_layer, "party:empty", Rect2(ROW_X, PARTY_Y0 + 12, ROW_W, 20), "No party members.", INK_MUTED, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-		return
+func _render_title(source: String, words: String) -> void:
+	window(_right_layer, TITLE, "Title")
+	text(_right_layer, source, Rect2(22, 17, 436, 16), words, INK, "normal", HORIZONTAL_ALIGNMENT_LEFT, false)
+
+## The team as six cards, two beside each other.
+func _render_team() -> void:
+	_render_title("party:hdr", ("Give {item:%d} to whom?" if _party_action == "GIVE" else "Use {item:%d} on whom?") % int(get_selected_row().get("item_id", 0)))
 	for i in range(mini(6, _party_mons.size())):
-		var mon: Object = _party_mons[i] as Object
-		if mon == null: continue
-		var y := PARTY_Y0 + i * PARTY_ROW_PITCH; var r := Rect2(ROW_X, y, ROW_W, PARTY_ROW_H)
-		var hp := maxi(0, int(mon.get("current_hp"))); var mhp := _mon_max_hp(mon); var fnt := hp <= 0; var is_sel := (i == _party_idx)
-		_add_panel(_right_layer, r, (FILL_FAINT_SEL if is_sel else FILL_FAINT) if fnt else (FILL_HIGHLIGHT if is_sel else FILL_BUTTON), EDGE_CURSOR if is_sel else EDGE_BUTTON, 2 if is_sel else 1)
+		var r := Rect2(CARDS + Vector2((i / 3) * CARD_PITCH.x, (i % 3) * CARD_PITCH.y), CARD)
+		_render_card(r, i, i == _party_idx)
 		_party_hits.append({"rect": r, "party_idx": i})
-		_add_tex(_right_layer, Rect2(ROW_X + 12, y + 10, 48, 48), _party_icon_texture(mon))
-		_add_text(_right_layer, "party:%d:name" % i, Rect2(ROW_X + 70, y + 10, 210, 18), _resolve_mon_name(mon), INK_WHITE, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-		_add_text(_right_layer, "party:%d:lv" % i, Rect2(ROW_X + 70, y + 32, 90, 14), "Lv. %d" % int(mon.get("level")), INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-		var st := int(mon.get("status"))
-		if fnt or STATUS_BADGES.has(st):
-			var st_lbl := "FNT" if fnt else str((STATUS_BADGES[st] as Dictionary)["label"])
-			var st_col: Color = HP_RED if fnt else ((STATUS_BADGES[st] as Dictionary)["col"] as Color)
-			_add_panel(_right_layer, Rect2(ROW_X + 164, y + 30, 42, 16), st_col, EDGE_PANEL, 1)
-			_add_text(_right_layer, "party:%d:st" % i, Rect2(ROW_X + 166, y + 33, 38, 12), st_lbl, INK_WHITE, "small", 0, HORIZONTAL_ALIGNMENT_CENTER, false)
-		var bar_x := ROW_X + 300; var bar_y := y + 14; var bar_w := 180; var bar_h := 10
-		_add_rect(_right_layer, Rect2(bar_x - 1, bar_y - 1, bar_w + 2, bar_h + 2), EDGE_PANEL)
-		_add_rect(_right_layer, Rect2(bar_x, bar_y, bar_w, bar_h), HP_BG)
-		var ratio := clampf(float(hp) / float(mhp), 0.0, 1.0); var fill_w := maxi(2 if hp > 0 else 0, int(round(ratio * float(bar_w))))
-		if fill_w > 0: _add_rect(_right_layer, Rect2(bar_x, bar_y, fill_w, bar_h), HP_GREEN if ratio > 0.5 else (HP_YELLOW if ratio > 0.2 else HP_RED))
-		_add_text(_right_layer, "party:%d:hp" % i, Rect2(bar_x + bar_w + 10, y + 12, 100, 14), "%d/%d" % [hp, mhp], INK_WHITE, "small", 0, HORIZONTAL_ALIGNMENT_RIGHT, false)
-		var held_id := int(mon.get("held_item_id"))
-		_add_text(_right_layer, "party:%d:held" % i, Rect2(bar_x, y + 36, 290, 14), ("Holds: {item:%d}" % held_id) if held_id > 0 else "Holds: None", INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
 
-func _render_move_panel() -> void:
-	_add_panel(_right_layer, RECT_LIST, FILL_PANEL, EDGE_PANEL, 2)
+func _render_card(r: Rect2, i: int, chosen: bool) -> void:
+	var mon: Object = _party_mons[i] as Object
+	if mon == null: return
+	var hp := maxi(0, int(mon.get("current_hp"))); var mhp := _mon_max_hp(mon); var down := hp <= 0
+	card(_right_layer, r, (CARD_DOWN_SEL if chosen else CARD_DOWN) if down else (CARD_IN_SEL if chosen else CARD_IN), CARD_EDGE_SEL if chosen else CARD_EDGE, CARD_LINE)
+	icon(_right_layer, Rect2(r.position + Vector2(8, 4), Vector2(64, 64)), _party_icon_texture(mon))
+	var x := r.position.x + 78; var y := r.position.y + 6
+	text(_right_layer, "party:%d:name" % i, Rect2(x, y, 114, 16), _resolve_mon_name(mon), Color.WHITE, "normal", HORIZONTAL_ALIGNMENT_LEFT, false, CARD_SHADOW)
+	var st := int(mon.get("status"))
+	if down or STATUS_WORDS.has(st):
+		badge(_right_layer, "party:%d:st" % i, Vector2(r.end.x - 34, y + 2), "FNT" if down else str(STATUS_WORDS[st]))
+	text(_right_layer, "party:%d:lv" % i, Rect2(x, y + 17, 50, 16), "Lv %d" % int(mon.get("level")), Color.WHITE, "normal", HORIZONTAL_ALIGNMENT_LEFT, false, CARD_SHADOW)
+	text(_right_layer, "party:%d:hp" % i, Rect2(x + 52, y + 17, 90, 16), "%d/%d" % [hp, mhp], Color.WHITE, "normal", HORIZONTAL_ALIGNMENT_RIGHT, false, CARD_SHADOW)
+	bar(_right_layer, Vector2(x, y + 36), 142, hp, mhp)
+	var held_id := int(mon.get("held_item_id"))
+	text(_right_layer, "party:%d:held" % i, Rect2(x, y + 47, 142, 14), ("Holds: {item:%d}" % held_id) if held_id > 0 else "Holds: None", Color.WHITE, "small", HORIZONTAL_ALIGNMENT_LEFT, false, CARD_SHADOW)
+
+func _render_moves() -> void:
 	var iid := int(get_selected_row().get("item_id", 0))
-	_add_text(_right_layer, "move:hdr", Rect2(ROW_X, 18, ROW_W, 18), "Use {item:%d} on which move?" % iid, INK_ORANGE, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-	_add_rect(_right_layer, Rect2(ROW_X, 42, ROW_W, 1), RULE_COLOR)
-	var mon: Object = _party_mons[_party_idx] as Object if (_party_idx >= 0 and _party_idx < _party_mons.size()) else null
-	var moves: Array = mon.get("moves") as Array if mon != null else []
+	_render_title("move:hdr", "Use {item:%d} on which move?" % iid)
+	if _party_idx < 0 or _party_idx >= _party_mons.size(): return
+	_render_card(Rect2(CARDS, CARD), _party_idx, false)
+	var moves: Array = (_party_mons[_party_idx] as Object).get("moves") as Array
+	var box := Rect2(CARDS + Vector2(CARD_PITCH.x, 0), Vector2(CARD.x, 4 * ROW_PITCH + 14))
+	window(_right_layer, box, "Moves")
 	for i in range(mini(4, moves.size())):
 		if not (moves[i] is Dictionary): continue
 		var md: Dictionary = moves[i] as Dictionary
 		var mid := int(md.get("move_id", 0))
 		if mid <= 0: continue
-		var y := PARTY_Y0 + i * ROW_PITCH; var r := Rect2(ROW_X, y, ROW_W, ROW_H)
-		var enabled := _is_move_row_enabled(md, iid); var is_sel := (enabled and i == _move_idx)
-		_add_panel(_right_layer, r, FILL_HIGHLIGHT if is_sel else FILL_BUTTON, EDGE_CURSOR if is_sel else EDGE_BUTTON, 2 if is_sel else 1)
-		_move_hits.append({"rect": r, "move_idx": i, "enabled": enabled})
-		var fg := INK_WHITE if enabled else INK_MUTED
-		_add_text(_right_layer, "move:%d:name" % i, Rect2(ROW_X + 12, y + 8, ROW_W - 148, 16), "{move:%d}" % mid, fg, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-		_add_text(_right_layer, "move:%d:pp" % i, Rect2(ROW_X + ROW_W - 132, y + 8, 120, 16), "PP %d/%d" % [maxi(0, int(md.get("pp", 0))), maxi(0, int(md.get("pp_max", 0)))], fg, "normal", 0, HORIZONTAL_ALIGNMENT_RIGHT, false)
-
-func _render_message_box() -> void:
-	_add_panel(_overlay_layer, RECT_MSG_BOX, FILL_PANEL, EDGE_CURSOR, 2)
-	_add_text(_overlay_layer, "msg:body", Rect2(RECT_MSG_BOX.position.x + 14, RECT_MSG_BOX.position.y + 14, RECT_MSG_BOX.size.x - 28, 62), _message_text, INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
-	_add_text(_overlay_layer, "msg:cont", Rect2(RECT_MSG_BOX.end.x - 108, RECT_MSG_BOX.end.y - 20, 96, 14), "Enter / X", INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_RIGHT, false)
-
-func _render_hint_bar() -> void:
-	_add_panel(_hint_layer, RECT_HINT, FILL_PANEL, EDGE_PANEL, 1)
-	_add_text(_hint_layer, "hint_bar", Rect2(RECT_HINT.position.x + 10, RECT_HINT.position.y + 8, RECT_HINT.size.x - 20, 14), get_hint_text(), INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_CENTER, false)
-
-func _consume() -> void:
-	if is_inside_tree() and get_viewport() != null: get_viewport().set_input_as_handled()
+		var y := box.position.y + 7 + i * ROW_PITCH
+		var enabled := _is_move_row_enabled(md, iid); var ink := INK if enabled else INK_OFF
+		_move_hits.append({"rect": Rect2(box.position.x + 6, y, box.size.x - 12, ROW_PITCH), "move_idx": i, "enabled": enabled})
+		text(_right_layer, "move:%d:name" % i, Rect2(box.position.x + 24, y + 2, 118, 16), "{move:%d}" % mid, ink, "normal", HORIZONTAL_ALIGNMENT_LEFT, false)
+		text(_right_layer, "move:%d:pp" % i, Rect2(box.position.x + 144, y + 2, 72, 16), "PP %d/%d" % [maxi(0, int(md.get("pp", 0))), maxi(0, int(md.get("pp_max", 0)))], ink, "normal", HORIZONTAL_ALIGNMENT_RIGHT, false)
+		if enabled and i == _move_idx: arrow_at(_right_layer, Vector2(box.position.x + 11, y))
+	_render_words()
 
 func _input(event: InputEvent) -> void:
 	if not _is_open or not visible: return
@@ -749,8 +589,18 @@ func _input(event: InputEvent) -> void:
 		_consume()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed: _handle_click(mb.position)
+		if not leaves_by_mouse(event) and mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed: _handle_click(on_page(mb.position))
 		_consume()
+
+## Three cards a side, in the team's order down the page: Up and Down go through them, Left and Right cross over.
+func _step_card(dx: int, dy: int) -> void:
+	var n := mini(6, _party_mons.size())
+	if n < 2: return
+	var to := posmod(_party_idx + dy, n)
+	if dx != 0:
+		to = _party_idx - 3 if _party_idx > 2 else mini(_party_idx + 3, n - 1)
+		if n < 4: return
+	_party_idx = to; _emit_sfx("menu_move"); _render_all()
 
 func _handle_key(kc: Key, is_echo: bool) -> void:
 	var confirm := (not is_echo and kc in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z])
@@ -772,8 +622,10 @@ func _handle_key(kc: Key, is_echo: bool) -> void:
 		return
 	if _mode == MODE_PARTY:
 		var pcnt := mini(6, _party_mons.size())
-		if kc in [KEY_UP, KEY_W] and pcnt > 0: _party_idx = posmod(_party_idx - 1, pcnt); _emit_sfx("menu_move"); _render_all()
-		elif kc in [KEY_DOWN, KEY_S] and pcnt > 0: _party_idx = posmod(_party_idx + 1, pcnt); _emit_sfx("menu_move"); _render_all()
+		if kc in [KEY_UP, KEY_W]: _step_card(0, -1)
+		elif kc in [KEY_DOWN, KEY_S]: _step_card(0, 1)
+		elif kc in [KEY_LEFT, KEY_A]: _step_card(-1, 0)
+		elif kc in [KEY_RIGHT, KEY_D]: _step_card(1, 0)
 		elif confirm and pcnt > 0: _activate_party_slot()
 		elif cancel: _mode = MODE_MENU; _emit_sfx("menu_cancel"); _render_all()
 		return
@@ -793,7 +645,7 @@ func _handle_key(kc: Key, is_echo: bool) -> void:
 
 func _handle_click(pos: Vector2) -> void:
 	if _mode == MODE_MESSAGE:
-		if RECT_MSG_BOX.has_point(pos): _mode = MODE_BROWSE; _message_text = ""; _emit_sfx("menu_confirm"); _render_all()
+		if WORDS.has_point(pos): _mode = MODE_BROWSE; _message_text = ""; _emit_sfx("menu_confirm"); _render_all()
 		return
 	if _mode == MODE_TOSS_CONFIRM:
 		for h in _yesno_hits:
@@ -822,8 +674,8 @@ func _handle_click(pos: Vector2) -> void:
 				if bool(h.get("enabled", false)): _menu_idx = int(h["action_idx"]); _activate_menu_action()
 				return
 		return
-	if _left_chev_rect.has_point(pos): switch_pocket(_pocket_idx - 1); _emit_sfx("menu_move"); return
-	if _right_chev_rect.has_point(pos): switch_pocket(_pocket_idx + 1); _emit_sfx("menu_move"); return
+	if PREV_POCKET.has_point(pos): switch_pocket(_pocket_idx - 1); _emit_sfx("menu_move"); return
+	if NEXT_POCKET.has_point(pos): switch_pocket(_pocket_idx + 1); _emit_sfx("menu_move"); return
 	for dh in _dot_hits:
 		if (dh["rect"] as Rect2).has_point(pos): switch_pocket(int(dh["pocket_idx"])); _emit_sfx("menu_move"); return
 	for rh in _row_hits:

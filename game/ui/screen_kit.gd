@@ -191,7 +191,7 @@ static func small_mon(mon: Object, cache_dir: String, no_rom: bool) -> Texture2D
 	var own := small_dex(dex, cache_dir, no_rom)
 	if own != null:
 		return own
-	var big: Texture2D = AssetDBRef.sprite_front(dex, bool(mon.get("is_shiny")), "", cache_dir, no_rom)
+	var big: Texture2D = AssetDBRef.sprite_front(dex, bool(mon.get("is_shiny")), str(mon.call("effective_form")) if mon.has_method("effective_form") else "", cache_dir, no_rom)
 	if big == null:
 		return null
 	var src := big.get_image().duplicate() as Image

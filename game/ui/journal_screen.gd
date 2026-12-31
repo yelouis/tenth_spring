@@ -1,23 +1,17 @@
 class_name JournalScreen
-extends Control
+extends "res://ui/sheet_screen.gd"
 
-## game/ui/journal_screen.gd — The Walker's Journal (Item 189 / M251, Decision 143).
-## Look A: 960x640 dark panels with five tabs, 1:1 Emerald bitmap letters, PC Box palette.
-## Read-only view over JournalService.get_full_snapshot(db, place_id, cache_dir); owns keyboard (F137).
+## game/ui/journal_screen.gd — the Walker's Journal: quests, the city's ledger, Dr. Calder's logs, postcards, intel (Item 189, Decisions 143 and 185)
+## The page, its windows and its letters are sheet_screen.gd's. A list on the left, what the chosen line says on the right;
+## words that don't fit in the right window go on over the page (Enter, or a click on the window).
 
-const AssetDBRef := preload("res://rom/asset_db.gd")
-const EmeraldFontRef := preload("res://ui/emerald_font.gd")
-const TextTokensRef := preload("res://ui/text_tokens.gd")
-const BattleAudioRef := preload("res://ui/battle_audio.gd")
 const JournalServiceRef := preload("res://quests/journal_service.gd")
 const QuestEngineRef := preload("res://quests/quest_engine.gd")
 const NeighbourhoodsRef := preload("res://world/neighbourhoods.gd")
 const InteriorMapRef := preload("res://world/interior/interior_map.gd")
 const InteriorClearServiceRef := preload("res://explore/interior_clear_service.gd")
 
-signal closed()
 signal tab_changed(tab_index: int, tab_id: String)
-signal anim_cue(cue_name: String, payload: Dictionary)
 
 const TABS: Array[Dictionary] = [
 	{"id": "quests", "label": "QUESTS"},
@@ -26,41 +20,20 @@ const TABS: Array[Dictionary] = [
 	{"id": "postcards", "label": "POSTCARDS"},
 	{"id": "intel", "label": "INTEL"},
 ]
-const TAB_WIDTHS: Array[int] = [183, 182, 183, 182, 182] # 5 tabs, 8px apart across (8,8)..(952,36)
-const TAB_Y := 8; const TAB_H := 28; const TAB_GAP := 8
-
-const RECT_LIST_PANEL := Rect2(8, 44, 420, 552)
-const RECT_DETAIL_PANEL := Rect2(436, 44, 516, 552)
-const RECT_HINT_BAR := Rect2(8, 604, 944, 28)
-
-const ROW_W := 404; const ROW_H := 36; const ROW_GAP := 4
-const PILL_W := 56; const PILL_H := 16
-const DETAIL_PAD_X := 16; const DETAIL_W := 484 # 516 - 2*16 = 484px exact (§3a)
-const OBJECTIVE_MAX_H := 52 # 3 wrapped rows max (real max objective = 2 rows = 31px; catches any 400-char R2)
+const GROUND := Color8(224, 184, 120, 255); const STRIPE := Color8(232, 196, 136, 255)
+const HINT_INK := Color8(94, 62, 30, 255); const HINT_SHADOW := Color8(244, 214, 160, 255)
+const TAB := Rect2(8, 6, 88, 28); const TAB_PITCH := 94
+const TAB_ON := Color8(255, 156, 74, 255)
+const LIST := Rect2(8, 38, 206, 256); const DETAIL := Rect2(218, 38, 254, 256)
+const LIST_BOTTOM := 288
+const ROW_PITCH := 30; const SECTION_H := 15
+const ROW_X := 30; const ROW_W := 176; const MARK_W := 30
+const DETAIL_X := 230; const DETAIL_W := 232; const DETAIL_BOTTOM := 287
+const LABEL_W := 40; const BLOCK_GAP := 6
 
 const HINT_TEXT := "Q / E  tabs        Up / Down  choose        J or X  close"
+const HINT_PAGES := "Q / E  tabs        Up / Down  choose        Enter  next page        J or X  close"
 const EMPTY_TAB_TEXT := "Nothing written here yet."
-
-# PC Box dark-panel palette (design_art_direction.md §3a)
-const FILL_BG := Color8(24, 28, 40, 255)
-const FILL_BG_STRIPE := Color8(28, 32, 46, 255)
-const FILL_PANEL := Color8(18, 22, 34, 255)
-const EDGE_PANEL := Color8(110, 120, 150, 255)
-const FILL_BUTTON := Color8(44, 50, 68, 255)
-const EDGE_BUTTON := Color8(96, 106, 134, 255)
-const FILL_HIGHLIGHT := Color8(70, 66, 60, 255)
-const EDGE_CURSOR := Color8(255, 115, 49, 255)
-const RULE_COLOR := Color8(68, 76, 102, 255)
-
-const PILL_DONE := Color8(56, 120, 80, 255)
-const PILL_ACTIVE := Color8(176, 96, 40, 255)
-const PILL_NEW := Color8(76, 84, 110, 255)
-
-const INK_WHITE := Color8(255, 255, 255, 255)
-const SHADOW_DARK := Color8(40, 40, 56, 255)
-const INK_MUTED := Color8(168, 172, 190, 255)
-const INK_YELLOW := Color8(248, 224, 56, 255)
-const INK_GREEN := Color8(112, 248, 168, 255)
 
 const QUEST_SECTIONS: Array[Dictionary] = [
 	{"kind": "main", "label": "MAIN QUESTS"},
@@ -69,12 +42,7 @@ const QUEST_SECTIONS: Array[Dictionary] = [
 	{"kind": "side", "label": "SIDE QUESTS"},
 ]
 
-var _db: Object = null
 var _place_id: String = ""
-var _cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR
-var _no_rom: bool = false
-var _battle_audio: Node = null
-var _owned_audio: Node = null
 
 var _tab_idx: int = 0
 var _sel_by_tab: Array[int] = [0, 0, 0, 0, 0]
@@ -82,18 +50,15 @@ var _scroll_by_tab: Array[int] = [0, 0, 0, 0, 0]
 var _snapshot: Dictionary = {}
 var _tab_entries: Array = [[], [], [], [], []] # selectable entries per tab
 var _quest_list_blocks: Array[Dictionary] = [] # section headers + quest items for QUESTS tab
-var _tab_rects: Array[Rect2] = []
 var _visible_row_hits: Array[Dictionary] = [] # [{rect, entry_idx}] for mouse click
-var _text_audit: Array[Dictionary] = []
-var _panel_styles: Dictionary = {}
+var _blocks: Array[Dictionary] = []           # what the right window says: [{source, label, words, ink, style}]
+var _page_of_detail: int = 0
+var _pages_of_detail: int = 1
 
-var _canvas: Control = null
-var _bg_tex: TextureRect = null
 var _tabs_layer: Control = null
 var _list_layer: Control = null
 var _detail_layer: Control = null
 var _hint_layer: Control = null
-var _is_open: bool = false
 
 
 static func open_overlay(host: Node, db: Object, place_id: String, underlying_view: Node = null, opts: Dictionary = {}) -> Control:
@@ -168,188 +133,24 @@ static func open_overlay(host: Node, db: Object, place_id: String, underlying_vi
 	return screen
 
 
-func _ready() -> void:
-	position = Vector2.ZERO
-	size = Vector2(960.0, 640.0)
-	mouse_filter = Control.MOUSE_FILTER_STOP
-	focus_mode = Control.FOCUS_NONE
-	_build_root_once()
-	_release_stale_focus()
-
-
-func set_battle_audio(ba: Node) -> void:
-	_battle_audio = ba
+func _build_page_once() -> void:
+	if _page != null:
+		return
+	make_page(GROUND, STRIPE)
+	_tabs_layer = make_layer("TabsLayer")
+	_list_layer = make_layer("ListLayer")
+	_detail_layer = make_layer("DetailLayer")
+	_hint_layer = make_layer("HintLayer")
 
 
 func _emit_sfx(cue_name: String) -> void:
-	anim_cue.emit(cue_name, {"screen": "journal", "tab": get_active_tab_id()})
-	var ba := _battle_audio
-	if ba == null:
-		if _owned_audio == null:
-			_owned_audio = BattleAudioRef.new()
-			_owned_audio.name = "JournalAudio"
-			add_child(_owned_audio)
-		ba = _owned_audio
-	if ba != null and is_instance_valid(ba):
-		if ba.has_method("set_cache"):
-			ba.call("set_cache", _cache_dir, _no_rom)
-		if ba.has_method("handle_cue"):
-			ba.call("handle_cue", cue_name, {"screen": "journal"})
-
-
-func _release_stale_focus() -> void:
-	if is_inside_tree() and get_viewport() != null:
-		var owner := get_viewport().gui_get_focus_owner()
-		if owner != null:
-			owner.release_focus()
-
-
-func _build_root_once() -> void:
-	if _canvas != null:
-		return
-	_canvas = Control.new()
-	_canvas.name = "JournalCanvas"
-	_canvas.position = Vector2.ZERO
-	_canvas.size = Vector2(960.0, 640.0)
-	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_canvas.focus_mode = Control.FOCUS_NONE
-	add_child(_canvas)
-
-	_bg_tex = TextureRect.new()
-	_bg_tex.name = "Backdrop"
-	_bg_tex.position = Vector2.ZERO
-	_bg_tex.size = Vector2(960.0, 640.0)
-	_bg_tex.stretch_mode = TextureRect.STRETCH_TILE
-	_bg_tex.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	_bg_tex.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	_bg_tex.texture = _build_striped_bg_texture()
-	_canvas.add_child(_bg_tex)
-
-	_tabs_layer = _make_layer("TabsLayer")
-	_list_layer = _make_layer("ListLayer")
-	_detail_layer = _make_layer("DetailLayer")
-	_hint_layer = _make_layer("HintLayer")
-	_tab_rects.clear()
-	var tx := 8
-	for w in TAB_WIDTHS:
-		_tab_rects.append(Rect2(tx, TAB_Y, w, TAB_H))
-		tx += w + TAB_GAP
-
-
-func _make_layer(nm: String) -> Control:
-	var c := Control.new()
-	c.name = nm
-	c.position = Vector2.ZERO
-	c.size = Vector2(960.0, 640.0)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	c.focus_mode = Control.FOCUS_NONE
-	_canvas.add_child(c)
-	return c
-
-
-static func _build_striped_bg_texture() -> ImageTexture:
-	var img := Image.create(8, 8, false, Image.FORMAT_RGBA8)
-	img.fill(FILL_BG)
-	img.fill_rect(Rect2i(0, 0, 8, 4), FILL_BG_STRIPE)
-	return ImageTexture.create_from_image(img)
-
-
-func _get_panel_style(fill: Color, edge: Color, border_w: int = 1) -> StyleBoxFlat:
-	var key := "%s|%s|%d" % [fill.to_html(true), edge.to_html(true), border_w]
-	if _panel_styles.has(key):
-		return _panel_styles[key] as StyleBoxFlat
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = fill
-	sb.border_color = edge
-	sb.set_border_width_all(maxi(1, border_w))
-	sb.set_corner_radius_all(1)
-	sb.anti_aliasing = false
-	_panel_styles[key] = sb
-	return sb
-
-
-func _add_panel(parent: Control, rect: Rect2, fill: Color, edge: Color, border_w: int = 1) -> Panel:
-	var pnl := Panel.new()
-	pnl.position = rect.position
-	pnl.size = rect.size
-	pnl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	pnl.focus_mode = Control.FOCUS_NONE
-	pnl.add_theme_stylebox_override("panel", _get_panel_style(fill, edge, border_w))
-	parent.add_child(pnl)
-	return pnl
-
-
-func _add_rule(parent: Control, x: int, y: int, w: int) -> void:
-	var cr := ColorRect.new()
-	cr.position = Vector2(x, y)
-	cr.size = Vector2(w, 1)
-	cr.color = RULE_COLOR
-	cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(cr)
-
-
-func _line_height_for(style: String, explicit_lh: int = 0) -> int:
-	if explicit_lh > 0:
-		return explicit_lh
-	var has_rom := EmeraldFontRef.has_rom_font(_cache_dir, _no_rom)
-	return ((12 if style == "small" else 15) + 1) if has_rom else 11
-
-
-func _add_text(parent: Control, source: String, rect: Rect2, raw_text: String, fg: Color = INK_WHITE, style: String = "normal", line_height: int = 0, align: int = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = true) -> int:
-	var text := TextTokensRef.resolve(raw_text, _cache_dir)
-	var box_w := maxi(1, int(rect.size.x))
-	var box_h := int(rect.size.y)
-	var lh := _line_height_for(style, line_height)
-	var lines: Array[String] = []
-	if wrap:
-		lines = EmeraldFontRef.wrap_lines(text, box_w, style, _cache_dir, _no_rom)
-	else:
-		lines.append(text)
-	var max_w := 0
-	for ln in lines:
-		max_w = maxi(max_w, EmeraldFontRef.measure_text(ln, style, _cache_dir, _no_rom))
-	var cell_h := ((12 if style == "small" else 15) if EmeraldFontRef.has_rom_font(_cache_dir, _no_rom) else 10)
-	var measured_h := maxi(cell_h, (lines.size() - 1) * lh + cell_h)
-	var ov_w := max_w > box_w
-	var ov_h := (box_h > 0 and measured_h > box_h)
-	if parent == _detail_layer and int(rect.position.y) + measured_h > int(RECT_DETAIL_PANEL.end.y) - 6:
-		ov_h = true
-	elif parent == _list_layer and int(rect.position.y) + measured_h > int(RECT_LIST_PANEL.end.y) - 4:
-		ov_h = true
-	_text_audit.append({
-		"source": source,
-		"text": text,
-		"style": style,
-		"box_w": box_w,
-		"box_h": box_h,
-		"measured_w": max_w,
-		"measured_h": measured_h,
-		"line_count": lines.size(),
-		"overflow_w": ov_w,
-		"overflow_h": ov_h,
-	})
-	var tr := TextureRect.new()
-	tr.position = rect.position
-	tr.stretch_mode = TextureRect.STRETCH_KEEP
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
-	tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr.texture = EmeraldFontRef.render_text_texture(
-		text, fg, SHADOW_DARK, style, box_w if wrap else 0, lh, align, _cache_dir, _no_rom
-	)
-	if not wrap and align == HORIZONTAL_ALIGNMENT_RIGHT:
-		tr.position.x = rect.position.x + float(maxi(0, box_w - max_w))
-	elif not wrap and align == HORIZONTAL_ALIGNMENT_CENTER:
-		tr.position.x = rect.position.x + float(maxi(0, (box_w - max_w) / 2))
-	parent.add_child(tr)
-	return lines.size() * lh
+	sound(cue_name, "journal", {"tab": get_active_tab_id()})
 
 
 func open_for_db(db: Object, place_id: String, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, no_rom: bool = false) -> void:
-	_build_root_once()
-	_db = db
+	_build_page_once()
+	use_cache(db, cache_dir, no_rom)
 	_place_id = place_id.strip_edges()
-	_cache_dir = cache_dir if not cache_dir.strip_edges().is_empty() else AssetDBRef.DEFAULT_CACHE_DIR
-	_no_rom = no_rom
 	_tab_idx = 0
 	_sel_by_tab = [0, 0, 0, 0, 0]
 	_scroll_by_tab = [0, 0, 0, 0, 0]
@@ -397,22 +198,11 @@ func get_visible_quests() -> Array[Dictionary]:
 	return out
 
 
-func get_text_audit() -> Array[Dictionary]:
-	return _text_audit.duplicate(true)
-
-
-func get_overflow_entries() -> Array[Dictionary]:
-	var bad: Array[Dictionary] = []
-	for e in _text_audit:
-		if bool(e.get("overflow_w", false)) or bool(e.get("overflow_h", false)):
-			bad.append(e)
-	return bad
-
-
 func switch_tab(new_idx: int) -> void:
 	var idx := posmod(new_idx, TABS.size())
 	if idx != _tab_idx:
 		_tab_idx = idx
+		_page_of_detail = 0
 		_emit_sfx("menu_move")
 		tab_changed.emit(_tab_idx, get_active_tab_id())
 	_render_all()
@@ -426,7 +216,21 @@ func select_entry(new_sel: int) -> void:
 	var clamped := clampi(new_sel, 0, cnt - 1)
 	if clamped != _sel_by_tab[_tab_idx]:
 		_sel_by_tab[_tab_idx] = clamped
+		_page_of_detail = 0
 		_emit_sfx("menu_move")
+	_render_all()
+
+
+func detail_pages_for_test() -> int:
+	return _pages_of_detail
+
+
+## The next page of the right window's words, and after the last one the first again.
+func turn_page() -> void:
+	if _pages_of_detail < 2:
+		return
+	_page_of_detail = (_page_of_detail + 1) % _pages_of_detail
+	_emit_sfx("menu_move")
 	_render_all()
 
 
@@ -655,453 +459,362 @@ func _build_tab_data() -> void:
 		_sel_by_tab[ti] = clampi(_sel_by_tab[ti], 0, maxi(0, cnt - 1))
 
 
-func _clear_children(parent: Control) -> void:
-	for ch in parent.get_children():
-		parent.remove_child(ch)
-		ch.free()
-
-
 func _render_all() -> void:
 	_text_audit.clear()
 	_visible_row_hits.clear()
-	_clear_children(_tabs_layer)
-	_clear_children(_list_layer)
-	_clear_children(_detail_layer)
-	_clear_children(_hint_layer)
-
+	_blocks.clear()
+	for layer in [_tabs_layer, _list_layer, _detail_layer, _hint_layer]:
+		clear_layer(layer)
 	_render_tabs()
-	_render_panels_chrome()
-	_render_hint_bar()
+	window(_list_layer, LIST, "List")
+	window(_detail_layer, DETAIL, "Detail")
 	match _tab_idx:
 		0: _render_quests_tab()
 		1: _render_ledger_tab()
 		2: _render_calder_logs_tab()
 		3: _render_postcards_tab()
 		4: _render_intel_tab()
+	hint(_hint_layer, "hint_bar", HINT_PAGES if _pages_of_detail > 1 else HINT_TEXT, HINT_INK, HINT_SHADOW)
+
+
+static func tab_rect(i: int) -> Rect2:
+	return Rect2(TAB.position + Vector2(i * TAB_PITCH, 0), TAB.size)
 
 
 func _render_tabs() -> void:
 	for i in range(TABS.size()):
-		var r := _tab_rects[i]
-		var active := (i == _tab_idx)
-		_add_panel(_tabs_layer, r, FILL_HIGHLIGHT if active else FILL_BUTTON, EDGE_CURSOR if active else EDGE_BUTTON, 2 if active else 1)
-		_add_text(
-			_tabs_layer,
-			"tab:%s" % str((TABS[i] as Dictionary)["id"]),
-			Rect2(r.position.x + 6, r.position.y + 7, r.size.x - 12, 16),
-			str((TABS[i] as Dictionary)["label"]),
-			INK_WHITE if active else INK_MUTED,
-			"normal", 0, HORIZONTAL_ALIGNMENT_CENTER, false
-		)
+		var r := tab_rect(i)
+		var on := (i == _tab_idx)
+		window(_tabs_layer, r, "Tab%d" % i)
+		if on:
+			fill(_tabs_layer, Rect2(r.position + Vector2(6, 21), Vector2(r.size.x - 12, 2)), TAB_ON)
+		text(_tabs_layer, "tab:%s" % str((TABS[i] as Dictionary)["id"]), Rect2(r.position + Vector2(5, 8), Vector2(r.size.x - 10, 16)), str((TABS[i] as Dictionary)["label"]), INK_BLUE if on else INK_QUIET, "normal", HORIZONTAL_ALIGNMENT_CENTER, false)
 
 
-func _render_panels_chrome() -> void:
-	_add_panel(_list_layer, RECT_LIST_PANEL, FILL_PANEL, EDGE_PANEL, 2)
-	_add_panel(_detail_layer, RECT_DETAIL_PANEL, FILL_PANEL, EDGE_PANEL, 2)
-
-
-func _render_hint_bar() -> void:
-	_add_panel(_hint_layer, RECT_HINT_BAR, FILL_PANEL, EDGE_PANEL, 1)
-	_add_text(
-		_hint_layer,
-		"hint_bar",
-		Rect2(RECT_HINT_BAR.position.x + 12, RECT_HINT_BAR.position.y + 8, RECT_HINT_BAR.size.x - 24, 14),
-		HINT_TEXT,
-		INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_CENTER, false
-	)
-
-
+## The list's own heading. Returns where the first line under it goes.
 func _draw_list_header(left_text: String, right_text: String) -> int:
-	var lx := int(RECT_LIST_PANEL.position.x) + 12
-	var ly := int(RECT_LIST_PANEL.position.y) + 10
-	var inner_w := int(RECT_LIST_PANEL.size.x) - 24
-	if right_text.is_empty():
-		_add_text(_list_layer, "list_header:left", Rect2(lx, ly, inner_w, 18), left_text, INK_WHITE, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-	else:
-		var rw := EmeraldFontRef.measure_text(right_text, "small", _cache_dir, _no_rom) + 4
-		var lw := maxi(60, inner_w - rw - 6)
-		_add_text(_list_layer, "list_header:left", Rect2(lx, ly, lw, 18), left_text, INK_WHITE, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-		_add_text(_list_layer, "list_header:right", Rect2(lx + lw + 6, ly + 2, rw, 14), right_text, INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_RIGHT, false)
-	_add_rule(_list_layer, int(RECT_LIST_PANEL.position.x) + 8, ly + 22, int(RECT_LIST_PANEL.size.x) - 16)
-	return ly + 30
+	var room := ROW_X + ROW_W - 20
+	var rw := 0 if right_text.is_empty() else width_of(right_text) + 4
+	text(_list_layer, "list_header:left", Rect2(20, 47, room - rw, 16), left_text, INK_BLUE, "normal", HORIZONTAL_ALIGNMENT_LEFT, false)
+	if rw > 0:
+		text(_list_layer, "list_header:right", Rect2(20 + room - rw, 47, rw, 16), right_text, INK, "normal", HORIZONTAL_ALIGNMENT_RIGHT, false)
+	return 65
 
 
-func _draw_list_row(src_id: String, y: int, title: String, sub: String, pill: String, pill_col: Color, selected: bool, entry_idx: int) -> void:
-	var rx := int(RECT_LIST_PANEL.position.x) + 8
-	var r := Rect2(rx, y, ROW_W, ROW_H)
-	_add_panel(_list_layer, r, FILL_HIGHLIGHT if selected else FILL_BUTTON, EDGE_CURSOR if selected else EDGE_BUTTON, 2 if selected else 1)
-	_visible_row_hits.append({"rect": r, "entry_idx": entry_idx})
-	var text_w := ROW_W - PILL_W - 24
-	_add_text(_list_layer, "%s:row_title" % src_id, Rect2(rx + 8, y + 4, text_w, 16), title, INK_WHITE, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
+func _draw_list_row(src_id: String, y: int, title: String, sub: String, mark: String, mark_ink: Color, selected: bool, entry_idx: int) -> void:
+	_visible_row_hits.append({"rect": Rect2(LIST.position.x + 6, y, LIST.size.x - 12, ROW_PITCH), "entry_idx": entry_idx})
+	text(_list_layer, "%s:row_title" % src_id, Rect2(ROW_X, y + 1, ROW_W, 16), title, INK, "normal", HORIZONTAL_ALIGNMENT_LEFT, false)
 	if not sub.is_empty():
-		_add_text(_list_layer, "%s:row_sub" % src_id, Rect2(rx + 8, y + 21, text_w, 12), sub, INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-	if not pill.is_empty():
-		var pr := Rect2(rx + ROW_W - PILL_W - 8, y + 10, PILL_W, PILL_H)
-		_add_panel(_list_layer, pr, pill_col, EDGE_PANEL, 1)
-		_add_text(_list_layer, "%s:row_pill" % src_id, Rect2(pr.position.x + 2, pr.position.y + 3, PILL_W - 4, 12), pill, INK_WHITE, "small", 0, HORIZONTAL_ALIGNMENT_CENTER, false)
+		text(_list_layer, "%s:row_sub" % src_id, Rect2(ROW_X, y + 16, ROW_W - MARK_W, 12), sub, INK_QUIET, "small", HORIZONTAL_ALIGNMENT_LEFT, false)
+	if not mark.is_empty():
+		text(_list_layer, "%s:row_mark" % src_id, Rect2(ROW_X + ROW_W - MARK_W, y + 16, MARK_W, 12), mark, mark_ink, "small", HORIZONTAL_ALIGNMENT_RIGHT, false)
+	if selected:
+		arrow_at(_list_layer, Vector2(19, y))
+
+
+## A list with nothing over it but its heading: rows from the one that keeps the chosen line in sight.
+func _draw_plain_list(y: int, rows: Array) -> void:
+	var sel := _sel_by_tab[_tab_idx]
+	var fits := (LIST_BOTTOM - y) / ROW_PITCH
+	var first := clampi(_scroll_by_tab[_tab_idx], maxi(0, sel - fits + 1), mini(sel, maxi(0, rows.size() - fits)))
+	_scroll_by_tab[_tab_idx] = first
+	for i in range(first, mini(rows.size(), first + fits)):
+		var row: Array = rows[i]
+		_draw_list_row(str(row[0]), y + (i - first) * ROW_PITCH, str(row[1]), str(row[2]), str(row[3]), row[4] as Color, i == sel, i)
+	_mark_more(first > 0, first + fits < rows.size())
+
+
+func _mark_more(above: bool, below: bool) -> void:
+	if above:
+		more_mark(_list_layer, Vector2(107, 37), Vector2i.UP)
+	if below:
+		more_mark(_list_layer, Vector2(107, 286), Vector2i.DOWN)
 
 
 func _render_empty_list(y: int, tab_id: String) -> void:
-	var lx := int(RECT_LIST_PANEL.position.x) + 12
-	_add_text(_list_layer, "%s:empty" % tab_id, Rect2(lx, y + 12, int(RECT_LIST_PANEL.size.x) - 24, 20), EMPTY_TAB_TEXT, INK_MUTED, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, true)
-	var dx := int(RECT_DETAIL_PANEL.position.x) + DETAIL_PAD_X
-	var dy := int(RECT_DETAIL_PANEL.position.y) + 16
-	_add_text(_detail_layer, "%s:detail_empty" % tab_id, Rect2(dx, dy, DETAIL_W, 20), EMPTY_TAB_TEXT, INK_MUTED, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, true)
+	text(_list_layer, "%s:empty" % tab_id, Rect2(20, y + 4, 186, 32), EMPTY_TAB_TEXT, INK_QUIET)
+	text(_detail_layer, "%s:detail_empty" % tab_id, Rect2(DETAIL_X, 47, DETAIL_W, 32), EMPTY_TAB_TEXT, INK_QUIET)
+	_pages_of_detail = 1
+
+
+func _say(source: String, label: String, words: String, ink: Color = INK, style: String = "normal") -> void:
+	if not words.is_empty():
+		_blocks.append({"source": source, "label": label, "words": words, "ink": ink, "style": style})
+
+
+## The right window: its title, the small line under it, and the blocks _say() gathered, cut into pages where they don't fit.
+func _lay_detail(source: String, title: String, sub: String) -> void:
+	var y := 47 + text(_detail_layer, "%s:title" % source, Rect2(DETAIL_X, 47, DETAIL_W, 32), title, INK_BLUE)
+	if not sub.is_empty():
+		y += text(_detail_layer, "%s:sub" % source, Rect2(DETAIL_X, y, DETAIL_W, 26), sub, INK_QUIET, "small")
+	y += 4
+	var labelled := false
+	for b in _blocks:
+		labelled = labelled or not str(b["label"]).is_empty()
+	var x := DETAIL_X + (LABEL_W if labelled else 0)
+	var wide := DETAIL_W - (LABEL_W if labelled else 0)
+	# one entry a line: what to draw, and which page it falls on
+	var pages: Array = [[]]
+	var at := y
+	var total := y
+	for b in _blocks:
+		total += lines_of(str(b["words"]), wide, str(b["style"])).size() * (SMALL_LINE if str(b["style"]) == "small" else LINE) + BLOCK_GAP
+	var bottom := DETAIL_BOTTOM if total - BLOCK_GAP <= DETAIL_BOTTOM else DETAIL_BOTTOM - 14
+	for b in _blocks:
+		var step := SMALL_LINE if str(b["style"]) == "small" else LINE
+		var label := str(b["label"])
+		for para in str(b["words"]).split("\n"):
+			var joint := "\n"
+			for ln in lines_of(para, wide, str(b["style"])):
+				if at + step > bottom:
+					pages.append([])
+					at = y
+				(pages.back() as Array).append({"b": b, "y": at, "line": ln, "label": label, "joint": joint})
+				label = ""
+				joint = " "
+				at += step
+		at += BLOCK_GAP
+	_pages_of_detail = pages.size()
+	_page_of_detail = clampi(_page_of_detail, 0, _pages_of_detail - 1)
+	var page: Array = pages[_page_of_detail]
+	var i := 0
+	while i < page.size():
+		var e: Dictionary = page[i]
+		var b: Dictionary = e["b"]
+		var said := str(e["line"])
+		var n := 1
+		while i + n < page.size() and is_same(page[i + n]["b"], b):
+			said += str(page[i + n]["joint"]) + str(page[i + n]["line"])
+			n += 1
+		if not str(e["label"]).is_empty():
+			text(_detail_layer, "%s:label" % str(b["source"]), Rect2(DETAIL_X, int(e["y"]) + 2, LABEL_W, 12), str(e["label"]), INK_RED, "small", HORIZONTAL_ALIGNMENT_LEFT, false)
+		var step := SMALL_LINE if str(b["style"]) == "small" else LINE
+		text(_detail_layer, str(b["source"]), Rect2(x, int(e["y"]), wide, n * step), said, b["ink"] as Color, str(b["style"]))
+		i += n
+	if _pages_of_detail > 1:
+		text(_detail_layer, "%s:page" % source, Rect2(DETAIL.end.x - 62, 276, 36, 12), "%d/%d" % [_page_of_detail + 1, _pages_of_detail], INK_QUIET, "small", HORIZONTAL_ALIGNMENT_RIGHT, false)
+		more_mark(_detail_layer, Vector2(DETAIL.end.x - 22, 277), Vector2i.DOWN if _page_of_detail + 1 < _pages_of_detail else Vector2i.UP)
 
 
 func _render_quests_tab() -> void:
 	var cp: Dictionary = _snapshot.get("city_progress", {}) as Dictionary
-	var city_name := NeighbourhoodsRef.place_name(_place_id)
-	var fin_cnt := int(cp.get("finished_count", 0))
-	var tot_cnt := maxi(1, int(cp.get("total_count", 8)))
-	var y_top := _draw_list_header(city_name, "%d of %d neighbourhoods" % [fin_cnt, tot_cnt])
+	var y_top := _draw_list_header(NeighbourhoodsRef.place_name(_place_id), "%d of %d" % [int(cp.get("finished_count", 0)), maxi(1, int(cp.get("total_count", 8)))])
 	var quests: Array = _tab_entries[0] as Array
 	if quests.is_empty():
 		_render_empty_list(y_top, "quests")
 		return
-
-	# Find block index of selected quest & compute scroll window inside list panel bottom
 	var sel_q := _sel_by_tab[0]
 	var sel_blk := 0
 	for bi in range(_quest_list_blocks.size()):
-		var b: Dictionary = _quest_list_blocks[bi]
-		if str(b.get("type", "")) == "quest" and int(b.get("entry_idx", -1)) == sel_q:
+		if str(_quest_list_blocks[bi].get("type", "")) == "quest" and int(_quest_list_blocks[bi].get("entry_idx", -1)) == sel_q:
 			sel_blk = bi
-			break
-	var max_y := int(RECT_LIST_PANEL.end.y) - 14
-	var scroll_blk := clampi(_scroll_by_tab[0], 0, maxi(0, _quest_list_blocks.size() - 1))
-	if sel_blk < scroll_blk:
-		scroll_blk = sel_blk
-		if scroll_blk > 0 and str(_quest_list_blocks[scroll_blk - 1].get("type", "")) == "section":
-			scroll_blk -= 1
-	while true:
-		var test_y := y_top
-		var fits := false
-		for bi in range(scroll_blk, _quest_list_blocks.size()):
-			var h := 18 if str(_quest_list_blocks[bi].get("type", "")) == "section" else (ROW_H + ROW_GAP)
-			if test_y + h > max_y:
-				break
-			test_y += h
-			if bi == sel_blk:
-				fits = true
-				break
-		if fits or scroll_blk >= sel_blk:
-			break
-		scroll_blk += 1
-	_scroll_by_tab[0] = scroll_blk
-
+	var first := clampi(_scroll_by_tab[0], 0, sel_blk)
+	if first == sel_blk and first > 0 and str(_quest_list_blocks[first - 1].get("type", "")) == "section":
+		first -= 1
+	while first < sel_blk and y_top + _list_height(first, sel_blk) > LIST_BOTTOM:
+		first += 1
+	_scroll_by_tab[0] = first
 	var y := y_top
-	for bi in range(scroll_blk, _quest_list_blocks.size()):
+	var shown_to := first
+	for bi in range(first, _quest_list_blocks.size()):
 		var b: Dictionary = _quest_list_blocks[bi]
-		if str(b.get("type", "")) == "section":
-			if y + 18 + ROW_H > max_y:
-				break
-			_add_text(_list_layer, "quests:sec:%s" % str(b["label"]), Rect2(int(RECT_LIST_PANEL.position.x) + 12, y + 3, ROW_W - 8, 14), str(b["label"]), INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-			y += 18
+		var is_section := str(b.get("type", "")) == "section"
+		if y + (SECTION_H + ROW_PITCH if is_section else ROW_PITCH) > LIST_BOTTOM:
+			break
+		if is_section:
+			text(_list_layer, "quests:sec:%s" % str(b["label"]), Rect2(20, y + 3, 186, 12), str(b["label"]), INK_RED, "small", HORIZONTAL_ALIGNMENT_LEFT, false)
+			y += SECTION_H
 		else:
-			if y + ROW_H > max_y:
-				break
 			var ei := int(b["entry_idx"])
 			var q: Dictionary = quests[ei] as Dictionary
-			var st := str(q.get("status", "available"))
-			var pcol := PILL_DONE if st == "completed" else (PILL_ACTIVE if st == "active" else PILL_NEW)
-			_draw_list_row("quest:%s" % str(q.get("id", "")), y, str(q.get("title", "")), str(q.get("area_name", "")), str(q.get("pill_text", "")), pcol, ei == sel_q, ei)
-			y += ROW_H + ROW_GAP
+			_draw_list_row("quest:%s" % str(q.get("id", "")), y, str(q.get("title", "")), str(q.get("area_name", "")), str(q.get("pill_text", "")), _mark_ink(str(q.get("status", "available"))), ei == sel_q, ei)
+			y += ROW_PITCH
+		shown_to = bi
+	_mark_more(first > 0, shown_to < _quest_list_blocks.size() - 1)
 
-	# Right details panel for selected quest (§3a exact order)
 	var sq: Dictionary = quests[sel_q] as Dictionary
-	var qid := str(sq.get("id", ""))
-	var qtitle := str(sq.get("title", qid))
-	var src_prefix := "quest:%s:%s" % [qid, qtitle]
-	var dx := int(RECT_DETAIL_PANEL.position.x) + DETAIL_PAD_X
-	var dy := int(RECT_DETAIL_PANEL.position.y) + 14
-	var d_max_y := int(RECT_DETAIL_PANEL.end.y) - 12
-
-	dy += _add_text(_detail_layer, "%s:title" % src_prefix, Rect2(dx, dy, DETAIL_W, 20), qtitle, INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 2
-	var sub_line := "%s - %s - from %s" % [str(sq.get("kind_label", "Quest")), str(sq.get("area_name", "")), str(sq.get("giver_name", ""))]
-	dy += _add_text(_detail_layer, "%s:subtitle" % src_prefix, Rect2(dx, dy, DETAIL_W, 26), sub_line, INK_MUTED, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, true) + 6
-	_add_rule(_detail_layer, dx, dy, DETAIL_W)
-	dy += 10
-
+	var src := "quest:%s" % str(sq.get("id", ""))
 	var st := str(sq.get("status", "available"))
-	var sidx := int(sq.get("step_index", 0))
-	var scnt := maxi(1, int(sq.get("step_count", 1)))
+	var next_obj := str(sq.get("next_objective", ""))
 	if st == "active":
-		dy += _add_text(_detail_layer, "%s:now_hdr" % src_prefix, Rect2(dx, dy, DETAIL_W, 14), "NOW (STEP %d OF %d)" % [mini(sidx + 1, scnt), scnt], INK_YELLOW, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false) + 4
-		var obj_txt := str(sq.get("objective", ""))
-		if not obj_txt.is_empty():
-			dy += _add_text(_detail_layer, "%s:now_objective" % src_prefix, Rect2(dx, dy, DETAIL_W, OBJECTIVE_MAX_H), obj_txt, INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 6
+		_say("%s:now_objective" % src, "NOW", str(sq.get("objective", "")))
+		var step := "Step %d of %d" % [mini(int(sq.get("step_index", 0)) + 1, maxi(1, int(sq.get("step_count", 1)))), maxi(1, int(sq.get("step_count", 1)))]
 		var pln := str(sq.get("progress_line", ""))
-		if not pln.is_empty():
-			dy += _add_text(_detail_layer, "%s:progress" % src_prefix, Rect2(dx, dy, DETAIL_W, 28), pln, INK_GREEN, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, true) + 10
-		var next_obj := str(sq.get("next_objective", ""))
-		if not next_obj.is_empty():
-			dy += _add_text(_detail_layer, "%s:then_hdr" % src_prefix, Rect2(dx, dy, DETAIL_W, 14), "THEN", INK_MUTED, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false) + 3
-			dy += _add_text(_detail_layer, "%s:then_objective" % src_prefix, Rect2(dx, dy, DETAIL_W, OBJECTIVE_MAX_H), next_obj, INK_MUTED, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 10
+		_say("%s:progress" % src, "", step if pln.is_empty() else "%s\n%s" % [step, pln], INK_GREEN, "small")
+		_say("%s:then_objective" % src, "THEN", next_obj, INK_QUIET)
 	elif st == "available":
-		dy += _add_text(_detail_layer, "%s:avail_hdr" % src_prefix, Rect2(dx, dy, DETAIL_W, 14), "AVAILABLE", INK_YELLOW, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false) + 4
-		var talk_hint := "Speak with %s in %s." % [str(sq.get("giver_name", "")), str(sq.get("area_name", ""))]
-		dy += _add_text(_detail_layer, "%s:avail_hint" % src_prefix, Rect2(dx, dy, DETAIL_W, 34), talk_hint, INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 8
-		var first_obj := str(sq.get("next_objective", ""))
-		if not first_obj.is_empty():
-			dy += _add_text(_detail_layer, "%s:first_hdr" % src_prefix, Rect2(dx, dy, DETAIL_W, 14), "FIRST STEP", INK_MUTED, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false) + 3
-			dy += _add_text(_detail_layer, "%s:first_objective" % src_prefix, Rect2(dx, dy, DETAIL_W, OBJECTIVE_MAX_H), first_obj, INK_MUTED, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 10
+		_say("%s:avail_hint" % src, "NOW", "Speak with %s in %s." % [str(sq.get("giver_name", "")), str(sq.get("area_name", ""))])
+		_say("%s:first_objective" % src, "THEN", next_obj, INK_QUIET)
 	else:
 		var cday := int(sq.get("completed_game_day", 0))
-		var clbl := ("COMPLETED - DAY %d" % cday) if cday > 0 else "COMPLETED"
-		dy += _add_text(_detail_layer, "%s:done_hdr" % src_prefix, Rect2(dx, dy, DETAIL_W, 14), clbl, INK_GREEN, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false) + 10
+		_say("%s:done" % src, "DONE", ("Day %d" % cday) if cday > 0 else "Completed", INK_GREEN)
+	_say("%s:pays_body" % src, "PAYS", str(sq.get("pays_text", "")))
+	_say("%s:about_body" % src, "ABOUT", str(sq.get("summary", "")))
+	_lay_detail(src, str(sq.get("title", "")), "%s - %s - from %s" % [str(sq.get("kind_label", "Quest")), str(sq.get("area_name", "")), str(sq.get("giver_name", ""))])
 
-	var pays := str(sq.get("pays_text", ""))
-	if not pays.is_empty():
-		dy += _add_text(_detail_layer, "%s:pays_hdr" % src_prefix, Rect2(dx, dy, DETAIL_W, 14), "PAYS", INK_MUTED, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false) + 3
-		dy += _add_text(_detail_layer, "%s:pays_body" % src_prefix, Rect2(dx, dy, DETAIL_W, 48), pays, INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 10
 
-	var summary := str(sq.get("summary", ""))
-	if not summary.is_empty():
-		dy += _add_text(_detail_layer, "%s:about_hdr" % src_prefix, Rect2(dx, dy, DETAIL_W, 14), "ABOUT", INK_MUTED, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false) + 3
-		var rem_h := maxi(16, d_max_y - dy)
-		_add_text(_detail_layer, "%s:about_body" % src_prefix, Rect2(dx, dy, DETAIL_W, rem_h), summary, INK_MUTED, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
+func _list_height(from: int, to: int) -> int:
+	var h := 0
+	for bi in range(from, to + 1):
+		h += SECTION_H if str(_quest_list_blocks[bi].get("type", "")) == "section" else ROW_PITCH
+	return h
+
+
+static func _mark_ink(status: String) -> Color:
+	match status:
+		"completed", "finished": return INK_GREEN
+		"active", "entered", "open": return INK_BLUE
+		"available": return INK_RED
+	return INK_QUIET
 
 
 func _render_ledger_tab() -> void:
 	var cp: Dictionary = _snapshot.get("city_progress", {}) as Dictionary
-	var city_name := NeighbourhoodsRef.place_name(_place_id)
 	var fin_cnt := int(cp.get("finished_count", 0))
 	var tot_cnt := int(cp.get("total_count", 0))
-	var y := _draw_list_header(city_name, "%d of %d finished" % [fin_cnt, tot_cnt])
+	var y := _draw_list_header(NeighbourhoodsRef.place_name(_place_id), "%d of %d" % [fin_cnt, tot_cnt])
 	var hoods: Array = _tab_entries[1] as Array
 	if hoods.is_empty():
 		_render_empty_list(y, "ledger")
 		return
-
-	var sel := _sel_by_tab[1]
-	for i in range(hoods.size()):
-		var h: Dictionary = hoods[i] as Dictionary
+	var rows: Array = []
+	for h_v in hoods:
+		var h: Dictionary = h_v
 		var role := str(h.get("role", "inner"))
-		var role_lbl := "Finale neighbourhood" if role == "finale" else ("Gateway" if role == "gateway" else "Inner neighbourhood")
 		var slbl := str(h.get("state_label", "locked"))
-		var pill := "DONE" if slbl == "finished" else ("OPEN" if (slbl == "entered" or slbl == "open") else "LOCK")
-		var pcol := PILL_DONE if slbl == "finished" else (PILL_ACTIVE if pill == "OPEN" else PILL_NEW)
-		_draw_list_row("ledger:%s" % str(h.get("area_id", "")), y, str(h.get("name", "")), role_lbl, pill, pcol, i == sel, i)
-		y += ROW_H + ROW_GAP
+		rows.append(["ledger:%s" % str(h.get("area_id", "")), str(h.get("name", "")), "Finale neighbourhood" if role == "finale" else ("Gateway" if role == "gateway" else "Inner neighbourhood"), "DONE" if slbl == "finished" else ("OPEN" if slbl in ["entered", "open"] else "LOCK"), _mark_ink(slbl)])
+	_draw_plain_list(y, rows)
 
-	var sh: Dictionary = hoods[sel] as Dictionary
+	var sh: Dictionary = hoods[_sel_by_tab[1]] as Dictionary
 	var aid := str(sh.get("area_id", ""))
-	var dx := int(RECT_DETAIL_PANEL.position.x) + DETAIL_PAD_X
-	var dy := int(RECT_DETAIL_PANEL.position.y) + 14
-	var d_max_y := int(RECT_DETAIL_PANEL.end.y) - 12
-
-	dy += _add_text(_detail_layer, "ledger:%s:title" % aid, Rect2(dx, dy, DETAIL_W, 20), str(sh.get("name", "")), INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 2
-	var srole := str(sh.get("role", "inner")).capitalize()
-	var sstate := str(sh.get("state_label", "locked")).capitalize()
-	dy += _add_text(_detail_layer, "ledger:%s:sub" % aid, Rect2(dx, dy, DETAIL_W, 14), "%s neighbourhood - Status: %s" % [srole, sstate], INK_MUTED, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false) + 6
-	_add_rule(_detail_layer, dx, dy, DETAIL_W)
-	dy += 10
-
-	dy += _add_text(_detail_layer, "ledger:city_hdr", Rect2(dx, dy, DETAIL_W, 14), "CITY LEDGER", INK_YELLOW, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false) + 4
 	var finale_txt := "Complete" if bool(cp.get("city_complete", false)) else ("Open" if bool(cp.get("finale_open", false)) else "Opens at 5 finished")
-	var ribbon_txt := "Earned" if bool(cp.get("has_city_ribbon", false)) else "Not yet earned"
-	var picks := int(cp.get("first_picks_left", 0)) + int(cp.get("picks_left", 0))
-	var stats_lines: Array[String] = [
+	var stats: Array[String] = [
 		"Finished: %d of %d neighbourhoods" % [fin_cnt, tot_cnt],
 		"Camp stage: %d of 3" % int(cp.get("camp_stage", 0)),
 		"Finale: %s" % finale_txt,
-		"City ribbon: %s" % ribbon_txt,
-		"Waypost picks available: %d" % picks,
+		"City ribbon: %s" % ("Earned" if bool(cp.get("has_city_ribbon", false)) else "Not yet earned"),
+		"Waypost picks available: %d" % (int(cp.get("first_picks_left", 0)) + int(cp.get("picks_left", 0))),
 		"Current trip streak: %d" % int(cp.get("trip_streak", 0)),
 	]
-	for si in range(stats_lines.size()):
-		dy += _add_text(_detail_layer, "ledger:stat_%d" % si, Rect2(dx, dy, DETAIL_W, 18), stats_lines[si], INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 2
+	_say("ledger:stats", "CITY", "\n".join(PackedStringArray(stats)))
+	var mq_v: Variant = NeighbourhoodsRef.area(aid).get("main_quest", null)
+	if mq_v is Dictionary:
+		_say("ledger:%s:mq_title" % aid, "QUEST", str((mq_v as Dictionary).get("title", "")), INK_GREEN)
+		_say("ledger:%s:mq_sum" % aid, "", str((mq_v as Dictionary).get("summary", "")))
+	_lay_detail("ledger:%s" % aid, str(sh.get("name", "")), "%s neighbourhood - Status: %s" % [str(sh.get("role", "inner")).capitalize(), str(sh.get("state_label", "locked")).capitalize()])
 
-	var area_cfg := NeighbourhoodsRef.area(aid)
-	var mq_v: Variant = area_cfg.get("main_quest", null)
-	if mq_v is Dictionary and not (mq_v as Dictionary).is_empty():
-		var mq := mq_v as Dictionary
-		dy += 10
-		_add_rule(_detail_layer, dx, dy, DETAIL_W)
-		dy += 10
-		dy += _add_text(_detail_layer, "ledger:%s:mq_hdr" % aid, Rect2(dx, dy, DETAIL_W, 14), "MAIN QUEST", INK_MUTED, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false) + 3
-		dy += _add_text(_detail_layer, "ledger:%s:mq_title" % aid, Rect2(dx, dy, DETAIL_W, 20), str(mq.get("title", "")), INK_GREEN, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 4
-		var mq_sum := str(mq.get("summary", ""))
-		if not mq_sum.is_empty():
-			_add_text(_detail_layer, "ledger:%s:mq_sum" % aid, Rect2(dx, dy, DETAIL_W, maxi(16, d_max_y - dy)), mq_sum, INK_MUTED, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
+
+## What was written: its text, or its lines one under the other.
+static func _body_of(entry: Dictionary) -> String:
+	var body := str(entry.get("text", "")).strip_edges()
+	if body.is_empty() and entry.get("lines") is Array:
+		var joined: Array[String] = []
+		for lv in (entry["lines"] as Array):
+			joined.append(str(lv))
+		body = "\n".join(PackedStringArray(joined))
+	return body
 
 
 func _render_calder_logs_tab() -> void:
 	var cl_raw: Dictionary = _snapshot.get("calder_logs", {}) as Dictionary
-	var found := int(cl_raw.get("found_count", 0))
-	var tot := int(cl_raw.get("total_count", 0))
-	var y := _draw_list_header("Dr. Calder's Logs", "%d of %d" % [found, tot])
+	var y := _draw_list_header("Dr. Calder's Logs", "%d of %d" % [int(cl_raw.get("found_count", 0)), int(cl_raw.get("total_count", 0))])
 	var logs: Array = _tab_entries[2] as Array
 	if logs.is_empty():
 		_render_empty_list(y, "calder_logs")
 		return
+	var rows: Array = []
+	for le_v in logs:
+		var le: Dictionary = le_v
+		rows.append(["calder:%s" % str(le.get("entry_id", "")), str(le.get("title", "")), str(le.get("region", "")), "", INK])
+	_draw_plain_list(y, rows)
 
-	var sel := _sel_by_tab[2]
-	for i in range(logs.size()):
-		var le: Dictionary = logs[i] as Dictionary
-		_draw_list_row("calder:%s" % str(le.get("entry_id", "")), y, str(le.get("title", "")), str(le.get("region", "")), "DONE", PILL_DONE, i == sel, i)
-		y += ROW_H + ROW_GAP
-
-	var sl: Dictionary = logs[sel] as Dictionary
-	var lid := str(sl.get("entry_id", ""))
-	var dx := int(RECT_DETAIL_PANEL.position.x) + DETAIL_PAD_X
-	var dy := int(RECT_DETAIL_PANEL.position.y) + 14
-	var d_max_y := int(RECT_DETAIL_PANEL.end.y) - 12
-
-	dy += _add_text(_detail_layer, "calder:%s:title" % lid, Rect2(dx, dy, DETAIL_W, 20), str(sl.get("title", "")), INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 2
+	var sl: Dictionary = logs[_sel_by_tab[2]] as Dictionary
+	var src := "calder:%s" % str(sl.get("entry_id", ""))
 	var cday := int(sl.get("collected_game_day", 0))
-	var sub := "%s - Dr. Ruth Calder" % str(sl.get("region", "")) + ((" - Day %d" % cday) if cday > 0 else "")
-	dy += _add_text(_detail_layer, "calder:%s:sub" % lid, Rect2(dx, dy, DETAIL_W, 14), sub, INK_MUTED, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false) + 6
-	_add_rule(_detail_layer, dx, dy, DETAIL_W)
-	dy += 10
-
-	var rule_txt := str(sl.get("rule", "")).strip_edges()
-	if not rule_txt.is_empty():
-		dy += _add_text(_detail_layer, "calder:%s:rule_hdr" % lid, Rect2(dx, dy, DETAIL_W, 14), "FIELD NOTE", INK_YELLOW, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false) + 3
-		dy += _add_text(_detail_layer, "calder:%s:rule_body" % lid, Rect2(dx, dy, DETAIL_W, 36), rule_txt, INK_GREEN, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 8
-		_add_rule(_detail_layer, dx, dy, DETAIL_W)
-		dy += 10
-
-	var body := str(sl.get("text", "")).strip_edges()
-	if body.is_empty() and sl.get("lines") is Array:
-		var joined: Array[String] = []
-		for lv in (sl["lines"] as Array):
-			joined.append(str(lv))
-		body = "\n".join(PackedStringArray(joined))
-	_add_text(_detail_layer, "calder:%s:body" % lid, Rect2(dx, dy, DETAIL_W, maxi(16, d_max_y - dy)), body, INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
+	_say("%s:rule_body" % src, "", str(sl.get("rule", "")).strip_edges(), INK_GREEN)
+	_say("%s:body" % src, "", _body_of(sl))
+	_lay_detail(src, str(sl.get("title", "")), "%s - Dr. Ruth Calder" % str(sl.get("region", "")) + ((" - Day %d" % cday) if cday > 0 else ""))
 
 
 func _render_postcards_tab() -> void:
 	var pc_raw: Dictionary = _snapshot.get("postcards", {}) as Dictionary
-	var comp_label := str(pc_raw.get("completion_label", "0/0 Postcards"))
-	var y := _draw_list_header(comp_label, "")
+	var y := _draw_list_header(str(pc_raw.get("completion_label", "0/0 Postcards")), "")
 	var pcs: Array = _tab_entries[3] as Array
 	if pcs.is_empty():
 		_render_empty_list(y, "postcards")
 		return
+	var rows: Array = []
+	for pe_v in pcs:
+		var pe: Dictionary = pe_v
+		var mark := str(pe.get("postmark", ""))
+		rows.append(["postcard:%s" % str(pe.get("entry_id", "")), str(pe.get("title", "")).trim_prefix("Postcard — "), mark if not mark.is_empty() else str(pe.get("area_name", "")), "", INK])
+	_draw_plain_list(y, rows)
 
-	var sel := _sel_by_tab[3]
-	for i in range(pcs.size()):
-		var pe: Dictionary = pcs[i] as Dictionary
-		var sub := str(pe.get("postmark", ""))
-		if sub.is_empty():
-			sub = str(pe.get("area_name", ""))
-		_draw_list_row("postcard:%s" % str(pe.get("entry_id", "")), y, str(pe.get("title", "")), sub, "DONE", PILL_DONE, i == sel, i)
-		y += ROW_H + ROW_GAP
-
-	var sp: Dictionary = pcs[sel] as Dictionary
-	var pid := str(sp.get("entry_id", ""))
-	var dx := int(RECT_DETAIL_PANEL.position.x) + DETAIL_PAD_X
-	var dy := int(RECT_DETAIL_PANEL.position.y) + 14
-	var d_max_y := int(RECT_DETAIL_PANEL.end.y) - 12
-
-	dy += _add_text(_detail_layer, "postcard:%s:title" % pid, Rect2(dx, dy, DETAIL_W, 20), str(sp.get("title", "")), INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 2
-	var meta_parts: Array[String] = []
-	if not str(sp.get("postmark", "")).is_empty():
-		meta_parts.append(str(sp["postmark"]))
-	if not str(sp.get("spot_label", "")).is_empty():
-		meta_parts.append(str(sp["spot_label"]))
-	elif not str(sp.get("area_name", "")).is_empty():
-		meta_parts.append(str(sp["area_name"]))
-	if not meta_parts.is_empty():
-		dy += _add_text(_detail_layer, "postcard:%s:meta" % pid, Rect2(dx, dy, DETAIL_W, 26), " - ".join(PackedStringArray(meta_parts)), INK_MUTED, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, true) + 6
-	_add_rule(_detail_layer, dx, dy, DETAIL_W)
-	dy += 10
-
-	var body := str(sp.get("text", "")).strip_edges()
-	if body.is_empty() and sp.get("lines") is Array:
-		var lines_a: Array[String] = []
-		for lv in (sp["lines"] as Array):
-			lines_a.append(str(lv))
-		body = "\n".join(PackedStringArray(lines_a))
-	dy += _add_text(_detail_layer, "postcard:%s:body" % pid, Rect2(dx, dy, DETAIL_W, maxi(16, d_max_y - dy)), body, INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 12
-
+	var sp: Dictionary = pcs[_sel_by_tab[3]] as Dictionary
+	var src := "postcard:%s" % str(sp.get("entry_id", ""))
+	var meta: Array[String] = []
+	for part in [str(sp.get("postmark", "")), str(sp.get("spot_label", "")) if not str(sp.get("spot_label", "")).is_empty() else str(sp.get("area_name", ""))]:
+		if not part.is_empty():
+			meta.append(part)
+	_say("%s:body" % src, "", _body_of(sp))
 	if bool(pc_raw.get("completed_all", false)):
-		var pc_doc := QuestEngineRef.load_lore_dict(_place_id, "postcards.json")
-		var ctxt := str(pc_doc.get("completion_text", "")).strip_edges()
-		if not ctxt.is_empty() and dy + 32 <= d_max_y:
-			_add_rule(_detail_layer, dx, dy, DETAIL_W)
-			dy += 10
-			dy += _add_text(_detail_layer, "postcard:all_hdr", Rect2(dx, dy, DETAIL_W, 14), "COLLECTION COMPLETE", INK_GREEN, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false) + 3
-			_add_text(_detail_layer, "postcard:all_body", Rect2(dx, dy, DETAIL_W, maxi(16, d_max_y - dy)), ctxt, INK_MUTED, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
+		_say("postcard:all_body", "", str(QuestEngineRef.load_lore_dict(_place_id, "postcards.json").get("completion_text", "")).strip_edges(), INK_GREEN)
+	_lay_detail(src, str(sp.get("title", "")), " - ".join(PackedStringArray(meta)))
 
 
 func _render_intel_tab() -> void:
 	var city_name := NeighbourhoodsRef.place_name(_place_id)
-	var y := _draw_list_header(city_name, "Intel & Records")
+	var y := _draw_list_header(city_name, "")
 	var items: Array = _tab_entries[4] as Array
-	var sel := _sel_by_tab[4]
-	for i in range(items.size()):
-		var it: Dictionary = items[i] as Dictionary
-		_draw_list_row("intel:%s" % str(it["id"]), y, str(it["title"]), str(it["sub"]), str(it["pill"]), PILL_ACTIVE if i == sel else PILL_NEW, i == sel, i)
-		y += ROW_H + ROW_GAP
+	var rows: Array = []
+	for it_v in items:
+		var it: Dictionary = it_v
+		rows.append(["intel:%s" % str(it["id"]), str(it["title"]), str(it["sub"]), "", INK])
+	_draw_plain_list(y, rows)
 
-	var cur: Dictionary = items[sel] as Dictionary
+	var cur: Dictionary = items[_sel_by_tab[4]] as Dictionary
 	var iid := str(cur["id"])
-	var dx := int(RECT_DETAIL_PANEL.position.x) + DETAIL_PAD_X
-	var dy := int(RECT_DETAIL_PANEL.position.y) + 14
-	var d_max_y := int(RECT_DETAIL_PANEL.end.y) - 12
-
-	dy += _add_text(_detail_layer, "intel:%s:title" % iid, Rect2(dx, dy, DETAIL_W, 20), str(cur["title"]), INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 4
-	_add_rule(_detail_layer, dx, dy, DETAIL_W)
-	dy += 10
-
 	if iid == "familiarity":
 		var fam: Dictionary = cur["data"] as Dictionary
-		var days := int(fam.get("distinct_days", 0))
-		var tier := str(fam.get("tier", "unknown")).capitalize()
-		var mult := float(fam.get("encounter_multiplier", 1.0))
 		var lines: Array[String] = [
-			"Tier: %s" % tier,
-			"In-game days visited: %d" % days,
-			"Wild encounter rate: %d%%" % int(round(mult * 100.0)),
+			"Tier: %s" % str(fam.get("tier", "unknown")).capitalize(),
+			"In-game days visited: %d" % int(fam.get("distinct_days", 0)),
+			"Wild encounter rate: %d%%" % int(round(float(fam.get("encounter_multiplier", 1.0)) * 100.0)),
 			"Milestones: 1 day (Known), 3 days (Familiar), 10 days (Mastered).",
 			"Layout & items intel: %s" % ("Active" if bool(fam.get("reveal_layout_and_items", false)) else "Unlocks at 3 days"),
 			"Full map & exit intel: %s" % ("Active" if bool(fam.get("reveal_full_map_and_exit", false)) else "Unlocks at 10 days"),
 		]
 		for li in range(lines.size()):
-			dy += _add_text(_detail_layer, "intel:fam_%d" % li, Rect2(dx, dy, DETAIL_W, 36), lines[li], INK_WHITE if li < 3 else INK_MUTED, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 4
+			_say("intel:fam_%d" % li, "", lines[li], INK if li < 3 else INK_QUIET)
 	elif iid == "interiors":
-		var fi: Dictionary = cur["data"] as Dictionary
-		var cleared_arr: Array = fi.get("cleared_interiors", []) if fi.get("cleared_interiors") is Array else []
-		var cleared_set := {}
-		for cid_v in cleared_arr:
-			cleared_set[str(cid_v)] = true
-		var meta_ids := InteriorClearServiceRef.list_meta_interior_ids_for_place(_place_id)
-		dy += _add_text(_detail_layer, "intel:int_sum", Rect2(dx, dy, DETAIL_W, 18), "Cleared %d of %d signature & haunted interiors:" % [int(fi.get("cleared_count", 0)), meta_ids.size()], INK_YELLOW, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, false) + 6
-		if meta_ids.is_empty():
-			_add_text(_detail_layer, "intel:int_none", Rect2(dx, dy, DETAIL_W, 20), EMPTY_TAB_TEXT, INK_MUTED, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
-		else:
-			for mi in range(meta_ids.size()):
-				var mid_str := str(meta_ids[mi])
-				var is_clr := cleared_set.has(mid_str)
-				var disp := _interior_display_name(mid_str)
-				var status_txt := "Cleared" if is_clr else "Unexplored"
-				dy += _add_text(_detail_layer, "intel:int_%d" % mi, Rect2(dx, dy, DETAIL_W, 20), "%s - %s" % [disp, status_txt], INK_GREEN if is_clr else INK_MUTED, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 4
+		var cleared: Variant = (cur["data"] as Dictionary).get("cleared_interiors", [])
+		for mid in InteriorClearServiceRef.list_meta_interior_ids_for_place(_place_id):
+			var is_clr: bool = cleared is Array and (cleared as Array).has(str(mid))
+			_say("intel:int_%s" % str(mid), "", "%s - %s" % [_interior_display_name(str(mid)), "Cleared" if is_clr else "Unexplored"], INK_GREEN if is_clr else INK_QUIET)
+		if _blocks.is_empty():
+			_say("intel:int_none", "", EMPTY_TAB_TEXT, INK_QUIET)
 	else:
-		var tutors: Array = cur["data"] as Array
-		if tutors.is_empty():
-			_add_text(_detail_layer, "intel:tutors_none", Rect2(dx, dy, DETAIL_W, 20), "No move tutors recorded in %s yet." % city_name, INK_MUTED, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
-		else:
-			for ti in range(tutors.size()):
-				var td: Dictionary = tutors[ti] as Dictionary
-				var loc_name := _interior_display_name(str(td.get("interior_id", "")))
-				var ul := bool(td.get("unlocked", false))
-				var move_names: Array[String] = []
-				for mv_v in (td.get("moves", []) if td.get("moves") is Array else []):
-					var mid := int(mv_v)
-					if mid > 0:
-						move_names.append(TextTokensRef.resolve("{move:%d}" % mid, _cache_dir))
-				var hdr := "%s (%s)" % [loc_name, "Unlocked" if ul else "Locked"]
-				dy += _add_text(_detail_layer, "intel:tutor_%d_hdr" % ti, Rect2(dx, dy, DETAIL_W, 20), hdr, INK_GREEN if ul else INK_MUTED, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true) + 2
-				if not move_names.is_empty():
-					var mline := "Teaches: %s" % ", ".join(PackedStringArray(move_names))
-					dy += _add_text(_detail_layer, "intel:tutor_%d_moves" % ti, Rect2(dx, dy, DETAIL_W, maxi(16, d_max_y - dy)), mline, INK_WHITE if ul else INK_MUTED, "small", 13, HORIZONTAL_ALIGNMENT_LEFT, true) + 8
+		for td_v in (cur["data"] as Array):
+			var td: Dictionary = td_v
+			var ul := bool(td.get("unlocked", false))
+			var taught: Array[String] = []
+			for mv_v in (td.get("moves", []) if td.get("moves") is Array else []):
+				if int(mv_v) > 0:
+					taught.append("{move:%d}" % int(mv_v))
+			_say("intel:tutor_%s" % str(td.get("interior_id", "")), "", "%s (%s)" % [_interior_display_name(str(td.get("interior_id", ""))), "Unlocked" if ul else "Locked"], INK_GREEN if ul else INK_QUIET)
+			if not taught.is_empty():
+				_say("intel:tutor_moves", "", "Teaches: %s" % ", ".join(PackedStringArray(taught)), INK if ul else INK_QUIET)
+		if _blocks.is_empty():
+			_say("intel:tutors_none", "", "No move tutors recorded in %s yet." % city_name, INK_QUIET)
+	_lay_detail("intel:%s" % iid, str(cur["title"]), str(cur["sub"]))
 
 
-func _unhandled_input(event: InputEvent) -> void:
+## The page covers the whole screen and keeps every click to itself, so this has to be _input: _unhandled_input never sees the mouse (F244).
+func _input(event: InputEvent) -> void:
 	if not _is_open or not visible:
+		return
+	if leaves_by_mouse(event):
+		_consume()
 		return
 	if event is InputEventKey:
 		var ke := event as InputEventKey
@@ -1117,19 +830,21 @@ func _unhandled_input(event: InputEvent) -> void:
 					select_entry(_sel_by_tab[_tab_idx] - 1)
 				KEY_DOWN, KEY_S:
 					select_entry(_sel_by_tab[_tab_idx] + 1)
-		if get_viewport() != null:
-			get_viewport().set_input_as_handled()
+				KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z:
+					turn_page()
+		_consume()
 	elif event is InputEventMouseButton:
 		var mb := event as InputEventMouseButton
 		if mb.pressed and mb.button_index == MOUSE_BUTTON_LEFT:
-			var pt := mb.position
-			for ti in range(_tab_rects.size()):
-				if _tab_rects[ti].has_point(pt):
+			var pt := on_page(mb.position)
+			if DETAIL.has_point(pt):
+				turn_page()
+			for ti in range(TABS.size()):
+				if tab_rect(ti).has_point(pt):
 					switch_tab(ti)
 					break
 			for hit in _visible_row_hits:
 				if (hit["rect"] as Rect2).has_point(pt):
 					select_entry(int(hit["entry_idx"]))
 					break
-		if get_viewport() != null:
-			get_viewport().set_input_as_handled()
+		_consume()

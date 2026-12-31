@@ -1,59 +1,40 @@
 class_name GardenScreen
-extends Control
+extends "res://ui/sheet_screen.gd"
 
-## game/ui/garden_screen.gd — The Berry Garden (Item 191 / M253, Decisions 121 & 143).
-## Look A: soil squares over Home dimmed to 40%, 1:1 Emerald bitmap font, PC Box dark panels.
-## Owns keyboard while open (F137); cached StyleBoxFlat panels + synchronous child cleanup.
+## game/ui/garden_screen.gd — the Berry Garden: eight plots of soil on the grass, what the chosen one says, and the four things to do (Item 191, Decisions 121, 143 and 185)
+## The page, its windows and its letters are sheet_screen.gd's. The plants are drawn here.
 
-const AssetDBRef := preload("res://rom/asset_db.gd")
-const EmeraldFontRef := preload("res://ui/emerald_font.gd")
-const TextTokensRef := preload("res://ui/text_tokens.gd")
-const BattleAudioRef := preload("res://ui/battle_audio.gd")
 const ItemIconsRef := preload("res://ui/item_icons.gd")
 const GardenServiceRef := preload("res://home/garden_service.gd")
 
-signal closed()
-signal anim_cue(cue_name: String, payload: Dictionary)
-
 const MODE_BROWSE := "browse"; const MODE_PICKER := "picker"; const MODE_MESSAGE := "message"
 
-const RECT_MAIN := Rect2(100, 28, 760, 584)
-const PLOT_X0 := 120; const PLOT_Y0 := 66; const PLOT_SIZE := 168; const PLOT_PITCH := 184
-const RECT_DETAIL := Rect2(120, 434, 720, 160)
-const RECT_PICKER := Rect2(240, 110, 480, 420)
-const RECT_MSG := Rect2(180, 452, 600, 112)
-const PICKER_VISIBLE_ROWS := 9
-
+const GROUND := Color8(120, 192, 112, 255); const STRIPE := Color8(132, 204, 124, 255)
+const HINT_INK := Color8(32, 70, 32, 255); const HINT_SHADOW := Color8(158, 220, 148, 255)
+const TITLE := Rect2(8, 4, 464, 28)
+const PLOT := Rect2(8, 35, 113, 83); const PLOT_PITCH := Vector2(117, 86)
+const SAYS := Rect2(8, 207, 324, 91); const TO_DO := Rect2(336, 207, 136, 91)
+const PICKER := Rect2(96, 34, 288, 36); const PICKER_VISIBLE_ROWS := 9; const PICKER_ROW := 20
 const BTN_LABELS: Array[String] = ["WATER", "PLANT", "PICK", "CLOSE"]
-const BTN_X0 := 226; const BTN_Y := 554; const BTN_W := 112; const BTN_H := 30; const BTN_PITCH := 132
 const HINT_TEXT := "Arrows  choose a plot        Enter  act        X  close"
+const HINT_PICKER := "Up / Down  choose        Enter  plant        X  cancel"
 
-const FILL_DIM := Color(0.0, 0.0, 0.0, 0.60)
-const FILL_PANEL := Color8(18, 22, 34, 255); const EDGE_PANEL := Color8(110, 120, 150, 255)
-const FILL_BUTTON := Color8(44, 50, 68, 255); const EDGE_BUTTON := Color8(96, 106, 134, 255)
-const FILL_HIGHLIGHT := Color8(70, 66, 60, 255); const EDGE_CURSOR := Color8(255, 115, 49, 255)
-const FILL_SOIL := Color8(96, 70, 50, 255); const FILL_FURROW := Color8(74, 52, 36, 255)
-const FILL_LABEL_BG := Color8(24, 28, 40, 230); const FILL_READY_BG := Color8(40, 104, 68, 255)
-const RULE_COLOR := Color8(68, 76, 102, 255)
+const SOIL := Color8(184, 128, 80, 255); const SOIL_LIT := Color8(216, 168, 112, 255); const SOIL_DARK := Color8(144, 96, 56, 255); const SOIL_LINE := Color8(96, 64, 40, 255)
+const PICK_EDGE := Color8(255, 136, 40, 255)
+const TAG := Color8(248, 248, 240, 255); const TAG_READY := Color8(200, 244, 176, 255)
+const LEAF := [Color8(24, 72, 40, 255), Color8(48, 120, 56, 255), Color8(80, 168, 72, 255), Color8(136, 216, 104, 255)]      # its edge, in the shade, in the light, where the sun falls
+## Each plant is a few round clumps of leaves on a stem: across, down, how wide. The ones named last lie in front.
+const SPROUT: Array = [[11, 9, 5], [21, 9, 5]]
+const GROWING: Array = [[16, 9, 7], [8, 16, 7], [24, 16, 7], [16, 18, 7]]
+const GROWN: Array = [[27, 12, 10], [45, 12, 10], [13, 20, 10], [59, 20, 10], [36, 17, 12], [24, 27, 9], [48, 27, 9]]
 
-const INK_WHITE := Color8(255, 255, 255, 255); const SHADOW_DARK := Color8(40, 40, 56, 255)
-const INK_MUTED := Color8(168, 172, 190, 255); const INK_DISABLED := Color8(102, 108, 128, 255)
-const INK_WATER := Color8(112, 200, 255, 255); const INK_READY := Color8(152, 255, 184, 255)
-const INK_ORANGE := Color8(255, 160, 88, 255)
-
-var _db: Object = null; var _cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR; var _no_rom: bool = false
 var _game_day_override: int = -1; var _game_day: int = 1
-var _battle_audio: Node = null; var _owned_audio: Node = null
-
 var _mode: String = MODE_BROWSE; var _plot_idx: int = 0
 var _plots: Array[Dictionary] = []; var _bag_berries: Array[Dictionary] = []
 var _picker_idx: int = 0; var _picker_scroll: int = 0
-var _message_text: String = ""; var _last_message: String = ""; var _is_open: bool = false
-
-var _canvas: Control = null; var _main_layer: Control = null; var _overlay_layer: Control = null
-var _panel_styles: Dictionary = {}; var _sprout_tex: ImageTexture = null; var _drop_tex: ImageTexture = null
-var _text_audit: Array[Dictionary] = []
-var _plot_hits: Array[Dictionary] = []; var _btn_hits: Array[Dictionary] = []; var _picker_hits: Array[Dictionary] = []
+var _message_text: String = ""; var _last_message: String = ""
+var _main_layer: Control = null; var _over_layer: Control = null
+var _art: Dictionary = {}            # the plants and the drop, once drawn
 
 
 static func open_overlay(host: Node, db: Object, underlying_view: Node = null, opts: Dictionary = {}) -> Control:
@@ -87,137 +68,66 @@ static func open_overlay(host: Node, db: Object, underlying_view: Node = null, o
 	return screen
 
 
-func _ready() -> void:
-	position = Vector2.ZERO; size = Vector2(960.0, 640.0)
-	mouse_filter = Control.MOUSE_FILTER_STOP; focus_mode = Control.FOCUS_NONE
-	_build_root_once(); _release_stale_focus()
-
-func set_battle_audio(ba: Node) -> void: _battle_audio = ba
-
 func _emit_sfx(cue_name: String) -> void:
-	anim_cue.emit(cue_name, {"screen": "garden", "plot": _plot_idx, "mode": _mode})
-	var ba := _battle_audio
-	if ba == null:
-		if _owned_audio == null:
-			_owned_audio = BattleAudioRef.new(); _owned_audio.name = "GardenAudio"; add_child(_owned_audio)
-		ba = _owned_audio
-	if ba != null and is_instance_valid(ba) and ba.has_method("handle_cue"):
-		ba.call("handle_cue", cue_name, {"screen": "garden"})
+	sound(cue_name, "garden", {"plot": _plot_idx, "mode": _mode})
 
-func _release_stale_focus() -> void:
-	if is_inside_tree() and get_viewport() != null:
-		var owner := get_viewport().gui_get_focus_owner()
-		if owner != null: owner.release_focus()
+func _build_page_once() -> void:
+	if _page != null: return
+	make_page(GROUND, STRIPE)
+	_main_layer = make_layer("MainLayer"); _over_layer = make_layer("OverLayer")
 
-func _build_root_once() -> void:
-	if _canvas != null: return
-	_canvas = Control.new()
-	_canvas.name = "GardenCanvas"; _canvas.size = Vector2(960.0, 640.0)
-	_canvas.mouse_filter = Control.MOUSE_FILTER_IGNORE; _canvas.focus_mode = Control.FOCUS_NONE
-	add_child(_canvas)
-	var dim := ColorRect.new()
-	dim.name = "DimBackdrop"; dim.size = Vector2(960.0, 640.0); dim.color = FILL_DIM
-	dim.mouse_filter = Control.MOUSE_FILTER_IGNORE; _canvas.add_child(dim)
-	_main_layer = _make_layer("MainLayer"); _overlay_layer = _make_layer("OverlayLayer")
+func _keep(key: String, img: Image) -> Texture2D:
+	_art[key] = ImageTexture.create_from_image(img)
+	return _art[key] as Texture2D
 
-func _make_layer(nm: String) -> Control:
-	var c := Control.new()
-	c.name = nm; c.size = Vector2(960.0, 640.0)
-	c.mouse_filter = Control.MOUSE_FILTER_IGNORE; c.focus_mode = Control.FOCUS_NONE
-	_canvas.add_child(c); return c
+## A bed of loose soil: rows of ridges, lit along the top and dark in the furrow, with a few clods; its corners are round.
+func _soil(chosen: bool) -> Texture2D:
+	var key := "soil%s" % chosen
+	if _art.has(key): return _art[key] as Texture2D
+	var w := int(PLOT.size.x); var h := int(PLOT.size.y); var img := Image.create(w, h, false, Image.FORMAT_RGBA8); var edge := PICK_EDGE if chosen else SOIL_LIT
+	for y in h:
+		for x in w:
+			var corner := mini(x, w - 1 - x) + mini(y, h - 1 - y); var rim := mini(mini(x, w - 1 - x), mini(y, h - 1 - y))
+			if corner < 4: continue
+			var ridge := posmod(y + int(round(sin(x * 0.42) * 1.2)), 11); var clod := posmod(x * 37 + y * 101 + x * y * 7, 53)
+			var ink: Color = SOIL_LIT if ridge == 0 else (SOIL_DARK if ridge >= 9 else SOIL)
+			if clod == 0 and ridge < 8: ink = SOIL_DARK
+			elif clod == 1 and ridge < 8: ink = SOIL_LIT
+			if rim == 0 or corner == 4: ink = SOIL_LINE
+			elif rim <= 2 or corner <= 7: ink = edge
+			elif rim == 3 or corner == 8: ink = SOIL_LINE
+			img.set_pixel(x, y, ink)
+	return _keep(key, img)
 
-func _get_panel_style(fill: Color, edge: Color, border_w: int = 1) -> StyleBoxFlat:
-	var key := "%s|%s|%d" % [fill.to_html(true), edge.to_html(true), border_w]
-	if _panel_styles.has(key): return _panel_styles[key] as StyleBoxFlat
-	var sb := StyleBoxFlat.new()
-	sb.bg_color = fill; sb.border_color = edge
-	sb.set_border_width_all(maxi(1, border_w)); sb.set_corner_radius_all(1); sb.anti_aliasing = false
-	_panel_styles[key] = sb; return sb
+func _plant(key: String, clumps: Array, wide: int, tall: int) -> Texture2D:
+	if _art.has(key): return _art[key] as Texture2D
+	var img := Image.create(wide, tall + 5, false, Image.FORMAT_RGBA8); var mid := wide / 2
+	for x in range(mid - 11, mid + 11):                                  # the heap of soil it stands in
+		var lift := int(round(4.0 * sqrt(maxf(0.0, 1.0 - pow((x - mid + 0.5) / 11.0, 2.0)))))
+		for y in range(tall - lift, tall + lift): img.set_pixel(x, y, SOIL_LIT if y == tall - lift else (SOIL_LINE if y == tall + lift - 1 else SOIL_DARK))
+	for y in range(8, tall): for x in range(mid - 2, mid + 2): img.set_pixel(x, y, LEAF[0] if x in [mid - 2, mid + 1] else LEAF[1])
+	for c in clumps:
+		for y in range(maxi(0, c[1] - c[2]), mini(tall, c[1] + c[2] + 1)):
+			for x in range(maxi(0, c[0] - c[2]), mini(wide, c[0] + c[2] + 1)):
+				var far := Vector2(x - c[0], y - c[1]).length() + (0.7 if c[2] > 6 and posmod(x + y, 5) == 0 else 0.0)
+				if far > c[2]: continue
+				var lit := float(c[0] - x + c[1] - y) / float(c[2])
+				img.set_pixel(x, y, LEAF[0] if far > c[2] - 1.2 else (LEAF[3] if lit > 0.55 else (LEAF[2] if lit > -0.35 else LEAF[1])))
+	return _keep(key, img)
 
-func _add_panel(parent: Control, rect: Rect2, fill: Color, edge: Color, border_w: int = 1) -> Panel:
-	var pnl := Panel.new()
-	pnl.position = rect.position; pnl.size = rect.size
-	pnl.mouse_filter = Control.MOUSE_FILTER_IGNORE; pnl.focus_mode = Control.FOCUS_NONE
-	pnl.add_theme_stylebox_override("panel", _get_panel_style(fill, edge, border_w))
-	parent.add_child(pnl); return pnl
-
-func _add_rect(parent: Control, rect: Rect2, col: Color) -> ColorRect:
-	var cr := ColorRect.new()
-	cr.position = rect.position; cr.size = rect.size; cr.color = col
-	cr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	parent.add_child(cr); return cr
-
-func _add_tex(parent: Control, rect: Rect2, tex: Texture2D, alpha: float = 1.0) -> TextureRect:
-	var tr := TextureRect.new()
-	tr.position = rect.position; tr.size = rect.size
-	tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE; tr.stretch_mode = TextureRect.STRETCH_SCALE
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr.modulate = Color(1.0, 1.0, 1.0, alpha); tr.texture = tex
-	parent.add_child(tr); return tr
-
-func _add_text(parent: Control, source: String, rect: Rect2, raw_text: String, fg: Color = INK_WHITE, style: String = "normal", line_height: int = 0, align: int = HORIZONTAL_ALIGNMENT_LEFT, wrap: bool = true) -> int:
-	var text := TextTokensRef.resolve(raw_text, _cache_dir)
-	var box_w := maxi(1, int(rect.size.x)); var box_h := int(rect.size.y)
-	var has_rom := EmeraldFontRef.has_rom_font(_cache_dir, _no_rom)
-	var lh := line_height if line_height > 0 else (((12 if style == "small" else 15) + 1) if has_rom else 11)
-	var lines: Array[String] = []
-	if wrap: lines = EmeraldFontRef.wrap_lines(text, box_w, style, _cache_dir, _no_rom)
-	else: lines.append(text)
-	var max_w := 0
-	for ln in lines: max_w = maxi(max_w, EmeraldFontRef.measure_text(ln, style, _cache_dir, _no_rom))
-	var cell_h := ((12 if style == "small" else 15) if has_rom else 10)
-	var measured_h := maxi(cell_h, (lines.size() - 1) * lh + cell_h)
-	_text_audit.append({
-		"source": source, "text": text, "box_w": box_w, "box_h": box_h,
-		"measured_w": max_w, "measured_h": measured_h,
-		"overflow_w": max_w > box_w, "overflow_h": box_h > 0 and measured_h > box_h,
-	})
-	var tr := TextureRect.new()
-	tr.position = rect.position; tr.stretch_mode = TextureRect.STRETCH_KEEP
-	tr.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST; tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	tr.texture = EmeraldFontRef.render_text_texture("\n".join(lines), fg, SHADOW_DARK, style, box_w, lh, align, _cache_dir, _no_rom)
-	parent.add_child(tr); return measured_h
-
-func _clear_children(parent: Control) -> void:
-	for ch in parent.get_children():
-		parent.remove_child(ch); ch.free()
-
-func _get_sprout_tex() -> ImageTexture:
-	if _sprout_tex != null: return _sprout_tex
-	var img := Image.create(16, 16, false, Image.FORMAT_RGBA8); img.fill(Color(0, 0, 0, 0))
-	var dark := Color8(32, 76, 36, 255); var leaf := Color8(92, 196, 84, 255); var hi := Color8(164, 236, 128, 255)
-	var stem := Color8(64, 148, 60, 255); var mound := Color8(64, 44, 30, 255)
-	for x in range(4, 12): img.set_pixel(x, 14, mound); img.set_pixel(x, 13, mound)
-	for x in range(5, 11): img.set_pixel(x, 12, mound)
-	for y in range(7, 13): img.set_pixel(7, y, dark); img.set_pixel(8, y, stem)
-	for pt in [[3,6,dark],[4,5,dark],[5,5,dark],[6,6,dark],[4,6,hi],[5,6,leaf],[4,7,leaf],[5,7,leaf],[6,7,dark],[3,7,dark],
-		[9,6,dark],[10,5,dark],[11,5,dark],[12,6,dark],[10,6,leaf],[11,6,hi],[9,7,dark],[10,7,leaf],[11,7,leaf],[12,7,dark]]:
-		img.set_pixel(int(pt[0]), int(pt[1]), pt[2] as Color)
-	_sprout_tex = ImageTexture.create_from_image(img); return _sprout_tex
-
-func _get_drop_tex() -> ImageTexture:
-	if _drop_tex != null: return _drop_tex
-	var img := Image.create(10, 12, false, Image.FORMAT_RGBA8); img.fill(Color(0, 0, 0, 0))
-	var out_c := Color8(24, 72, 136, 255); var fill_c := Color8(80, 184, 248, 255); var hi_c := Color8(184, 236, 255, 255)
-	var shape: Array[String] = [
-		"....oo....", "...oFFo...", "...oFFo...", "..oFHFo...", "..oHFFo...", ".oHFFFFo..",
-		".oFFFFFo..", ".oFFFFFo..", ".oFFFFFo..", "..oFFFo...", "...ooo....", "..........",
-	]
-	for y in range(12):
-		for x in range(10):
-			var ch := shape[y].substr(x, 1)
-			if ch == "o": img.set_pixel(x, y, out_c)
-			elif ch == "F": img.set_pixel(x, y, fill_c)
-			elif ch == "H": img.set_pixel(x, y, hi_c)
-	_drop_tex = ImageTexture.create_from_image(img); return _drop_tex
+func _drop() -> Texture2D:
+	if _art.has("drop"): return _art["drop"] as Texture2D
+	var rows: Array[String] = ["...k...", "..kwk..", "..kbk..", ".kwbbk.", ".kbbbk.", "kwbbbbk", "kwbbbbk", "kbbbbbk", ".kbbbk.", "..kkk.."]
+	var img := Image.create(7, 10, false, Image.FORMAT_RGBA8); var inks := {"k": Color8(24, 72, 136, 255), "b": Color8(80, 176, 248, 255), "w": Color8(192, 236, 255, 255)}
+	for y in 10: for x in 7: img.set_pixel(x, y, inks.get(rows[y][x], Color(0, 0, 0, 0)))
+	return _keep("drop", img)
 
 func open_for_db(db: Object, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR, no_rom: bool = false, game_day: int = -1) -> void:
-	_db = db; _cache_dir = cache_dir if not cache_dir.strip_edges().is_empty() else AssetDBRef.DEFAULT_CACHE_DIR
-	_no_rom = no_rom; _game_day_override = game_day
-	_build_root_once(); _release_stale_focus()
+	use_cache(db, cache_dir, no_rom); _game_day_override = game_day
+	_build_page_once(); _release_stale_focus()
 	_plot_idx = 0; _picker_idx = 0; _picker_scroll = 0; _mode = MODE_BROWSE
 	_message_text = ""; _last_message = ""; _is_open = true; visible = true
-	_reload_state(); _render_all(); _emit_sfx("menu_confirm")
+	_reload_state(); _refresh_all(); _emit_sfx("menu_confirm")
 
 func close() -> void:
 	if not _is_open: return
@@ -230,19 +140,12 @@ func get_game_day() -> int: return _game_day
 func get_last_message() -> String: return _last_message
 func get_picker_index() -> int: return _picker_idx
 func get_bag_berries() -> Array[Dictionary]: return _bag_berries.duplicate(true)
-func get_text_audit() -> Array[Dictionary]: return _text_audit.duplicate(true)
 
 func get_selected_plot() -> Dictionary:
 	return (_plots[_plot_idx] as Dictionary).duplicate(true) if (_plot_idx >= 0 and _plot_idx < _plots.size()) else {}
 
-func get_overflow_entries() -> Array[Dictionary]:
-	var out: Array[Dictionary] = []
-	for e in _text_audit:
-		if bool(e.get("overflow_w", false)) or bool(e.get("overflow_h", false)): out.append(e)
-	return out
-
 func select_plot(idx: int) -> void:
-	_plot_idx = clampi(idx, 0, GardenServiceRef.PLOT_COUNT - 1); _render_all()
+	_plot_idx = clampi(idx, 0, GardenServiceRef.PLOT_COUNT - 1); _refresh_all()
 
 func is_action_enabled(action: String) -> bool:
 	var ps := get_selected_plot()
@@ -261,13 +164,13 @@ func _reload_state() -> void:
 
 func _show_message(msg: String) -> void:
 	_message_text = TextTokensRef.resolve(msg, _cache_dir); _last_message = _message_text
-	_mode = MODE_MESSAGE; _reload_state(); _render_all()
+	_mode = MODE_MESSAGE; _reload_state(); _refresh_all()
 
 func _run_action(action: String) -> void:
 	if action == "CLOSE": close(); return
 	if not is_action_enabled(action): _emit_sfx("menu_cancel"); return
 	if action == "PLANT":
-		_picker_idx = 0; _picker_scroll = 0; _mode = MODE_PICKER; _emit_sfx("menu_confirm"); _render_all()
+		_picker_idx = 0; _picker_scroll = 0; _mode = MODE_PICKER; _emit_sfx("menu_confirm"); _refresh_all()
 	elif action == "WATER":
 		var wres := GardenServiceRef.water(_db, _plot_idx, _game_day)
 		if bool(wres.get("ok", false)): _emit_sfx("menu_confirm"); _show_message(str(wres["message"]))
@@ -278,10 +181,8 @@ func _run_action(action: String) -> void:
 		else: _emit_sfx("menu_cancel")
 
 func _activate_plot_default_action() -> void:
-	var ps := get_selected_plot(); var st := str(ps.get("state", "empty"))
-	if st == "empty": _run_action("PLANT")
-	elif st == "ready": _run_action("PICK")
-	elif bool(ps.get("can_water", false)): _run_action("WATER")
+	var act := _default_action(get_selected_plot())
+	if act != "": _run_action(act)
 	else: _emit_sfx("menu_cancel")
 
 func _confirm_picker_plant() -> void:
@@ -289,7 +190,7 @@ func _confirm_picker_plant() -> void:
 	var bid := int((_bag_berries[_picker_idx] as Dictionary).get("item_id", 0))
 	var res := GardenServiceRef.plant(_db, _plot_idx, bid, _game_day, _cache_dir)
 	if bool(res.get("ok", false)): _emit_sfx("menu_confirm"); _show_message(str(res["message"]))
-	else: _mode = MODE_BROWSE; _emit_sfx("menu_cancel"); _render_all()
+	else: _mode = MODE_BROWSE; _emit_sfx("menu_cancel"); _refresh_all()
 
 static func format_plot_title(ps: Dictionary) -> String:
 	var st := str(ps.get("state", "empty")); var bid := int(ps.get("berry_item_id", 0))
@@ -318,143 +219,113 @@ static func format_plot_badge(ps: Dictionary) -> String:
 	var dl := int(ps.get("days_left", 1))
 	return "1 DAY LEFT" if dl == 1 else ("%d DAYS LEFT" % dl)
 
-func _render_all() -> void:
-	_text_audit.clear(); _plot_hits.clear(); _btn_hits.clear(); _picker_hits.clear()
-	_clear_children(_main_layer); _clear_children(_overlay_layer)
-	_render_main_panel()
-	if _mode == MODE_PICKER: _render_picker()
-	elif _mode == MODE_MESSAGE: _render_message()
+func _default_action(ps: Dictionary) -> String:
+	match str(ps.get("state", "empty")):
+		"empty": return "PLANT"
+		"ready": return "PICK"
+	return "WATER" if bool(ps.get("can_water", false)) else ""
 
-func _render_main_panel() -> void:
-	_add_panel(_main_layer, RECT_MAIN, FILL_PANEL, EDGE_PANEL, 2)
-	var planted_n := 0
-	for p in _plots:
-		if str(p.get("state", "empty")) != "empty": planted_n += 1
-	_add_text(_main_layer, "garden:title", Rect2(120, 40, 260, 18), "BERRY GARDEN", INK_WHITE, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-	_add_text(_main_layer, "garden:status", Rect2(400, 42, 440, 14), "Day %d - %d of 8 plots planted" % [_game_day, planted_n], INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_RIGHT, false)
+func plot_rect(i: int) -> Rect2:
+	return Rect2(PLOT.position + PLOT_PITCH * Vector2(i % 4, i / 4), PLOT.size)
 
-	for i in range(GardenServiceRef.PLOT_COUNT):
-		var col := i % 4; var row := i / 4
-		var px := PLOT_X0 + col * PLOT_PITCH; var py := PLOT_Y0 + row * PLOT_PITCH
-		var pr := Rect2(px, py, PLOT_SIZE, PLOT_SIZE); var is_sel := (i == _plot_idx)
-		_add_panel(_main_layer, pr, FILL_SOIL, EDGE_CURSOR if is_sel else EDGE_BUTTON, 2 if is_sel else 1)
-		_plot_hits.append({"rect": pr, "plot_idx": i})
-		for fy in [34, 58, 82, 106, 128]:
-			_add_rect(_main_layer, Rect2(px + 6, py + fy, PLOT_SIZE - 12, 2), FILL_FURROW)
-		var ps: Dictionary = _plots[i] if i < _plots.size() else {}
-		var st := str(ps.get("state", "empty")); var bid := int(ps.get("berry_item_id", 0))
-		if st == "planted":
-			_add_tex(_main_layer, Rect2(px + 60, py + 44, 48, 48), _get_sprout_tex(), 1.0)
-		elif (st == "growing" or st == "ready") and bid > 0:
-			var btex := ItemIconsRef.icon_for(bid, _cache_dir, _no_rom)
-			if btex != null:
-				var ts := btex.get_size(); var sw := mini(96, int(ts.x) * 3); var sh := mini(96, int(ts.y) * 3)
-				_add_tex(_main_layer, Rect2(px + (PLOT_SIZE - sw) / 2, py + 24 + (108 - sh) / 2, sw, sh), btex, 1.0 if st == "ready" else 0.45)
-		if bool(ps.get("watered_today", false)):
-			_add_tex(_main_layer, Rect2(px + 8, py + 8, 10, 12), _get_drop_tex(), 1.0)
-			_add_text(_main_layer, "plot:%d:watered" % i, Rect2(px + 22, py + 9, 96, 12), "WATERED", INK_WATER, "small", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-		var badge_r := Rect2(px + 6, py + 140, 156, 22)
-		var is_ready := (st == "ready")
-		_add_panel(_main_layer, badge_r, FILL_READY_BG if is_ready else FILL_LABEL_BG, EDGE_PANEL, 1)
-		_add_text(_main_layer, "plot:%d:badge" % i, Rect2(badge_r.position.x + 4, badge_r.position.y + 5, badge_r.size.x - 8, 14), format_plot_badge(ps), INK_READY if is_ready else (INK_MUTED if st == "empty" else INK_WHITE), "small", 0, HORIZONTAL_ALIGNMENT_CENTER, false)
+func _where() -> Array: return [_plot_idx, _picker_idx]
 
-	# Details panel (120, 434, 720, 160)
-	_add_panel(_main_layer, RECT_DETAIL, FILL_PANEL, EDGE_BUTTON, 1)
+func _refresh_all() -> void:
+	_text_audit.clear(); _hits.clear()
+	clear_layer(_main_layer); clear_layer(_over_layer)
+	window(_main_layer, TITLE)
+	text(_main_layer, "garden:title", Rect2(20, 10, 200, 16), "BERRY GARDEN", INK_BLUE, "normal", HORIZONTAL_ALIGNMENT_LEFT, false)
+	var planted := _plots.filter(func(p: Dictionary) -> bool: return str(p.get("state", "empty")) != "empty").size()
+	text(_main_layer, "garden:status", Rect2(220, 12, 240, 13), "Day %d - %d of 8 plots planted" % [_game_day, planted], INK_QUIET, "small", HORIZONTAL_ALIGNMENT_RIGHT, false)
+	for i in range(GardenServiceRef.PLOT_COUNT): _render_plot(i, _plots[i] if i < _plots.size() else {})
+	if _mode == MODE_MESSAGE: _render_message(); return
 	var cur := get_selected_plot()
-	_add_text(_main_layer, "detail:title", Rect2(134, 444, 692, 18), format_plot_title(cur), INK_WHITE, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-	_add_text(_main_layer, "detail:body", Rect2(134, 468, 692, 76), format_plot_body(cur), INK_MUTED, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
+	window(_main_layer, SAYS); window(_main_layer, TO_DO)
+	text(_main_layer, "detail:title", Rect2(20, 213, 302, 16), format_plot_title(cur), INK_BLUE, "normal", HORIZONTAL_ALIGNMENT_LEFT, false)
+	text(_main_layer, "detail:body", Rect2(20, 229, 302, 63), format_plot_body(cur))
+	for i in BTN_LABELS.size():
+		var act := BTN_LABELS[i]; var on := is_action_enabled(act)
+		var at := TO_DO.position + Vector2(22 + 60 * (i % 2), 22 + 32 * (i / 2))
+		text(_main_layer, "btn:%s" % act, Rect2(at, Vector2(44, 16)), act, INK if on else INK_OFF, "normal", HORIZONTAL_ALIGNMENT_LEFT, false)
+		if on and act == _default_action(cur): arrow_at(_main_layer, at + Vector2(-10, 0))
+		if on: touch(Rect2(at - Vector2(12, 7), Vector2(58, 30)), _run_action.bind(act))
+	if _mode == MODE_PICKER: _render_picker()
+	else: hint(_main_layer, "garden:hint", HINT_TEXT, HINT_INK, HINT_SHADOW)
 
-	var default_act := "PLANT" if str(cur.get("state", "empty")) == "empty" else ("PICK" if str(cur.get("state", "empty")) == "ready" else ("WATER" if bool(cur.get("can_water", false)) else ""))
-	for bi in range(BTN_LABELS.size()):
-		var act := BTN_LABELS[bi]; var enabled := is_action_enabled(act); var is_def := (act == default_act and enabled)
-		var br := Rect2(BTN_X0 + bi * BTN_PITCH, BTN_Y, BTN_W, BTN_H)
-		_add_panel(_main_layer, br, FILL_HIGHLIGHT if is_def else FILL_BUTTON, EDGE_CURSOR if is_def else EDGE_BUTTON, 2 if is_def else 1)
-		_add_text(_main_layer, "btn:%s" % act, Rect2(br.position.x + 6, br.position.y + 7, br.size.x - 12, 16), act, INK_WHITE if enabled else INK_DISABLED, "normal", 0, HORIZONTAL_ALIGNMENT_CENTER, false)
-		_btn_hits.append({"rect": br, "action": act, "enabled": enabled})
-
-	_add_text(_main_layer, "garden:hint", Rect2(120, 597, 720, 14), HINT_TEXT, INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_CENTER, false)
+func _render_plot(i: int, ps: Dictionary) -> void:
+	var pr := plot_rect(i); var at := pr.position
+	icon(_main_layer, pr, _soil(i == _plot_idx))
+	touch(pr, func(): if _plot_idx != i: _plot_idx = i; _emit_sfx("menu_move"); _refresh_all())
+	var st := str(ps.get("state", "empty")); var bid := int(ps.get("berry_item_id", 0)); var mid := at.x + floorf(pr.size.x / 2.0)
+	var berry := ItemIconsRef.icon_for(bid, _cache_dir, _no_rom) if st in ["growing", "ready"] and bid > 0 else null
+	if st == "planted": icon(_main_layer, Rect2(mid - 16, at.y + 34, 32, 27), _plant("sprout", SPROUT, 32, 22))
+	elif st == "growing": icon(_main_layer, Rect2(mid - 16, at.y + 23, 32, 38), _plant("growing", GROWING, 32, 33))
+	elif st == "ready":
+		icon(_main_layer, Rect2(mid - 36, at.y + 14, 72, 47), _plant("grown", GROWN, 72, 42))
+		for spot in [Vector2(-22, 26), Vector2(0, 21), Vector2(22, 27)]: icon_in(_main_layer, Rect2(Vector2(mid - 12, at.y) + spot, Vector2(24, 24)), berry)
+	if st == "growing" and berry != null: icon_in(_main_layer, Rect2(at + Vector2(80, 5), Vector2(28, 26)), berry).modulate.a = 0.6
+	if bool(ps.get("watered_today", false)):
+		icon(_main_layer, Rect2(at + Vector2(7, 6), Vector2(7, 10)), _drop())
+		text(_main_layer, "plot:%d:watered" % i, Rect2(at + Vector2(18, 6), Vector2(80, 13)), "WATERED", Color.WHITE, "small", HORIZONTAL_ALIGNMENT_LEFT, false, SOIL_LINE)
+	var tag := Rect2(at + Vector2(5, 62), Vector2(pr.size.x - 10, 16))
+	fill(_main_layer, tag, SOIL_LINE); fill(_main_layer, tag.grow(-1), TAG_READY if st == "ready" else TAG)
+	text(_main_layer, "plot:%d:badge" % i, Rect2(tag.position + Vector2(2, 2), tag.size - Vector2(4, 2)), format_plot_badge(ps), INK_GREEN if st == "ready" else (INK_OFF if st == "empty" else INK), "small", HORIZONTAL_ALIGNMENT_CENTER, false)
 
 func _render_picker() -> void:
-	_add_panel(_overlay_layer, RECT_PICKER, FILL_PANEL, EDGE_CURSOR, 2)
-	var px := int(RECT_PICKER.position.x) + 12; var py := int(RECT_PICKER.position.y) + 12
-	var pw := int(RECT_PICKER.size.x) - 24
-	_add_text(_overlay_layer, "picker:hdr", Rect2(px, py, pw, 18), "Plant which berry?", INK_ORANGE, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-	_add_rect(_overlay_layer, Rect2(px, py + 24, pw, 1), RULE_COLOR)
-	var cnt := _bag_berries.size()
-	if _picker_idx < _picker_scroll: _picker_scroll = _picker_idx
-	elif _picker_idx >= _picker_scroll + PICKER_VISIBLE_ROWS: _picker_scroll = _picker_idx - PICKER_VISIBLE_ROWS + 1
-	_picker_scroll = clampi(_picker_scroll, 0, maxi(0, cnt - PICKER_VISIBLE_ROWS))
-	for i in range(_picker_scroll, mini(cnt, _picker_scroll + PICKER_VISIBLE_ROWS)):
-		var b: Dictionary = _bag_berries[i]; var bid := int(b["item_id"]); var qty := int(b["qty"])
-		var ry := py + 32 + (i - _picker_scroll) * 36; var rr := Rect2(px, ry, pw, 32); var is_sel := (i == _picker_idx)
-		_add_panel(_overlay_layer, rr, FILL_HIGHLIGHT if is_sel else FILL_BUTTON, EDGE_CURSOR if is_sel else EDGE_BUTTON, 2 if is_sel else 1)
-		_picker_hits.append({"rect": rr, "idx": i})
-		var tex := ItemIconsRef.icon_for(bid, _cache_dir, _no_rom)
-		if tex != null:
-			var ts := tex.get_size(); var iw := mini(24, int(ts.x)); var ih := mini(24, int(ts.y))
-			_add_tex(_overlay_layer, Rect2(px + 8 + (24 - iw) / 2, ry + (32 - ih) / 2, iw, ih), tex, 1.0)
-		_add_text(_overlay_layer, "picker:%d:name" % i, Rect2(px + 40, ry + 8, pw - 164, 16), "{item:%d}" % bid, INK_WHITE, "normal", 0, HORIZONTAL_ALIGNMENT_LEFT, false)
-		_add_text(_overlay_layer, "picker:%d:days" % i, Rect2(px + pw - 120, ry + 9, 52, 14), "%d days" % GardenServiceRef.growth_days(bid), INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_RIGHT, false)
-		_add_text(_overlay_layer, "picker:%d:qty" % i, Rect2(px + pw - 64, ry + 9, 54, 14), "x %d" % qty, INK_WHITE if is_sel else INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_RIGHT, false)
-	_add_text(_overlay_layer, "picker:hint", Rect2(px, int(RECT_PICKER.end.y) - 22, pw, 14), "Up / Down  choose        Enter  plant        X  cancel", INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_CENTER, false)
+	_hits.clear()
+	var box := PICKER.grow_individual(0, 0, 0, PICKER_ROW * mini(_bag_berries.size(), PICKER_VISIBLE_ROWS))
+	window(_over_layer, box)
+	var x := int(PICKER.position.x); var y := int(PICKER.position.y); var count := _bag_berries.size()
+	text(_over_layer, "picker:hdr", Rect2(x + 12, y + 8, 264, 16), "Plant which berry?", INK_BLUE, "normal", HORIZONTAL_ALIGNMENT_LEFT, false)
+	_picker_scroll = clampi(_picker_scroll, maxi(0, _picker_idx - PICKER_VISIBLE_ROWS + 1), mini(_picker_idx, maxi(0, count - PICKER_VISIBLE_ROWS)))
+	for i in range(_picker_scroll, mini(count, _picker_scroll + PICKER_VISIBLE_ROWS)):
+		var bid := int(_bag_berries[i]["item_id"]); var ry := y + 28 + (i - _picker_scroll) * PICKER_ROW
+		icon_in(_over_layer, Rect2(x + 24, ry - 2, 24, 20), ItemIconsRef.icon_for(bid, _cache_dir, _no_rom))
+		text(_over_layer, "picker:%d:name" % i, Rect2(x + 52, ry, 120, 16), "{item:%d}" % bid, INK, "normal", HORIZONTAL_ALIGNMENT_LEFT, false)
+		text(_over_layer, "picker:%d:days" % i, Rect2(x + 176, ry + 2, 48, 13), "%d days" % GardenServiceRef.growth_days(bid), INK_QUIET, "small", HORIZONTAL_ALIGNMENT_RIGHT, false)
+		text(_over_layer, "picker:%d:qty" % i, Rect2(x + 230, ry, 46, 16), "x %d" % int(_bag_berries[i]["qty"]), INK, "normal", HORIZONTAL_ALIGNMENT_RIGHT, false)
+		if i == _picker_idx: arrow_at(_over_layer, Vector2(x + 12, ry))
+		touch(Rect2(x + 8, ry - 2, 272, PICKER_ROW), func(): _picker_idx = i; _confirm_picker_plant(), func(): _picker_idx = i)
+	if _picker_scroll > 0: more_mark(_over_layer, Vector2(PICKER.get_center().x - 4, y - 1), Vector2i.UP)
+	if _picker_scroll + PICKER_VISIBLE_ROWS < count: more_mark(_over_layer, Vector2(PICKER.get_center().x - 4, box.end.y - 8), Vector2i.DOWN)
+	hint(_over_layer, "picker:hint", HINT_PICKER, HINT_INK, HINT_SHADOW)
 
 func _render_message() -> void:
-	_add_panel(_overlay_layer, RECT_MSG, FILL_PANEL, EDGE_CURSOR, 2)
-	_add_text(_overlay_layer, "msg:body", Rect2(RECT_MSG.position.x + 16, RECT_MSG.position.y + 18, RECT_MSG.size.x - 32, 64), _message_text, INK_WHITE, "normal", 16, HORIZONTAL_ALIGNMENT_LEFT, true)
-	_add_text(_overlay_layer, "msg:cont", Rect2(RECT_MSG.end.x - 112, RECT_MSG.end.y - 22, 96, 14), "Enter / X", INK_MUTED, "small", 0, HORIZONTAL_ALIGNMENT_RIGHT, false)
+	_hits.clear()
+	var tall := maxi(2, lines_of(_message_text, 440).size()) * LINE + 16
+	var box := Rect2(SAYS.position.x, SAYS.end.y - tall, 464, tall)
+	window(_over_layer, box)
+	text(_over_layer, "msg:body", Rect2(20, box.position.y + 7, 440, tall - 14), _message_text)
+	hint(_over_layer, "msg:cont", "Enter / X", HINT_INK, HINT_SHADOW)
+	touch(box, _after_message)
 
-func _consume() -> void:
-	if is_inside_tree() and get_viewport() != null: get_viewport().set_input_as_handled()
+func _after_message() -> void:
+	_mode = MODE_BROWSE; _message_text = ""; _emit_sfx("menu_confirm"); _refresh_all()
 
 func _input(event: InputEvent) -> void:
 	if not _is_open or not visible: return
 	if event is InputEventKey:
-		var ke := event as InputEventKey
-		if ke.pressed: _handle_key(ke.keycode, ke.echo)
-		_consume()
-	elif event is InputEventMouseButton:
-		var mb := event as InputEventMouseButton
-		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed: _handle_click(mb.position)
-		_consume()
+		if event.pressed: _handle_key((event as InputEventKey).keycode, event.is_echo())
+	elif not from_mouse(event): return
+	_consume()
 
 func _handle_key(kc: Key, is_echo: bool) -> void:
 	var confirm := (not is_echo and kc in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z])
 	var cancel := (not is_echo and kc in [KEY_X, KEY_ESCAPE])
 	if _mode == MODE_MESSAGE:
-		if confirm or cancel: _mode = MODE_BROWSE; _message_text = ""; _emit_sfx("menu_confirm"); _render_all()
+		if confirm or cancel: _after_message()
 		return
 	if _mode == MODE_PICKER:
-		var cnt := _bag_berries.size()
-		if kc in [KEY_UP, KEY_W] and cnt > 0: _picker_idx = posmod(_picker_idx - 1, cnt); _emit_sfx("menu_move"); _render_all()
-		elif kc in [KEY_DOWN, KEY_S] and cnt > 0: _picker_idx = posmod(_picker_idx + 1, cnt); _emit_sfx("menu_move"); _render_all()
-		elif confirm and cnt > 0: _confirm_picker_plant()
-		elif cancel: _mode = MODE_BROWSE; _emit_sfx("menu_cancel"); _render_all()
+		var step := -1 if kc in [KEY_UP, KEY_W] else (1 if kc in [KEY_DOWN, KEY_S] else 0)
+		if step != 0 and not _bag_berries.is_empty(): _picker_idx = posmod(_picker_idx + step, _bag_berries.size()); _emit_sfx("menu_move"); _refresh_all()
+		elif confirm: _confirm_picker_plant()
+		elif cancel: _mode = MODE_BROWSE; _emit_sfx("menu_cancel"); _refresh_all()
 		return
 	if cancel: close(); return
+	if confirm: _activate_plot_default_action(); return
 	var col := _plot_idx % 4; var row := _plot_idx / 4
-	if kc in [KEY_LEFT, KEY_A]: _plot_idx = row * 4 + posmod(col - 1, 4); _emit_sfx("menu_move"); _render_all()
-	elif kc in [KEY_RIGHT, KEY_D]: _plot_idx = row * 4 + posmod(col + 1, 4); _emit_sfx("menu_move"); _render_all()
-	elif kc in [KEY_UP, KEY_W, KEY_DOWN, KEY_S]: _plot_idx = (1 - row) * 4 + col; _emit_sfx("menu_move"); _render_all()
-	elif confirm: _activate_plot_default_action()
-
-func _handle_click(pos: Vector2) -> void:
-	if _mode == MODE_MESSAGE:
-		if RECT_MSG.has_point(pos): _mode = MODE_BROWSE; _message_text = ""; _emit_sfx("menu_confirm"); _render_all()
-		return
-	if _mode == MODE_PICKER:
-		for h in _picker_hits:
-			if (h["rect"] as Rect2).has_point(pos):
-				var idx := int(h["idx"])
-				if idx == _picker_idx: _confirm_picker_plant()
-				else: _picker_idx = idx; _emit_sfx("menu_move"); _render_all()
-				return
-		return
-	for bh in _btn_hits:
-		if (bh["rect"] as Rect2).has_point(pos):
-			if bool(bh.get("enabled", false)): _run_action(str(bh["action"]))
-			return
-	for ph in _plot_hits:
-		if (ph["rect"] as Rect2).has_point(pos):
-			var idx := int(ph["plot_idx"])
-			if idx != _plot_idx: _plot_idx = idx; _emit_sfx("menu_move"); _render_all()
-			return
+	if kc in [KEY_LEFT, KEY_A]: col = posmod(col - 1, 4)
+	elif kc in [KEY_RIGHT, KEY_D]: col = posmod(col + 1, 4)
+	elif kc in [KEY_UP, KEY_W, KEY_DOWN, KEY_S]: row = 1 - row
+	else: return
+	_plot_idx = row * 4 + col; _emit_sfx("menu_move"); _refresh_all()

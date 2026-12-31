@@ -1,12 +1,10 @@
-extends Control
+extends "res://ui/sheet_screen.gd"
 
-## game/scenes/waypost_board.gd — Waypost Camp Notice Board Overlay (Item 50)
-## Contract: docs/design_neighbourhoods_and_caricature.md §2–§4;
-##           docs/implementation_plan_dc_trial.md §7.5
+## game/scenes/waypost_board.gd — the notice board in a city's camp: its neighbourhoods, which one to open next, and the way there (Item 50, Decision 185)
+## Contract: docs/design_neighbourhoods_and_caricature.md §2–§4. The page, its windows and its letters are sheet_screen.gd's.
 
 signal go_requested(area_id: String)
 signal state_changed(place_id: String)
-signal closed()
 
 const Neighbourhoods := preload("res://world/neighbourhoods.gd")
 const NeighbourhoodProgress := preload("res://world/neighbourhood_progress.gd")
@@ -15,30 +13,70 @@ const RevealEngine := preload("res://world/reveal_engine.gd")
 const WorldClock := preload("res://world/world_clock.gd")
 const TravelItemsService := preload("res://explore/travel_items_service.gd")
 
+const GROUND := Color8(176, 128, 92, 255); const STRIPE := Color8(186, 138, 102, 255)
+const HINT_INK := Color8(70, 40, 24, 255); const HINT_SHADOW := Color8(214, 170, 134, 255)
+const TITLE := Rect2(8, 6, 394, 28); const CLOSE_BTN := Rect2(406, 6, 66, 28)
+const LIST := Rect2(8, 38, 206, 256); const ROW := 30; const ROWS_SHOWN := 8
+const DETAIL := Rect2(218, 38, 254, 256); const DETAIL_X := 230; const DETAIL_W := 232; const DETAIL_BOTTOM := 288; const LABEL_W := 40
+const INK_WALK := Color8(168, 104, 16, 255)
+const DAYLIGHT_INKS := {"green": INK_GREEN, "amber": INK_WALK, "red": RED}
+const STATE_INKS := {"Locked": INK_OFF, "Can open": INK_RED, "Open": INK_BLUE, "Walk there": INK_WALK, "Finished ✓": INK_GREEN}
+
 var _place_id: String = ""
 var _db_override = null
 var _clock_override = null
-var _row_info_by_area: Dictionary = {}
+var _title: String = ""
+var _status: String = ""
+var _rows: Array[Dictionary] = []    # one a neighbourhood, in the city's own order
+var _idx: int = 0
+var _scroll: int = 0
+var _layer: Control = null
 
-@onready var title_label: Label = $BoardPanel/Margin/RootVBox/Header/TitleLabel
-@onready var status_label: Label = $BoardPanel/Margin/RootVBox/Header/StatusLabel
-@onready var close_button: Button = $BoardPanel/Margin/RootVBox/Header/CloseButton
-@onready var rows_vbox: VBoxContainer = $BoardPanel/Margin/RootVBox/Scroll/RowsVBox
+func _build_page_once() -> void:
+	if _page != null:
+		return
+	make_page(GROUND, STRIPE)
+	_layer = make_layer("BoardLayer")
 
-func _ready() -> void:
-	if close_button != null and not close_button.pressed.is_connected(_on_close_pressed):
-		close_button.pressed.connect(_on_close_pressed)
-	if not _place_id.is_empty():
-		refresh()
-
-func _unhandled_input(event: InputEvent) -> void:
-	if not visible:
+func _input(event: InputEvent) -> void:
+	if _rows.is_empty() or not is_visible_in_tree():
 		return
 	if event is InputEventKey:
-		var ke := event as InputEventKey
-		if ke.pressed and not ke.echo and (ke.keycode == KEY_ESCAPE or ke.keycode == KEY_X):
-			_on_close_pressed()
-			get_viewport().set_input_as_handled()
+		if not event.is_pressed():
+			return
+		_handle_key((event as InputEventKey).keycode, event.is_echo())
+	elif not from_mouse(event):
+		return
+	_consume()
+
+func _handle_key(kc: Key, is_echo: bool) -> void:
+	if kc in [KEY_UP, KEY_W]:
+		select_row(posmod(_idx - 1, _rows.size()))
+	elif kc in [KEY_DOWN, KEY_S]:
+		select_row(posmod(_idx + 1, _rows.size()))
+	elif is_echo:
+		return
+	elif kc in [KEY_ESCAPE, KEY_X]:
+		_on_close_pressed()
+	elif kc in [KEY_ENTER, KEY_KP_ENTER, KEY_SPACE, KEY_Z]:
+		_press(_idx)
+
+func select_row(i: int) -> void:
+	if i == _idx:
+		return
+	_idx = i
+	sound("menu_move", "board")
+	_refresh_all()
+
+## What Enter does on a line: go there, or open it. Nothing, if neither can be done.
+func _press(i: int) -> void:
+	var row := _rows[i]
+	if bool(row["has_go"]):
+		_on_go_pressed(str(row["area_id"]))
+	elif bool(row["has_open"]):
+		_on_open_pressed(str(row["area_id"]))
+	else:
+		sound("menu_cancel", "board")
 
 func _current_daylight_left(db) -> int:
 	if _clock_override != null and _clock_override.has_method("daylight_minutes_left"):
@@ -67,23 +105,34 @@ func open_for_place(place_id: String, db_override = null, clock_override = null)
 	_place_id = place_id
 	_db_override = db_override
 	_clock_override = clock_override
+	_idx = 0
+	_scroll = 0
 	visible = true
+	use_cache(_get_db(), _cache_dir, _no_rom)
+	_build_page_once()
+	_release_stale_focus()
+	sound("menu_confirm", "board")
 	refresh()
 
 func get_status_text() -> String:
-	return status_label.text if status_label != null else ""
+	return _status
 
 func get_row_info(area_id: String) -> Dictionary:
-	return (_row_info_by_area.get(area_id, {}) as Dictionary).duplicate(true)
+	for row in _rows:
+		if str(row["area_id"]) == area_id:
+			return row.duplicate(true)
+	return {}
+
+## Where things stand on the screen: the lines by their neighbourhood, each line's button, the buttons of the demo, the way out.
+func get_layout_rects() -> Dictionary:
+	var out := {"rows": {}, "buttons": {}, "demo": {}, "close": Rect2(CLOSE_BTN.position * ZOOM, CLOSE_BTN.size * ZOOM)}
+	for h in _hits:
+		if h.has("kind"):
+			(out[h["kind"]] as Dictionary)[h["id"]] = Rect2((h["rect"] as Rect2).position * ZOOM, (h["rect"] as Rect2).size * ZOOM)
+	return out
 
 func refresh() -> void:
-	_row_info_by_area.clear()
-	if rows_vbox == null:
-		return
-	for child in rows_vbox.get_children():
-		rows_vbox.remove_child(child)
-		child.queue_free()
-
+	_rows.clear()
 	if _place_id.is_empty():
 		return
 
@@ -92,9 +141,7 @@ func refresh() -> void:
 	if city_dict.is_empty():
 		return
 
-	var city_name := _resolve_city_name(_place_id)
-	if title_label != null:
-		title_label.text = city_name
+	_title = _resolve_city_name(_place_id)
 
 	var fp_left := NeighbourhoodProgress.first_picks_left(db, _place_id)
 	var p_left := NeighbourhoodProgress.picks_left(db, _place_id)
@@ -113,8 +160,7 @@ func refresh() -> void:
 		status_parts.append("Picks: %d" % p_left)
 		if is_complete:
 			status_parts.append("City complete")
-	if status_label != null:
-		status_label.text = " · ".join(PackedStringArray(status_parts))
+	_status = " · ".join(PackedStringArray(status_parts))
 
 	var states_by_id: Dictionary = {}
 	if db != null and db.is_open():
@@ -155,19 +201,14 @@ func refresh() -> void:
 		var can_go_flag := NeighbourhoodProgress.can_go(db, area_id)
 
 		var state_text := "Locked"
-		var state_color := Color(0.58, 0.63, 0.70, 1.0)
 		if state_val >= 3:
 			state_text = "Finished ✓"
-			state_color = Color(0.98, 0.84, 0.42, 1.0)
 		elif has_row and not can_go_flag:
 			state_text = "Walk there"
-			state_color = Color(0.95, 0.78, 0.45, 1.0)
 		elif has_row:
 			state_text = "Open"
-			state_color = Color(0.56, 0.90, 0.66, 1.0)
 		elif is_openable:
 			state_text = "Can open"
-			state_color = Color(0.54, 0.80, 0.98, 1.0)
 
 		var zone := str(hood.get("zone", "residential"))
 		var types_str := str(NeighbourhoodProgress.ZONE_CARD_TYPES.get(zone, "Normal"))
@@ -184,6 +225,7 @@ func refresh() -> void:
 				types_str, night_str, pays_str, trip_min
 			]
 		]
+		var walks: Array[String] = []
 		if has_row and not can_go_flag:
 			for r_var in Neighbourhoods.routes_at(area_id):
 				if not (r_var is Dictionary):
@@ -203,138 +245,17 @@ func refresh() -> void:
 				var r_name := str(r_dict.get("name", rid))
 				var nbr_state := int((states_by_id.get(nbr_id, {}) as Dictionary).get("state", 0))
 				if nbr_state >= 2:
-					card_lines.append("Walk: %s from %s" % [r_name, nbr_name])
+					walks.append("%s from %s" % [r_name, nbr_name])
 				else:
-					card_lines.append("Walk: %s from %s (go there first)" % [r_name, nbr_name])
+					walks.append("%s from %s (go there first)" % [r_name, nbr_name])
+		for walk in walks:
+			card_lines.append("Walk: " + walk)
 		var card_text := "\n".join(PackedStringArray(card_lines))
 		var name_line := "%s — %s" % [area_name, lm_joined] if not lm_joined.is_empty() else area_name
 
-		var row_panel := PanelContainer.new()
-		row_panel.name = "Row_" + area_id.replace(":", "_").replace("-", "_")
-		var row_style := StyleBoxFlat.new()
-		row_style.bg_color = Color(0.11, 0.14, 0.20, 0.96) if (has_row or is_openable) else Color(0.08, 0.10, 0.14, 0.88)
-		row_style.border_width_left = 2
-		row_style.border_width_top = 1
-		row_style.border_width_right = 1
-		row_style.border_width_bottom = 1
-		row_style.border_color = state_color if (has_row or is_openable) else Color(0.22, 0.26, 0.33, 0.8)
-		row_style.corner_radius_top_left = 4
-		row_style.corner_radius_top_right = 4
-		row_style.corner_radius_bottom_left = 4
-		row_style.corner_radius_bottom_right = 4
-		row_style.content_margin_left = 10.0
-		row_style.content_margin_right = 10.0
-		row_style.content_margin_top = 6.0
-		row_style.content_margin_bottom = 6.0
-		row_panel.add_theme_stylebox_override("panel", row_style)
-		row_panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-
-		var row_hbox := HBoxContainer.new()
-		row_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row_hbox.add_theme_constant_override("separation", 8)
-		row_panel.add_child(row_hbox)
-
-		var left_vbox := VBoxContainer.new()
-		left_vbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		left_vbox.custom_minimum_size = Vector2(180, 0)
-		left_vbox.add_theme_constant_override("separation", 2)
-		row_hbox.add_child(left_vbox)
-
-		var name_lbl := Label.new()
-		name_lbl.name = "NameLabel"
-		name_lbl.text = name_line
-		name_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		name_lbl.add_theme_font_size_override("font_size", 13)
-		name_lbl.add_theme_color_override(
-			"font_color",
-			Color(0.96, 0.97, 0.99, 1.0) if (has_row or is_openable) else Color(0.68, 0.72, 0.78, 1.0)
-		)
-		left_vbox.add_child(name_lbl)
-
-		var card_hbox := HBoxContainer.new()
-		card_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card_hbox.add_theme_constant_override("separation", 6)
-		var card_lbl := Label.new()
-		card_lbl.name = "CardLabel"
-		card_lbl.text = "Types: %s · Night: %s · Pays: %s" % [types_str, night_str, pays_str]
-		card_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		card_lbl.add_theme_font_size_override("font_size", 11)
-		card_lbl.add_theme_color_override("font_color", Color(0.76, 0.81, 0.88, 0.95))
-		card_hbox.add_child(card_lbl)
-
-		var trip_lbl := Label.new()
-		trip_lbl.name = "TripLabel"
-		trip_lbl.text = "· Trip: %d min" % trip_min
-		trip_lbl.size_flags_vertical = Control.SIZE_SHRINK_BEGIN
-		trip_lbl.add_theme_font_size_override("font_size", 11)
-		trip_lbl.add_theme_color_override("font_color", trip_col)
-		card_hbox.add_child(trip_lbl)
-		left_vbox.add_child(card_hbox)
-
-		if card_lines.size() > 1:
-			var walk_hint_lbl := Label.new()
-			walk_hint_lbl.name = "WalkHintLabel"
-			walk_hint_lbl.text = "\n".join(PackedStringArray(card_lines.slice(1)))
-			walk_hint_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			walk_hint_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-			walk_hint_lbl.add_theme_font_size_override("font_size", 11)
-			walk_hint_lbl.add_theme_color_override("font_color", Color(0.90, 0.82, 0.56, 0.95))
-			left_vbox.add_child(walk_hint_lbl)
-
-		var state_lbl := Label.new()
-		state_lbl.name = "StateLabel"
-		state_lbl.custom_minimum_size = Vector2(82, 0)
-		state_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		state_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-		state_lbl.text = state_text
-		state_lbl.add_theme_font_size_override("font_size", 12)
-		state_lbl.add_theme_color_override("font_color", state_color)
-		row_hbox.add_child(state_lbl)
-
-		var btn_hbox := HBoxContainer.new()
-		btn_hbox.name = "Buttons"
-		btn_hbox.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-		btn_hbox.add_theme_constant_override("separation", 6)
-		row_hbox.add_child(btn_hbox)
-
-		var has_open_btn := false
-		var has_go_btn := false
-		var has_demo_finish_btn := false
-		var has_demo_walk_btn := false
-
-		if is_openable:
-			has_open_btn = true
-			var open_btn := Button.new()
-			open_btn.name = "OpenButton"
-			open_btn.text = "Open"
-			open_btn.custom_minimum_size = Vector2(60, 28)
-			open_btn.add_theme_font_size_override("font_size", 12)
-			var captured_open_id := area_id
-			open_btn.pressed.connect(func(): _on_open_pressed(captured_open_id))
-			btn_hbox.add_child(open_btn)
-
-		if can_go_flag:
-			has_go_btn = true
-			var go_btn := Button.new()
-			go_btn.name = "GoButton"
-			go_btn.text = "Go"
-			go_btn.custom_minimum_size = Vector2(50, 28)
-			go_btn.add_theme_font_size_override("font_size", 12)
-			var captured_go_id := area_id
-			go_btn.pressed.connect(func(): _on_go_pressed(captured_go_id))
-			btn_hbox.add_child(go_btn)
-
+		var demo: Array[Dictionary] = []     # only in the demo: walk a route at once, or finish the main quest
 		if is_demo and has_row and not can_go_flag:
 			var walk_rids: Array[String] = NeighbourhoodProgress.walk_from(db, area_id)
-			var walk_parent: Container = btn_hbox
-			if walk_rids.size() > 1:
-				var walk_vbox := VBoxContainer.new()
-				walk_vbox.name = "DemoWalkButtons"
-				walk_vbox.add_theme_constant_override("separation", 4)
-				btn_hbox.add_child(walk_vbox)
-				walk_parent = walk_vbox
 			for walk_rid in walk_rids:
 				var wr_dict: Dictionary = Neighbourhoods.route(walk_rid)
 				var wr_ends: Variant = wr_dict.get("ends", [])
@@ -344,53 +265,105 @@ func refresh() -> void:
 				var we1 := str((wr_ends as Array)[1])
 				var walk_origin_id := we1 if we0 == area_id else we0
 				var wr_name := str(wr_dict.get("name", walk_rid))
-				has_demo_walk_btn = true
-				var walk_btn := Button.new()
-				walk_btn.name = "DemoWalk_" + walk_rid.replace(":", "_").replace("-", "_")
-				walk_btn.text = "Walk %s (demo)" % wr_name
-				walk_btn.custom_minimum_size = Vector2(140, 28)
-				walk_btn.add_theme_font_size_override("font_size", 11)
-				var cap_rid := walk_rid
-				var cap_from := walk_origin_id
-				walk_btn.pressed.connect(func(): _on_demo_walk_pressed(cap_rid, cap_from))
-				walk_parent.add_child(walk_btn)
+				demo.append({"id": "DemoWalk_" + walk_rid, "label": "Walk %s (demo)" % wr_name, "press": _on_demo_walk_pressed.bind(walk_rid, walk_origin_id)})
 
 		if is_demo and state_val >= 2 and state_val < 3:
-			has_demo_finish_btn = true
-			var demo_btn := Button.new()
-			demo_btn.name = "DemoFinishButton"
-			demo_btn.text = "Mark main quest done (demo)"
-			demo_btn.custom_minimum_size = Vector2(165, 28)
-			demo_btn.add_theme_font_size_override("font_size", 11)
-			var captured_fin_id := area_id
-			demo_btn.pressed.connect(func(): _on_demo_finish_pressed(captured_fin_id))
-			btn_hbox.add_child(demo_btn)
+			demo.append({"id": "DemoFinish_" + area_id, "label": "Mark main quest done (demo)", "press": _on_demo_finish_pressed.bind(area_id)})
 
-		rows_vbox.add_child(row_panel)
-
-		_row_info_by_area[area_id] = {
+		_rows.append({
+			"area_id": area_id, "name": area_name, "landmarks": lm_joined,
 			"name_text": name_line,
 			"state_text": state_text,
 			"card_text": card_text,
+			"types": types_str, "night": night_str, "pays": pays_str, "walks": walks,
 			"trip_min": trip_min,
 			"trip_daylight_tag": trip_tag,
 			"trip_daylight_color": trip_col,
-			"has_open": has_open_btn,
-			"has_go": has_go_btn,
-			"has_demo_finish": has_demo_finish_btn,
-			"has_demo_walk": has_demo_walk_btn,
-		}
+			"has_open": is_openable,
+			"has_go": can_go_flag,
+			"has_demo_finish": is_demo and state_val >= 2 and state_val < 3,
+			"has_demo_walk": demo.any(func(d: Dictionary) -> bool: return str(d["id"]).begins_with("DemoWalk_")),
+			"demo": demo,
+		})
+	_idx = clampi(_idx, 0, maxi(0, _rows.size() - 1))
+	_refresh_all()
+
+func _refresh_all() -> void:
+	_text_audit.clear()
+	_hits.clear()
+	clear_layer(_layer)
+	window(_layer, TITLE)
+	text(_layer, "title", Rect2(20, 12, 150, 16), _title, INK_BLUE, "normal", HORIZONTAL_ALIGNMENT_LEFT, false)
+	text(_layer, "status", Rect2(174, 12, 216, 16), _status, INK_RED, "normal", HORIZONTAL_ALIGNMENT_RIGHT, false)
+	window(_layer, CLOSE_BTN)
+	text(_layer, "close", Rect2(CLOSE_BTN.position + Vector2(8, 6), Vector2(50, 16)), "Close", INK, "normal", HORIZONTAL_ALIGNMENT_CENTER, false)
+	touch(CLOSE_BTN, _on_close_pressed)
+	window(_layer, LIST)
+	window(_layer, DETAIL)
+	_scroll = clampi(_scroll, maxi(0, _idx - ROWS_SHOWN + 1), mini(_idx, maxi(0, _rows.size() - ROWS_SHOWN)))
+	for i in range(_scroll, mini(_rows.size(), _scroll + ROWS_SHOWN)):
+		_render_row(i, 46 + (i - _scroll) * ROW)
+	if _scroll > 0:
+		more_mark(_layer, Vector2(LIST.get_center().x - 4, LIST.position.y - 1), Vector2i.UP)
+	if _scroll + ROWS_SHOWN < _rows.size():
+		more_mark(_layer, Vector2(LIST.get_center().x - 4, LIST.end.y - 8), Vector2i.DOWN)
+	if _rows.is_empty():
+		return
+	_render_detail(_rows[_idx])
+	var act := "Enter  go        " if bool(_rows[_idx]["has_go"]) else ("Enter  open        " if bool(_rows[_idx]["has_open"]) else "")
+	hint(_layer, "hint", "Up / Down  choose        %sX  close" % act, HINT_INK, HINT_SHADOW)
+
+func _hit(kind: String, id: String, rect: Rect2, press: Callable) -> void:
+	touch(rect, press)
+	_hits[-1].merge({"kind": kind, "id": id})
+
+func _button(kind: String, id: String, rect: Rect2, words: String, style: String, press: Callable) -> void:
+	card(_layer, rect, Color.WHITE, INK_SHADOW, INK_QUIET)
+	text(_layer, kind + ":" + id, Rect2(rect.position + Vector2(3, 3 if style == "small" else 2), rect.size - Vector2(6, 4)), words, INK_BLUE, style, HORIZONTAL_ALIGNMENT_CENTER, false)
+	_hit(kind, id, rect, press)
+
+func _render_row(i: int, y: int) -> void:
+	var row := _rows[i]
+	var id := str(row["area_id"])
+	var locked := str(row["state_text"]) == "Locked"
+	_hit("rows", id, Rect2(LIST.position.x + 6, y - 1, LIST.size.x - 12, ROW), select_row.bind(i))
+	if i == _idx:
+		arrow_at(_layer, Vector2(20, y))
+	text(_layer, "row:%d:name" % i, Rect2(30, y, 130, 16), str(row["name"]), INK_QUIET if locked else INK, "normal", HORIZONTAL_ALIGNMENT_LEFT, false)
+	text(_layer, "row:%d:state" % i, Rect2(30, y + 15, 84, 13), str(row["state_text"]).trim_suffix(" ✓"), STATE_INKS[row["state_text"]], "small", HORIZONTAL_ALIGNMENT_LEFT, false)
+	text(_layer, "row:%d:trip" % i, Rect2(116, y + 15, 44, 13), "%d min" % int(row["trip_min"]), DAYLIGHT_INKS[row["trip_daylight_tag"]], "small", HORIZONTAL_ALIGNMENT_RIGHT, false)
+	if bool(row["has_go"]) or bool(row["has_open"]):
+		_button("buttons", id, Rect2(166, y + 4, 40, 20), "Go" if bool(row["has_go"]) else "Open", "normal", _press.bind(i))
+
+func _say(source: String, label: String, words: String, y: int, ink: Color = INK) -> int:
+	text(_layer, source + "_label", Rect2(DETAIL_X, y + 2, LABEL_W, 13), label, INK_RED, "small", HORIZONTAL_ALIGNMENT_LEFT, false)
+	return y + text(_layer, source, Rect2(DETAIL_X + LABEL_W, y, DETAIL_W - LABEL_W, DETAIL_BOTTOM - y), words, ink) + 4
+
+func _render_detail(row: Dictionary) -> void:
+	text(_layer, "detail:name", Rect2(DETAIL_X, 46, DETAIL_W, 16), str(row["name"]), INK_BLUE, "normal", HORIZONTAL_ALIGNMENT_LEFT, false)
+	var y := 63 + text(_layer, "detail:landmarks", Rect2(DETAIL_X, 63, DETAIL_W, 52), str(row["landmarks"]), INK_QUIET, "small") + 6
+	y = _say("detail:types", "TYPES", str(row["types"]), y)
+	y = _say("detail:night", "NIGHT", str(row["night"]), y)
+	y = _say("detail:pays", "PAYS", str(row["pays"]), y)
+	y = _say("detail:trip", "TRIP", "%d min" % int(row["trip_min"]), y, DAYLIGHT_INKS[row["trip_daylight_tag"]])
+	for walk in (row["walks"] as Array):
+		y = _say("detail:walk", "WALK", str(walk), y, INK_WALK)
+	for d in (row["demo"] as Array):
+		_button("demo", str(d["id"]), Rect2(DETAIL_X, y, DETAIL_W, 18), str(d["label"]), "small", d["press"])
+		y += 20
 
 func _on_open_pressed(area_id: String) -> void:
 	var db = _get_db()
 	var res := NeighbourhoodProgress.open(db, area_id)
 	if bool(res.get("ok", false)):
+		sound("menu_confirm", "board")
 		state_changed.emit(_place_id)
 		refresh()
 
 func _on_go_pressed(area_id: String) -> void:
 	var db = _get_db()
 	if NeighbourhoodProgress.enter(db, area_id):
+		sound("menu_confirm", "board")
 		state_changed.emit(_place_id)
 		visible = false
 		go_requested.emit(area_id)
@@ -412,5 +385,6 @@ func _on_demo_finish_pressed(area_id: String) -> void:
 		refresh()
 
 func _on_close_pressed() -> void:
+	sound("menu_cancel", "board")
 	visible = false
 	closed.emit()

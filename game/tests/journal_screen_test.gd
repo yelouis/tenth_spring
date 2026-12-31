@@ -44,14 +44,16 @@ func _reset_db(place_id: String) -> void:
 	NeighbourhoodProgressRef.ensure_camp(DB, place_id)
 
 
-func _send_key_to(target: Node, keycode: Key) -> void:
-	var ev := InputEventKey.new()
-	ev.keycode = keycode
-	ev.physical_keycode = keycode
-	ev.pressed = true
-	ev.echo = false
-	if target != null and is_instance_valid(target):
-		target.call("_unhandled_input", ev)
+## The key goes in the way the window sends it, so whoever stands in front gets it first (F244). It's let go again, or the next test finds it held.
+func _send_key_to(_target: Node, keycode: Key) -> void:
+	for down in [true, false]:
+		var ev := InputEventKey.new()
+		ev.keycode = keycode
+		ev.physical_keycode = keycode
+		ev.pressed = down
+		ev.echo = false
+		Input.parse_input_event(ev)
+		Input.flush_buffered_events()
 
 
 func _find_journal(host: Node) -> Node:
@@ -71,6 +73,26 @@ func _audit_contains_text(screen: Node, needle: String) -> bool:
 	return false
 
 
+## Words too long for the right window go on over the page: Enter turns it, the last page leads back to the first, and nothing is lost on the way.
+func _pages_say(screen: Node, whole: String, label: String) -> String:
+	var pages := int(screen.call("detail_pages_for_test"))
+	var got: Array[String] = []
+	for i in pages:
+		for e_v in (screen.call("get_text_audit") as Array):
+			got.append_array(str((e_v as Dictionary)["text"]).split(" ", false))
+		if pages > 1 and not _audit_contains_text(screen, "%d/%d" % [i + 1, pages]):
+			return "%s: page %d of %d isn't marked" % [label, i + 1, pages]
+		_send_key_to(screen, KEY_ENTER)
+	if pages > 1 and not _audit_contains_text(screen, "1/%d" % pages):
+		return "%s: the last page doesn't lead back to the first" % label
+	var at := 0
+	var words := whole.replace("\n", " ").split(" ", false)
+	for w in got:
+		if at < words.size() and w == words[at]:
+			at += 1
+	return "" if at == words.size() else "%s: lost the words from '%s'" % [label, " ".join(words.slice(at, at + 6))]
+
+
 func _audit_all_tabs_and_entries(screen: Node, label: String) -> String:
 	var raw_prefixes := ["hood:", "city:", "dc:", "philadelphia:", "{item:", "{move:"]
 	for ti in range(5):
@@ -80,7 +102,10 @@ func _audit_all_tabs_and_entries(screen: Node, label: String) -> String:
 		for si in range(checks):
 			if cnt > 0:
 				screen.call("select_entry", si)
-			var bad: Array = screen.call("get_overflow_entries") as Array
+			var bad: Array = []
+			for _page in int(screen.call("detail_pages_for_test")):
+				bad.append_array(screen.call("get_overflow_entries") as Array)
+				screen.call("turn_page")
 			if not bad.is_empty():
 				var first: Dictionary = bad[0] as Dictionary
 				return "%s tab=%d sel=%d overflow at %s (w=%d/%d h=%d/%d lines=%d text='%s')" % [
@@ -301,6 +326,10 @@ func _check_c_and_e_dc_and_philadelphia_fit() -> String:
 	DB.record_place_familiarity_day("city:washington-dc", 3)
 	DB.mark_interior_cleared("dc:washington-monument", "city:washington-dc", 1)
 
+	var long_log := ""
+	for log_v in ((JSON.parse_string(FileAccess.get_file_as_string("res://data/lore/washington-dc/calder_logs.json")) as Dictionary).values().filter(func(v: Variant) -> bool: return v is Array)[0] as Array):
+		if str((log_v as Dictionary)["id"]) == "calder_the_untended":
+			long_log = str((log_v as Dictionary).get("body", (log_v as Dictionary).get("text", "")))
 	for nr in no_rom_modes:
 		var js: Control = j_scr.new() as Control
 		add_child(js)
@@ -315,7 +344,11 @@ func _check_c_and_e_dc_and_philadelphia_fit() -> String:
 		if not _audit_contains_text(js, "Every city south of the Potomac"):
 			remove_child(js); js.free()
 			return "(e): DC CALDER LOGS missing calder_the_untended text (no_rom=%s)" % str(nr)
-		var dc_err := _audit_all_tabs_and_entries(js, "DC(no_rom=%s)" % str(nr))
+		var dc_err := _pages_say(js, long_log, "DC(no_rom=%s) Calder log" % str(nr))
+		if dc_err.is_empty() and nr and int(js.call("detail_pages_for_test")) < 2:
+			dc_err = "the longest log must need two pages in the tests' own letters"
+		if dc_err.is_empty():
+			dc_err = _audit_all_tabs_and_entries(js, "DC(no_rom=%s)" % str(nr))
 		remove_child(js)
 		js.free()
 		if not dc_err.is_empty():

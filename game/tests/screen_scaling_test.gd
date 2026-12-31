@@ -201,27 +201,16 @@ func run_test() -> bool:
 	ui_layer.add_child(lm)
 	lm.open_for_area("city:washington-dc", "hood:washington-dc:national-mall", DB)
 	_force_layout_tree(lm)
-	var lm_panel := lm.get_node("CenterPanel") as PanelContainer
-	var lm_scroll := lm.get_node("CenterPanel/Margin/RootVBox/Scroll") as ScrollContainer
-	var lm_rows := lm.get_node("CenterPanel/Margin/RootVBox/Scroll/RowsVBox") as VBoxContainer
-	var exp_lm_rect := Rect2(240.0, 320.0 + lm_panel.offset_top, 480.0, lm_panel.offset_bottom - lm_panel.offset_top)
+	var lm_rows: Array = lm.get_layout_rects()["rows"]
 	if not lm.get_rect().size.is_equal_approx(LOGICAL_SIZE):
 		failures.append("LampMenu size=%s, expected (960, 640)" % str(lm.get_rect().size))
-	elif not lm_panel.get_rect().position.is_equal_approx(exp_lm_rect.position) or not lm_panel.get_rect().size.is_equal_approx(exp_lm_rect.size):
-		failures.append("LampMenu CenterPanel rect=%s, expected %s" % [str(lm_panel.get_rect()), str(exp_lm_rect)])
-	var go_cnt := 0
-	var srect: Rect2 = lm_scroll.get_global_rect()
-	if srect.size.y <= 0.0:
-		failures.append("LampMenu ScrollContainer collapsed: rect=%s" % str(srect))
-	for r_ch in lm_rows.get_children():
-		for b_ch in r_ch.get_children():
-			if b_ch is Button and (b_ch as Button).text == "Go":
-				go_cnt += 1
-				var br := (b_ch as Button).get_global_rect()
-				if br.position.y < srect.position.y - 1.0 or br.end.y > srect.end.y + 1.0:
-					failures.append("LampMenu Go button %s outside scroll rect (%s vs %s)" % [b_ch.name, str(br), str(srect)])
-	if go_cnt != 8:
-		failures.append("LampMenu expected 8 Go buttons, found %d" % go_cnt)
+	if lm_rows.size() != 9:
+		failures.append("LampMenu expected 8 places and the way out, found %d lines" % lm_rows.size())
+	var clicked_lamp := {"id": ""}
+	lm.travel_requested.connect(func(aid: String, _m: int): clicked_lamp["id"] = aid)
+	_dispatch_real_mouse_click(vp, (lm_rows[0] as Rect2).get_center())
+	if str(clicked_lamp["id"]) != "camp:washington-dc":
+		failures.append("LampMenu real mouse click on its first line went to '%s'" % str(clicked_lamp["id"]))
 	_free_nodes([lm])
 
 	# DialogueBox rect matches 960x640: BoxPanel at x=120..840, y=508..624
@@ -241,28 +230,19 @@ func run_test() -> bool:
 	board.open_for_place("city:washington-dc", DB)
 	_force_layout_tree(board)
 	_force_layout_tree(board)
-	var bpanel := board.get_node("BoardPanel") as PanelContainer
-	var exp_board := Rect2(20.0, 18.0, 920.0, 604.0)
-	if not bpanel.get_rect().is_equal_approx(exp_board):
-		failures.append("WaypostBoard BoardPanel rect=%s, expected %s" % [str(bpanel.get_rect()), str(exp_board)])
+	if not board.get_rect().size.is_equal_approx(LOGICAL_SIZE):
+		failures.append("WaypostBoard size=%s, expected (960, 640)" % str(board.get_rect().size))
 	var clicked_board_area := {"id": ""}
 	board.go_requested.connect(func(aid: String): clicked_board_area["id"] = aid)
-	var go_btn := board.find_child("GoButton", true, false) as Button
-	if go_btn == null:
-		# Find first visible "Go" button inside RowsVBox
-		var br_vbox := board.get_node_or_null("BoardPanel/Margin/RootVBox/Scroll/RowsVBox")
-		if br_vbox != null:
-			for row in br_vbox.get_children():
-				for cand in row.find_children("*", "Button", true, false):
-					if (cand as Button).text == "Go" and not (cand as Button).disabled:
-						go_btn = cand as Button
-						break
-				if go_btn != null:
-					break
-	if go_btn == null:
-		failures.append("WaypostBoard: no enabled Go button found to click")
+	var go_center := Vector2.ZERO
+	var go_rects: Dictionary = board.get_layout_rects()["buttons"]
+	for aid in go_rects:
+		if bool(board.get_row_info(aid)["has_go"]):
+			go_center = (go_rects[aid] as Rect2).get_center()
+			break
+	if go_center == Vector2.ZERO:
+		failures.append("WaypostBoard: no Go button found to click")
 	else:
-		var go_center: Vector2 = go_btn.get_global_rect().get_center()
 		_dispatch_real_mouse_click(vp, go_center)
 		if str(clicked_board_area["id"]).is_empty():
 			failures.append("WaypostBoard real mouse click at local %s (win %s) did not trigger go_requested" % [

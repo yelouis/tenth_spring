@@ -31,62 +31,93 @@ func _cleanup(mv: Node = null) -> void:
 			DirAccess.remove_absolute(p)
 	DB.configure_paths(DB.DEFAULT_DB_PATH, DB.DEFAULT_DB_TMP_PATH)
 
+func _key(sc: Control, kc: Key) -> void:
+	var e := InputEventKey.new()
+	e.keycode = kc
+	e.pressed = true
+	sc._input(e)
+
+func _click(sc: Control, at: Vector2) -> void:
+	var e := InputEventMouseButton.new()
+	e.button_index = MOUSE_BUTTON_LEFT
+	e.pressed = true
+	e.position = at
+	sc._input(e)
+
+## Every city's board, in the games' letters and in the tests' own: each neighbourhood chosen in turn, all its words fit, its line and its button stand on the screen,
+## and no two things to click lie over one another (a line's button on its own line apart).
 func _check_waypost_board_fits_960x640(demo_flag: bool, label: String) -> bool:
 	NeighbourhoodProgress.set_demo_override_for_tests(1 if demo_flag else 0)
 	var board: Control = WaypostBoardScene.instantiate()
-	var holder := Control.new()
-	holder.size = Vector2(960.0, 640.0)
-	add_child(holder)
-	holder.add_child(board)
-	board.open_for_place("city:washington-dc", DB)
+	add_child(board)
+	var why := ""
+	for no_rom in [true, false]:
+		board.set("_no_rom", no_rom)
+		for city in ["city:washington-dc", "city:philadelphia", "city:pittsburgh", "city:new-york"]:
+			board.open_for_place(city, DB)
+			var ids: Array = (board.get_layout_rects()["rows"] as Dictionary).keys()
+			if ids.size() != 8:
+				why = "%s: expected 8 neighbourhoods, got %d" % [city, ids.size()]
+			for i in ids.size():
+				if board.get("_idx") != i:
+					why = "%s: Down didn't reach line %d" % [city, i]
+				if not (board.get_overflow_entries() as Array).is_empty():
+					why = "%s, line %d: words don't fit: %s" % [city, i, str(board.get_overflow_entries()[0])]
+				var lr: Dictionary = board.get_layout_rects()
+				var alone: Array = (lr["rows"] as Dictionary).values() + (lr["demo"] as Dictionary).values() + [lr["close"]]
+				for a in alone.size():
+					if not Rect2(0, 0, 960, 640).encloses(alone[a]):
+						why = "%s, line %d: %s leaves the screen" % [city, i, str(alone[a])]
+					for b in a:
+						if (alone[a] as Rect2).intersects(alone[b]):
+							why = "%s, line %d: %s lies over %s" % [city, i, str(alone[a]), str(alone[b])]
+				for id in lr["buttons"]:
+					if not (lr["rows"][id] as Rect2).encloses(lr["buttons"][id]):
+						why = "%s: the button of %s leaves its line" % [city, str(id)]
+				_key(board, KEY_DOWN)
+	board.free()
+	if not why.is_empty():
+		push_error("FAIL [F93 %s]: %s" % [label, why])
+	return why.is_empty()
 
-	var panel := board.get_node_or_null("BoardPanel") as PanelContainer
-	if panel == null:
-		push_error("FAIL [F93 %s]: BoardPanel missing" % label)
-		holder.queue_free()
-		return false
-
-	# Available panel width inside 960x640 with offset_left/right
-	var avail_w: float = 960.0 - panel.offset_left + panel.offset_right
-	var min_w: float = panel.get_combined_minimum_size().x
-	if min_w > avail_w + 0.5:
-		push_error("FAIL [F93 %s]: BoardPanel combined min width %.1f exceeds available %.1f (960x640 overflow)" % [label, min_w, avail_w])
-		holder.queue_free()
-		return false
-
-	var rows_vbox := board.get_node_or_null("BoardPanel/Margin/RootVBox/Scroll/RowsVBox") as VBoxContainer
-	if rows_vbox == null or rows_vbox.get_child_count() != 8:
-		push_error("FAIL [F93 %s]: Expected 8 DC rows, got %d" % [label, rows_vbox.get_child_count() if rows_vbox != null else -1])
-		holder.queue_free()
-		return false
-
-	for row in rows_vbox.get_children():
-		if not (row is PanelContainer):
-			continue
-		var rmin: float = (row as PanelContainer).get_combined_minimum_size().x
-		if rmin > avail_w - 28.0:
-			push_error("FAIL [F93 %s]: Row %s combined min width %.1f exceeds inner width %.1f" % [label, row.name, rmin, avail_w - 28.0])
-			holder.queue_free()
-			return false
-		var name_lbl := row.find_child("NameLabel", true, false) as Label
-		if name_lbl == null or name_lbl.autowrap_mode == TextServer.AUTOWRAP_OFF:
-			push_error("FAIL [F93 %s]: Row %s NameLabel missing word wrap" % [label, row.name])
-			holder.queue_free()
-			return false
-		var card_lbl := row.find_child("CardLabel", true, false) as Label
-		if card_lbl == null or card_lbl.autowrap_mode == TextServer.AUTOWRAP_OFF:
-			push_error("FAIL [F93 %s]: Row %s CardLabel missing word wrap" % [label, row.name])
-			holder.queue_free()
-			return false
-
-	var close_btn := board.get_node_or_null("BoardPanel/Margin/RootVBox/Header/CloseButton") as Button
-	if close_btn == null or close_btn.text != "Close":
-		push_error("FAIL [F93 %s]: CloseButton missing" % label)
-		holder.queue_free()
-		return false
-
-	holder.queue_free()
-	return true
+## The board by its keys and by the mouse alone: opening a neighbourhood, going there, a locked one, and leaving.
+func _check_board_keys_and_mouse() -> bool:
+	NeighbourhoodProgress.set_demo_override_for_tests(0)
+	var board: Control = WaypostBoardScene.instantiate()
+	add_child(board)
+	var went: Array[String] = []
+	var left := [0]
+	board.go_requested.connect(func(aid: String): went.append(aid))
+	board.closed.connect(func(): left[0] += 1)
+	board.open_for_place("city:philadelphia", DB)
+	var first := str(((board.get_layout_rects()["buttons"] as Dictionary).keys() as Array)[0])
+	var why := ""
+	_click(board, (board.get_layout_rects()["buttons"][first] as Rect2).get_center())
+	if not bool(board.get_row_info(first)["has_go"]) or not went.is_empty() or not board.visible:
+		why = "a click on Open must open it and stay on the board"
+	_click(board, (board.get_layout_rects()["rows"][first] as Rect2).get_center())
+	if not went.is_empty() or not board.visible:
+		why = "a click on a line must only choose it"
+	_key(board, KEY_ENTER)
+	if went != [first] or board.visible:
+		why = "Enter on an open neighbourhood must go there: %s" % str(went)
+	board.open_for_place("city:philadelphia", DB)
+	for id in (board.get_layout_rects()["rows"] as Dictionary):
+		if str(board.get_row_info(id)["state_text"]) == "Locked":
+			_click(board, (board.get_layout_rects()["rows"][id] as Rect2).get_center())
+			_key(board, KEY_ENTER)
+			break
+	if went.size() != 1 or not board.visible:
+		why = "Enter on a locked neighbourhood must do nothing"
+	_key(board, KEY_X)
+	board.open_for_place("city:philadelphia", DB)
+	_click(board, (board.get_layout_rects()["close"] as Rect2).get_center())
+	if left[0] != 2 or board.visible:
+		why = "X and Close must each leave the board"
+	board.free()
+	if not why.is_empty():
+		push_error("FAIL [board keys and mouse]: " + why)
+	return why.is_empty()
 
 func run_test() -> bool:
 	DB.configure_paths(TEST_DB_PATH, TEST_TMP_PATH)
@@ -114,6 +145,9 @@ func run_test() -> bool:
 	NeighbourhoodProgress.finish(DB, "hood:washington-dc:national-mall")
 	NeighbourhoodProgress.open(DB, "hood:washington-dc:lincoln-memorial")
 	if not _check_waypost_board_fits_960x640(true, "demo-walk-routes"):
+		_cleanup()
+		return false
+	if not _check_board_keys_and_mouse():
 		_cleanup()
 		return false
 	NeighbourhoodProgress.set_demo_override_for_tests(-1)
@@ -294,80 +328,61 @@ func run_test() -> bool:
 	for h107 in dc_hoods_f107:
 		DB.upsert_neighbourhood_state(h107, "city:washington-dc", 2, "pick", now_f107)
 
-	var sv_lamp := SubViewport.new()
-	sv_lamp.size = Vector2i(960, 640)
-	add_child(sv_lamp)
 	var lm_ctrl: Control = LampMenuScene.instantiate()
-	sv_lamp.add_child(lm_ctrl)
-	lm_ctrl.size = Vector2(960.0, 640.0)
-
-	for h107 in dc_hoods_f107:
-		lm_ctrl.open_for_area("city:washington-dc", h107, DB)
-		var cpanel := lm_ctrl.get_node("CenterPanel") as PanelContainer
-		var scroll_c := lm_ctrl.get_node("CenterPanel/Margin/RootVBox/Scroll") as ScrollContainer
-		var rvbox := lm_ctrl.get_node("CenterPanel/Margin/RootVBox/Scroll/RowsVBox") as VBoxContainer
-		# Force layout calculation inside headless SubViewport
-		lm_ctrl.notification(Control.NOTIFICATION_RESIZED)
-		cpanel.position = Vector2(480.0 + cpanel.offset_left, 320.0 + cpanel.offset_top)
-		cpanel.size = Vector2(cpanel.offset_right - cpanel.offset_left, cpanel.offset_bottom - cpanel.offset_top)
-		var panel_rect := Rect2(cpanel.position, cpanel.size)
-		if panel_rect.position.y < 0.0 or panel_rect.end.y > 640.0:
-			push_error("FAIL [F107]: LampMenu panel overflows 960x640 at %s: %s" % [h107, str(panel_rect)])
-			sv_lamp.queue_free()
-			_cleanup(mv)
-			return false
-		if rvbox.get_child_count() != 8:
-			push_error("FAIL [F107]: Expected 8 rows at %s lamp, got %d" % [h107, rvbox.get_child_count()])
-			sv_lamp.queue_free()
-			_cleanup(mv)
-			return false
-		var chrome_min := 28.0 + 4.0 + 28.0 + 18.0 + 4.0 + 30.0
-		var scroll_h_avail := panel_rect.size.y - chrome_min
-		var rows_min_h := rvbox.get_combined_minimum_size().y
-		if rows_min_h > scroll_h_avail + 0.5:
-			push_error("FAIL [F107]: At %s lamp, rows height %.1f exceeds scroll viewport %.1f (panel_h=%.1f)" % [
-				h107, rows_min_h, scroll_h_avail, panel_rect.size.y
-			])
-			sv_lamp.queue_free()
-			_cleanup(mv)
-			return false
-		# Also verify live Rect2 of every Go button lies inside ScrollContainer visible rect
-		var srect := scroll_c.get_global_rect()
-		if srect.size.y > 0.0:
-			for row_n in rvbox.get_children():
-				var go_b := row_n.find_child("LampGo_*", false, false) as Button
-				if go_b == null:
-					for rc in row_n.get_children():
-						if rc is Button:
-							go_b = rc as Button
-							break
-				if go_b == null:
-					push_error("FAIL [F107]: Missing Go button in row at %s" % h107)
-					sv_lamp.queue_free()
-					_cleanup(mv)
-					return false
-				var brect := go_b.get_global_rect()
-				if brect.size.y > 0.0 and (brect.position.y < srect.position.y - 0.5 or brect.end.y > srect.end.y + 0.5):
-					push_error("FAIL [F107]: Go button %s at %s clipped outside Scroll rect %s vs %s" % [go_b.name, h107, str(brect), str(srect)])
-					sv_lamp.queue_free()
-					_cleanup(mv)
-					return false
-
-	# Oversize list falsifier: 20 rows clamps CenterPanel inside 640 px (<= 592 px) keeping ScrollContainer usable
-	var rvbox_ov := lm_ctrl.get_node("CenterPanel/Margin/RootVBox/Scroll/RowsVBox") as VBoxContainer
+	add_child(lm_ctrl)
+	var lamp_why := ""
+	for no_rom in [true, false]:
+		lm_ctrl.set("_no_rom", no_rom)
+		for h107 in dc_hoods_f107 + ["camp:washington-dc", "camp:pittsburgh"]:
+			lm_ctrl.open_for_area("city:" + str(h107).get_slice(":", 1), h107, DB)
+			var lr: Dictionary = lm_ctrl.get_layout_rects()
+			var want := 9 if str(h107).begins_with("hood:") else 3        # the camp and seven others, or the board and the way home; and Close
+			if (lr["rows"] as Array).size() != want:
+				lamp_why = "%s: expected %d lines, got %d" % [h107, want, (lr["rows"] as Array).size()]
+			if not (lm_ctrl.get_overflow_entries() as Array).is_empty():
+				lamp_why = "%s: words don't fit: %s" % [h107, str(lm_ctrl.get_overflow_entries()[0])]
+			if not Rect2(0, 0, 960, 640).encloses(lr["window"]):
+				lamp_why = "%s: the window leaves the screen: %s" % [h107, str(lr["window"])]
+			for row in lr["rows"]:
+				if not (lr["window"] as Rect2).encloses(row):
+					lamp_why = "%s: a line leaves the window" % h107
+	# A list too long for the screen: the window stays on it, and the arrow can reach every line.
+	lm_ctrl.open_for_area("city:washington-dc", "hood:washington-dc:national-mall", DB)
 	for ov_i in range(12):
-		var extra_btn := Button.new()
-		extra_btn.custom_minimum_size = Vector2(0, 30)
-		rvbox_ov.add_child(extra_btn)
-	lm_ctrl._update_panel_height()
-	var cpanel_ov := lm_ctrl.get_node("CenterPanel") as PanelContainer
-	var ov_h: float = cpanel_ov.offset_bottom - cpanel_ov.offset_top
-	if ov_h > 592.5:
-		push_error("FAIL [F107]: 20-row LampMenu exceeded 640-48=592 clamp: %.1f" % ov_h)
-		sv_lamp.queue_free()
+		(lm_ctrl.get("_entries") as Array).append((lm_ctrl.get_entries() as Array)[0])
+	for ov_i in range(20):
+		_key(lm_ctrl, KEY_DOWN)
+		var lr: Dictionary = lm_ctrl.get_layout_rects()
+		if not Rect2(0, 0, 960, 640).encloses(lr["window"]):
+			lamp_why = "20 lines: the window leaves the screen"
+		var shown_at := int(lm_ctrl.get("_idx")) - int(lm_ctrl.get("_scroll"))
+		if int(lm_ctrl.get("_idx")) != ov_i + 1 or shown_at < 0 or shown_at >= (lr["rows"] as Array).size():
+			lamp_why = "20 lines: the arrow left the window at line %d" % (ov_i + 1)
+	# Its keys and the mouse: Enter travels, a click travels, X and the last line leave.
+	var trips: Array[String] = []
+	var left := [0]
+	lm_ctrl.travel_requested.connect(func(aid: String, _m: int): trips.append(aid))
+	lm_ctrl.closed.connect(func(): left[0] += 1)
+	for by_mouse in [false, true]:
+		lm_ctrl.open_for_area("city:washington-dc", "hood:washington-dc:national-mall", DB)
+		if by_mouse:
+			_click(lm_ctrl, (lm_ctrl.get_layout_rects()["rows"][1] as Rect2).get_center())
+		else:
+			_key(lm_ctrl, KEY_DOWN)
+			_key(lm_ctrl, KEY_ENTER)
+		if trips.size() != (2 if by_mouse else 1) or trips[-1] != str((lm_ctrl.get_entries()[1] as Dictionary)["dest_area_id"]) or lm_ctrl.visible:
+			lamp_why = "%s on the second line didn't travel there: %s" % ["a click" if by_mouse else "Enter", str(trips)]
+	lm_ctrl.open_for_area("city:washington-dc", "hood:washington-dc:national-mall", DB)
+	_key(lm_ctrl, KEY_X)
+	lm_ctrl.open_for_area("city:washington-dc", "hood:washington-dc:national-mall", DB)
+	_click(lm_ctrl, (lm_ctrl.get_layout_rects()["rows"][-1] as Rect2).get_center())
+	if left[0] != 2 or trips.size() != 2 or lm_ctrl.visible:
+		lamp_why = "X and the last line must leave the list"
+	lm_ctrl.free()
+	if not lamp_why.is_empty():
+		push_error("FAIL [F107]: " + lamp_why)
 		_cleanup(mv)
 		return false
-	sv_lamp.queue_free()
 
 	_cleanup(mv)
 	return true
