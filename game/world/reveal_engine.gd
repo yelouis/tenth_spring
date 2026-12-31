@@ -67,12 +67,6 @@ static func load_installed_stores(map_data_dir: String = "") -> Dictionary:
 				s.close()
 	return stores
 
-static func compute_city_threshold(neighbourhood_count: int) -> int:
-	if neighbourhood_count <= 1:
-		return 1
-	var raw := int(ceili(0.10 * float(neighbourhood_count)))
-	return clampi(raw, 2, 5)
-
 static func _reveal_starter_waypost(
 	db_inst,
 	pack: RefCounted,

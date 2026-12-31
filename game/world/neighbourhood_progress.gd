@@ -63,14 +63,6 @@ static func _finale_requires_finished() -> int:
 		return int(cfg.get("finale_requires_finished"))
 	return 5
 
-static func _walk_speed_mph() -> float:
-	var cfg := _get_config()
-	if cfg != null and "walk_speed_mph" in cfg:
-		var v := float(cfg.get("walk_speed_mph"))
-		if v > 0.0:
-			return v
-	return 15.0
-
 static func night_danger(area_dict: Dictionary) -> String:
 	var haunt_site := str(area_dict.get("haunt_site", ""))
 	var zone := str(area_dict.get("zone", "residential"))

@@ -25,22 +25,6 @@ static func get_legendary_mythical_set() -> Dictionary:
 	return _legendary_set_cache.duplicate(false)
 
 
-static func is_legendary_or_mythical(dex: int) -> bool:
-	if _legendary_set_cache.is_empty():
-		get_legendary_mythical_set()
-	return _legendary_set_cache.has(dex)
-
-
-static func is_entry_complete(dex: int, entry: Dictionary) -> bool:
-	if dex < 1 or dex > TOTAL_SPECIES:
-		return false
-	if int(entry.get("caught", 0)) != 0:
-		return true
-	if is_legendary_or_mythical(dex):
-		return int(entry.get("defeated_legendary", 0)) != 0
-	return false
-
-
 static func evaluate_entries(entries: Array) -> Dictionary:
 	var leg_set := get_legendary_mythical_set()
 	var by_dex: Dictionary = {}

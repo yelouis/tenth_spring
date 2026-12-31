@@ -456,10 +456,6 @@ func try_trap(is_hidden: bool = false) -> bool:
 	return true
 
 
-func gender_code() -> String:
-	return "M" if gender == 1 else ("F" if gender == 2 else "N")
-
-
 func is_opposite_gender(other: Object) -> bool:
 	if other == null:
 		return false
@@ -1392,18 +1388,6 @@ func get_stat(stat_name: String, unboosted: bool = false, unmodified: bool = fal
 	if stat_name == "spe" and val > 10000:
 		val = 10000
 	return val
-
-
-func get_best_stat(unboosted: bool = false, unmodified: bool = false) -> String:
-	# sim/pokemon.ts:656-668
-	var stat_name: String = "atk"
-	var best_stat: int = 0
-	for sk in ["atk", "def", "spa", "spd", "spe"]:
-		var val: int = get_stat(sk, unboosted, unmodified)
-		if val > best_stat:
-			stat_name = sk
-			best_stat = val
-	return stat_name
 
 
 func get_action_speed() -> int:

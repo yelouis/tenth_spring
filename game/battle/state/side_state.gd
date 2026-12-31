@@ -90,13 +90,6 @@ func active_battler() -> Object:
 	return active[0]
 
 
-func has_living_pokemon() -> bool:
-	for p in pokemon:
-		if not bool(p.get("fainted")):
-			return true
-	return false
-
-
 func possible_switches() -> Array:
 	# sim/battle.ts:1572-1583
 	if pokemon_left <= 0:

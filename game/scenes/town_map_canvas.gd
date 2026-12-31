@@ -108,9 +108,6 @@ func set_view(new_zoom: int, free: Rect2, top_left: Vector2) -> void:
 	origin = Vector2(clampf(top_left.x, minf(least.x, view.position.x), view.position.x), clampf(top_left.y, minf(least.y, view.position.y), view.position.y)).round()
 	_layer.queue_redraw()
 
-func set_view_on(at: Vector2i, new_zoom: int, free: Rect2) -> void:
-	set_view(new_zoom, free, free.get_center() - Vector2(at * new_zoom))
-
 func mark_texture(kind: String) -> AtlasTexture:
 	var t := AtlasTexture.new()
 	t.atlas = _marks_tex

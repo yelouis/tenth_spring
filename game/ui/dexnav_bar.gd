@@ -308,10 +308,6 @@ func close_picker(silent: bool = false) -> void:
 	if not silent: _play_sfx("menu_cancel")
 	picker_closed.emit()
 
-func toggle_picker() -> bool:
-	if _picker_open: close_picker(); return false
-	open_picker(); return true
-
 func _play_sfx(cue_name: String) -> void:
 	if _audio != null and _audio.has_method("handle_cue"): _audio.call("handle_cue", cue_name)
 
@@ -453,14 +449,8 @@ func get_selected_index() -> int: return _selected_idx if not _entries.is_empty(
 func get_selected_dex() -> int: return int(_entries[_selected_idx].get("dex", 0)) if (_selected_idx >= 0 and _selected_idx < _entries.size()) else 0
 func get_page_index() -> int: return _page_idx
 func get_page_count() -> int: return maxi(1, ceili(float(_entries.size()) / float(SLOTS_PER_PAGE)))
-func get_species_count() -> int: return _entries.size()
 func get_status_message() -> String: return _status_message
 func get_picker_screen_rect() -> Rect2: return Rect2(PICKER_POS, PICKER_SIZE * float(SCALE_FACTOR))
 func get_tracker_screen_rect() -> Rect2: return Rect2(TRACKER_POS, TRACKER_SIZE * float(SCALE_FACTOR))
 func get_rendered_texts() -> Dictionary: return _rendered_texts.duplicate(true)
 func get_audio() -> Node: return _audio
-
-func get_slot_screen_rect(slot_i: int) -> Rect2:
-	if slot_i < 0 or slot_i >= SLOTS_PER_PAGE: return Rect2()
-	var lp := Vector2(float(SLOT_X0 + (slot_i % GRID_COLS) * SLOT_STEP_X), float(SLOT_Y0 + floori(float(slot_i) / float(GRID_COLS)) * SLOT_STEP_Y))
-	return Rect2(PICKER_POS + lp * float(SCALE_FACTOR), Vector2(float(SLOT_W), float(SLOT_H)) * float(SCALE_FACTOR))

@@ -150,7 +150,6 @@ func get_mode() -> String: return _mode
 func get_active_pocket_index() -> int: return _pocket_idx
 func get_active_pocket_id() -> String: return FieldBagServiceRef.UI_POCKET_ORDER[_pocket_idx]
 func get_active_pocket_label() -> String: return str(FieldBagServiceRef.UI_POCKET_LABELS.get(get_active_pocket_id(), "Items"))
-func get_menu_index() -> int: return _menu_idx
 func get_menu_action() -> String: return MENU_ACTIONS[clampi(_menu_idx, 0, MENU_ACTIONS.size() - 1)]
 func get_toss_choice() -> String: return "YES" if _toss_idx == 0 else "NO"
 func get_party_index() -> int: return _party_idx

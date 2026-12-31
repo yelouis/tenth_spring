@@ -166,14 +166,6 @@ static func load_camp_growth(place_id: String = "") -> Dictionary:
 		return _camp_growth_by_place[pid] as Dictionary
 	return {}
 
-static func camp_stage_1_claim_flag(place_id: String) -> String:
-	var cg := load_camp_growth(place_id)
-	for sv in (cg.get("stages", []) if cg.get("stages") is Array else []):
-		if sv is Dictionary and int((sv as Dictionary).get("stage", -1)) == 1:
-			var fl := str((sv as Dictionary).get("claim_flag", "")).strip_edges()
-			if not fl.is_empty(): return fl
-	return ""
-
 static func city_ribbon_flag(place_id: String) -> String:
 	var cg := load_camp_growth(place_id)
 	for sv in (cg.get("stages", []) if cg.get("stages") is Array else []):

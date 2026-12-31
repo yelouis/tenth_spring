@@ -569,14 +569,6 @@ func suppressing_ability(target: Variant = null) -> bool:
 	return bool(active_move.get("ignore_ability", false))
 
 
-func is_ability_active_on_field(target_ability_id: int) -> bool:
-	for s in sides:
-		for b in s.get("active"):
-			if b != null and not bool(b.get("fainted")) and int(b.get("ability_id")) == target_ability_id:
-				return true
-	return false
-
-
 func get_place_field_mod_4096(move_type: String) -> int:
 	# Place Field Effect overlay (Plan §5.2; OFF during Showdown parity runs).
 	if not field_effects_enabled:
@@ -1719,10 +1711,6 @@ func faint_messages(last_first: bool = false, force_check: bool = false, do_chec
 	return false
 
 
-func check_faints() -> void:
-	faint_messages()
-
-
 func _finish_battle(win_side: int) -> bool:
 	ended = true
 	winner = win_side
@@ -1959,13 +1947,6 @@ static func _to_bool_setting(v: Variant, default_val: bool) -> bool:
 	if v is int or v is float:
 		return int(v) != 0
 	return default_val
-
-
-func get_consumed_bag_item_counts() -> Dictionary:
-	var counts: Dictionary = {}
-	for iid in consumed_bag_items:
-		counts[iid] = int(counts.get(iid, 0)) + 1
-	return counts
 
 
 func setup_wild_from_party(party_instances: Array, wild_instance: Object, settings: Dictionary = {}, opts: Dictionary = {}) -> Dictionary:

@@ -44,21 +44,6 @@ static func clear_cache() -> void:
 	_cache.clear()
 
 
-static func get_zone_ids(path: String = FIELD_EFFECTS_PATH) -> Array[String]:
-	var cfg: Dictionary = load_config(path)
-	var zones: Variant = cfg.get("zones", {})
-	var out: Array[String] = []
-	if zones is Dictionary:
-		for zid in ZONE_IDS:
-			if (zones as Dictionary).has(zid):
-				out.append(zid)
-		for k in (zones as Dictionary).keys():
-			var ks: String = str(k)
-			if not out.has(ks):
-				out.append(ks)
-	return out
-
-
 static func get_zone_config(zone_id: String, path: String = FIELD_EFFECTS_PATH) -> Dictionary:
 	var key: String = zone_id.strip_edges().to_lower()
 	if key == "":

@@ -93,10 +93,6 @@ static func _max_stamina(max_stamina: int = -1) -> int:
 	return maxi(1, int(load_tuning().get("stamina_max", DEFAULT_STAMINA_MAX)))
 
 
-static func clamp_stamina(val: int, max_stamina: int = -1) -> int:
-	return clampi(val, 0, _max_stamina(max_stamina))
-
-
 static func is_exhausted(stamina: int) -> bool:
 	return stamina <= 0
 

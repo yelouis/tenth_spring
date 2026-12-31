@@ -47,10 +47,6 @@ func clear() -> void:
 func is_time_allowed(tb: String) -> bool: return allowed_time_bands.is_empty() or allowed_time_bands.has(tb.strip_edges().to_lower())
 func check_time_limit(tb: String) -> Dictionary: return end_escort("time", end_line_time) if (active and not is_time_allowed(tb)) else {"ended": false}
 func on_door_or_transition() -> Dictionary: return end_escort("door", end_line_door) if active else {"ended": false}
-func check_gap(player_tile: Vector2i) -> Dictionary:
-	if not active: return {"ended": false, "gap": 0}
-	var gap := manhattan(player_tile, grid_pos)
-	return end_escort("gap", end_line_gap) if gap > max_gap else {"ended": false, "gap": gap}
 
 func on_player_step(from_tile: Vector2i, to_tile: Vector2i, cur_loc: String, cur_floor: String, tb: String) -> Dictionary:
 	if not active: return {"ended": false, "moved": false}

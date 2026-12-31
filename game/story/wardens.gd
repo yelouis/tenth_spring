@@ -58,16 +58,6 @@ static func get_warden(warden_id: String, path: String = DEFAULT_CONFIG_PATH) ->
 	return {}
 
 
-static func get_warden_for_region(region: String, path: String = DEFAULT_CONFIG_PATH) -> Dictionary:
-	var clean_reg := region.strip_edges()
-	if clean_reg.is_empty():
-		return {}
-	for w_v in list_wardens(path):
-		if w_v is Dictionary and str((w_v as Dictionary).get("region", "")) == clean_reg:
-			return (w_v as Dictionary).duplicate(true)
-	return {}
-
-
 static func keystone_threshold(path: String = DEFAULT_CONFIG_PATH) -> int:
 	var cfg := load_config(path)
 	return maxi(1, int(cfg.get("keystone_anchor_threshold", DEFAULT_KEYSTONE_THRESHOLD)))

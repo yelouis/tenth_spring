@@ -203,9 +203,6 @@ static func facing_to_dir_vec(dir_str: String) -> Vector2i:
 		_:
 			return Vector2i(0, 1)
 
-static func tile_to_foot_world_pos(tile: Vector2i) -> Vector2:
-	return Vector2(float(tile.x) * TILE_PX, float(tile.y + 1) * TILE_PX)
-
 func tile_to_foot_render_pos(tile: Vector2i) -> Vector2:
 	return Vector2(float(tile.x - render_origin_tile.x) * TILE_PX, float(tile.y - render_origin_tile.y + 1) * TILE_PX)
 
@@ -273,9 +270,6 @@ func is_shadow_visible() -> bool:
 func is_dust_visible() -> bool:
 	return _dust_active and _dust_sprite != null and _dust_sprite.visible
 
-func current_dust_frame() -> int:
-	return _dust_frame if _dust_active else -1
-
 func is_tall_grass_overlay_visible() -> bool:
 	return _grass_active and _grass_overlay != null and _grass_overlay.visible
 
@@ -284,9 +278,6 @@ func is_tall_grass_rustling() -> bool:
 
 func current_tall_grass_frame() -> int:
 	return _grass_frame if _grass_active else -1
-
-func current_tall_grass_tile() -> Vector2i:
-	return _grass_tile
 
 func get_tall_grass_overlay() -> Sprite2D:
 	return _grass_overlay

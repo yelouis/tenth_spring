@@ -186,10 +186,6 @@ func current_extra_text() -> String:
 	return _extra_line
 
 
-func current_extra_color() -> Color:
-	return _extra_color
-
-
 func get_all_lines() -> Array[String]:
 	return _lines.duplicate()
 

@@ -2366,9 +2366,6 @@ static func resolve_outdoor_ball_item_id(area_id: String, lx: int, ly: int) -> i
 	var h: int = abs(raw.hash())
 	return OUTDOOR_BALL_ITEM_IDS[h % OUTDOOR_BALL_ITEM_IDS.size()]
 
-static func resolve_outdoor_ball_item_name(area_id: String, lx: int, ly: int, cache_dir: String = AssetDB.DEFAULT_CACHE_DIR) -> String:
-	return TextTokens.resolve("{item:%d}" % resolve_outdoor_ball_item_id(area_id, lx, ly), cache_dir)
-
 func _current_game_day() -> int:
 	if _world_clock != null and _world_clock.has_method("day_number"):
 		return maxi(1, int(_world_clock.day_number()))
@@ -3682,16 +3679,6 @@ func _ground_under_object(cx: int, cy: int, tx: int, ty: int, tile_buf: PackedBy
 	var nbs := _object_neighbor_classes(cx, cy, tx, ty, tile_buf)
 	return _resolve_ground_from_neighbors(nbs[0], nbs[1], nbs[2], nbs[3])
 
-func _sign_pavement_neighbor(tile_buf: PackedByteArray, tx: int, ty: int) -> Vector2i:
-	var n_cls := int(tile_buf[((ty - 1) * 32 + tx) * 3]) if ty > 0 else TileSynth2.TILE_VOID
-	var e_cls := int(tile_buf[(ty * 32 + (tx + 1)) * 3]) if tx < 31 else TileSynth2.TILE_VOID
-	var s_cls := int(tile_buf[((ty + 1) * 32 + tx) * 3]) if ty < 31 else TileSynth2.TILE_VOID
-	var w_cls := int(tile_buf[(ty * 32 + (tx - 1)) * 3]) if tx > 0 else TileSynth2.TILE_VOID
-	var pave_cls := TileSynth2.resolve_paving_class_from_neighbors(n_cls, e_cls, s_cls, w_cls)
-	if pave_cls < 0:
-		return Vector2i(-1, 0)
-	return Vector2i(pave_cls, TileSynth2.compute_paving_mask_from_neighbors(pave_cls, n_cls, e_cls, s_cls, w_cls))
-
 
 func _blit_cell(cx: int, cy: int, item: Dictionary) -> void:
 	var cell := Vector2i(cx, cy)
@@ -3800,11 +3787,6 @@ func _get_unknown_overview_image() -> Image:
 		_unknown_overview_img = Image.create(32, 32, false, Image.FORMAT_RGBA8)
 		_unknown_overview_img.fill(Color8(128, 132, 145, 255))
 	return _unknown_overview_img
-
-func _get_unknown_overview_texture() -> ImageTexture:
-	if _unknown_overview_tex == null:
-		_unknown_overview_tex = ImageTexture.create_from_image(_get_unknown_overview_image())
-	return _unknown_overview_tex
 
 func _build_overview_image(tile_buf: PackedByteArray, reveal_state: int) -> Image:
 	var img := Image.create(32, 32, false, Image.FORMAT_RGBA8)
@@ -3983,9 +3965,6 @@ func get_synth_worker() -> SynthWorker:
 
 func get_max_blits_per_frame() -> int:
 	return _max_blits_observed
-
-func reset_max_blits_observed() -> void:
-	_max_blits_observed = 0
 
 func get_steady_frame_p95_ms() -> float:
 	if _steady_frame_times.is_empty():
@@ -5264,8 +5243,6 @@ func refresh_city_distortion_field(clear_manual: bool = true) -> Dictionary:
 	_last_dist_ns_rev = int(db.neighbourhood_state_revision) if (db != null and "neighbourhood_state_revision" in db) else -1
 	_apply_distortion_field_internal(DistortionFields.get_active_city_field(MapConstants.MAP_SEED, eff_epoch, _active_place_id, db, 0))
 	return _active_distortion_field
-
-func get_active_distortion_field() -> Dictionary: return _active_distortion_field.duplicate(true)
 func get_distortion_field_chip_panel() -> PanelContainer: return _distortion_field_chip_panel
 
 func get_distortion_field_shape() -> Node2D:
@@ -5653,17 +5630,6 @@ func on_dexnav_step_encounter_resolved(tile: Vector2i, area_id: String, encounte
 	if ev == "timeout" or ev == "interrupted": show_toast(str(st.get("message", "")), 2.5)
 	return st
 
-func evaluate_dexnav_step(tile: Vector2i, area_id: String = "", extra_ctx: Dictionary = {}, rng: RandomNumberGenerator = null) -> Dictionary:
-	var aid := area_id if not area_id.is_empty() else _current_walk_area_id
-	var ctx := _build_dexnav_area_ctx(aid)
-	ctx["player_tile"] = tile; ctx["tile_class"] = _query_walker_tile_class(tile)
-	ctx["cache_dir"] = _data_cache_dir; ctx["dexnav"] = get_dexnav_step_ctx_payload(aid)
-	ctx["trainer_level"] = LevelRule.trainer_level_for_db(_get_db())
-	for k in extra_ctx.keys(): ctx[k] = extra_ctx[k]
-	var res := EncounterRoller.on_player_step(ctx, rng)
-	res["dexnav_transition"] = on_dexnav_step_encounter_resolved(tile, aid, res)
-	return res
-
 func on_dexnav_battle_finished(outcome: Variant) -> Dictionary:
 	var res := _dexnav_service.on_battle_finished(outcome); _sync_dexnav_patch_visual(); _sync_dexnav_bar_state(); return res
 
@@ -5834,7 +5800,6 @@ func get_bag_cache_marker_info() -> Dictionary:
 	return {"area_id": _bag_cache_marker_area, "local_tile": _bag_cache_marker_local, "global_tile": _bag_cache_marker_global, "visible": _bag_cache_marker_sprite != null and is_instance_valid(_bag_cache_marker_sprite) and _bag_cache_marker_sprite.visible, "countdown_text": get_bag_cache_countdown_text()}
 
 func get_follower_controller() -> RefCounted: return _follower
-func get_last_quest_result() -> Dictionary: return _last_quest_result.duplicate(true)
 
 func get_trainer_battle_prompt() -> Control:
 	var host := get_node_or_null("AttributionUI")

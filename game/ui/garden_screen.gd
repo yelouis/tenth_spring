@@ -135,10 +135,7 @@ func close() -> void:
 
 func is_garden_open() -> bool: return _is_open
 func get_mode() -> String: return _mode
-func get_selected_plot_index() -> int: return _plot_idx
-func get_game_day() -> int: return _game_day
 func get_last_message() -> String: return _last_message
-func get_picker_index() -> int: return _picker_idx
 func get_bag_berries() -> Array[Dictionary]: return _bag_berries.duplicate(true)
 
 func get_selected_plot() -> Dictionary:

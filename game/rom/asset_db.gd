@@ -263,7 +263,7 @@ static func _load_manifest(cache_dir: String) -> Dictionary:
 	var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(mpath))
 	return parsed if parsed is Dictionary else {}
 
-static func is_rom_ready(cache_dir: String = DEFAULT_CACHE_DIR) -> bool:
+static func is_rom_ready_for_test(cache_dir: String = DEFAULT_CACHE_DIR) -> bool:
 	var man := _load_manifest(cache_dir)
 	var rom_block: Variant = man.get("rom", null)
 	if not (rom_block is Dictionary):
@@ -325,15 +325,6 @@ static func data_status(cache_dir: String = DEFAULT_CACHE_DIR) -> Dictionary:
 		out["status"] = "incomplete"
 		out["message"] = "Data cache is incomplete — re-run the data import."
 	return out
-
-static func rom_status(cache_dir: String = DEFAULT_CACHE_DIR) -> Dictionary:
-	var man := _load_manifest(cache_dir)
-	var rom_block: Variant = man.get("rom", null)
-	if rom_block is Dictionary:
-		var out: Dictionary = (rom_block as Dictionary).duplicate(true)
-		out["ready"] = is_rom_ready(cache_dir)
-		return out
-	return {"ready": false, "status": "unimported", "notice": ""}
 
 static func _ensure_credits_loaded() -> Dictionary:
 	if not _credits_cache.is_empty():

@@ -351,9 +351,6 @@ static func threshold(place_id: String) -> int:
 static func waypost(place_id: String) -> Dictionary:
 	return get_default().inst_waypost(place_id)
 
-static func bbox_of(place_id: String) -> Array:
-	return get_default().inst_bbox_of(place_id)
-
 static func place_info(place_id: String) -> Dictionary:
 	return get_default().inst_place_info(place_id)
 

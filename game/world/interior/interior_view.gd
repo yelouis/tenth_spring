@@ -2566,7 +2566,6 @@ func _on_camp_bed_prompt_decided(accepted: bool) -> void:
 	_sync_modal_input_lock()
 
 func get_follower_controller() -> RefCounted: return _follower
-func get_last_quest_result() -> Dictionary: return _last_quest_result.duplicate(true)
 
 func _spawn_dynamic_npcs(fd: Dictionary, cache_dir: String, force_fallback: bool) -> void:
 	if get_place_id().is_empty(): return

@@ -173,9 +173,6 @@ func set_store_paths(paths: Array[String]) -> void:
 func get_main_thread_id() -> int:
 	return _main_thread_id
 
-func get_worker_thread_id() -> int:
-	return _worker_thread_id
-
 func get_request_queue_size() -> int:
 	_mutex.lock()
 	var sz := _request_queue.size()

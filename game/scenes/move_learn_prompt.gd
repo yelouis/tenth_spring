@@ -482,14 +482,6 @@ func get_state() -> Dictionary:
 		"page_count": _msg_pages.size(), "mon_uid": str(_pokemon.get("uid")) if _pokemon != null else "",
 		"mon_dex": int(_pokemon.get("dex")) if _pokemon != null else 0, "known_move_ids": km, "played_cues": _played_cues.duplicate(),
 	}
-func apply_preview_stage(stage: String) -> void:
-	if not _opened or not _ui_built: return
-	match stage.strip_edges().to_lower():
-		"ask": _enter_ask_forget()
-		"pick": _slot_idx = 1 if _known_moves.size() > 1 else 0; _enter_pick_slot()
-		"skip_confirm": _slot_idx = 4; _enter_confirm_skip(STATE_PICK_SLOT)
-		"replaced": _read_only_preview = true; _commit_replace(0)
-		"skipped": _confirm_skip_now()
 func setup_screenshot(path: String, frames: int = 10) -> void:
 	_ss_mode = true; _ss_path = path; _ss_target = maxi(2, frames); _ss_frames = 0
 	if not RenderingServer.frame_post_draw.is_connected(_on_frame_post_draw): RenderingServer.frame_post_draw.connect(_on_frame_post_draw)

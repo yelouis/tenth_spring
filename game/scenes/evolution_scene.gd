@@ -296,7 +296,7 @@ func step_anim_frame() -> void:
 			if _flash_frame >= FLASH_FRAMES: _enter_done()
 			else: _apply_flash_visuals(_flash_frame)
 		PHASE_DONE: _done_frame += 1; _update_sparkles(_done_frame, true)
-func step_anim_frames(count: int) -> void:
+func step_anim_frames_for_test(count: int) -> void:
 	for _i in range(maxi(0, count)): step_anim_frame()
 func _process(delta: float) -> void:
 	if not _opened or not _auto_tick or not (_phase in [PHASE_EVOLVING, PHASE_FLASH, PHASE_DONE]): return
@@ -345,16 +345,6 @@ func get_state() -> Dictionary:
 		"to_sil_visible": _to_sil_sprite.visible if _to_sil_sprite != null else false,
 		"cancel_chip_visible": _cancel_chip.visible if _cancel_chip != null else false,
 	}
-func apply_preview_stage(stage: String) -> void:
-	if not _opened or not _ui_built: return
-	_auto_tick = false
-	match stage.strip_edges().to_lower():
-		"intro": _refresh_initial()
-		"glow": start_evolving(); step_anim_frames(18)
-		"pulse": start_evolving(); step_anim_frames(46)
-		"flash": _read_only_preview = true; start_evolving(); step_anim_frames(EVOLVING_FRAMES + FLASH_PEAK_FRAME - 1)
-		"done": _read_only_preview = true; start_evolving(); step_anim_frames(TOTAL_ANIM_FRAMES)
-		"cancelled": start_evolving(); step_anim_frames(40); _cancel_evolution()
 func setup_screenshot(path: String, frames: int = 10) -> void:
 	_ss_mode = true; _ss_path = path; _ss_target = maxi(2, frames); _ss_frames = 0
 	if not RenderingServer.frame_post_draw.is_connected(_on_frame_post_draw): RenderingServer.frame_post_draw.connect(_on_frame_post_draw)

@@ -459,7 +459,7 @@ func _test_manifests_guardrails_and_asset_db() -> bool:
 	# 5. AssetDB degraded mode on empty cache
 	var empty_cache := TEST_ROOT + "/empty_cache"
 	AssetDBRef.clear_memory_cache()
-	if AssetDBRef.is_rom_ready(empty_cache) or AssetDBRef.is_data_ready(empty_cache):
+	if AssetDBRef.is_rom_ready_for_test(empty_cache) or AssetDBRef.is_data_ready(empty_cache):
 		push_error("Expected empty_cache to report not ready")
 		return false
 	var sil_tex := AssetDBRef.sprite_front(609, false, "", empty_cache)
@@ -518,8 +518,8 @@ func _test_env_gated_real_imports() -> bool:
 			push_error("Expected 649/649 front and back sprites from real ROM")
 			return false
 		AssetDBRef.clear_memory_cache()
-		if not AssetDBRef.is_rom_ready(e2e_cache):
-			push_error("AssetDB.is_rom_ready returned false after real ROM import")
+		if not AssetDBRef.is_rom_ready_for_test(e2e_cache):
+			push_error("AssetDB.is_rom_ready_for_test returned false after real ROM import")
 			return false
 		var chand_tex := AssetDBRef.sprite_front(609, false, "", e2e_cache)
 		if chand_tex == null or bool(chand_tex.get_meta("is_placeholder", true)):

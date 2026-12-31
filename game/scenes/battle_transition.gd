@@ -81,14 +81,6 @@ func is_playing() -> bool:
 	return _playing
 
 
-func get_pattern() -> String:
-	return _pattern
-
-
-func get_frame() -> int:
-	return _frame
-
-
 func step_frame() -> void:
 	if not _playing: return
 	_frame += 1

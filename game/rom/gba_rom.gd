@@ -108,13 +108,6 @@ func read_u8(offset: int) -> int:
 	return int(buf[0])
 
 
-func read_u16(offset: int) -> int:
-	var buf := read_bytes(offset, 2)
-	if buf.size() < 2:
-		return -1
-	return int(buf[0]) | (int(buf[1]) << 8)
-
-
 func read_u32(offset: int) -> int:
 	var buf := read_bytes(offset, 4)
 	if buf.size() < 4:

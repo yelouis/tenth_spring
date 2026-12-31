@@ -91,9 +91,6 @@ static func compute_centered_window_rect_for_scale(usable_rect: Rect2i, k: int) 
 	var py := usable_rect.position.y + int((usable_rect.size.y - h) / 2)
 	return Rect2i(px, py, w, h)
 
-static func compute_centered_window_rect(usable_rect: Rect2i) -> Rect2i:
-	return compute_centered_window_rect_for_scale(usable_rect, compute_window_scale_for_rect(usable_rect))
-
 static func _parse_window_scale_arg(user_args: PackedStringArray) -> Dictionary:
 	var present := false
 	var raw := ""

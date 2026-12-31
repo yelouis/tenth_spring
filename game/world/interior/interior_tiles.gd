@@ -152,9 +152,6 @@ static func known_fixture_ids() -> Array[String]:
 	out.sort()
 	return out
 
-static func is_valid_class(cls: int) -> bool:
-	return cls >= 0 and cls < CLASS_COUNT
-
 static func is_walkable(cls: int) -> bool:
 	return cls in [
 		TILE_INT_FLOOR_MARBLE,
@@ -238,14 +235,6 @@ static func resolve_tileset(strip_tex: Texture2D, cols: int = CLASS_COUNT, rows:
 	ts.add_source(src, 0)
 	_tileset_cache[key] = ts
 	return ts
-
-static func resolve_atlas_texture(cache_dir: String = AssetDB.DEFAULT_CACHE_DIR, force_fallback: bool = false) -> Dictionary:
-	var bundle := resolve_atlas_bundle(cache_dir, force_fallback)
-	return {"texture": bundle.get("texture", null), "source": str(bundle.get("source", "fallback"))}
-
-static func build_fallback_texture() -> ImageTexture:
-	var bundle := build_fallback_bundle()
-	return bundle.get("texture", null) as ImageTexture
 
 static func resolve_kit_cells(fd: Dictionary, kit_def: Dictionary) -> Dictionary:
 	var w := int(fd.get("w", 0))

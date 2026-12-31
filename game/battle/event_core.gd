@@ -64,10 +64,6 @@ func final_modify(battle: Object, value: int) -> int:
 	return out
 
 
-func modify_value(value: int, mod4096: int) -> int:
-	return poke_round(value, mod4096)
-
-
 static func compare_priority(a: Dictionary, b: Dictionary) -> int:
 	# sim/battle.ts:404-411: order asc, priority (float) desc, speed desc, subOrder asc, effectOrder asc.
 	var a_ord: int = int(a.get("order", DEFAULT_ORDER))

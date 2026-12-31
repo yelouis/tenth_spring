@@ -27,9 +27,6 @@ static func clear_tall_grass_test_textures() -> void:
 static func sprite_key_for_index(sprite_index: int) -> String:
 	return "player_b" if clampi(sprite_index, 0, 1) == 1 else "player_a"
 
-static func display_name_for_index(sprite_index: int) -> String:
-	return "2" if clampi(sprite_index, 0, 1) == 1 else "1"
-
 static func normalize_facing(facing: String) -> String:
 	var f := facing.strip_edges().to_upper()
 	if f in ["S", "N", "W", "E"]:

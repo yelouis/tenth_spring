@@ -143,10 +143,6 @@ func is_weather(weather: Variant) -> bool:
 	return _matches_id(effective_weather(), weather)
 
 
-func get_weather() -> Dictionary:
-	return battle.get("event_core").get_effect("weather:%d" % weather_id) if (weather_id != WEATHER_NONE and battle != null) else {}
-
-
 func set_terrain(tid: int, source: Variant = null, source_effect: Variant = null) -> bool:
 	# sim/field.ts:130-157
 	if tid <= TERRAIN_NONE: return false
@@ -207,10 +203,6 @@ func is_terrain(terrain: Variant, target: Variant = null) -> bool:
 	return _matches_id(effective_terrain(target), terrain)
 
 
-func get_terrain() -> Dictionary:
-	return battle.get("event_core").get_effect("terrain:%d" % terrain_id) if (terrain_id != TERRAIN_NONE and battle != null) else {}
-
-
 func add_pseudo_weather(cond_id: String, source: Variant = null, source_effect: Variant = null) -> Variant:
 	# sim/field.ts:186-216
 	if cond_id == "": return false
@@ -259,7 +251,6 @@ func remove_pseudo_weather(cond_id: String) -> bool:
 
 func has_pseudo_weather(cond_id: String) -> bool: return pseudo_weather.has(cond_id)
 func is_move_433_active() -> bool: return pseudo_weather.has("cond_433")
-func is_move_472_active() -> bool: return pseudo_weather.has("cond_472")
 func is_move_478_active() -> bool: return pseudo_weather.has("cond_478")
 
 

@@ -108,10 +108,6 @@ static func register_capstone_listener(cb: Callable) -> void:
 		_capstone_listeners.append(cb)
 
 
-static func unregister_capstone_listener(cb: Callable) -> void:
-	_capstone_listeners.erase(cb)
-
-
 static func clear_capstone_listeners() -> void:
 	_capstone_listeners.clear()
 

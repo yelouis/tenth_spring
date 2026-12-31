@@ -98,12 +98,6 @@ func _apply_volume() -> void:
 		sp.volume_db = db
 
 
-func set_volume(vol: float) -> void:
-	_volume = clampf(vol, 0.0, 1.0)
-	_ensure_players()
-	_apply_volume()
-
-
 func get_volume() -> float:
 	return _volume
 
@@ -128,14 +122,6 @@ func get_actual_play_calls() -> int:
 
 func get_played_cues() -> Array[Dictionary]:
 	return played_cues.duplicate(true)
-
-
-func clear_played_cues() -> void:
-	played_cues.clear()
-
-
-func get_current_bgm() -> String:
-	return _current_bgm
 
 
 func _play_on_node(player: AudioStreamPlayer, stream: AudioStream) -> void:

@@ -82,11 +82,6 @@ static func get_tier_for_encounter(difficulty_id: String = "standard", encounter
 	return TIER_WILD
 
 
-static func clear_weights_cache() -> void:
-	_weights_doc_cache.clear()
-	_weights_flat_cache.clear()
-
-
 static func load_weights_config(path: String = AI_WEIGHTS_PATH) -> Dictionary:
 	if path == AI_WEIGHTS_PATH and not _weights_doc_cache.is_empty():
 		return _weights_doc_cache.duplicate(true)
@@ -724,7 +719,3 @@ static func choose_action(battle: Object, side_idx: int, tier: String = TIER_WIL
 		"rule": str(best.get("rule", "none")), "ttk": int(best.get("ttk", INF_TTK)),
 		"scores": ev["moves"], "switches": ev["switches"],
 	}
-
-
-static func choose_move(battle: Object, side_idx: int, tier: String = TIER_WILD, rng: Variant = null) -> String:
-	return str(choose_action(battle, side_idx, tier, rng).get("choice", "move 1"))

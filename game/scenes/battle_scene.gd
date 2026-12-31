@@ -233,12 +233,6 @@ static func _measure_texture_vertical_bounds(tex: Texture2D) -> Vector2i:
 	if rid != 0: _sprite_bounds_cache[rid] = res
 	return res
 
-static func _measure_texture_top_row(tex: Texture2D) -> int:
-	return _measure_texture_vertical_bounds(tex).x
-
-static func _measure_texture_bottom_row(tex: Texture2D) -> int:
-	return _measure_texture_vertical_bounds(tex).y
-
 func _ready() -> void:
 	var vp := get_viewport()
 	if vp != null:
@@ -542,7 +536,6 @@ func get_last_rendered_message() -> String:
 func set_animations_enabled(enabled: bool) -> void: animations_enabled = enabled
 func get_animator() -> RefCounted: return _animator
 func get_move_effects() -> RefCounted: return _move_effects
-func get_battle_audio() -> Node: return _audio
 
 func set_battle_audio(audio_node: Node) -> void:
 	if _audio != null and _owns_audio and is_instance_valid(_audio) and _audio != audio_node:
@@ -639,10 +632,6 @@ func get_layout_rects() -> Dictionary:
 		"player_healthbox": player_hb.get_global_rect(), "enemy_sprite": enemy_sprite.get_global_rect(),
 		"player_sprite": player_sprite.get_global_rect(), "bottom_box": bottom_box.get_global_rect(),
 	}
-
-
-func get_focus_index() -> int:
-	return _focus_index
 
 
 func get_focused_button() -> Button:

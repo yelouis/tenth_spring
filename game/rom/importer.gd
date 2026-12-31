@@ -973,10 +973,6 @@ static func _close_job_handles(job: Dictionary, remove_staging: bool = false) ->
 		DataPackImporterRef._remove_dir_recursive(str(job["staging_dir"])); job["staging_dir"] = ""
 
 
-static func cancel_unified_import(job: Dictionary) -> void:
-	_close_job_handles(job, true); job["done"] = true; job["ok"] = false
-
-
 static func _fail_job(job: Dictionary, err: String) -> Dictionary:
 	_close_job_handles(job, true); job["ok"] = false; job["done"] = true; job["error"] = sanitize_no_path_leak(err)
 	return job

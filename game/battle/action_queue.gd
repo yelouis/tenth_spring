@@ -61,15 +61,6 @@ func push(action: Dictionary) -> void:
 	list.append(action)
 
 
-func unshift(action: Dictionary) -> void:
-	list.push_front(action)
-
-
-func resolve_action(battle: Object, action: Dictionary, mid_turn: bool = false) -> Dictionary:
-	var arr := resolve_actions(battle, action, mid_turn)
-	return arr[arr.size() - 1] if not arr.is_empty() else {}
-
-
 func resolve_actions(battle: Object, action: Dictionary, mid_turn: bool = false) -> Array[Dictionary]:
 	# sim/battle-queue.ts:166-272
 	var choice: String = str(action.get("choice", "move"))
@@ -212,14 +203,6 @@ func insert_choice(battle: Object, action: Dictionary, mid_turn: bool = false) -
 			list.insert(idx + k, resolved_arr[k])
 
 
-func change_action(battle: Object, pokemon: Object, action: Dictionary) -> void:
-	# sim/battle-queue.ts:296-300
-	cancel_action(pokemon)
-	if not action.has("pokemon"):
-		action["pokemon"] = pokemon
-	insert_choice(battle, action)
-
-
 func cancel_action(pokemon: Object) -> bool:
 	# sim/battle-queue.ts:329-338
 	var old_len: int = list.size()
@@ -256,15 +239,6 @@ func will_move(pokemon: Object) -> Dictionary:
 		return {}
 	for a in list:
 		if str(a.get("choice", "")) == "move" and a.get("pokemon", null) == pokemon:
-			return a
-	return {}
-
-
-func will_switch(pokemon: Object) -> Dictionary:
-	# sim/battle-queue.ts:350-357
-	for a in list:
-		var ch: String = str(a.get("choice", ""))
-		if (ch == "switch" or ch == "instaswitch") and a.get("pokemon", null) == pokemon:
 			return a
 	return {}
 

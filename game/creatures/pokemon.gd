@@ -58,9 +58,6 @@ func effective_nature() -> int:
 func effective_form() -> String:
 	return "female" if (dex in FEMALE_BATTLE_FORM_DEXES and gender == 2) else ""
 
-func get_display_name(cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR) -> String:
-	return nickname if not nickname.strip_edges().is_empty() else AssetDBRef.display_name("species", dex, cache_dir)
-
 func recalc_stats(species_data: Dictionary = {}, cache_dir: String = AssetDBRef.DEFAULT_CACHE_DIR) -> Dictionary:
 	var sp := species_data if not species_data.is_empty() else AssetDBRef.species(dex, effective_form(), cache_dir)
 	var bs: Dictionary = sp.get("base_stats", {"hp": 50, "atk": 50, "def": 50, "spa": 50, "spd": 50, "spe": 50})

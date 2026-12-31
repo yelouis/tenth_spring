@@ -265,4 +265,3 @@ func _on_evolution_finished(res: Dictionary, _entry: Dictionary) -> void:
 func is_active() -> bool: return _active
 func get_active_kind() -> String: return _active_kind
 func get_active_scene() -> Control: return _active_node
-func get_summary() -> Dictionary: return _summary.duplicate(true)

@@ -74,9 +74,6 @@ static func hours_left_in_field(game_epoch_minutes: int) -> int:
 static func format_chip_text(hours_left: int) -> String:
 	return "Distortion Field — %d h left" % maxi(1, hours_left)
 
-static func is_cell_in_field(cell: Vector2i, field_center: Vector2i) -> bool:
-	return absi(cell.x - field_center.x) <= FIELD_HALF_EXTENT and absi(cell.y - field_center.y) <= FIELD_HALF_EXTENT
-
 static func get_field_cells(field_center: Vector2i) -> Array[Vector2i]:
 	var out: Array[Vector2i] = []
 	for dy in range(-FIELD_HALF_EXTENT, FIELD_HALF_EXTENT + 1):

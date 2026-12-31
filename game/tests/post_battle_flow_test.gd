@@ -213,7 +213,7 @@ func _case_evolution_confirm_cancel_and_item_f137() -> String:
 		sc.call("open_evolution", mon, ent, {"cache_dir": SYNTH_CACHE, "no_rom": true, "auto_tick": false, "commit_cb": func(): return PostBattleFlowRef.commit_evolution(DB, ent, copts)})
 		var ferr: String = _assert_all_focus_none(sc)
 		if ferr != "": _drop_node(sc); return ferr
-		_push_key(KEY_ENTER); sc.call("step_anim_frames", 40)
+		_push_key(KEY_ENTER); sc.call("step_anim_frames_for_test", 40)
 		if not bool((sc.call("get_state") as Dictionary)["cancel_chip_visible"]): _drop_node(sc); return "cancel chip hidden"
 		_push_key(pair[1] as Key)
 		var st_c: Dictionary = sc.call("get_state") as Dictionary
@@ -227,11 +227,11 @@ func _case_evolution_confirm_cancel_and_item_f137() -> String:
 	var sc_ok := EVOLUTION_TSCN.instantiate() as Control; add_child(sc_ok)
 	var cries: Array[int] = []; sc_ok.connect("anim_cue", func(cn: String, pl: Dictionary): if cn == "evo_cry": cries.append(int(pl.get("dex", 0))))
 	sc_ok.call("open_evolution", m_ok, ent_ok, {"cache_dir": SYNTH_CACHE, "no_rom": true, "auto_tick": false, "commit_cb": func(): return PostBattleFlowRef.commit_evolution(DB, ent_ok, copts)})
-	_push_key(KEY_Z); sc_ok.call("step_anim_frames", EvolutionSceneRef.GLOW_FRAMES + 1)
+	_push_key(KEY_Z); sc_ok.call("step_anim_frames_for_test", EvolutionSceneRef.GLOW_FRAMES + 1)
 	if not bool((sc_ok.call("get_state") as Dictionary)["from_sil_visible"]): _drop_node(sc_ok); return "from_sil hidden"
-	sc_ok.call("step_anim_frames", EvolutionSceneRef.SWAP_INTERVALS[0])
+	sc_ok.call("step_anim_frames_for_test", EvolutionSceneRef.SWAP_INTERVALS[0])
 	if not bool((sc_ok.call("get_state") as Dictionary)["to_sil_visible"]): _drop_node(sc_ok); return "to_sil hidden"
-	sc_ok.call("step_anim_frames", EvolutionSceneRef.TOTAL_ANIM_FRAMES - (EvolutionSceneRef.GLOW_FRAMES + 1 + EvolutionSceneRef.SWAP_INTERVALS[0]))
+	sc_ok.call("step_anim_frames_for_test", EvolutionSceneRef.TOTAL_ANIM_FRAMES - (EvolutionSceneRef.GLOW_FRAMES + 1 + EvolutionSceneRef.SWAP_INTERVALS[0]))
 	var st_d: Dictionary = sc_ok.call("get_state") as Dictionary
 	if str(st_d["phase"]) != "done" or not bool(st_d["to_visible"]) or cries != [93] or not (st_d["played_cues"] as Array).has("evo_fanfare"):
 		_drop_node(sc_ok); return "confirmed evo mismatch: %s cries=%s" % [str(st_d), str(cries)]
@@ -240,17 +240,17 @@ func _case_evolution_confirm_cancel_and_item_f137() -> String:
 	var ent_it := {"uid": "u_e_item", "from_dex": 608, "to_dex": 609, "trigger": "use-item", "evo_result": {"can_evolve": true, "to_dex": 609, "consume_trigger_item": 108}}
 	var sc_it := EVOLUTION_TSCN.instantiate() as Control; add_child(sc_it)
 	sc_it.call("open_evolution", m_item, ent_it, {"cache_dir": SYNTH_CACHE, "no_rom": true, "auto_tick": false, "commit_cb": func(): return PostBattleFlowRef.commit_evolution(DB, ent_it, copts)})
-	_push_key(KEY_ENTER); sc_it.call("step_anim_frames", 40)
+	_push_key(KEY_ENTER); sc_it.call("step_anim_frames_for_test", 40)
 	if bool((sc_it.call("get_state") as Dictionary)["cancel_chip_visible"]): _drop_node(sc_it); return "use-item showed cancel chip"
 	_push_key(KEY_ESCAPE); _push_key(KEY_X)
 	if str((sc_it.call("get_state") as Dictionary)["phase"]) != "evolving": _drop_node(sc_it); return "use-item evo wrongly cancelled"
-	sc_it.call("step_anim_frames", EvolutionSceneRef.TOTAL_ANIM_FRAMES - 40); _push_key(KEY_ENTER); _drop_node(sc_it)
+	sc_it.call("step_anim_frames_for_test", EvolutionSceneRef.TOTAL_ANIM_FRAMES - 40); _push_key(KEY_ENTER); _drop_node(sc_it)
 
 	var ent_g8 := {"uid": "u_e_856", "from_dex": 856, "to_dex": 857, "trigger": "level-up", "evo_result": {"can_evolve": true, "to_dex": 857}}
 	var sc_g8 := EVOLUTION_TSCN.instantiate() as Control; add_child(sc_g8)
 	var cries8: Array[int] = []; sc_g8.connect("anim_cue", func(cn: String, pl: Dictionary): if cn == "evo_cry": cries8.append(int(pl.get("dex", 0))))
 	sc_g8.call("open_evolution", m_g8, ent_g8, {"cache_dir": SYNTH_CACHE, "no_rom": true, "auto_tick": false, "commit_cb": func(): return PostBattleFlowRef.commit_evolution(DB, ent_g8, copts)})
-	_push_key(KEY_ENTER); sc_g8.call("step_anim_frames", EvolutionSceneRef.TOTAL_ANIM_FRAMES); _push_key(KEY_ENTER); _drop_node(sc_g8)
+	_push_key(KEY_ENTER); sc_g8.call("step_anim_frames_for_test", EvolutionSceneRef.TOTAL_ANIM_FRAMES); _push_key(KEY_ENTER); _drop_node(sc_g8)
 	if cries8 != [857]: return "#857 cry cue missing"
 
 	if _open_db(false) != "": return "reopen db failed"
@@ -311,14 +311,14 @@ func _case_post_battle_flow_e2e_order_and_overflow() -> String:
 	if _move_ids(DB.load_pokemon_instance("u_290")) != [188, 45, 52, 85]: _drop_node(dummy_view); return "step 1 not saved"
 	if str(flow.call("get_active_kind")) != "evolution": _drop_node(dummy_view); return "expected evo #1 second"
 	var evo1: Control = flow.call("get_active_scene") as Control
-	_push_key(KEY_Z); evo1.call("step_anim_frames", EvolutionSceneRef.TOTAL_ANIM_FRAMES)
+	_push_key(KEY_Z); evo1.call("step_anim_frames_for_test", EvolutionSceneRef.TOTAL_ANIM_FRAMES)
 	if int((evo1.call("get_state") as Dictionary)["msg_count"]) != 2: _drop_node(dummy_view); return "missing #292 done line"
 	_push_key(KEY_Z); _push_key(KEY_Z)
 	if str(flow.call("get_active_kind")) != "move_learn": _drop_node(dummy_view); return "evo overflow 210 did not precede evo #2"
 	_push_key(KEY_Z); _push_key(KEY_DOWN); _push_key(KEY_Z); _push_key(KEY_Z) # slot 1: 45 -> 210
 	if str(flow.call("get_active_kind")) != "evolution": _drop_node(dummy_view); return "expected evo #2 fourth"
 	var evo2: Control = flow.call("get_active_scene") as Control
-	_push_key(KEY_Z); evo2.call("step_anim_frames", 50); _push_key(KEY_X); _push_key(KEY_Z)
+	_push_key(KEY_Z); evo2.call("step_anim_frames_for_test", 50); _push_key(KEY_X); _push_key(KEY_Z)
 	var restored: bool = (dummy_view.process_mode == Node.PROCESS_MODE_INHERIT); _drop_node(dummy_view)
 	if not restored or finished.size() != 1 or finished[0].get("step_order", []) != ["move:u_290:188", "evo:u_290:290->291", "move:u_290:210", "evo:u_92:92->93"]:
 		return "flow finish/order mismatch: %s" % str(finished)

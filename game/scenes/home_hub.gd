@@ -135,7 +135,6 @@ func _build_menu() -> void:
 
 func get_room() -> Node2D: return _room
 func is_menu_open() -> bool: return _menu != null and _menu.visible
-func get_focus_index() -> int: return _focus_index
 func get_focused_button() -> Button: return _focus_buttons[_focus_index] if (_focus_index >= 0 and _focus_index < _focus_buttons.size()) else null
 func get_last_rest_message() -> String: return _last_rest_message
 func get_help_text() -> String: return Kit.window_words(_help)

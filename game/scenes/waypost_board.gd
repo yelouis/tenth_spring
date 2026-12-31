@@ -114,9 +114,6 @@ func open_for_place(place_id: String, db_override = null, clock_override = null)
 	sound("menu_confirm", "board")
 	refresh()
 
-func get_status_text() -> String:
-	return _status
-
 func get_row_info(area_id: String) -> Dictionary:
 	for row in _rows:
 		if str(row["area_id"]) == area_id:

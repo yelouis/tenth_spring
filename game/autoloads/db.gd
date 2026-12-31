@@ -630,23 +630,9 @@ func update_sync_peer_seq(peer_id: String, last_applied_seq: int) -> void:
 func update_sync_peer(peer_id: String, last_applied_seq: int) -> void:
 	update_sync_peer_seq(peer_id, last_applied_seq)
 
-func set_peer_token_hash(peer_id: String, token_hash: PackedByteArray) -> bool:
-	last_error = ""
-	return _q("INSERT INTO sync_peer (peer_id, device_token_hash) VALUES (?, ?) ON CONFLICT(peer_id) DO UPDATE SET device_token_hash = excluded.device_token_hash;", [
-		peer_id, token_hash
-	])
-
-func clear_other_peer_tokens(peer_id: String) -> bool:
-	last_error = ""
-	return _q("UPDATE sync_peer SET device_token_hash = NULL WHERE peer_id != ?;", [peer_id])
-
 func get_base_state() -> Dictionary:
 	var rows = _rows("SELECT * FROM base_state WHERE id = 1;")
 	return rows[0] if not rows.is_empty() else {}
-
-func set_player_tile(tile_x: int, tile_y: int) -> void:
-	last_error = ""
-	_q("UPDATE player_profile SET pos_tile_x = ?, pos_tile_y = ? WHERE id = 1;", [tile_x, tile_y])
 
 func get_schema_version() -> int:
 	if _db == null:
@@ -1243,9 +1229,6 @@ func save_battle_settings(settings: Dictionary) -> bool:
 	return _q("INSERT INTO battle_settings (id, difficulty, auto_run, has_keystone, field_effects_enabled, starter_chosen, starter_dex, last_repel_item_id, repel_steps_remaining) VALUES (1, ?, ?, ?, ?, ?, ?, ?, ?) ON CONFLICT(id) DO UPDATE SET difficulty = excluded.difficulty, auto_run = excluded.auto_run, has_keystone = excluded.has_keystone, field_effects_enabled = excluded.field_effects_enabled, starter_chosen = excluded.starter_chosen, starter_dex = excluded.starter_dex, last_repel_item_id = excluded.last_repel_item_id, repel_steps_remaining = excluded.repel_steps_remaining;", [
 		diff_str, auto_run_val, keystone_val, fe_val, sc_val, sd_val, repel_id, repel_steps,
 	])
-
-func set_auto_run_enabled(enabled: bool) -> bool:
-	return save_battle_settings({"auto_run": 1 if enabled else 0})
 
 func set_battle_setting_repel(last_repel_item_id: int, repel_steps_remaining: int) -> bool:
 	return save_battle_settings({

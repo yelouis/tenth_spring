@@ -55,9 +55,6 @@ static func _get_legendary_set() -> Dictionary:
 			for dv in (arr_v as Array): _legendary_set_cache[int(dv)] = true
 	return _legendary_set_cache
 
-static func is_excluded_first_partner(dex: int) -> bool:
-	return EXCLUDED_FIRST_PARTNER_DEXES.has(dex)
-
 ## Bonus preview helpers matching EncounterRoller._roll_dexnav_encounter (encounter_roller.gd:125-141).
 static func compute_potential_stars(search_level: int, chain: int = 0) -> int:
 	var sl := maxi(0, search_level); var ch := maxi(0, chain)
@@ -265,13 +262,10 @@ static func pick_target_tile(grid_or_compiled: Variant, area_id: String, player_
 func is_active() -> bool: return _active
 func get_target_dex() -> int: return _target_dex if _active else 0
 func get_target_tile() -> Vector2i: return _target_tile if _active else Vector2i(-1, -1)
-func get_area_id() -> String: return _area_id
-func get_search_level() -> int: return _search_level
 func get_chain() -> int: return _chain
 func get_steps_remaining() -> int: return maxi(0, _step_budget - _steps_taken) if _active else 0
 func get_last_message() -> String: return _last_message
 func get_last_cancel_reason() -> String: return _last_cancel_reason
-func has_pending_encounter() -> bool: return _pending_encounter_from_dexnav
 
 func get_state_snapshot(player_tile: Vector2i = Vector2i(-1, -1)) -> Dictionary:
 	return {
