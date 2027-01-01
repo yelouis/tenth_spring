@@ -1,6 +1,6 @@
 extends Node
 
-## game/tests/caricature_wear_test.gd — broken pavement in every city (Decision 188, Item 274 / M351)
+## game/tests/caricature_wear_test.gd — broken pavement in every city (Decision 188, Item 274), and the old streets' pictures (Decision 197, Item 289)
 ## Contract: docs/design_neighbourhoods_and_caricature.md §5.10.
 
 const StreetWear := preload("res://world/caricature/street_wear.gd")
@@ -12,6 +12,7 @@ const MapViewScene := preload("res://world/map_view.tscn")
 const PX := StreetWear.TILE_PX
 const CELL := StreetWear.CELL
 const STONE: Array[String] = ["crack", "seam", "slabs", "hole"]
+const OLD: Array[String] = ["old_bricks", "old_wildflowers", "old_puddle", "old_chips", "old_drain", "old_roots"]
 
 
 func _fail(msg: String) -> bool:
@@ -50,6 +51,13 @@ func _pieces() -> bool:
 		if grown and str(p["kind"]) in STONE:
 			return _fail("%s is stone and has lawn in it" % p["id"])
 		kinds["%s%d%d" % [p["kind"], int(p["w"]), int(p["h"])]] = true
+	for id in OLD:
+		var at := pieces.filter(func(p: Dictionary) -> bool: return str(p["id"]) == id)
+		if at.size() != 1:
+			return _fail("%d pictures are called %s" % [at.size(), id])
+		var box := Rect2i(int(at[0]["at"][0]) * PX, int(at[0]["at"][1]) * PX + half, int(at[0]["w"]) * PX, int(at[0]["h"]) * PX)
+		if not src.get_region(box).is_invisible():
+			return _fail("the lawn grows through " + id)
 	for want in ["crack11", "tuft11", "verge31", "creep_n11", "creep_e11", "creep_s11", "creep_w11"]:
 		if not kinds.has(want):
 			return _fail("no piece of kind " + want)
@@ -98,6 +106,7 @@ func _cities() -> bool:
 			continue
 		var worst := 1.0
 		var camp_share := 0.0
+		var seen: Dictionary = {}
 		for area: Dictionary in Neighbourhoods.areas_of(pid):
 			var id := str(area.get("id", ""))
 			var c: Dictionary = CaricatureMap.compile(area, CaricatureMap.load_map(CaricatureMap.resolve_map_path(str(area.get("map", "")))))
@@ -121,6 +130,7 @@ func _cities() -> bool:
 				if v in StreetWear.PAVED:
 					paved += 1
 			var worn: Dictionary = {}
+			var old_at: Dictionary = {}
 			for cy in range(0, h, CELL):
 				for cx in range(0, w, CELL):
 					var t0 := Time.get_ticks_usec()
@@ -133,8 +143,24 @@ func _cities() -> bool:
 					if cells % 40 == 1 and laid != StreetWear.for_cell(c, area, cx, cy, cx, cy):
 						return _fail("%s: the same cell came out differently the second time" % id)
 					var rims: Dictionary = {}
+					var olds := 0
+					var rooted := 0
 					for r in laid:
 						var p: Dictionary = pieces[int(r["piece"])]
+						if str(p["id"]) in OLD:
+							seen[p["id"]] = int(seen.get(p["id"], 0)) + 1
+							if str(p["kind"]) == "old":
+								olds += 1
+								old_at[Vector2i(cx, cy)] = p["id"]
+								if p["id"] in [old_at.get(Vector2i(cx - CELL, cy)), old_at.get(Vector2i(cx, cy - CELL))]:
+									return _fail("%s: %s again, right beside the cell at (%d, %d)" % [id, p["id"], cx, cy])
+							else:
+								rooted += 1
+								var trunk := Vector2i(cx + int(r["x"]) + (0 if bool(r["flip"]) else 3), cy + int(r["y"]) - 1)
+								if trunk.y < 0 or cls[trunk.y * w + trunk.x] != TileSynth2.TILE_TREE:
+									return _fail("%s: roots without a tree, under %s" % [id, str(trunk)])
+							if olds > 1 or rooted > 1:
+								return _fail("%s: two old streets, or two rooted trees, in one cell at (%d, %d)" % [id, cx, cy])
 						if str(p["kind"]).begins_with("creep"):
 							var on := Vector2i(int(r["x"]), int(r["y"]))
 							rims[on] = int(rims.get(on, 0)) + 1
@@ -150,7 +176,7 @@ func _cities() -> bool:
 									return _fail("%s: %s lies at %s, which isn't open paving" % [id, p["id"], str(at)])
 								if keep.has(at):
 									return _fail("%s: %s lies on %s at %s" % [id, p["id"], keep[at], str(at)])
-								if here == TileSynth2.TILE_PATH and str(p["kind"]) in STONE:
+								if here == TileSynth2.TILE_PATH and (str(p["kind"]) in STONE or (str(p["id"]) in OLD and str(p["id"]) != "old_puddle")):
 									return _fail("%s: %s breaks a dirt path at %s" % [id, p["id"], str(at)])
 								if not str(p["kind"]).begins_with("creep"):           # a lawn's own rim isn't counted: a park path has two of them
 									worn[at] = true
@@ -164,6 +190,9 @@ func _cities() -> bool:
 			if share > 0.45:
 				return _fail("%s is buried: %.2f of its streets are worn" % [id, share])
 			print("[STREET WEAR] %s paved=%d worn=%.2f" % [id, paved, share])
+		print("[OLD STREETS] %s %s" % [pid, str(seen)])
+		if seen.size() < 3:                                            # a city of dirt paths has few of them, and a paved one has all six
+			return _fail("%s shows only %s" % [pid, str(seen.keys())])
 		if worst < 0.12:
 			return _fail("%s has a district that looks swept: %.2f of its streets are worn" % [pid, worst])
 		if camp_share >= worst:

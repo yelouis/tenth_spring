@@ -239,7 +239,6 @@ var _load_done: bool = false
 var _load_time_ms: float = 0.0
 var _steady_frame_times: Array[float] = []
 var _steady_frames_count: int = 0
-var _unknown_overview_tex: ImageTexture = null
 
 var _camera: Camera2D = null
 var _background_layer: ColorRect = null

@@ -1,0 +1,12 @@
+{
+ "old_share": 0.4,
+ "root_share": 0.05,
+ "pieces": [
+  {"id": "old_roots", "kind": "roots", "at": [0, 20], "w": 4, "h": 4},
+  {"id": "old_bricks", "kind": "old", "at": [4, 20], "w": 3, "h": 3},
+  {"id": "old_wildflowers", "kind": "old", "at": [7, 20], "w": 3, "h": 3},
+  {"id": "old_puddle", "kind": "old", "at": [10, 20], "w": 3, "h": 2, "dirt": true},
+  {"id": "old_chips", "kind": "old", "at": [13, 20], "w": 2, "h": 2},
+  {"id": "old_drain", "kind": "old", "at": [10, 22], "w": 2, "h": 2}
+ ]
+}

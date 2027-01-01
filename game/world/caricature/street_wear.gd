@@ -13,6 +13,8 @@ const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
 
 const SHEET_PATH := "res://assets/original/terrain/street_wear.png"
 const LIST_PATH := "res://config/street_wear.json"
+const OLD_SHEET_PATH := "res://assets/original/terrain/old_streets.png"   # six drawn pictures (Decision 197, Item 289), joined on under the sheet's drawn half
+const OLD_LIST_PATH := "res://config/old_streets.json"
 const TILE_PX := 16                                                  # the sheet's pixels a tile
 const CELL := 32
 const WORN_STEP := 9.0                                               # tiles from one worn place to the next
@@ -28,19 +30,39 @@ static func config() -> Dictionary:
 	_lock.lock()
 	if _list.is_empty():
 		var parsed: Variant = JSON.parse_string(FileAccess.get_file_as_string(LIST_PATH))
-		_list = parsed if parsed is Dictionary else {"pieces": [], "amount": {}}
+		var list: Dictionary = parsed if parsed is Dictionary else {"pieces": [], "amount": {}}
+		var old: Variant = JSON.parse_string(FileAccess.get_file_as_string(OLD_LIST_PATH))
+		if old is Dictionary:
+			list["old_share"] = old["old_share"]
+			list["root_share"] = old["root_share"]
+			(list["pieces"] as Array).append_array(old["pieces"] as Array)
+		_list = list
 	_lock.unlock()
 	return _list
 
+## Every piece on one sheet: what is drawn in its upper half, where the lawn grows through it in its lower half. Nothing grows through the old streets' pictures.
 static func sheet() -> Image:
 	if _sheet == null:
-		var tex := load(SHEET_PATH) as Texture2D
-		if tex != null:
-			_sheet = tex.get_image()
-			if _sheet.is_compressed():
-				_sheet.decompress()
-			_sheet.convert(Image.FORMAT_RGBA8)
+		var wear := _picture_from(SHEET_PATH)
+		var old := _picture_from(OLD_SHEET_PATH)
+		if wear != null and old != null:
+			var w := wear.get_width()
+			var half := wear.get_height() / 2
+			_sheet = Image.create(w, 2 * (half + old.get_height()), false, Image.FORMAT_RGBA8)
+			_sheet.blit_rect(wear, Rect2i(0, 0, w, half), Vector2i.ZERO)
+			_sheet.blit_rect(old, Rect2i(Vector2i.ZERO, old.get_size()), Vector2i(0, half))
+			_sheet.blit_rect(wear, Rect2i(0, half, w, half), Vector2i(0, half + old.get_height()))
 	return _sheet
+
+static func _picture_from(path: String) -> Image:
+	var tex := load(path) as Texture2D
+	if tex == null:
+		return null
+	var img := tex.get_image()
+	if img.is_compressed():
+		img.decompress()
+	img.convert(Image.FORMAT_RGBA8)
+	return img
 
 ## How worn a place is: a camp is swept every day, and a district is worse the further it lies from one.
 static func amount(area: Dictionary) -> float:
@@ -148,8 +170,12 @@ static func for_cell(compiled: Dictionary, area: Dictionary, base_x: int, base_y
 				if open[y * CELL + x] == 0 or int(class_at.call(x, y)) != ground:
 					return false
 		if str(p["kind"]) != "grass" and str(p["kind"]) != "tuft":      # stone breaks, a dirt path doesn't; and it breaks inside a street
+			if p.has("dirt"):                                          # rain stands on a dirt path too, and at a street's edge
+				return true
 			if ground == TileSynth2.TILE_PATH:
 				return false
+			if str(p["kind"]) == "roots":                              # they start at a tree, so their street has an edge
+				return true
 			for y in range(ty, ty + ph):
 				if not int(class_at.call(tx - 1, y)) in PAVED or not int(class_at.call(tx + pw, y)) in PAVED:
 					return false
@@ -204,7 +230,43 @@ static func for_cell(compiled: Dictionary, area: Dictionary, base_x: int, base_y
 				if not ids.is_empty():
 					out.append({"piece": int(ids[int(_u(gx0 + tx, gy0 + ty, 30 + s) * ids.size()) % ids.size()]), "x": tx, "y": ty, "flip": false})
 
-	# 3. The big pieces, largest first, where the noise says the street has given way.
+	# 3. Now and then a street shows what it was, or what it's turning into (Decision 197): one picture a cell at most, and never the one next door.
+	var olds: Array = []
+	var roots := -1
+	for i in pieces.size():
+		if str(pieces[i]["kind"]) == "old":
+			olds.append(i)
+		elif str(pieces[i]["kind"]) == "roots":
+			roots = i
+	if not olds.is_empty() and _u(gx0, gy0, 40) < float(cfg.get("old_share", 0.0)) * share:
+		var i := int(olds[posmod(floori(float(gx0) / CELL) + 2 * floori(float(gy0) / CELL), olds.size())])
+		for n in 160:
+			var tx := int(_u(gx0 + n, gy0, 41) * CELL)
+			var ty := int(_u(gx0 + n, gy0, 42) * CELL)
+			if worn[ty * CELL + tx] > 0.35 and fits.call(pieces[i], tx, ty):
+				lay.call(i, tx, ty, 1, false)
+				break
+
+	# 4. A tree's roots lift the paving at its foot, one tree a cell at most. They're drawn with their thick end at the upper right: that corner lies under the trunk.
+	if roots >= 0:
+		var least := float(cfg.get("root_share", 0.0)) * share
+		var found := {}
+		for ty in range(0, CELL - 3):
+			for tx in CELL:
+				var u := _u(gx0 + tx, gy0 + ty, 43)
+				if u >= least or int(class_at.call(tx, ty - 1)) != TileSynth2.TILE_TREE:
+					continue
+				var flip := _u(gx0 + tx, gy0 + ty, 44) < 0.5
+				for side: bool in [flip, not flip]:
+					var x0 := tx if side else tx - 3
+					if x0 >= 0 and fits.call(pieces[roots], x0, ty):
+						least = u
+						found = {"x": x0, "y": ty, "flip": side}
+						break
+		if not found.is_empty():
+			lay.call(roots, int(found["x"]), int(found["y"]), 1, bool(found["flip"]))
+
+	# 5. The big pieces, largest first, where the noise says the street has given way.
 	var turn := 0
 	for step_v: Dictionary in cfg.get("order", []):
 		turn += 1
@@ -222,7 +284,7 @@ static func for_cell(compiled: Dictionary, area: Dictionary, base_x: int, base_y
 			if fits.call(pieces[i], tx, ty):
 				lay.call(i, tx, ty, 1, _u(hx, hy, 9) < 0.5)
 
-	# 4. Single cracks and tufts, thick round the worn places and thin elsewhere.
+	# 6. Single cracks and tufts, thick round the worn places and thin elsewhere.
 	var cracks: Array = by_kind.get("crack11", [])
 	var tufts: Array = by_kind.get("tuft11", [])
 	var small := float(cfg.get("small_share", 0.2)) * share
