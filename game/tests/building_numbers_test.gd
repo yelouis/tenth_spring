@@ -2,7 +2,8 @@ extends Node
 
 ## game/tests/building_numbers_test.gd — Item 280: a map tile holds a building's number in one byte, so 255 is the largest it can hold.
 ## A building with a larger number names a shared building of the same kind and size ("as"): the tiles hold that one's number,
-## the lists of buildings and doors keep the true one, and a door gives the same finds.
+## the lists of buildings and doors keep the true one, and a door gives the same finds. A famous building is like no other, so it may
+## name any famous one (Item 291): nothing reads a size or a door back from a tile, only the kind.
 
 const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
 const CaricatureMap := preload("res://world/caricature/caricature_map.gd")
@@ -25,7 +26,7 @@ func _why() -> String:
 		var shared: Dictionary = TileSynth2.STAMP_TABLE.get(int(d.get("as", 0)), {})
 		if shared.is_empty() or int(d["as"]) > 255:
 			return "%s (%d) needs an \"as\" of 255 or less that is in the table" % [str(d["id"]), num]
-		for key in (["kind"] if str(d["kind"]) == "prop" else ["kind", "w", "h", "door"]):   # a fountain or a streetcar only has to be a prop
+		for key in (["kind"] if str(d["kind"]) in ["prop", "landmark"] else ["kind", "w", "h", "door"]):   # a fountain only has to be a prop, a tower only a landmark
 			if d.get(key) != shared.get(key):
 				return "%s and %s must have the same %s" % [str(d["id"]), str(shared["id"]), key]
 		var ruined := str(d["id"]).contains("_ruin")
@@ -37,6 +38,9 @@ func _why() -> String:
 			return "a big city block that still stands must not give a ruined house's finds (F245)"
 	if wide == 0:
 		return "no building has a number above 255: this test looks at nothing"
+	var famous := _famous_above_255()
+	if not famous.is_empty():
+		return famous
 	Neighbourhoods.set_config_path_for_tests(FIXTURE_ROSTER)
 	var area := Neighbourhoods.area("hood:fixture-city:north-end")
 	var plain := CaricatureMap.load_map(FIXTURE_MAP)
@@ -66,6 +70,47 @@ func _why() -> String:
 		if not seen.has(id):
 			return "the list of buildings must keep the true number of %s" % id
 	return ""
+
+## Every famous building above 255 lies on a map as it would with a small number: the same walls, gaps and door, the number in "as" in
+## the tiles, and its own in the lists. It is laid twice, once as it is and once as number 9 without its "as".
+func _famous_above_255() -> String:
+	var n := 0
+	for num in TileSynth2.STAMP_TABLE:
+		var d: Dictionary = TileSynth2.STAMP_TABLE[num]
+		if int(num) <= 255 or str(d["kind"]) != "landmark":
+			continue
+		n += 1
+		var plain := d.duplicate()
+		plain.erase("as")
+		var laid: Array = []
+		for pair in [[int(num), d], [9, plain]]:
+			var w := int(d["w"]) + 2
+			var size := w * (int(d["h"]) + 2)
+			var cls := PackedByteArray(); cls.resize(size); cls.fill(TileSynth2.TILE_GRASS)
+			var va := PackedByteArray(); va.resize(size)
+			var mask := PackedByteArray(); mask.resize(size)
+			var stamps: Array[Dictionary] = []
+			var doors: Array[Dictionary] = []
+			CaricatureMap._write_stamp(pair[0], pair[1], 1, 1, Vector2i.ZERO, int(d["h"]) + 2, 0, false, false, "", str(d["id"]), cls, va, mask, w, stamps, doors)
+			laid.append({"cls": cls, "var": va, "mask": mask, "stamps": stamps, "doors": doors})
+		var big: Dictionary = laid[0]
+		var small: Dictionary = laid[1]
+		if big["cls"] != small["cls"]:
+			return "%s doesn't lie as it would with a small number" % str(d["id"])
+		for i in (big["cls"] as PackedByteArray).size():
+			var c := int(big["cls"][i])
+			if c == TileSynth2.TILE_STAMP and (int(big["var"][i]) != int(d["as"]) or int(small["var"][i]) != 9 or big["mask"][i] != small["mask"][i]):
+				return "a tile of %s doesn't hold %d, or isn't solid where it was" % [str(d["id"]), int(d["as"])]
+			if c == TileSynth2.TILE_DOOR and (big["var"][i] != small["var"][i] or int(big["mask"][i]) != int(d["as"])):
+				return "the door of %s doesn't hold %d" % [str(d["id"]), int(d["as"])]
+		if int((big["stamps"] as Array)[0]["stamp_id"]) != int(num) or (big["doors"] as Array).size() != (small["doors"] as Array).size():
+			return "the lists must keep the true number of %s" % str(d["id"])
+		for dv in (big["doors"] as Array):
+			if int((dv as Dictionary)["stamp_id"]) != int(num):
+				return "the door list must keep the true number of %s" % str(d["id"])
+		if Doorways._stamp_family(int(num)) != "landmark":
+			return "%s gives the finds of a %s" % [str(d["id"]), Doorways._stamp_family(int(num))]
+	return "" if n > 0 else "no famous building has a number above 255: this test looks at nothing"
 
 func run_test() -> bool:
 	var why := _why()
