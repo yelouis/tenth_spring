@@ -18,6 +18,7 @@ const CaricatureMap := preload("res://world/caricature/caricature_map.gd")
 const OutdoorFixtures := preload("res://world/caricature/outdoor_fixtures.gd")
 const PeopleSprites := preload("res://world/people_sprites.gd")
 const PlayerWalker := preload("res://world/player_walker.gd")
+const StreetWear := preload("res://world/caricature/street_wear.gd")
 const CaricatureWalkerGrid := preload("res://world/caricature/caricature_walker_grid.gd")
 const MapConstants := preload("res://world/map_constants.gd")
 const SpawnDirector := preload("res://encounters/spawn_director.gd")
@@ -258,6 +259,7 @@ var _fog_town_rects: Array[Vector4] = []
 var _fog_dirty: bool = true
 var _fog_state_sig: String = ""
 var _stamp_base_layer: Node2D = null
+var _wear_sheet: Image = null
 var _stamp_overhang_layer: Node2D = null
 var _cell_stamp_sprites: Dictionary = {} # Vector2i -> Array[Sprite2D]
 var _ball_sprites_by_global: Dictionary = {} # Vector2i global -> Sprite2D
@@ -731,6 +733,7 @@ func _init_tile_sets() -> void:
 	_fallback_sign_texture = null
 	_outdoor_ball_sprite_info.clear()
 	_outdoor_boulder_sprite_info.clear()
+	_wear_sheet = null
 
 	if atlas_data != null and atlas_data is Dictionary and atlas_data.has("texture") and atlas_data.has("json"):
 		texture = atlas_data["texture"]
@@ -860,6 +863,21 @@ func _init_tile_sets() -> void:
 		_tree_top_known.tile_set = tileset
 	if _tree_top_cleared != null:
 		_tree_top_cleared.tile_set = tileset
+
+## The pieces of broken pavement, with this map's own lawn grown into them (made once, when the first street is drawn).
+func _get_wear_sheet() -> Image:
+	if _wear_sheet == null and _world_cleared != null and _world_cleared.tile_set != null:
+		var atlas := _world_cleared.tile_set.get_source(0) as TileSetAtlasSource
+		var img: Image = atlas.texture.get_image() if atlas != null and atlas.texture != null else null
+		if img != null and not img.is_empty():
+			if img.is_compressed():
+				img.decompress()
+			var at := get_atlas_coords(TileSynth2.TILE_GRASS, 0, 0) * TILE_SIZE_PX
+			var lawn := img.get_region(Rect2i(at, Vector2i(TILE_SIZE_PX, TILE_SIZE_PX)))
+			lawn.convert(Image.FORMAT_RGBA8)
+			lawn.resize(StreetWear.TILE_PX, StreetWear.TILE_PX, Image.INTERPOLATE_NEAREST)
+			_wear_sheet = StreetWear.dressed(lawn)
+	return _wear_sheet
 
 func get_atlas_coords(cls: int, variant: int, mask: int) -> Vector2i:
 	if cls == TileSynth2.TILE_STAMP or (cls == TileSynth2.TILE_DOOR and mask > 0):
@@ -3524,6 +3542,7 @@ func _drain_worker_results() -> void:
 			"fixtures": res.get("fixtures", []),
 			"people": res.get("people", []),
 			"street_pokemon": res.get("street_pokemon", []),
+			"wear": res.get("wear", []),
 			"has_data": res["has_data"],
 			"image": res.get("image", null),
 			"thread_id": res.get("thread_id", 0),
@@ -3898,6 +3917,7 @@ func _render_cell(cx: int, cy: int, _budget_exceeded: bool = false) -> bool:
 			"fixtures": res.get("fixtures", []),
 			"people": res.get("people", []),
 			"street_pokemon": res.get("street_pokemon", []),
+			"wear": res.get("wear", []),
 			"has_data": res["has_data"],
 			"image": res.get("image", null),
 			"thread_id": res.get("thread_id", 0),
@@ -3921,6 +3941,7 @@ func _render_cell(cx: int, cy: int, _budget_exceeded: bool = false) -> bool:
 			"fixtures": c_res.get("fixtures", []),
 			"people": c_res.get("people", []),
 			"street_pokemon": c_res.get("street_pokemon", []),
+			"wear": c_res.get("wear", []),
 			"has_data": true,
 			"thread_id": OS.get_thread_caller_id(),
 			"reveal_state": reveal_state
@@ -4616,6 +4637,21 @@ func _render_cell_stamps(cx: int, cy: int, item: Dictionary) -> void:
 	var known_mat: Material = _world_known.material if (is_known_look and _world_known != null) else null
 	var created: Array[Sprite2D] = []
 	var cell_r0: int = (-cy - 1) * 32
+
+	# Broken pavement: one picture a cell, straight on the street and under everything else (Decision 188).
+	var wear: Array = item.get("wear", [])
+	var wear_img: Image = null if wear.is_empty() else StreetWear.picture(wear, _get_wear_sheet())
+	if wear_img != null:
+		var wear_sp := Sprite2D.new()
+		wear_sp.centered = false
+		wear_sp.texture = ImageTexture.create_from_image(wear_img)
+		wear_sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		wear_sp.scale = Vector2(2.0, 2.0)
+		wear_sp.position = Vector2(float((cx * 32 - _render_origin_tile.x) * 32), float((cell_r0 - _render_origin_tile.y) * 32))
+		wear_sp.z_index = -1
+		wear_sp.material = known_mat
+		_stamp_base_layer.add_child(wear_sp)
+		created.append(wear_sp)
 
 	var sorted_stamps: Array = stamps.duplicate()
 	sorted_stamps.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:

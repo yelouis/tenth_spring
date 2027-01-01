@@ -10,6 +10,7 @@ const MapConstants := preload("res://world/map_constants.gd")
 const CellClassifier := preload("res://world/cell_classifier.gd")
 const Neighbourhoods := preload("res://world/neighbourhoods.gd")
 const OutdoorFixtures := preload("res://world/caricature/outdoor_fixtures.gd")
+const StreetWear := preload("res://world/caricature/street_wear.gd")
 
 const BORDER: int = 3
 
@@ -1663,6 +1664,7 @@ static func cell_result(compiled: Dictionary, cell: Vector2i, area: Dictionary) 
 		"fixtures": cell_fixtures,
 		"people": cell_people,
 		"street_pokemon": cell_pokemon,
+		"wear": StreetWear.for_cell(compiled, area, base_x, base_y, cell_c0, cell_r0),
 		"zone": zone_str,
 		"biome": biome_str,
 		"region": region_str,

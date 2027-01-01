@@ -336,6 +336,7 @@ EXPECTED = [
 	"caricature_new_york_test",
 	"caricature_philadelphia_test",
 	"caricature_pittsburgh_test",
+	"caricature_wear_test",
 	"city_plan_test",
 	"cross_city_quest_test",
 	"dark_room_test",

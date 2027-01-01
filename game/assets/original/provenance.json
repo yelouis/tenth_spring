@@ -4899,5 +4899,22 @@
     "approval": "Decision 184",
     "note": "Front, back and side, drawn by our own code in the battle picture's colours.",
     "sha256": "de407a39807186930602fdb2b17fd1e77fe31df459129b7c5b317dff4171ae9b"
+  },
+  {
+    "asset": "street_wear",
+    "tier": 1,
+    "source_file": "street_wear.png",
+    "run_folder": "tools/art_pipeline",
+    "round": 37,
+    "date": "2026-12-30",
+    "seed": null,
+    "model": "tools/art_pipeline/draw_street_wear.py",
+    "licence": "the project's own code",
+    "prompt": null,
+    "passed": "checks",
+    "missed": [],
+    "approval": "2026-12-30 (Decision 188)",
+    "note": "Broken pavement: 63 pieces, 256 x 640; the lower half says where the map's own lawn grows.",
+    "sha256": "49dad7fbd5bc5abacbf6b490b25a87753e17d8c129f10a21276bd17fe463c65c"
   }
 ]
