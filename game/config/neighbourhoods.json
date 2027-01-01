@@ -2885,6 +2885,722 @@
           ]
         }
       ]
+    },
+    {
+      "place_id": "city:kansas-city",
+      "ready": false,
+      "finale_open_line": "Five neighbourhoods stand firm — Union Station is open.",
+      "complete_line": "Kansas City stands whole. Word will spread back at camp.",
+      "camp": {
+        "id": "camp:kansas-city",
+        "name": "Kansas City City Hall Waypost",
+        "anchor": {
+          "lat": 39.1,
+          "lon": -94.5786
+        },
+        "cells": [
+          2,
+          2
+        ],
+        "ruin_level": "camp",
+        "map": "kansas-city/camp.json"
+      },
+      "neighbourhoods": [
+        {
+          "id": "hood:kansas-city:river-market",
+          "name": "River Market",
+          "role": "gateway",
+          "anchor": {
+            "lat": 39.1088,
+            "lon": -94.5823
+          },
+          "at": [
+            -3,
+            6
+          ],
+          "cells": [
+            4,
+            3
+          ],
+          "zone": "waterfront",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:kansas-city:west-bottoms",
+            "hood:kansas-city:crossroads",
+            "hood:kansas-city:the-northeast"
+          ],
+          "landmarks": [
+            {
+              "name": "City Market Arch",
+              "stamp": "kc_market_arch"
+            },
+            {
+              "name": "The Two-Deck Lift Bridge",
+              "stamp": "kc_asb_bridge"
+            },
+            {
+              "name": "the old landing",
+              "feature": "slip",
+              "sign": "The old landing — steamboats tied up here before there was a city to visit."
+            }
+          ],
+          "main_quest": {
+            "title": "The Boat Under the Corn",
+            "pattern": "switches",
+            "source": "new",
+            "pays": "items",
+            "summary": "Find the five crates saved from a steamboat that sank in 1856, and open them in the order they were packed."
+          },
+          "map": "kansas-city/river-market.json"
+        },
+        {
+          "id": "hood:kansas-city:west-bottoms",
+          "name": "West Bottoms",
+          "role": "gateway",
+          "anchor": {
+            "lat": 39.0975,
+            "lon": -94.6045
+          },
+          "at": [
+            -10,
+            -2
+          ],
+          "cells": [
+            4,
+            4
+          ],
+          "zone": "industrial",
+          "ruin_level": "near",
+          "haunt_site": "ruins",
+          "borders": [
+            "hood:kansas-city:river-market",
+            "hood:kansas-city:crossroads"
+          ],
+          "landmarks": [
+            {
+              "name": "Live Stock Exchange",
+              "stamp": "kc_live_stock_exchange"
+            },
+            {
+              "name": "The Old Packing House",
+              "stamp": "kc_packing_house",
+              "interior": "kansas-city:packing-house"
+            },
+            {
+              "name": "the stock pens",
+              "feature": "yard",
+              "sign": "The stock pens — every gate still swings. Close them behind you."
+            }
+          ],
+          "main_quest": {
+            "title": "The Cold Room",
+            "pattern": "haunting",
+            "source": "new",
+            "pays": "items",
+            "summary": "Clear the haunting in the old packing house: light its cold rooms one after another, down to the root."
+          },
+          "map": "kansas-city/west-bottoms.json"
+        },
+        {
+          "id": "hood:kansas-city:crossroads",
+          "name": "Crossroads",
+          "role": "gateway",
+          "anchor": {
+            "lat": 39.0918,
+            "lon": -94.5845
+          },
+          "at": [
+            -3,
+            -4
+          ],
+          "cells": [
+            4,
+            3
+          ],
+          "zone": "downtown",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:kansas-city:river-market",
+            "hood:kansas-city:west-bottoms",
+            "hood:kansas-city:18th-and-vine",
+            "hood:kansas-city:union-station"
+          ],
+          "landmarks": [
+            {
+              "name": "Kauffman Center",
+              "stamp": "kc_kauffman_center"
+            },
+            {
+              "name": "Film Row",
+              "feature": "street",
+              "sign": "Film Row — the picture reels were kept on this street, and sent out to the small towns."
+            }
+          ],
+          "main_quest": {
+            "title": "First Friday",
+            "pattern": "switches",
+            "source": "new",
+            "pays": "items",
+            "summary": "Light the lamps of five galleries in the order of the painter's map, so the first Friday walk can go ahead."
+          },
+          "map": "kansas-city/crossroads.json"
+        },
+        {
+          "id": "hood:kansas-city:18th-and-vine",
+          "name": "18th and Vine",
+          "role": "gateway",
+          "anchor": {
+            "lat": 39.0915,
+            "lon": -94.5627
+          },
+          "at": [
+            8,
+            -7
+          ],
+          "cells": [
+            4,
+            4
+          ],
+          "zone": "retail",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:kansas-city:crossroads",
+            "hood:kansas-city:the-northeast",
+            "hood:kansas-city:swope-park"
+          ],
+          "landmarks": [
+            {
+              "name": "Gem Theater",
+              "stamp": "kc_gem_theater"
+            },
+            {
+              "name": "Highland Avenue",
+              "feature": "street",
+              "sign": "Highland Avenue — the musicians' hall. The jam starts when everywhere else has shut."
+            }
+          ],
+          "main_quest": {
+            "title": "Smokehouse",
+            "pattern": "show",
+            "source": "roster",
+            "pays": "a Fire TM",
+            "summary": "Rita Delgado asks to see a Fire-type at night, to light the smokehouse fires that show which way the fog moves."
+          },
+          "map": "kansas-city/18th-and-vine.json"
+        },
+        {
+          "id": "hood:kansas-city:union-station",
+          "name": "Union Station",
+          "role": "finale",
+          "anchor": {
+            "lat": 39.085,
+            "lon": -94.5857
+          },
+          "at": [
+            -4,
+            -9
+          ],
+          "cells": [
+            4,
+            3
+          ],
+          "zone": "institutional",
+          "ruin_level": "near",
+          "haunt_site": "",
+          "borders": [
+            "hood:kansas-city:crossroads",
+            "hood:kansas-city:the-plaza"
+          ],
+          "landmarks": [
+            {
+              "name": "Union Station",
+              "stamp": "kc_union_station",
+              "interior": "kansas-city:union-station"
+            },
+            {
+              "name": "the rail yard",
+              "feature": "tracks",
+              "sign": "The rail yard — trains left from here for everywhere. Look both ways, for manners' sake."
+            }
+          ],
+          "main_quest": {
+            "title": "The Great Clock",
+            "pattern": "famous_building",
+            "source": "roster",
+            "pays": "Calla Brandt's forecast",
+            "summary": "Wind Union Station's great clock and be there when it strikes."
+          },
+          "map": "kansas-city/union-station.json"
+        },
+        {
+          "id": "hood:kansas-city:the-northeast",
+          "name": "The Northeast",
+          "role": "inner",
+          "anchor": {
+            "lat": 39.114,
+            "lon": -94.5365
+          },
+          "at": [
+            8,
+            3
+          ],
+          "cells": [
+            5,
+            4
+          ],
+          "zone": "residential",
+          "ruin_level": "mid",
+          "haunt_site": "",
+          "borders": [
+            "hood:kansas-city:river-market",
+            "hood:kansas-city:18th-and-vine"
+          ],
+          "landmarks": [
+            {
+              "name": "The Colonnade",
+              "stamp": "kc_colonnade"
+            },
+            {
+              "name": "Corinthian Hall",
+              "stamp": "kc_corinthian_hall"
+            },
+            {
+              "name": "The Limestone Mine",
+              "stamp": "kc_mine_mouth",
+              "interior": "kansas-city:limestone-mine"
+            }
+          ],
+          "main_quest": {
+            "title": "Lamps on the Bluff",
+            "pattern": "escort",
+            "source": "new",
+            "pays": "items",
+            "summary": "Walk the old gardener along the bluff, past its lamps, from Corinthian Hall to the Colonnade."
+          },
+          "map": "kansas-city/the-northeast.json"
+        },
+        {
+          "id": "hood:kansas-city:the-plaza",
+          "name": "The Plaza",
+          "role": "inner",
+          "anchor": {
+            "lat": 39.0423,
+            "lon": -94.5895
+          },
+          "at": [
+            -5,
+            -21
+          ],
+          "cells": [
+            4,
+            4
+          ],
+          "zone": "retail",
+          "ruin_level": "mid",
+          "haunt_site": "ruins",
+          "borders": [
+            "hood:kansas-city:union-station",
+            "hood:kansas-city:swope-park"
+          ],
+          "landmarks": [
+            {
+              "name": "Giralda Tower",
+              "stamp": "kc_giralda_tower"
+            },
+            {
+              "name": "Mill Creek Fountain",
+              "stamp": "kc_mill_creek_fountain"
+            },
+            {
+              "name": "Nelson-Atkins Museum",
+              "stamp": "kc_nelson_atkins",
+              "interior": "kansas-city:nelson-atkins"
+            },
+            {
+              "name": "Epperson House",
+              "stamp": "kc_epperson_house",
+              "interior": "kansas-city:epperson-house"
+            }
+          ],
+          "main_quest": {
+            "title": "The Fountains",
+            "pattern": "switches",
+            "source": "roster",
+            "pays": "a Water TM",
+            "summary": "Restart three of the city's fountains, from the top of the water's way to the bottom."
+          },
+          "map": "kansas-city/the-plaza.json"
+        },
+        {
+          "id": "hood:kansas-city:swope-park",
+          "name": "Swope Park",
+          "role": "inner",
+          "anchor": {
+            "lat": 39.0065,
+            "lon": -94.531
+          },
+          "at": [
+            7,
+            -19
+          ],
+          "cells": [
+            4,
+            4
+          ],
+          "zone": "parkland",
+          "ruin_level": "far",
+          "haunt_site": "",
+          "borders": [
+            "hood:kansas-city:18th-and-vine",
+            "hood:kansas-city:the-plaza"
+          ],
+          "landmarks": [
+            {
+              "name": "Starlight Theatre",
+              "stamp": "kc_starlight_theatre"
+            },
+            {
+              "name": "the lake",
+              "feature": "lagoon",
+              "sign": "Lake of the Woods — the boats are free. The oars are a favour."
+            }
+          ],
+          "main_quest": {
+            "title": "The Last Act",
+            "pattern": "keeper",
+            "source": "new",
+            "pays": "items",
+            "summary": "Find the Starlight's three lost stage weights in the park, then beat its keeper on the open stage."
+          },
+          "map": "kansas-city/swope-park.json"
+        }
+      ],
+      "routes": [
+        {
+          "id": "route:kansas-city:woodswether-road",
+          "name": "Woodswether Road",
+          "ends": [
+            "hood:kansas-city:river-market",
+            "hood:kansas-city:west-bottoms"
+          ],
+          "legs": [
+            {
+              "at": [
+                -7,
+                6
+              ],
+              "cells": [
+                4,
+                1
+              ],
+              "map": "kansas-city/routes/woodswether-road-1.json"
+            },
+            {
+              "at": [
+                -7,
+                2
+              ],
+              "cells": [
+                1,
+                4
+              ],
+              "map": "kansas-city/routes/woodswether-road-2.json"
+            }
+          ],
+          "zone": "waterfront",
+          "ruin_level": "near",
+          "calm": false,
+          "landmarks": [
+            {
+              "name": "the grain elevator",
+              "feature": "building",
+              "sign": "The grain elevator — it held a summer's wheat. The pigeons are still looking."
+            }
+          ]
+        },
+        {
+          "id": "route:kansas-city:main-street",
+          "name": "Main Street",
+          "ends": [
+            "hood:kansas-city:river-market",
+            "hood:kansas-city:crossroads"
+          ],
+          "legs": [
+            {
+              "at": [
+                -2,
+                -1
+              ],
+              "cells": [
+                1,
+                7
+              ],
+              "map": "kansas-city/routes/main-street.json"
+            }
+          ],
+          "zone": "downtown",
+          "ruin_level": "near",
+          "calm": true,
+          "landmarks": [
+            {
+              "name": "the streetcar stop",
+              "feature": "stop",
+              "sign": "Main Street — the streetcar stops here. It has been stopping here for some time."
+            }
+          ]
+        },
+        {
+          "id": "route:kansas-city:cliff-drive",
+          "name": "Cliff Drive",
+          "ends": [
+            "hood:kansas-city:river-market",
+            "hood:kansas-city:the-northeast"
+          ],
+          "legs": [
+            {
+              "at": [
+                1,
+                6
+              ],
+              "cells": [
+                7,
+                1
+              ],
+              "map": "kansas-city/routes/cliff-drive.json"
+            }
+          ],
+          "zone": "parkland",
+          "ruin_level": "mid",
+          "calm": false,
+          "landmarks": [
+            {
+              "name": "the spring",
+              "feature": "waterfall",
+              "sign": "The cliff spring — it comes out of the rock at the same pace, wet year or dry."
+            }
+          ]
+        },
+        {
+          "id": "route:kansas-city:twelfth-street-viaduct",
+          "name": "Twelfth Street Viaduct",
+          "ends": [
+            "hood:kansas-city:west-bottoms",
+            "hood:kansas-city:crossroads"
+          ],
+          "legs": [
+            {
+              "at": [
+                -6,
+                -2
+              ],
+              "cells": [
+                3,
+                1
+              ],
+              "map": "kansas-city/routes/twelfth-street-viaduct.json"
+            }
+          ],
+          "zone": "industrial",
+          "ruin_level": "near",
+          "calm": false,
+          "landmarks": [
+            {
+              "name": "the viaduct",
+              "feature": "bridge",
+              "sign": "Twelfth Street Viaduct — two decks, opened in 1915. Wagons below, streetcars above."
+            }
+          ]
+        },
+        {
+          "id": "route:kansas-city:grand-boulevard",
+          "name": "Grand Boulevard",
+          "ends": [
+            "hood:kansas-city:crossroads",
+            "hood:kansas-city:union-station"
+          ],
+          "legs": [
+            {
+              "at": [
+                -3,
+                -6
+              ],
+              "cells": [
+                1,
+                2
+              ],
+              "map": "kansas-city/routes/grand-boulevard.json"
+            }
+          ],
+          "zone": "downtown",
+          "ruin_level": "near",
+          "calm": true,
+          "landmarks": [
+            {
+              "name": "the freight house",
+              "feature": "building",
+              "sign": "The freight house — a long low shed, and the best echo in the city."
+            }
+          ]
+        },
+        {
+          "id": "route:kansas-city:eighteenth-street",
+          "name": "Eighteenth Street",
+          "ends": [
+            "hood:kansas-city:crossroads",
+            "hood:kansas-city:18th-and-vine"
+          ],
+          "legs": [
+            {
+              "at": [
+                1,
+                -4
+              ],
+              "cells": [
+                7,
+                1
+              ],
+              "map": "kansas-city/routes/eighteenth-street.json"
+            }
+          ],
+          "zone": "retail",
+          "ruin_level": "near",
+          "calm": true,
+          "landmarks": [
+            {
+              "name": "the ball ground",
+              "feature": "field",
+              "sign": "The ball ground — nine a side, any afternoon it's dry."
+            }
+          ]
+        },
+        {
+          "id": "route:kansas-city:the-paseo",
+          "name": "The Paseo",
+          "ends": [
+            "hood:kansas-city:18th-and-vine",
+            "hood:kansas-city:the-northeast"
+          ],
+          "legs": [
+            {
+              "at": [
+                10,
+                -3
+              ],
+              "cells": [
+                1,
+                6
+              ],
+              "map": "kansas-city/routes/the-paseo.json"
+            }
+          ],
+          "zone": "residential",
+          "ruin_level": "mid",
+          "calm": false,
+          "landmarks": [
+            {
+              "name": "the pergola",
+              "feature": "garden",
+              "sign": "The Paseo — a boulevard with a garden down the middle, laid out for walking slowly."
+            }
+          ]
+        },
+        {
+          "id": "route:kansas-city:broadway",
+          "name": "Broadway",
+          "ends": [
+            "hood:kansas-city:union-station",
+            "hood:kansas-city:the-plaza"
+          ],
+          "legs": [
+            {
+              "at": [
+                -2,
+                -17
+              ],
+              "cells": [
+                1,
+                8
+              ],
+              "map": "kansas-city/routes/broadway.json"
+            }
+          ],
+          "zone": "retail",
+          "ruin_level": "mid",
+          "calm": false,
+          "landmarks": [
+            {
+              "name": "Westport",
+              "feature": "square",
+              "sign": "Westport — wagons loaded here for Santa Fe."
+            }
+          ]
+        },
+        {
+          "id": "route:kansas-city:swope-parkway",
+          "name": "Swope Parkway",
+          "ends": [
+            "hood:kansas-city:the-plaza",
+            "hood:kansas-city:swope-park"
+          ],
+          "legs": [
+            {
+              "at": [
+                -1,
+                -19
+              ],
+              "cells": [
+                8,
+                1
+              ],
+              "map": "kansas-city/routes/swope-parkway.json"
+            }
+          ],
+          "zone": "residential",
+          "ruin_level": "far",
+          "calm": false,
+          "landmarks": [
+            {
+              "name": "the creek",
+              "feature": "stream",
+              "sign": "Brush Creek — quiet most days. The marks on the bridge are from the other days."
+            }
+          ]
+        },
+        {
+          "id": "route:kansas-city:benton-boulevard",
+          "name": "Benton Boulevard",
+          "ends": [
+            "hood:kansas-city:18th-and-vine",
+            "hood:kansas-city:swope-park"
+          ],
+          "legs": [
+            {
+              "at": [
+                8,
+                -15
+              ],
+              "cells": [
+                1,
+                8
+              ],
+              "map": "kansas-city/routes/benton-boulevard.json"
+            }
+          ],
+          "zone": "wilds",
+          "ruin_level": "far",
+          "calm": false,
+          "landmarks": [
+            {
+              "name": "the Blue River",
+              "feature": "river",
+              "sign": "The Blue River — brown, on the whole."
+            }
+          ]
+        }
+      ]
     }
   ]
 }

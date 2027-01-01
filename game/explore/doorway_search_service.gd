@@ -100,9 +100,9 @@ static func _stamp_id_name(stamp_id: int) -> String:
 static func _stamp_family(stamp_id: int) -> String:
 	var sdef: Dictionary = TileSynth2Ref.get_stamp_def(stamp_id)
 	if str(sdef.get("kind", "")) == "landmark": return "landmark"
-	var sname: String = str(sdef.get("id", ""))
+	var sname: String = _stamp_id_name(int(sdef.get("as", stamp_id)))
 	if sname.begins_with("ruined_block"): return "ruined_block"
-	if sname.begins_with("standing_block"): return "standing_block"
+	if sname.begins_with("standing_block") or sname.begins_with("city_block"): return "standing_block"
 	if sname.begins_with("standing_house"): return "standing_house"
 	return "ruined_house"
 

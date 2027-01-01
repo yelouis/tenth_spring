@@ -18,7 +18,7 @@ const PINNED_SHA256: Dictionary = {
 	"hood:philadelphia:fairmount": "625c6aea1fb01821640eafc9378938e91def5cd6db59f2e8ab2d42e2bfe72d25",
 	"hood:philadelphia:university-city": "bb163ee7a14ccc0b88fc7abd0ff0daf6691521a8999591fd60e59ff8a4d3043d",
 	"hood:philadelphia:south-philadelphia": "88de347b94b5096647b2c42da154889516ee17b30938fc3445f9c4cd432cb505",
-	"hood:philadelphia:wissahickon": "1df17c32e8b3b821fd936aae04ed4c33f885808148f8583e888b8d382bd5108f",
+	"hood:philadelphia:wissahickon": "7338f62daca7166b3cadbbcad0a9edb036b204d7a8275769c6f32bb7bd88aa6b",
 	"hood:philadelphia:old-city": "96ff2d5cadd04535ebba9e0fbf9377a293a3821cc191441e7b803aa66cc2d683",
 	"route:philadelphia:market-street#1": "810a1988338484c63c9af1f6b7805901a1e5c58380ea8bf7c29eadeb143c2676",
 	"route:philadelphia:seventh-street#1": "69a28d35b4275d4ca156d6779ff1a7ac6fa9a1796a4c1b5ff6f9f6d300c438e4",

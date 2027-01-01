@@ -329,6 +329,7 @@ EXPECTED = [
 	"battle_switch_test",
 	"battle_volatiles_test",
 	"board_and_lamp_travel_test",
+	"building_numbers_test",
 	"boulder_push_test",
 	"caricature_check_test",
 	"caricature_dc_test",

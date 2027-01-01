@@ -1135,6 +1135,36 @@
           "lat": 39.045,
           "lon": -94.581
         }
+      },
+      {
+        "id": "kansas-city:packing-house",
+        "name": "The Old Packing House",
+        "family": "industrial",
+        "purposes": "H Q",
+        "door": {
+          "lat": 39.099,
+          "lon": -94.606
+        }
+      },
+      {
+        "id": "kansas-city:limestone-mine",
+        "name": "The Limestone Mine",
+        "family": "underground",
+        "purposes": "B L",
+        "door": {
+          "lat": 39.117,
+          "lon": -94.53
+        }
+      },
+      {
+        "id": "kansas-city:epperson-house",
+        "name": "Epperson House",
+        "family": "hall",
+        "purposes": "Q H",
+        "door": {
+          "lat": 39.0345,
+          "lon": -94.58
+        }
       }
     ],
     "neighbours": [

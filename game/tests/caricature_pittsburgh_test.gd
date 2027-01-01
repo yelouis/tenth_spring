@@ -24,7 +24,7 @@ const PINNED_SHA256: Dictionary = {
 	"hood:pittsburgh:oakland": "1bd4c4efcdafb87afe3ddbcee0cb725459d6f55fcf642a79944aadcc265eda58",
 	"hood:pittsburgh:schenley-park": "c00a4003db2c2642d3182fd855b693932d008fcb71b408a90dd6abd75fa71252",
 	"hood:pittsburgh:carrie-furnace": "62467ff094827d9b52b51acb9a01df1c487e843dfb73fd340e224e17d7606597",
-	"hood:pittsburgh:south-side-flats": "daba14b68ca66c54f85c0e96f9540030621c64d98978543d920086a9c4020cce",
+	"hood:pittsburgh:south-side-flats": "ac3401743b4a25b0b92ae32d8be7ea047dbd59db47b08f855b076d9d803bfe7d",
 	"route:pittsburgh:fort-duquesne-bridge#1": "54a23534fde29b4084c117eabb55d431bfad03bc0f64ee67c79e92f7c9bd003b",
 	"route:pittsburgh:fort-pitt-bridge#1": "15cd4b1adb6d39ee4effb4df25744e58d05f7c483b10da1b995f89e2e533f54d",
 	"route:pittsburgh:penn-avenue#1": "cd474ca005ffc6c000f657ee4cb39e55e3ba398030d53cacd3f6e216919489f9",

@@ -908,7 +908,7 @@ func get_tile_atlas_coords(tile_buf: PackedByteArray, under_buf: PackedByteArray
 		var under_cls: int = under_buf[idx]
 		if under_cls == TileSynth2.TILE_PLAZA or under_cls == TileSynth2.TILE_ROAD or under_cls == TileSynth2.TILE_PATH:
 			var okind := str(TileSynth2.get_stamp_def(v if cls == TileSynth2.TILE_STAMP else mask).get("kind", ""))
-			if okind == "house" or okind == "block":
+			if okind == "house" or okind == "block" or okind == "shell":
 				return get_atlas_coords(under_cls, under_buf[idx + 1], under_buf[idx + 2])
 	if under_box_mask.size() == 1024:
 		if under_box_mask[tile_idx] != 0:

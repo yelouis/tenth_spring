@@ -72,6 +72,8 @@ const VALID_FACTIONS: Dictionary = {
 	"seawall": true,
 	"tollkeepers": true,
 	"marquee": true,
+	"smokehouse": true,
+	"waterworks": true,
 }
 
 static var _stamp_num_by_id: Dictionary = {}
@@ -1398,6 +1400,8 @@ static func _write_stamp(
 	var sh: int = int(s_def.get("h", 1))
 	var base_rows: int = int(s_def.get("base_rows", sh))
 	var s_kind := str(s_def.get("kind", ""))
+	# A tile keeps one byte for the building's number: past 255 it holds the shared building of the same kind.
+	var tile_num: int = int(s_def.get("as", stamp_num))
 
 	if s_kind == "landmark" or s_kind == "prop":
 		var tiles_arr: Array = s_def.get("tiles", [])
@@ -1413,16 +1417,16 @@ static func _write_stamp(
 				if has_door and tx == d_col and ty == d_row:
 					cls_buf[idx] = TileSynth2.TILE_DOOR
 					var_buf[idx] = 32
-					mask_buf[idx] = stamp_num
+					mask_buf[idx] = tile_num
 					doors_out.append(_build_door_entry(x0 + tx, y0 + ty, stamp_num, lm_interior, lm_name, false, door_extra))
 				elif ch == "#":
 					cls_buf[idx] = TileSynth2.TILE_STAMP
-					var_buf[idx] = stamp_num
+					var_buf[idx] = tile_num
 					mask_buf[idx] = TileSynth2.STAMP_FLAG_SOLID
 				elif ch == "+":
 					var ground_walkable := TileSynth2.is_walkable(cls_buf[idx], var_buf[idx], mask_buf[idx])
 					cls_buf[idx] = TileSynth2.TILE_STAMP
-					var_buf[idx] = stamp_num
+					var_buf[idx] = tile_num
 					mask_buf[idx] = (0 if ty >= sh - base_rows else TileSynth2.STAMP_FLAG_OVERHANG) | (0 if ground_walkable else TileSynth2.STAMP_FLAG_SOLID)
 				# "." leaves terrain drawn underneath untouched
 	elif s_kind == "decal":
@@ -1431,7 +1435,7 @@ static func _write_stamp(
 			for tx in range(sw):
 				var idx: int = (y0 + ty) * map_w + (x0 + tx)
 				cls_buf[idx] = TileSynth2.TILE_STAMP
-				var_buf[idx] = stamp_num
+				var_buf[idx] = tile_num
 				mask_buf[idx] = d_mask
 	else:
 		# house, shell, block
@@ -1449,11 +1453,11 @@ static func _write_stamp(
 				if ty == sh - 1 and tx in door_cols:
 					cls_buf[idx] = TileSynth2.TILE_DOOR
 					var_buf[idx] = d_var
-					mask_buf[idx] = stamp_num
+					mask_buf[idx] = tile_num
 					doors_out.append(_build_door_entry(x0 + tx, y0 + ty, stamp_num, lm_interior, lm_name, is_ordinary_searchable, door_extra))
 				else:
 					cls_buf[idx] = TileSynth2.TILE_STAMP
-					var_buf[idx] = stamp_num
+					var_buf[idx] = tile_num
 					mask_buf[idx] = TileSynth2.STAMP_FLAG_SOLID
 
 	stamps_out.append({
@@ -1524,6 +1528,8 @@ static func cell_result(compiled: Dictionary, cell: Vector2i, area: Dictionary) 
 			var seen: int = cls_src[src_idx]
 			if has_ground and (seen == TileSynth2.TILE_STAMP or seen == TileSynth2.TILE_DOOR) and ground_src[src_idx] in [TileSynth2.TILE_PLAZA, TileSynth2.TILE_ROAD, TileSynth2.TILE_PATH]:
 				seen = ground_src[src_idx]
+			elif has_ground and seen == TileSynth2.TILE_STAMP and ground_src[src_idx] == TileSynth2.TILE_WATER and str(TileSynth2.get_stamp_def(var_src[src_idx]).get("kind", "")) == "landmark":
+				seen = TileSynth2.TILE_WATER  # a bridge or a statue in the water: no shoreline round its box
 			beside[dst_idx] = seen
 
 	var ruin_level := str(area.get("ruin_level", "near"))
