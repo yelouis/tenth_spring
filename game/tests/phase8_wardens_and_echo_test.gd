@@ -11,6 +11,7 @@ const FieldStateRef := preload("res://battle/state/field_state.gd")
 const NeighbourhoodsRef := preload("res://world/neighbourhoods.gd")
 const NeighbourhoodProgressRef := preload("res://world/neighbourhood_progress.gd")
 const InteriorViewRef := preload("res://world/interior/interior_view.gd")
+const TrainerPicturesRef := preload("res://world/trainer_pictures.gd")
 
 const EMPTY_CACHE_DIR := "user://__item251b_empty_cache__"
 const TEST_DB_PATH := "user://test/phase8_wardens_echo/test.db"
@@ -451,6 +452,46 @@ func _drop_iv(iv: Node2D) -> void:
 		iv.free()
 
 
+func _person_id_at(iv: Node2D, tile: Vector2i) -> String:
+	var entry: Dictionary = (iv.get("_npc_entries_by_pos") as Dictionary).get(tile, {})
+	return str((entry.get("npc", {}) as Dictionary).get("id", ""))
+
+
+## A Warden who can be met is somebody you can see (F246): drawn, solid, turned the right way, and in nobody's way.
+func _check_warden_stands(iv: Node2D, at: Vector2i, id: String, sprite: String, facing: String) -> String:
+	if _person_id_at(iv, at) != id:
+		return "%s isn't standing at %s" % [id, str(at)]
+	var drawn: Sprite2D = ((iv.get("_npc_entries_by_pos") as Dictionary)[at] as Dictionary)["sprite"]
+	var want: Texture2D = TrainerPicturesRef.street_texture(sprite, facing)
+	if want == null or drawn.texture == null or drawn.texture.get_image().get_data() != want.get_image().get_data():
+		return "%s isn't drawn as their own street figure facing %s" % [id, facing]
+	var fd: Dictionary = ((iv.get("_compiled") as Dictionary)["floors"] as Array)[int(iv.get("_floor_index"))]
+	var w := int(fd["w"])
+	var mask: PackedByteArray = (iv.get("_block_mask") as PackedByteArray).duplicate()
+	if mask[at.y * w + at.x] != 1:
+		return "%s can be walked through" % id
+	var with_them := _reach(mask, w, (fd["door_mats"] as Array)[0])
+	mask[at.y * w + at.x] = 0
+	var without := _reach(mask, w, (fd["door_mats"] as Array)[0])
+	if without - with_them != 1:
+		return "%s cuts off %d tiles of the room" % [id, without - with_them - 1]
+	return ""
+
+
+func _reach(mask: PackedByteArray, w: int, from: Vector2i) -> int:
+	var seen := {from: true}
+	var todo: Array[Vector2i] = [from]
+	while not todo.is_empty():
+		var t: Vector2i = todo.pop_back()
+		for d: Vector2i in [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]:
+			var n := t + d
+			if n.x < 0 or n.y < 0 or n.x >= w or n.y * w + n.x >= mask.size() or seen.has(n) or mask[n.y * w + n.x] != 0:
+				continue
+			seen[n] = true
+			todo.append(n)
+	return seen.size()
+
+
 func _case_d_grand_central_live_warden_trigger() -> String:
 	var mods := _load_story_modules()
 	if not bool(mods.get("ok", false)):
@@ -473,7 +514,9 @@ func _case_d_grand_central_live_warden_trigger() -> String:
 	_captured_warden_payload = {}
 	iv.connect("trainer_battle_requested", func(pl: Dictionary): _captured_warden_payload = pl.duplicate(true))
 
-	# 1. Before Middle Atlantic is complete -> falls through to original staff door sign
+	# 1. Before the Middle Atlantic is complete nobody stands there, and the staff door is a sign
+	if _person_id_at(iv, Vector2i(6, 13)) != "":
+		_drop_iv(iv); _close_db(db); return "(d1): Dex Ocampo stands in the hall before their cities are done"
 	var hit_locked: bool = bool(iv.call("trigger_interact_for_walker"))
 	if not hit_locked:
 		_drop_iv(iv); _close_db(db); return "(d1): trigger_interact_for_walker returned false at Grand Central staff door"
@@ -487,12 +530,23 @@ func _case_d_grand_central_live_warden_trigger() -> String:
 	if not p_warden_locked.is_empty():
 		_drop_iv(iv); _close_db(db); return "(d1): pending warden prompt populated while locked"
 
-	# 2. Complete all 3 Middle Atlantic cities -> staff door triggers Dex Ocampo's trial
+	# 2. Complete all 3 Middle Atlantic cities -> Dex Ocampo stands in front of the staff door and offers the trial
 	_complete_city_for_test(db, "city:new-york")
 	_complete_city_for_test(db, "city:philadelphia")
 	_complete_city_for_test(db, "city:pittsburgh")
+	iv.call("trigger_interact_for_walker")
+	if not (iv.get("_pending_warden_prompt") as Dictionary).is_empty() or str((iv.get("_dialogue_box") as Control).call("current_text")).find("staff door") < 0:
+		_drop_iv(iv); _close_db(db); return "(d2): a Warden nobody can see answered"
+	(iv.get("_dialogue_box") as Control).call("close")
+	iv.call("enable_walking", Vector2i(5, 13), "E", {"place_id": "city:new-york", "return_area_id": "hood:new-york:grand-central"}, null, db)
+	var stands := _check_warden_stands(iv, Vector2i(6, 13), "warden_middle_atlantic", "ocampo", "S")
+	if not stands.is_empty():
+		_drop_iv(iv); _close_db(db); return "(d2): " + stands
 
 	var hit_open: bool = bool(iv.call("trigger_interact_for_walker"))
+	stands = _check_warden_stands(iv, Vector2i(6, 13), "warden_middle_atlantic", "ocampo", "W")
+	if not stands.is_empty():
+		_drop_iv(iv); _close_db(db); return "(d2): after speaking, " + stands
 	if not hit_open:
 		_drop_iv(iv); _close_db(db); return "(d2): trigger_interact_for_walker returned false when Dex Ocampo unlocked"
 	var dlg2: Control = iv.get("_dialogue_box") as Control

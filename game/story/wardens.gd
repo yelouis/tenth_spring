@@ -180,11 +180,11 @@ static func reset_climb_wave(db: Object, warden_id: String) -> void:
 		_save_warden_state(db, st)
 
 
-static func warden_at_interior_tile(
+## The Warden who can be met on this floor today, or {}. They stand on their `trigger_tile` (F246): a room draws them there and talks to them there.
+static func warden_on_floor(
 	db: Object,
 	interior_id: String,
 	floor_id: String,
-	tile: Vector2i,
 	path: String = DEFAULT_CONFIG_PATH
 ) -> Dictionary:
 	var clean_iid := interior_id.strip_edges()
@@ -202,10 +202,6 @@ static func warden_at_interior_tile(
 			continue
 		var trig_tile_v: Variant = w.get("trigger_tile", [])
 		if not (trig_tile_v is Array) or (trig_tile_v as Array).size() < 2:
-			continue
-		var tx := int((trig_tile_v as Array)[0])
-		var ty := int((trig_tile_v as Array)[1])
-		if tile.x != tx or tile.y != ty:
 			continue
 		var wid := str(w.get("id", ""))
 		if not is_warden_unlocked(db, wid, path):

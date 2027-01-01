@@ -2084,9 +2084,10 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 				open_dialogue(own_lines)
 			return true
 
-	# 1b. Unlocked regional Warden at landmark trigger tile (Item 251b; data-driven from wardens.json)
-	var warden_here := WardensRef.warden_at_interior_tile(_get_db(), get_interior_id(), get_current_floor_id(), facing_tile)
-	if not warden_here.is_empty():
+	# 1b. A regional Warden, standing on their own tile once their cities are done (Items 251b and 288; data-driven from wardens.json)
+	var warden_here := WardensRef.warden_on_floor(_get_db(), get_interior_id(), get_current_floor_id())
+	if not warden_here.is_empty() and _npc_id_at(facing_tile) == str(warden_here.get("id", "")):
+		_turn_person_to_player(facing_tile, facing_dir)
 		var w_dlg: Dictionary = warden_here.get("dialogue", {}) as Dictionary if warden_here.get("dialogue") is Dictionary else {}
 		var is_rm := bool(warden_here.get("is_rematch", false))
 		var raw_intro: Variant = w_dlg.get("rematch_intro_lines", []) if is_rm else w_dlg.get("intro_lines", [])
@@ -2116,17 +2117,7 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 	if _npc_entries_by_pos.has(facing_tile):
 		var entry: Dictionary = _npc_entries_by_pos[facing_tile]
 		var npc: Dictionary = entry.get("npc", {})
-		var nsp = entry.get("sprite", null)
-		var opp := _opposite_facing(facing_dir)
-		npc["facing"] = opp
-		if nsp != null and is_instance_valid(nsp):
-			(nsp as Sprite2D).texture = _get_npc_texture(
-				str(npc.get("role", "talk")),
-				str(npc.get("sprite", "")),
-				opp,
-				_force_fallback,
-				_cache_dir
-			)
+		_turn_person_to_player(facing_tile, facing_dir)
 		var nlines: Array = []
 		var npc_fk := FieldObstacleService.handle_npc_talk(_get_db(), str(_compiled.get("id", "")), npc, _current_game_day(), get_place_id())
 		if bool(npc_fk.get("override", false)):
@@ -2570,7 +2561,12 @@ func get_follower_controller() -> RefCounted: return _follower
 func _spawn_dynamic_npcs(fd: Dictionary, cache_dir: String, force_fallback: bool) -> void:
 	if get_place_id().is_empty(): return
 	if _ysort_layer == null: return
-	for npc in QuestEngineRef.get_dynamic_npcs_for_interior(_get_db(), get_interior_id(), str(fd.get("floor_id", str(_floor_index))), {"place_id": get_place_id()}):
+	var floor_id := str(fd.get("floor_id", str(_floor_index)))
+	var arrivals: Array = QuestEngineRef.get_dynamic_npcs_for_interior(_get_db(), get_interior_id(), floor_id, {"place_id": get_place_id()})
+	var warden := WardensRef.warden_on_floor(_get_db(), get_interior_id(), floor_id)
+	if not warden.is_empty():
+		arrivals.append({"id": warden["id"], "name": warden["name"], "role": "warden", "sprite": warden["trainer_sprite"], "at": warden["trigger_tile"], "facing": "S", "dynamic": true})
+	for npc in arrivals:
 		var np_at: Variant = InteriorMap._parse_vec2i(npc.get("at", null))
 		if not (np_at is Vector2i) or _npc_entries_by_pos.has(np_at as Vector2i): continue
 		var np_pos := np_at as Vector2i
@@ -2579,6 +2575,17 @@ func _spawn_dynamic_npcs(fd: Dictionary, cache_dir: String, force_fallback: bool
 		nsp.centered = false; nsp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 		nsp.position = Vector2(float(np_pos.x * TILE_PX), float((np_pos.y + 1) * TILE_PX)); nsp.offset = Vector2(0.0, -64.0)
 		_ysort_layer.add_child(nsp); _npc_entries_by_pos[np_pos] = {"sprite": nsp, "npc": npc}
+
+func _npc_id_at(tile: Vector2i) -> String:
+	return str(((_npc_entries_by_pos.get(tile, {}) as Dictionary).get("npc", {}) as Dictionary).get("id", ""))
+
+func _turn_person_to_player(tile: Vector2i, player_facing: String) -> void:
+	var entry: Dictionary = _npc_entries_by_pos[tile]
+	var npc: Dictionary = entry.get("npc", {})
+	npc["facing"] = _opposite_facing(player_facing)
+	var nsp = entry.get("sprite", null)
+	if nsp != null and is_instance_valid(nsp):
+		(nsp as Sprite2D).texture = _get_npc_texture(str(npc.get("role", "talk")), str(npc.get("sprite", "")), str(npc["facing"]), _force_fallback, _cache_dir)
 
 func refresh_dynamic_npcs() -> void:
 	var floors: Array = _compiled.get("floors", [])

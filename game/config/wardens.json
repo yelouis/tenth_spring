@@ -81,7 +81,7 @@
       "landmark_name": "Grand Central Terminal",
       "interior_id": "new-york:grand-central",
       "trigger_floor": "1F",
-      "trigger_tile": [6, 12],
+      "trigger_tile": [6, 13],
       "required_cities": ["city:new-york", "city:philadelphia", "city:pittsburgh"],
       "level": 75,
       "rematch_level": 90,
