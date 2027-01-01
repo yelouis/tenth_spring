@@ -187,7 +187,6 @@
   "get_waypost_bed_rest_days",
   "get_yes_button",
   "has_defeated_echo",
-  "has_perk",
   "import_bw_rom",
   "import_data_pack",
   "import_gba_rom",

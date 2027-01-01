@@ -19,6 +19,9 @@ const DEFAULT_ECHO_THRESHOLD := 9
 const DEFAULT_WARDEN_LEVEL := 75
 const DEFAULT_REMATCH_LEVEL := 90
 
+## The perks that do something in the game. A Warden who can be met needs theirs here (Item 281, F230).
+const BUILT_PERKS: Array[String] = ["salvage"]
+
 static var _config_cache: Dictionary = {}
 
 
@@ -131,7 +134,7 @@ static func has_warden_cleared(db: Object, warden_id: String, path: String = DEF
 
 static func has_perk(db: Object, perk_id: String, path: String = DEFAULT_CONFIG_PATH) -> bool:
 	var pid := perk_id.strip_edges().to_lower()
-	if pid.is_empty():
+	if pid.is_empty() or not BUILT_PERKS.has(pid):
 		return false
 	for w_v in list_wardens(path):
 		if not (w_v is Dictionary):

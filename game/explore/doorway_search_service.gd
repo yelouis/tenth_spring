@@ -10,6 +10,7 @@ const NeighbourhoodsRef := preload("res://world/neighbourhoods.gd")
 const QuestEngineRef := preload("res://quests/quest_engine.gd")
 const TileSynth2Ref := preload("res://world/tile_synth/tile_synth2.gd")
 const MapConstantsRef := preload("res://world/map_constants.gd")
+const WardensRef := preload("res://story/wardens.gd")
 
 const ITEM_TABLES_PATH: String = "res://config/item_tables.json"
 const PICKED_CLEAN_LINE: String = "Picked clean. Nothing left here."
@@ -299,11 +300,14 @@ static func interact_locked_door(db: Object, area_id: String, comp: Dictionary, 
 	if cur_state >= STATE_STRIPPED:
 		return {"ok": true, "kind": kind, "site_key": sk, "category": cat, "tier": tier, "state": STATE_STRIPPED, "search_count": cur_count, "finds": [], "picked_clean": true, "lines": [PICKED_CLEAN_LINE if is_ord else lm_line]}
 	var draw_count: int = (2 if cur_state == STATE_UNTOUCHED else 1) if is_ord else 1
+	if WardensRef.has_perk(db, "salvage"): draw_count += 1   # the Middle Atlantic's Anchor (Item 281)
 	var next_state: int = (STATE_PARTIAL if cur_state == STATE_UNTOUCHED else STATE_STRIPPED) if is_ord else STATE_STRIPPED
 	var finds := roll_finds(cat, tier, draw_count, world_seed, sk, cur_count)
 	if not _commit_search_finds(db, sk, area_id, cat, next_state, cur_count + 1, game_day, finds, cache_dir):
 		return {"ok": false, "lines": [FALLBACK_LOCKED_LINE if is_ord else lm_line], "finds": [], "picked_clean": false}
 	var lines: Array[String] = []
 	if not is_ord: lines.append(lm_line)
-	for f in finds: lines.append(format_find_line(int(f["item_id"]), int(f["qty"])))
+	var found := {}
+	for f in finds: found[int(f["item_id"])] = int(found.get(int(f["item_id"]), 0)) + int(f["qty"])
+	for id in found: lines.append(format_find_line(int(id), int(found[id])))
 	return {"ok": true, "kind": kind, "site_key": sk, "category": cat, "tier": tier, "state": next_state, "search_count": cur_count + 1, "finds": finds, "picked_clean": false, "lines": lines}

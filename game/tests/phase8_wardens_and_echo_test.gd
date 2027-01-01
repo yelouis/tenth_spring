@@ -653,8 +653,47 @@ func _case_e_echo_perfected_mirror_and_place_resolution() -> String:
 	return ""
 
 
+func _case_f_every_warden_you_can_meet_keeps_their_promise() -> String:
+	var mods := _load_story_modules()
+	if not bool(mods.get("ok", false)):
+		return "(f): %s" % str(mods.get("error", ""))
+	var Wardens = mods["Wardens"]
+	if not (Wardens as Script).get_script_constant_map().has("BUILT_PERKS"):
+		return "(f): cannot read BUILT_PERKS on Wardens"
+	var built: Array = Wardens.BUILT_PERKS
+	var meetable := 0
+	for w_v in Wardens.list_wardens():
+		if not (w_v is Dictionary):
+			continue
+		var w: Dictionary = w_v as Dictionary
+		var req: Array = w.get("required_cities", []) as Array
+		if req.is_empty():
+			continue
+		var all_ready := true
+		for cid_v in req:
+			if not NeighbourhoodsRef.is_ready(str(cid_v)):
+				all_ready = false
+				break
+		if all_ready:
+			meetable += 1
+			var perk_id := str(w.get("perk_id", "")).strip_edges().to_lower()
+			if not built.has(perk_id):
+				return "%s can be met, but the perk '%s' does nothing: build it first (F230)" % [str(w.get("name", "")), perk_id]
+	if meetable != 1:
+		return "(f): expected exactly 1 meetable Warden today, got %d" % meetable
+	var db := _open_clean_db()
+	Wardens.record_warden_win(db, "warden_new_england", false, 0)
+	if not Wardens.has_anchor(db, "anchor_new_england"):
+		_close_db(db); return "(f): New England Anchor was not recorded"
+	if Wardens.has_perk(db, "lamp"):
+		_close_db(db); return "(f): unbuilt perk 'lamp' must return false even with New England Anchor held"
+	_close_db(db)
+	return ""
+
+
 func run_test() -> bool:
 	var cases: Array[Array] = [
+		["every_warden_you_can_meet_keeps_their_promise", Callable(self, "_case_f_every_warden_you_can_meet_keeps_their_promise")],
 		["a_wardens_config_and_item_meta", Callable(self, "_case_a_wardens_config_and_item_meta")],
 		["b_middle_atlantic_unlock_and_keystone_gate", Callable(self, "_case_b_middle_atlantic_unlock_and_keystone_gate")],
 		["c_all_nine_trial_rules_and_live_dex_battle", Callable(self, "_case_c_all_nine_trial_rules_and_live_dex_battle")],

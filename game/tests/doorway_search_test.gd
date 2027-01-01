@@ -16,6 +16,7 @@ const MainScript := preload("res://scenes/main.gd")
 const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
 const PokemonRef := preload("res://creatures/pokemon.gd")
 const StatsRef := preload("res://creatures/stats.gd")
+const WardensRef := preload("res://story/wardens.gd")
 
 const TEST_DB_PATH: String = "user://test/doorway_search_test.db"
 const TEST_TMP_PATH: String = "user://test/doorway_search_test.db.tmp"
@@ -238,6 +239,73 @@ func run_test() -> bool:
 		return _fail("Double door canonicalization/state mismatch")
 	if int(((dd1["finds"] as Array)[0] as Dictionary)["item_id"]) != 127 or int(((dd1["finds"] as Array)[1] as Dictionary)["item_id"]) != 132 or int(((dd2["finds"] as Array)[0] as Dictionary)["item_id"]) != 128:
 		return _fail("Double door vector mismatch")
+
+	# 3b. Item 281 (F230): Salvage perk (+1 find per search, duplicate items grouped into one line).
+	var base_d1: Array = (r1["finds"] as Array).duplicate(true)
+	var base_d2: Array = (r2["finds"] as Array).duplicate(true)
+	var base_dd1: Array = (dd1["finds"] as Array).duplicate(true)
+	var base_dd2: Array = (dd2["finds"] as Array).duplicate(true)
+	_reset_db()
+	var nm_comp: Dictionary = compiled_dc["hood:washington-dc:national-mall"]
+	var base_lm_res: Dictionary = SearchSvc.call("interact_locked_door", DB, "hood:washington-dc:national-mall", nm_comp, Vector2i(71, 34), 1, AssetDBRef.DEFAULT_CACHE_DIR, 0)
+	var base_lm: Array = (base_lm_res["finds"] as Array).duplicate(true)
+	if base_lm.size() != 1:
+		return _fail("Salvage baseline famous door expected 1 find, got %d" % base_lm.size())
+
+	_reset_db()
+	WardensRef.record_warden_win(DB, "warden_middle_atlantic", false, 0)
+	var s1: Dictionary = SearchSvc.call("interact_locked_door", DB, "hood:washington-dc:dupont-circle", dup_comp, Vector2i(53, 46), 1, AssetDBRef.DEFAULT_CACHE_DIR, 0)
+	if (s1["finds"] as Array).size() != 3:
+		return _fail("Salvage 1st search at (53,46) expected 3 finds, got %d" % (s1["finds"] as Array).size())
+	for bi in range(base_d1.size()):
+		if (s1["finds"] as Array)[bi] != base_d1[bi]:
+			return _fail("Salvage 1st search altered baseline find %d: %s vs %s" % [bi, str((s1["finds"] as Array)[bi]), str(base_d1[bi])])
+	if s1["lines"] != ["You found {item:4} x 3!", "You found {item:12} x 2!"]:
+		return _fail("Salvage 1st search lines mismatch: %s" % str(s1["lines"]))
+	var s2: Dictionary = SearchSvc.call("interact_locked_door", DB, "hood:washington-dc:dupont-circle", dup_comp, Vector2i(53, 46), 1, AssetDBRef.DEFAULT_CACHE_DIR, 0)
+	if (s2["finds"] as Array).size() != 2 or (s2["finds"] as Array)[0] != base_d2[0]:
+		return _fail("Salvage 2nd search at (53,46) mismatch: %s" % str(s2))
+	if s2["lines"] != ["You found {item:12}!", "You found {item:4} x 2!"]:
+		return _fail("Salvage 2nd search lines mismatch: %s" % str(s2["lines"]))
+	var s3: Dictionary = SearchSvc.call("interact_locked_door", DB, "hood:washington-dc:dupont-circle", dup_comp, Vector2i(53, 46), 1, AssetDBRef.DEFAULT_CACHE_DIR, 0)
+	if not bool(s3.get("picked_clean", false)) or not (s3["finds"] as Array).is_empty():
+		return _fail("Salvage 3rd search at (53,46) not picked clean: %s" % str(s3))
+	if DB.get_inventory_qty(4, 3) != 5 or DB.get_inventory_qty(12, 3) != 3 or _bag_total() != 8:
+		return _fail("Salvage (53,46) bag mismatch: item4=%d item12=%d total=%d" % [DB.get_inventory_qty(4, 3), DB.get_inventory_qty(12, 3), _bag_total()])
+
+	_reset_db()
+	WardensRef.record_warden_win(DB, "warden_middle_atlantic", false, 0)
+	var sd1: Dictionary = SearchSvc.call("interact_locked_door", DB, "hood:washington-dc:dupont-circle", dup_comp, Vector2i(42, 88), 1, AssetDBRef.DEFAULT_CACHE_DIR, 0)
+	if (sd1["finds"] as Array).size() != 3 or (sd1["finds"] as Array)[0] != base_dd1[0] or (sd1["finds"] as Array)[1] != base_dd1[1]:
+		return _fail("Salvage 1st search at (42,88) mismatch: %s" % str(sd1))
+	if sd1["lines"] != ["You found {item:127}!", "You found {item:132} x 3!"]:
+		return _fail("Salvage 1st search at (42,88) lines mismatch: %s" % str(sd1["lines"]))
+	var sd2: Dictionary = SearchSvc.call("interact_locked_door", DB, "hood:washington-dc:dupont-circle", dup_comp, Vector2i(43, 88), 1, AssetDBRef.DEFAULT_CACHE_DIR, 0)
+	if (sd2["finds"] as Array).size() != 2 or (sd2["finds"] as Array)[0] != base_dd2[0]:
+		return _fail("Salvage 2nd search at (42,88) mismatch: %s" % str(sd2))
+	if sd2["lines"] != ["You found {item:128} x 2!", "You found {item:31}!"]:
+		return _fail("Salvage 2nd search at (42,88) lines mismatch: %s" % str(sd2["lines"]))
+	var sd3: Dictionary = SearchSvc.call("interact_locked_door", DB, "hood:washington-dc:dupont-circle", dup_comp, Vector2i(42, 88), 1, AssetDBRef.DEFAULT_CACHE_DIR, 0)
+	if not bool(sd3.get("picked_clean", false)) or not (sd3["finds"] as Array).is_empty():
+		return _fail("Salvage 3rd search at (42,88) not picked clean")
+	if DB.get_inventory_qty(127, 5) != 1 or DB.get_inventory_qty(132, 5) != 3 or DB.get_inventory_qty(128, 5) != 2 or DB.get_inventory_qty(31, 2) != 1 or _bag_total() != 7:
+		return _fail("Salvage (42,88) bag mismatch: total=%d" % _bag_total())
+
+	_reset_db()
+	WardensRef.record_warden_win(DB, "warden_middle_atlantic", false, 0)
+	var slm1: Dictionary = SearchSvc.call("interact_locked_door", DB, "hood:washington-dc:national-mall", nm_comp, Vector2i(71, 34), 1, AssetDBRef.DEFAULT_CACHE_DIR, 0)
+	if (slm1["finds"] as Array).size() != 2 or (slm1["finds"] as Array)[0] != base_lm[0] or int(slm1.get("state", -1)) != 2:
+		return _fail("Salvage famous door mismatch: %s" % str(slm1))
+	var slm_exp := {}
+	for sf in (slm1["finds"] as Array):
+		slm_exp[int(sf["item_id"])] = int(slm_exp.get(int(sf["item_id"]), 0)) + int(sf["qty"])
+	var slm_exp_tot := 0
+	for k in slm_exp: slm_exp_tot += int(slm_exp[k])
+	if _bag_total() != slm_exp_tot:
+		return _fail("Salvage famous door bag total mismatch: got %d expected %d" % [_bag_total(), slm_exp_tot])
+	var slm2: Dictionary = SearchSvc.call("interact_locked_door", DB, "hood:washington-dc:national-mall", nm_comp, Vector2i(71, 34), 1, AssetDBRef.DEFAULT_CACHE_DIR, 0)
+	if not bool(slm2.get("picked_clean", false)) or not (slm2["finds"] as Array).is_empty():
+		return _fail("Salvage famous door 2nd search not picked clean")
 
 	# 4. Decision 117 tiers at 0, 1, 2, 4, 5 finished hoods + haunted + Lincoln Memorial.
 	_reset_db()
