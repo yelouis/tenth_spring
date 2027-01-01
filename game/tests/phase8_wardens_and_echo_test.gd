@@ -691,9 +691,50 @@ func _case_f_every_warden_you_can_meet_keeps_their_promise() -> String:
 	return ""
 
 
+func _case_g_wardens_words_and_keystone_lines() -> String:
+	var mods := _load_story_modules()
+	if not bool(mods.get("ok", false)):
+		return "(g): %s" % str(mods.get("error", ""))
+	var Wardens = mods["Wardens"]
+	var Echo = mods["Echo"]
+	var cfg: Dictionary = Wardens.load_config()
+	var cfg_kl: Array = cfg.get("keystone_lines", []) as Array if cfg.get("keystone_lines") is Array else []
+	var cfg_echo_d: Dictionary = cfg.get("echo", {}) as Dictionary if cfg.get("echo") is Dictionary else {}
+	var cfg_el: Array = cfg_echo_d.get("defeat_lines", []) as Array if cfg_echo_d.get("defeat_lines") is Array else []
+	if cfg_kl.size() != 2 or cfg_el.size() != 2:
+		return "(g): wardens.json missing keystone_lines (%d) or echo.defeat_lines (%d)" % [cfg_kl.size(), cfg_el.size()]
+	var db := _open_clean_db()
+	var w1: Dictionary = Wardens.record_warden_win(db, "warden_east_south_central", false, 1)
+	if str(w1.get("speaker", "")) != "Amos Whitlock" or not (w1.get("keystone_lines", ["x"]) as Array).is_empty():
+		_close_db(db); return "(g): wave 1 answer missing speaker or non-empty keystone_lines: %s" % str(w1)
+	Wardens.record_warden_win(db, "warden_east_south_central", false, 2)
+	for wid in ["warden_new_england", "warden_south_atlantic", "warden_west_south_central"]:
+		var r_pre: Dictionary = Wardens.record_warden_win(db, wid, false, 0)
+		if str(r_pre.get("speaker", "")).is_empty() or not (r_pre.get("keystone_lines", ["x"]) as Array).is_empty():
+			_close_db(db); return "(g): pre-5th anchor win malformed: %s" % str(r_pre)
+	var r5: Dictionary = Wardens.record_warden_win(db, "warden_middle_atlantic", false, 0)
+	if not bool(r5.get("keystone_unlocked", false)) or str(r5.get("speaker", "")) != "Dex Ocampo":
+		_close_db(db); return "(g): 5th anchor win speaker/unlock mismatch: %s" % str(r5)
+	if (r5.get("keystone_lines", []) as Array) != cfg_kl:
+		_close_db(db); return "(g): 5th anchor keystone_lines mismatch: %s vs %s" % [str(r5.get("keystone_lines", [])), str(cfg_kl)]
+	var r5_lines: Array = r5.get("lines", []) as Array
+	for kl_v in cfg_kl:
+		if r5_lines.has(str(kl_v)):
+			_close_db(db); return "(g): 5th anchor lines must not contain keystone_lines: %s" % str(r5_lines)
+	for ln_v in r5_lines:
+		if str(ln_v).contains("Keystone") or str(ln_v).contains("Mega Evolution"):
+			_close_db(db); return "(g): 5th anchor lines still hold Keystone narrator text: %s" % str(ln_v)
+	var eres: Dictionary = Echo.record_echo_defeat(db, "city:philadelphia")
+	if (eres.get("lines", []) as Array) != cfg_el:
+		_close_db(db); return "(g): Echo defeat lines mismatch: %s vs %s" % [str(eres.get("lines", [])), str(cfg_el)]
+	_close_db(db)
+	return ""
+
+
 func run_test() -> bool:
 	var cases: Array[Array] = [
 		["every_warden_you_can_meet_keeps_their_promise", Callable(self, "_case_f_every_warden_you_can_meet_keeps_their_promise")],
+		["wardens_words_and_keystone_lines", Callable(self, "_case_g_wardens_words_and_keystone_lines")],
 		["a_wardens_config_and_item_meta", Callable(self, "_case_a_wardens_config_and_item_meta")],
 		["b_middle_atlantic_unlock_and_keystone_gate", Callable(self, "_case_b_middle_atlantic_unlock_and_keystone_gate")],
 		["c_all_nine_trial_rules_and_live_dex_battle", Callable(self, "_case_c_all_nine_trial_rules_and_live_dex_battle")],

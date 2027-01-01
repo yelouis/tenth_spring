@@ -323,10 +323,11 @@ class TestCheckStoryTalk(unittest.TestCase):
         self.assertEqual(r1.returncode, 0, msg=r1.stdout + r1.stderr)
         self.assertEqual(r1.stdout, r2.stdout)
         lines = [ln for ln in r1.stdout.splitlines() if ln.strip()]
-        self.assertGreaterEqual(len(lines), 1)
+        self.assertGreaterEqual(len(lines), 2)
         self.assertTrue(lines[0].startswith("[STORY TALK OK] city:washington-dc "))
-        for ln in lines:
+        for ln in lines[:-1]:
             self.assertTrue(ln.startswith("[STORY TALK OK] city:"))
+        self.assertTrue(lines[-1].startswith("[STORY TALK OK] wardens="))
 
     def test_t_battle_lines_guard_fields(self):
         # Singular alternatives decline_line / win_line / after_lines also pass,
@@ -650,6 +651,238 @@ class TestCheckStoryTalkMultiCity(unittest.TestCase):
                     "[STORY TALK OK] city:philadelphia people=1 quests=0 stage_lines=0",
                 ],
             )
+
+
+def _build_valid_wardens_fixture(root: str):
+    """Build a synthetic game/ layout with config/wardens.json and story/wardens.gd using made-up names only."""
+    data_dir, tests_dir = _build_valid_fixture(root)
+    wardens_path = os.path.join(root, "config", "wardens.json")
+    wardens_gd = os.path.join(root, "story", "wardens.gd")
+    os.makedirs(os.path.dirname(wardens_gd), exist_ok=True)
+    with open(wardens_gd, "w", encoding="utf-8") as fh:
+        fh.write('const BUILT_PERKS: Array[String] = ["ember"]\n')
+    _write_json(
+        wardens_path,
+        {
+            "keystone_lines": [
+                "The five Anchors hum together in your bag.",
+                "Your team can unlock its full strength now.",
+            ],
+            "echo": {
+                "defeat_lines": [
+                    "The mist falls back into quiet air.",
+                    "Every street stands firm in daylight.",
+                ]
+            },
+            "wardens": [
+                {
+                    "id": "warden_north",
+                    "name": "Kestrel Tarn",
+                    "perk_id": "lantern",
+                    "trial_rule": {"kind": "dusk", "night_only": True},
+                    "dialogue": {
+                        "intro_lines": ["You walked the north road.", "My trial is fought after dark."],
+                        "prompt_text": "Begin Kestrel Tarn's trial?",
+                        "decline_lines": ["Come back once dusk settles."],
+                        "night_locked_line": "Wait until nightfall before stepping in.",
+                        "victory_lines": [
+                            "Steady hands in the cold. Take this Anchor.",
+                            "The mist avoids places where lanterns keep burning.",
+                        ],
+                        "rematch_intro_lines": ["Ready for a harder night watch?"],
+                        "rematch_prompt_text": "Face Kestrel Tarn in a rematch?",
+                        "rematch_victory_lines": ["You held your lantern high."],
+                    },
+                },
+                {
+                    "id": "warden_mid",
+                    "name": "Orlo Ridge",
+                    "perk_id": "ember",
+                    "trial_rule": {"kind": "sparks", "party_limit": 3},
+                    "dialogue": {
+                        "intro_lines": ["You crossed the valley.", "Bring three partners to this match."],
+                        "prompt_text": "Begin Orlo Ridge's trial?",
+                        "decline_lines": ["Arrange your lead three and knock again."],
+                        "victory_lines": [
+                            "Clean work under pressure. The Anchor is yours.",
+                            "The fog feeds on idle wires, so we keep them by hand.",
+                            "Keep an extra flint from my bench for every drawer you check.",
+                        ],
+                        "rematch_intro_lines": ["Want another match at full pace?"],
+                        "rematch_prompt_text": "Face Orlo Ridge in a rematch?",
+                        "rematch_victory_lines": ["The benches stay warm tonight."],
+                    },
+                },
+                {
+                    "id": "warden_high",
+                    "name": "Vesper Loom",
+                    "perk_id": "rope",
+                    "trial_rule": {"kind": "ridge", "waves": 2, "wave_size": 3},
+                    "dialogue": {
+                        "intro_lines": ["You climbed every pass.", "Two squads, no rest between."],
+                        "prompt_text": "Begin Vesper Loom's trial?",
+                        "decline_lines": ["Catch your breath before the ridge."],
+                        "wave_between_lines": ["First squad down. Hold your footing for the next."],
+                        "victory_lines": [
+                            "You reached the crest without folding.",
+                            "Thin spots open on the ridge and close again by dawn.",
+                        ],
+                        "rematch_intro_lines": ["Up for a steeper ridge tonight?"],
+                        "rematch_prompt_text": "Face Vesper Loom in a rematch?",
+                        "rematch_victory_lines": ["Still standing at the summit."],
+                    },
+                },
+            ],
+        },
+    )
+    return data_dir, tests_dir, wardens_path, wardens_gd
+
+
+class TestWardensStoryTalk(unittest.TestCase):
+    def test_valid_wardens_fixture_and_cli_ok_line(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            data_dir, tests_dir, wpath, wgd = _build_valid_wardens_fixture(tmp)
+            fails, counts = cst.check_wardens_talk(wpath, wardens_gd_path=wgd)
+            self.assertEqual(fails, [])
+            self.assertEqual(counts, {"wardens": 3, "lines": 30, "narrator": 4})
+
+            fails_all, _ = _run_fixture_check(data_dir, tests_dir)
+            self.assertEqual(fails_all, [])
+
+            # CLI prints city line followed by wardens line (build minimal clean city for real defaults)
+            cli_root = os.path.join(tmp, "cli")
+            cli_data = os.path.join(cli_root, "data")
+            _write_json(
+                os.path.join(cli_data, "caricature", "pittsburgh", "camp.json"),
+                {"people": [{"id": "p_pit", "name": "Caretaker Orlo", "sprite": "town_man", "lines": ["Bridges hold."]}]},
+            )
+            _write_json(os.path.join(cli_root, "config", "wardens.json"), _read_json(wpath))
+            os.makedirs(os.path.join(cli_root, "story"), exist_ok=True)
+            with open(os.path.join(cli_root, "story", "wardens.gd"), "w", encoding="utf-8") as fh:
+                fh.write('const BUILT_PERKS: Array[String] = ["ember"]\n')
+            script = os.path.join(TOOLS_DIR, "check_story_talk.py")
+            res = subprocess.run(
+                [sys.executable, "-I", script, "--data-dir", cli_data, "--no-tests-scan"],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            self.assertEqual(res.returncode, 0, msg=res.stdout + res.stderr)
+            self.assertEqual(
+                res.stdout.splitlines(),
+                [
+                    "[STORY TALK OK] city:pittsburgh people=1 quests=0 stage_lines=0",
+                    "[STORY TALK OK] wardens=3 lines=30 narrator=4",
+                ],
+            )
+
+    def test_required_fields_and_victory_min_two(self):
+        for field in (
+            "intro_lines",
+            "prompt_text",
+            "decline_lines",
+            "victory_lines",
+            "rematch_intro_lines",
+            "rematch_prompt_text",
+            "rematch_victory_lines",
+        ):
+            with tempfile.TemporaryDirectory() as tmp:
+                _d, _t, wpath, wgd = _build_valid_wardens_fixture(tmp)
+                doc = _read_json(wpath)
+                doc["wardens"][0]["dialogue"][field] = [] if field.endswith("_lines") else ""
+                _write_json(wpath, doc)
+                fails, _ = cst.check_wardens_talk(wpath, wardens_gd_path=wgd)
+                self.assertTrue(
+                    any(f"warden_north.{field}" in f for f in fails),
+                    msg=f"expected failure for empty {field}, got: {fails}",
+                )
+        with tempfile.TemporaryDirectory() as tmp:
+            _d, _t, wpath, wgd = _build_valid_wardens_fixture(tmp)
+            doc = _read_json(wpath)
+            doc["wardens"][0]["dialogue"]["victory_lines"] = ["Only one line."]
+            _write_json(wpath, doc)
+            fails, _ = cst.check_wardens_talk(wpath, wardens_gd_path=wgd)
+            self.assertTrue(any("warden_north.victory_lines" in f and "at least 2" in f for f in fails))
+
+    def test_night_locked_and_wave_between_presence_rules(self):
+        # Missing night_locked_line when night_only=true -> red; restored -> green
+        with tempfile.TemporaryDirectory() as tmp:
+            _d, _t, wpath, wgd = _build_valid_wardens_fixture(tmp)
+            doc = _read_json(wpath)
+            del doc["wardens"][0]["dialogue"]["night_locked_line"]
+            _write_json(wpath, doc)
+            fails, _ = cst.check_wardens_talk(wpath, wardens_gd_path=wgd)
+            self.assertTrue(any("warden_north.night_locked_line" in f for f in fails))
+
+        # Unexpected night_locked_line when night_only=false -> red
+        with tempfile.TemporaryDirectory() as tmp:
+            _d, _t, wpath, wgd = _build_valid_wardens_fixture(tmp)
+            doc = _read_json(wpath)
+            doc["wardens"][1]["dialogue"]["night_locked_line"] = "Extra night line."
+            _write_json(wpath, doc)
+            fails, _ = cst.check_wardens_talk(wpath, wardens_gd_path=wgd)
+            self.assertTrue(any("warden_mid.night_locked_line" in f and "forbidden" in f for f in fails))
+
+        # Missing wave_between_lines when waves > 1 -> red
+        with tempfile.TemporaryDirectory() as tmp:
+            _d, _t, wpath, wgd = _build_valid_wardens_fixture(tmp)
+            doc = _read_json(wpath)
+            del doc["wardens"][2]["dialogue"]["wave_between_lines"]
+            _write_json(wpath, doc)
+            fails, _ = cst.check_wardens_talk(wpath, wardens_gd_path=wgd)
+            self.assertTrue(any("warden_high.wave_between_lines" in f for f in fails))
+
+        # Unexpected wave_between_lines when waves <= 1 -> red
+        with tempfile.TemporaryDirectory() as tmp:
+            _d, _t, wpath, wgd = _build_valid_wardens_fixture(tmp)
+            doc = _read_json(wpath)
+            doc["wardens"][1]["dialogue"]["wave_between_lines"] = ["No waves here."]
+            _write_json(wpath, doc)
+            fails, _ = cst.check_wardens_talk(wpath, wardens_gd_path=wgd)
+            self.assertTrue(any("warden_mid.wave_between_lines" in f and "forbidden" in f for f in fails))
+
+    def test_line_length_double_space_and_accent_rules(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _d, _t, wpath, wgd = _build_valid_wardens_fixture(tmp)
+            doc = _read_json(wpath)
+            doc["wardens"][0]["dialogue"]["decline_lines"][0] = "A" * 121
+            doc["wardens"][1]["dialogue"]["decline_lines"][0] = "Two  spaces here."
+            doc["wardens"][2]["dialogue"]["decline_lines"][0] = "Your Pokemon await."
+            doc["keystone_lines"][0] = "Keystone  with double space."
+            doc["echo"]["defeat_lines"][0] = "The Pokemon mist fades."
+            _write_json(wpath, doc)
+            fails, _ = cst.check_wardens_talk(wpath, wardens_gd_path=wgd)
+            self.assertTrue(any("warden_north.decline_lines[0]" in f and "121" in f for f in fails))
+            self.assertTrue(any("warden_mid.decline_lines[0]" in f and "double spaces" in f for f in fails))
+            self.assertTrue(any("warden_high.decline_lines[0]" in f and "accent" in f for f in fails))
+            self.assertTrue(any("narrator.keystone_lines[0]" in f and "double spaces" in f for f in fails))
+            self.assertTrue(any("echo.defeat_lines[0]" in f and "accent" in f for f in fails))
+
+    def test_self_name_narrator_leak_and_prompt_name_required(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _d, _t, wpath, wgd = _build_valid_wardens_fixture(tmp)
+            doc = _read_json(wpath)
+            doc["wardens"][1]["dialogue"]["intro_lines"][0] = "Orlo Ridge turns a rusty hand crank."
+            doc["wardens"][1]["dialogue"]["prompt_text"] = "Begin the trial?"
+            doc["wardens"][1]["dialogue"]["rematch_prompt_text"] = "Try a rematch?"
+            _write_json(wpath, doc)
+            fails, _ = cst.check_wardens_talk(wpath, wardens_gd_path=wgd)
+            self.assertTrue(any("warden_mid.intro_lines[0]" in f and "narrator line" in f for f in fails))
+            self.assertTrue(any("warden_mid.prompt_text[0]" in f and "Orlo Ridge" in f for f in fails))
+            self.assertTrue(any("warden_mid.rematch_prompt_text[0]" in f and "Orlo Ridge" in f for f in fails))
+
+    def test_narrator_missing_and_unbuilt_perk_promise_rule(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            _d, _t, wpath, wgd = _build_valid_wardens_fixture(tmp)
+            doc = _read_json(wpath)
+            doc["keystone_lines"] = []
+            doc["echo"] = {}
+            doc["wardens"][0]["dialogue"]["victory_lines"].append("Extra unbuilt lantern promise.")
+            _write_json(wpath, doc)
+            fails, _ = cst.check_wardens_talk(wpath, wardens_gd_path=wgd)
+            self.assertTrue(any("narrator.keystone_lines[0]" in f for f in fails))
+            self.assertTrue(any("echo.defeat_lines[0]" in f for f in fails))
+            self.assertTrue(any("warden_north.victory_lines[2]" in f and "unbuilt perk 'lantern'" in f for f in fails))
 
 
 if __name__ == "__main__":

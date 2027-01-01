@@ -15,6 +15,8 @@ const EvolutionSceneRef := preload("res://scenes/evolution_scene.gd")
 const PostBattleFlowRef := preload("res://scenes/post_battle_flow.gd")
 const MOVE_LEARN_TSCN := preload("res://scenes/move_learn_prompt.tscn")
 const EVOLUTION_TSCN := preload("res://scenes/evolution_scene.tscn")
+const WardensRef := preload("res://story/wardens.gd")
+const InteriorViewRef := preload("res://world/interior/interior_view.gd")
 
 const TEST_ROOT := "user://test/item143_post_battle_flow_test"
 const SYNTH_CACHE := TEST_ROOT + "/synth_cache"
@@ -352,6 +354,93 @@ func _case_main_post_battle_wiring() -> String:
 	var bo_ok: bool = (done.size() == 1 and bool(done[0].get("blacked_out", false)) and main_n.call("get_active_post_battle_flow") == null)
 	_drop_node(main_n)
 	return "" if bo_ok else "blackout did not bypass PostBattleFlow"
+func _push_mouse_left_click(pos: Vector2) -> void:
+	for pressed in [true, false]:
+		var ev := InputEventMouseButton.new()
+		ev.button_index = MOUSE_BUTTON_LEFT; ev.pressed = pressed; ev.position = pos; ev.global_position = pos
+		Input.parse_input_event(ev); Input.flush_buffered_events()
+func _case_main_warden_and_keystone_dialogue_boxes() -> String:
+	var cfg: Dictionary = WardensRef.load_config()
+	var dex_w: Dictionary = WardensRef.get_warden("warden_middle_atlantic")
+	var dex_vlines: Array = ((dex_w.get("dialogue", {}) as Dictionary).get("victory_lines", []) as Array)
+	var cfg_kl: Array = cfg.get("keystone_lines", []) as Array if cfg.get("keystone_lines") is Array else []
+	for close_mode in ["key", "mouse"]:
+		if _open_db(true) != "": return "open db failed (%s)" % close_mode
+		for wid in ["warden_new_england", "warden_south_atlantic", "warden_east_south_central", "warden_west_south_central"]:
+			WardensRef.record_warden_win(DB, wid, false, 2 if wid == "warden_east_south_central" else 0)
+		var main_n := (load("res://scenes/main.gd") as GDScript).new() as Node2D
+		main_n.set_meta("skip_ready_boot", true); add_child(main_n)
+		var iv := InteriorViewRef.new(); main_n.add_child(iv)
+		iv.load_interior("new-york:grand-central", 0, SYNTH_CACHE, true)
+		iv.enable_walking(Vector2i(6, 13), "N", {"place_id": "city:new-york"}, null, DB)
+		iv.visible = false; iv.process_mode = Node.PROCESS_MODE_DISABLED
+		var clk := WorldClockRef.new(); clk.set_minutes(720, false); clk.set_running(false)
+		main_n.set("_active_battle_ctx", {
+			"source_view": iv, "is_interior": true, "place_id": "city:new-york",
+			"cache_dir": SYNTH_CACHE, "no_rom": true, "clock": clk, "saved_clk_min": 720, "was_clk_running": false,
+			"is_trainer": true, "warden_id": "warden_middle_atlantic", "warden_rematch": false, "warden_wave": 0,
+			"deferred_repel_expiry": {},
+		})
+		main_n.call("_on_walking_battle_finished", {"ended": true, "winner": 0, "end_reason": "ko"})
+		var dbox: Control = iv.get_dialogue_box()
+		if dbox == null or not dbox.is_open():
+			_drop_node(main_n); return "(%s): Dex victory dialogue box did not open" % close_mode
+		if str(dbox.call("current_speaker")) != "Dex Ocampo":
+			var got_sp: String = str(dbox.call("current_speaker"))
+			_drop_node(main_n); return "(%s): expected speaker 'Dex Ocampo', got '%s'" % [close_mode, got_sp]
+		if (dbox.call("get_all_lines") as Array).size() != 3 or dex_vlines.size() != 3:
+			var got_n: int = (dbox.call("get_all_lines") as Array).size()
+			_drop_node(main_n); return "(%s): expected 3 Dex victory lines, got %d" % [close_mode, got_n]
+		if str(dbox.call("current_text")) != str(dex_vlines[0]):
+			_drop_node(main_n); return "(%s): Dex line 0 mismatch: %s" % [close_mode, str(dbox.call("current_text"))]
+		_push_key(KEY_ENTER)
+		if str(dbox.call("current_text")) != str(dex_vlines[1]):
+			_drop_node(main_n); return "(%s): Dex line 1 mismatch: %s" % [close_mode, str(dbox.call("current_text"))]
+		_push_key(KEY_ENTER)
+		if str(dbox.call("current_text")) != str(dex_vlines[2]):
+			_drop_node(main_n); return "(%s): Dex line 2 mismatch: %s" % [close_mode, str(dbox.call("current_text"))]
+		# Close Dex's box with key or left click -> Keystone box must open at line 0 with NO speaker!
+		if close_mode == "key":
+			_push_key(KEY_ENTER)
+		else:
+			_push_mouse_left_click(Vector2(480, 200))
+		if not bool(dbox.call("is_open")) or not str(dbox.call("current_speaker")).is_empty() or (dbox.call("get_all_lines") as Array).size() != 2 or cfg_kl.size() != 2:
+			var sp2: String = str(dbox.call("current_speaker")); var n2: int = (dbox.call("get_all_lines") as Array).size(); var op2: bool = bool(dbox.call("is_open"))
+			_drop_node(main_n); return "(%s): Keystone box mismatch: open=%s speaker='%s' lines=%d" % [close_mode, str(op2), sp2, n2]
+		if str(dbox.call("current_text")) != str(cfg_kl[0]):
+			var t2: String = str(dbox.call("current_text"))
+			_drop_node(main_n); return "(%s): closing box 1 skipped Keystone line 0 (got '%s')" % [close_mode, t2]
+		_push_key(KEY_ENTER)
+		if str(dbox.call("current_text")) != str(cfg_kl[1]):
+			_drop_node(main_n); return "(%s): Keystone line 1 mismatch: %s" % [close_mode, str(dbox.call("current_text"))]
+		_push_key(KEY_ENTER)
+		if bool(dbox.call("is_open")):
+			_drop_node(main_n); return "(%s): Keystone box did not close after line 2" % close_mode
+		# Ordinary non-warden post-battle box opens with NO speaker, and ordinary trainer win opens no Warden box
+		iv.visible = false; iv.process_mode = Node.PROCESS_MODE_DISABLED
+		main_n.set("_active_battle_ctx", {
+			"source_view": iv, "is_interior": true, "place_id": "city:new-york",
+			"cache_dir": SYNTH_CACHE, "no_rom": true, "clock": clk, "saved_clk_min": 720, "was_clk_running": false,
+			"is_trainer": false, "alpha_post_line": "The street settles back into quiet.", "deferred_repel_expiry": {},
+		})
+		main_n.call("_on_walking_battle_finished", {"ended": true, "winner": 0, "end_reason": "ko"})
+		if not bool(dbox.call("is_open")) or not str(dbox.call("current_speaker")).is_empty() or str(dbox.call("current_text")) != "The street settles back into quiet.":
+			var sp3: String = str(dbox.call("current_speaker")); var op3: bool = bool(dbox.call("is_open"))
+			_drop_node(main_n); return "(%s): ordinary post-battle box mismatch: open=%s speaker='%s'" % [close_mode, str(op3), sp3]
+		_push_key(KEY_ENTER)
+		if bool(dbox.call("is_open")):
+			_drop_node(main_n); return "(%s): ordinary post-battle box did not close" % close_mode
+		iv.visible = false; iv.process_mode = Node.PROCESS_MODE_DISABLED
+		main_n.set("_active_battle_ctx", {
+			"source_view": iv, "is_interior": true, "place_id": "city:new-york",
+			"cache_dir": SYNTH_CACHE, "no_rom": true, "clock": clk, "saved_clk_min": 720, "was_clk_running": false,
+			"is_trainer": true, "battle_id": "none", "quest_id": "none", "deferred_repel_expiry": {},
+		})
+		main_n.call("_on_walking_battle_finished", {"ended": true, "winner": 0, "end_reason": "ko"})
+		if bool(dbox.call("is_open")):
+			_drop_node(main_n); return "(%s): ordinary trainer win unexpectedly opened dialogue box" % close_mode
+		_drop_node(main_n)
+	return ""
 func run_test() -> bool:
 	_build_synth_cache()
 	var cases: Array = [
@@ -362,6 +451,7 @@ func run_test() -> bool:
 		["shed_292_live_db_guards", Callable(self, "_case_shed_292_live_db_guards")],
 		["post_battle_flow_e2e_order_and_overflow", Callable(self, "_case_post_battle_flow_e2e_order_and_overflow")],
 		["main_post_battle_wiring", Callable(self, "_case_main_post_battle_wiring")],
+		["main_warden_and_keystone_dialogue_boxes", Callable(self, "_case_main_warden_and_keystone_dialogue_boxes")],
 	]
 	var all_ok: bool = true
 	for c in cases:

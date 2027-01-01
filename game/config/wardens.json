@@ -4,6 +4,16 @@
   "echo_anchor_threshold": 9,
   "warden_level": 75,
   "rematch_level": 90,
+  "keystone_lines": [
+    "The five Anchors hum together in your bag, and a Keystone wakes between them.",
+    "Your team can Mega Evolve in battle now."
+  ],
+  "echo": {
+    "defeat_lines": [
+      "The Echo loses the shape it borrowed and scatters into quiet mist.",
+      "Every street you walked stands firm in the morning light."
+    ]
+  },
   "wardens": [
     {
       "id": "warden_new_england",
@@ -50,7 +60,8 @@
         ],
         "night_locked_line": "Wait until nightfall. The Long Night is only fought after dark.",
         "victory_lines": [
-          "Steady hands in the cold. Take New England's Anchor, and keep the lamp burning."
+          "Steady hands in the cold. Take New England's Anchor, and keep the lamp burning.",
+          "Dr. Calder wrote it in my lamp room: a place nobody walks fades, and a kept light holds it."
         ],
         "rematch_intro_lines": [
           "The wind off the wharf is sharper tonight. Ready for a harder watch?"
@@ -82,7 +93,7 @@
       "anchor_id": "anchor_middle_atlantic",
       "perk_id": "salvage",
       "perk_label": "Salvage",
-      "perk_summary": "Find one extra item roll whenever you search a site.",
+      "perk_summary": "Every search turns up one thing more.",
       "mega_ace_dex": 376,
       "mega_ace_item_id": 799,
       "trainer_sprite": "ocampo",
@@ -96,7 +107,7 @@
       ],
       "dialogue": {
         "intro_lines": [
-          "The crank stops and the heavy door swings wide. Dex Ocampo steps into the lamplight.",
+          "Mind the crank. It's the last line of lights under this city, and it runs on my two arms.",
           "New York, Philadelphia, Pittsburgh — you held the whole Dead Grid. Now test your steel.",
           "My trial is Brownout: you bring only your first three partners against all six of mine."
         ],
@@ -105,8 +116,9 @@
           "Fair enough. Put your strongest three up front and knock again when you're ready."
         ],
         "victory_lines": [
-          "You didn't blink when the lights dipped. Middle Atlantic's Anchor is yours.",
-          "Keep an eye on the corners when you scavenge — Salvage will stretch every run."
+          "You didn't blink when the lights dipped. The Middle Atlantic's Anchor is yours.",
+          "The fog drinks whatever runs through it. So I turn this line by hand, and it goes thirsty.",
+          "One thing more. Look twice wherever you search. No drawer ever had just one thing in it."
         ],
         "rematch_intro_lines": [
           "The line's humming at full load tonight. Want to test three against my full voltage?"
@@ -160,7 +172,8 @@
           "Take your time. Good harvests aren't rushed."
         ],
         "victory_lines": [
-          "You wasted nothing. Take South Atlantic's Anchor, and grow something that lasts."
+          "You wasted nothing. Take the South Atlantic's Anchor, and grow something that lasts.",
+          "The fog hides in what grows untended. That's why I never skip a row, not even in the rain."
         ],
         "rematch_intro_lines": [
           "The conservatory's in full bloom again. Care to test your discipline once more?"
@@ -219,7 +232,8 @@
           "First three down. Keep your footing — here comes the second half of the Climb."
         ],
         "victory_lines": [
-          "You made the crest without folding. East South Central's Anchor is yours."
+          "You made the crest without folding. East South Central's Anchor is yours.",
+          "These hills breathe, same as you. A thin spot opens, lingers a day, and closes again."
         ],
         "rematch_intro_lines": [
           "Legs still up for a steeper ridge? Two squads, full pace."
@@ -266,19 +280,20 @@
       "dialogue": {
         "intro_lines": [
           "You crossed the Burnlands without losing the trail.",
-          "My trial is harsh heat from bell to bell — sunlight that never breaks."
+          "My trial is the Drought: harsh sunlight from the first move to the last."
         ],
-        "prompt_text": "Begin Rosa Tamez's trial (unbroken sunlight)?",
+        "prompt_text": "Begin Rosa Tamez's trial (Drought: unbroken sunlight)?",
         "decline_lines": [
           "Drink water, check your footing, and come back when you can take the heat."
         ],
         "victory_lines": [
-          "You held the fireline. Take West South Central's Anchor and travel safe."
+          "You held the fireline. Take West South Central's Anchor, and travel safe.",
+          "The fog travels with whatever travels: smoke, rivers, roads, and the bag on your back."
         ],
         "rematch_intro_lines": [
           "Dry wind's up across the park. Ready to run the fireline again?"
         ],
-        "rematch_prompt_text": "Face Rosa Tamez in a rematch (unbroken sunlight)?",
+        "rematch_prompt_text": "Face Rosa Tamez in a rematch (Drought: unbroken sunlight)?",
         "rematch_victory_lines": [
           "Cool head in the glare. You've earned every mile."
         ]
@@ -327,7 +342,8 @@
           "Fasten your oilskins and come back to the pier when you're set."
         ],
         "victory_lines": [
-          "True bearings in rough water. Take East North Central's Anchor."
+          "True bearings in rough water. Take East North Central's Anchor.",
+          "The fog gathers where people grieved and nobody came back. So we go back, every crossing."
         ],
         "rematch_intro_lines": [
           "Squall's rolling off Lake Erie. Care to test your sea legs again?"
@@ -381,7 +397,8 @@
           "Watch the barometer and return when you're ready to fly into it."
         ],
         "victory_lines": [
-          "Clear sight even in a whiteout. West North Central's Anchor is yours."
+          "Clear sight even in a whiteout. West North Central's Anchor is yours.",
+          "The fog is weather. It builds, it rolls, and if you watch it long enough, it can be read."
         ],
         "rematch_intro_lines": [
           "Another front's crossing the roof. Ready to read the sky again?"
@@ -435,7 +452,8 @@
           "No hurry. The quiet here has waited ten years."
         ],
         "victory_lines": [
-          "You found your mark through the grey. Take Mountain's Anchor."
+          "You found your mark through the grey. Take the Mountain Anchor.",
+          "The fog can copy a street or a face, but never what's truly firm. Old stone. These Anchors."
         ],
         "rematch_intro_lines": [
           "The mist is low among the neon tonight. Step back in?"
@@ -487,7 +505,8 @@
           "Look closely at your own habits, then return to the dome."
         ],
         "victory_lines": [
-          "You can beat your own shadow. Take Pacific's Anchor — you'll need it for the Echo."
+          "You can beat your own shadow. Take the Pacific's Anchor. The Echo can't copy that.",
+          "Now listen. The fog copies whatever crosses it, and lately it's practising a person. You."
         ],
         "rematch_intro_lines": [
           "The lens is clean tonight. Ready to face your reflection again?"

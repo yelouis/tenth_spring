@@ -241,11 +241,13 @@ static func record_warden_win(
 		return {
 			"ok": true,
 			"warden_id": warden_id,
+			"speaker": str(w.get("name", "")),
 			"anchor_awarded": false,
 			"is_rematch": is_rematch,
 			"next_wave": 2,
 			"anchor_count": (st["anchors"] as Array).size(),
 			"keystone_unlocked": false,
+			"keystone_lines": [],
 			"lines": mid_lines.duplicate(),
 		}
 
@@ -279,12 +281,18 @@ static func record_warden_win(
 	if src_lines is Array:
 		for l_v in (src_lines as Array):
 			vlines.append(str(l_v))
+	var klines: Array = []
 	if keystone_unlocked:
-		vlines.append("With five Anchors held, a Keystone resonates in your pack — Mega Evolution is now unlocked!")
+		var cfg := load_config(path)
+		var raw_kl: Variant = cfg.get("keystone_lines", [])
+		if raw_kl is Array:
+			for kl_v in (raw_kl as Array):
+				klines.append(str(kl_v))
 
 	return {
 		"ok": true,
 		"warden_id": warden_id,
+		"speaker": str(w.get("name", "")),
 		"anchor_id": aid,
 		"anchor_awarded": newly_awarded,
 		"perk_id": str(w.get("perk_id", "")),
@@ -293,6 +301,7 @@ static func record_warden_win(
 		"next_wave": 0,
 		"anchor_count": anchors.size(),
 		"keystone_unlocked": keystone_unlocked,
+		"keystone_lines": klines,
 		"lines": vlines,
 	}
 
@@ -361,7 +370,7 @@ static func build_warden_battle_payload(
 			"ok": false,
 			"reason": "night_only",
 			"warden_id": warden_id,
-			"line": str(dlg.get("night_locked_line", "Return after nightfall for this trial.")),
+			"line": str(dlg.get("night_locked_line", "")),
 		}
 
 	var is_rematch := bool(ctx.get("is_rematch", has_warden_cleared(db, warden_id, path)))

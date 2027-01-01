@@ -1355,41 +1355,69 @@ func _finish_walking_battle_resume(ctx: Dictionary, summary: Dictionary, pb_summ
 			var wd := int(ctx.get("wild_dex", 0))
 			catch_msg = ("{species:%d} was sent to Box %d!" % [wd, int(cp.get("box_index", 0)) + 1]) if str(cp.get("location", "party")) == "pc_box" else ("{species:%d} joined your party!" % wd)
 			summary["catch_message"] = catch_msg
-		var post_lines: Array = []
+		var other_lines: Array = []
 		if not catch_msg.is_empty():
-			post_lines.append(catch_msg)
+			other_lines.append(catch_msg)
 		var alpha_post := str(ctx.get("alpha_post_line", "")).strip_edges()
 		if not alpha_post.is_empty():
-			post_lines.append(alpha_post)
+			other_lines.append(alpha_post)
+		var warden_lines: Array = []
+		var warden_speaker := ""
+		var keystone_lines: Array = []
 		var warden_id_done := str(ctx.get("warden_id", "")).strip_edges()
 		var is_echo_done := bool(ctx.get("is_echo", false))
 		if int(summary.get("winner", -1)) == 0:
 			if not warden_id_done.is_empty():
 				var wres := WardensRef.record_warden_win(DB, warden_id_done, bool(ctx.get("warden_rematch", false)), int(ctx.get("warden_wave", 0)))
 				summary["warden_result"] = wres
+				warden_speaker = str(wres.get("speaker", "")).strip_edges()
 				for wl in (wres.get("lines", []) as Array if wres.get("lines") is Array else []):
 					if not str(wl).strip_edges().is_empty():
-						post_lines.append(str(wl))
+						warden_lines.append(str(wl))
+				for kl in (wres.get("keystone_lines", []) as Array if wres.get("keystone_lines") is Array else []):
+					if not str(kl).strip_edges().is_empty():
+						keystone_lines.append(str(kl))
 			elif is_echo_done:
 				var eres := EchoFinaleRef.record_echo_defeat(DB, str(ctx.get("place_id", "")))
 				summary["echo_result"] = eres
 				for el in (eres.get("lines", []) as Array if eres.get("lines") is Array else []):
 					if not str(el).strip_edges().is_empty():
-						post_lines.append(str(el))
+						other_lines.append(str(el))
+		var post_boxes: Array = []
+		if not other_lines.is_empty():
+			post_boxes.append({"lines": other_lines, "speaker": ""})
+		if not warden_lines.is_empty():
+			post_boxes.append({"lines": warden_lines, "speaker": warden_speaker})
+		if not keystone_lines.is_empty():
+			post_boxes.append({"lines": keystone_lines, "speaker": ""})
 		var def_repel: Dictionary = ctx.get("deferred_repel_expiry", {}) as Dictionary
-		if not post_lines.is_empty() and source_view.has_method("open_dialogue"):
-			var dlg: Control = source_view.call("open_dialogue", post_lines) as Control
-			if bool(def_repel.get("expired", false)) and dlg != null and dlg.has_signal("closed"):
-				dlg.closed.connect(func():
-					if is_instance_valid(source_view) and source_view.has_method("show_repel_expiry_prompt"):
-						source_view.call("show_repel_expiry_prompt", def_repel)
-				, CONNECT_ONE_SHOT)
-		elif bool(def_repel.get("expired", false)) and source_view.has_method("show_repel_expiry_prompt"):
-			source_view.call("show_repel_expiry_prompt", def_repel)
+		_open_post_battle_dialogue_chain(source_view, post_boxes, 0, def_repel)
 		if bool(ctx.get("is_trainer", false)) and warden_id_done.is_empty() and not is_echo_done and int(summary.get("winner", -1)) == 0 and source_view.has_method("on_quest_trainer_battle_won"):
 			summary["quest_result"] = source_view.call("on_quest_trainer_battle_won", str(ctx.get("battle_id", "")), str(ctx.get("quest_id", "")))
 		MapMusic.on_battle_end()
 	_last_battle_summary = summary; walking_battle_completed.emit(summary)
+
+
+func _open_post_battle_dialogue_chain(source_view: Node, boxes: Array, index: int, def_repel: Dictionary) -> void:
+	if not is_instance_valid(source_view):
+		return
+	if index < boxes.size() and source_view.has_method("open_dialogue"):
+		var box: Dictionary = boxes[index] as Dictionary
+		var blines: Array = box.get("lines", []) as Array
+		var bspeaker: String = str(box.get("speaker", ""))
+		var dlg: Control = source_view.call("open_dialogue", blines, bspeaker) as Control
+		if dlg != null and dlg.has_signal("closed"):
+			if index + 1 < boxes.size():
+				dlg.closed.connect(func():
+					_open_post_battle_dialogue_chain(source_view, boxes, index + 1, def_repel)
+				, CONNECT_ONE_SHOT)
+			elif bool(def_repel.get("expired", false)):
+				dlg.closed.connect(func():
+					if is_instance_valid(source_view) and source_view.has_method("show_repel_expiry_prompt"):
+						source_view.call("show_repel_expiry_prompt", def_repel)
+				, CONNECT_ONE_SHOT)
+	elif bool(def_repel.get("expired", false)) and source_view.has_method("show_repel_expiry_prompt"):
+		source_view.call("show_repel_expiry_prompt", def_repel)
 
 
 func _open_battle_demo_from_hub_with_transition(b_cfg: Dictionary, open_demo_cb: Callable) -> void:

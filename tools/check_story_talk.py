@@ -245,6 +245,24 @@ VALID_QUEST_KINDS = frozenset(("main", "truth", "key_item", "side"))
 TEXT_SCAN_EXTS = frozenset((".gd", ".py", ".json", ".tscn", ".txt", ".cfg"))
 UNACCENTED_RE = re.compile(r"pokemon", re.IGNORECASE)
 TRAILING_THE_RE = re.compile(r"\s+the\s+\S+$")
+BUILT_PERKS_RE = re.compile(r"const\s+BUILT_PERKS\b[^=]*=\s*\[([^\]]*)\]", re.DOTALL)
+WARDEN_REQUIRED_LIST_FIELDS = (
+    "intro_lines",
+    "decline_lines",
+    "victory_lines",
+    "rematch_intro_lines",
+    "rematch_victory_lines",
+)
+WARDEN_REQUIRED_STR_FIELDS = ("prompt_text", "rematch_prompt_text")
+WARDEN_SPOKEN_FIELDS = (
+    "intro_lines",
+    "decline_lines",
+    "night_locked_line",
+    "wave_between_lines",
+    "victory_lines",
+    "rematch_intro_lines",
+    "rematch_victory_lines",
+)
 
 
 def normalize_name(text: str) -> str:
@@ -492,11 +510,210 @@ def _check_quest_battle_lines(doc, rel: str, failures: list[str]) -> None:
             failures.append(f"[STORY TALK FAIL] T-battle-lines {rel}: {who} lacks win_lines")
 
 
+def _read_built_perks(wardens_gd_path: str | None) -> set[str]:
+    if not wardens_gd_path or not os.path.isfile(wardens_gd_path):
+        return set()
+    with open(wardens_gd_path, "r", encoding="utf-8") as fh:
+        src = fh.read()
+    m = BUILT_PERKS_RE.search(src)
+    if not m:
+        return set()
+    return {p.strip().lower() for p in re.findall(r'"([^"]+)"', m.group(1)) if p.strip()}
+
+
+def _check_warden_line_style(
+    failures: list[str],
+    owner_id: str,
+    field: str,
+    idx: int,
+    line: str,
+    max_line_length: int,
+) -> None:
+    if len(line) > max_line_length:
+        failures.append(
+            f"[STORY TALK FAIL] T-wardens: {owner_id}.{field}[{idx}] length {len(line)} > {max_line_length}: '{line}'"
+        )
+    if "  " in line:
+        failures.append(
+            f"[STORY TALK FAIL] T-wardens: {owner_id}.{field}[{idx}] has double spaces: '{line}'"
+        )
+    if UNACCENTED_RE.search(line):
+        failures.append(
+            f"[STORY TALK FAIL] T-wardens: {owner_id}.{field}[{idx}] writes 'Pokemon' without accent: '{line}'"
+        )
+
+
+def check_wardens_talk(
+    wardens_path: str,
+    *,
+    wardens_gd_path: str | None = None,
+    max_line_length: int = MAX_LINE_LENGTH,
+):
+    """Run Check 9 (T-wardens) on wardens.json if present. Returns (failures, counts_or_None)."""
+    if not wardens_path or not os.path.isfile(wardens_path):
+        return [], None
+    failures: list[str] = []
+    with open(wardens_path, "r", encoding="utf-8") as fh:
+        doc = json.load(fh)
+    if not isinstance(doc, dict):
+        return [f"[STORY TALK FAIL] T-wardens: root.doc[0] is not an object: ''"], None
+
+    if wardens_gd_path is None:
+        game_dir = os.path.dirname(os.path.dirname(os.path.abspath(wardens_path)))
+        cand = os.path.join(game_dir, "story", "wardens.gd")
+        if os.path.isfile(cand):
+            wardens_gd_path = cand
+        else:
+            repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+            wardens_gd_path = os.path.join(repo_root, "game", "story", "wardens.gd")
+    built_perks = _read_built_perks(wardens_gd_path)
+
+    wardens = doc.get("wardens")
+    if not isinstance(wardens, list) or not wardens:
+        failures.append("[STORY TALK FAIL] T-wardens: root.wardens[0] is missing or empty: ''")
+        wardens = []
+
+    total_warden_lines = 0
+    for w_idx, w in enumerate(wardens):
+        if not isinstance(w, dict):
+            failures.append(f"[STORY TALK FAIL] T-wardens: wardens[{w_idx}].entry[0] is not an object: ''")
+            continue
+        wid = str(w.get("id") or f"warden_{w_idx}").strip()
+        wname = str(w.get("name") or "").strip()
+        dlg = w.get("dialogue")
+        if not isinstance(dlg, dict):
+            failures.append(f"[STORY TALK FAIL] T-wardens: {wid}.dialogue[0] is missing or not an object: ''")
+            continue
+        rule = w.get("trial_rule") if isinstance(w.get("trial_rule"), dict) else {}
+
+        # Required list fields
+        for fld in WARDEN_REQUIRED_LIST_FIELDS:
+            val = dlg.get(fld)
+            if not isinstance(val, list) or not val or not all(isinstance(x, str) and x.strip() for x in val):
+                failures.append(f"[STORY TALK FAIL] T-wardens: {wid}.{fld}[0] is missing or empty: ''")
+            else:
+                total_warden_lines += len(val)
+                for i, ln in enumerate(val):
+                    _check_warden_line_style(failures, wid, fld, i, ln, max_line_length)
+
+        # Required prompt string fields (must hold Warden's full name)
+        for fld in WARDEN_REQUIRED_STR_FIELDS:
+            val = dlg.get(fld)
+            if not isinstance(val, str) or not val.strip():
+                failures.append(f"[STORY TALK FAIL] T-wardens: {wid}.{fld}[0] is missing or empty: ''")
+            else:
+                total_warden_lines += 1
+                _check_warden_line_style(failures, wid, fld, 0, val, max_line_length)
+                if wname and wname not in val:
+                    failures.append(
+                        f"[STORY TALK FAIL] T-wardens: {wid}.{fld}[0] does not contain '{wname}': '{val}'"
+                    )
+
+        # victory_lines length rules (>= 2; exactly 2 if perk not yet built)
+        vlines = dlg.get("victory_lines")
+        if isinstance(vlines, list):
+            if len(vlines) < 2:
+                sample = vlines[0] if vlines and isinstance(vlines[0], str) else ""
+                failures.append(
+                    f"[STORY TALK FAIL] T-wardens: {wid}.victory_lines[{len(vlines)}] needs at least 2 lines: '{sample}'"
+                )
+            perk_id = str(w.get("perk_id") or "").strip().lower()
+            if perk_id not in built_perks and len(vlines) > 2:
+                extra = vlines[2] if isinstance(vlines[2], str) else str(vlines[2])
+                failures.append(
+                    f"[STORY TALK FAIL] T-wardens: {wid}.victory_lines[2] promises unbuilt perk '{perk_id}' (expected 2 lines): '{extra}'"
+                )
+
+        # night_locked_line iff trial_rule.night_only is true
+        night_only = bool(rule.get("night_only", False))
+        has_night = "night_locked_line" in dlg
+        if night_only:
+            nval = dlg.get("night_locked_line")
+            if not isinstance(nval, str) or not nval.strip():
+                failures.append(
+                    f"[STORY TALK FAIL] T-wardens: {wid}.night_locked_line[0] required for night_only trial: ''"
+                )
+            else:
+                total_warden_lines += 1
+                _check_warden_line_style(failures, wid, "night_locked_line", 0, nval, max_line_length)
+        elif has_night:
+            nval = dlg.get("night_locked_line")
+            failures.append(
+                f"[STORY TALK FAIL] T-wardens: {wid}.night_locked_line[0] forbidden when trial is not night_only: '{nval}'"
+            )
+
+        # wave_between_lines iff trial_rule.waves > 1
+        multi_wave = int(rule.get("waves", 1)) > 1
+        has_wave = "wave_between_lines" in dlg
+        if multi_wave:
+            wval = dlg.get("wave_between_lines")
+            if not isinstance(wval, list) or not wval or not all(isinstance(x, str) and x.strip() for x in wval):
+                failures.append(
+                    f"[STORY TALK FAIL] T-wardens: {wid}.wave_between_lines[0] required when waves > 1: ''"
+                )
+            else:
+                total_warden_lines += len(wval)
+                for i, ln in enumerate(wval):
+                    _check_warden_line_style(failures, wid, "wave_between_lines", i, ln, max_line_length)
+        elif has_wave:
+            wval = dlg.get("wave_between_lines")
+            sample = wval[0] if isinstance(wval, list) and wval else str(wval)
+            failures.append(
+                f"[STORY TALK FAIL] T-wardens: {wid}.wave_between_lines[0] forbidden when waves <= 1: '{sample}'"
+            )
+
+        # Spoken lines must never contain the Warden's own full name (narrator leak)
+        if wname:
+            wname_lo = wname.lower()
+            for fld in WARDEN_SPOKEN_FIELDS:
+                if fld not in dlg:
+                    continue
+                val = dlg.get(fld)
+                if isinstance(val, str):
+                    if wname_lo in val.lower():
+                        failures.append(
+                            f"[STORY TALK FAIL] T-wardens: {wid}.{fld}[0] speaks own name '{wname}' (narrator line): '{val}'"
+                        )
+                elif isinstance(val, list):
+                    for i, ln in enumerate(val):
+                        if isinstance(ln, str) and wname_lo in ln.lower():
+                            failures.append(
+                                f"[STORY TALK FAIL] T-wardens: {wid}.{fld}[{i}] speaks own name '{wname}' (narrator line): '{ln}'"
+                            )
+
+    # Narrator lines: keystone_lines and echo.defeat_lines
+    narrator_lines = 0
+    klines = doc.get("keystone_lines")
+    if not isinstance(klines, list) or not klines or not all(isinstance(x, str) and x.strip() for x in klines):
+        failures.append("[STORY TALK FAIL] T-wardens: narrator.keystone_lines[0] is missing or empty: ''")
+    else:
+        narrator_lines += len(klines)
+        for i, ln in enumerate(klines):
+            _check_warden_line_style(failures, "narrator", "keystone_lines", i, ln, max_line_length)
+
+    echo_obj = doc.get("echo")
+    elines = echo_obj.get("defeat_lines") if isinstance(echo_obj, dict) else None
+    if not isinstance(elines, list) or not elines or not all(isinstance(x, str) and x.strip() for x in elines):
+        failures.append("[STORY TALK FAIL] T-wardens: echo.defeat_lines[0] is missing or empty: ''")
+    else:
+        narrator_lines += len(elines)
+        for i, ln in enumerate(elines):
+            _check_warden_line_style(failures, "echo", "defeat_lines", i, ln, max_line_length)
+
+    return failures, {
+        "wardens": len(wardens),
+        "lines": total_warden_lines,
+        "narrator": narrator_lines,
+    }
+
+
 def check_story_talk(
     data_dir: str,
     tests_dir: str | None = None,
     *,
     roster_path: str | None = None,
+    wardens_path: str | None = None,
+    wardens_gd_path: str | None = None,
     leading_titles=LEADING_TITLES,
     reserved_names=RESERVED_NAMES,
     exempt_full_names=None,
@@ -505,7 +722,7 @@ def check_story_talk(
     reveal_phrases=None,
     max_line_length: int = MAX_LINE_LENGTH,
 ):
-    """Run all 8 story-talk checks across every city present. Returns (failures_list, counts_by_city)."""
+    """Run all 9 story-talk checks across every city present (and wardens.json if present). Returns (failures_list, counts_by_city)."""
     failures = []
     battle_line_failures = []
     if roster_path is None:
@@ -764,6 +981,17 @@ def check_story_talk(
     # --- Check 8: T-battle-lines ---
     failures.extend(battle_line_failures)
 
+    # --- Check 9: T-wardens (on <data-dir>/../config/wardens.json if present) ---
+    wpath = wardens_path
+    if wpath is None:
+        wpath = os.path.join(
+            os.path.dirname(os.path.abspath(data_dir)), "config", "wardens.json"
+        )
+    w_fails, _w_counts = check_wardens_talk(
+        wpath, wardens_gd_path=wardens_gd_path, max_line_length=max_line_length
+    )
+    failures.extend(w_fails)
+
     return failures, counts_by_city
 
 
@@ -801,6 +1029,12 @@ def main(argv=None) -> int:
     for slug, counts in counts_by_city.items():
         print(
             f"[STORY TALK OK] city:{slug} people={counts['people']} quests={counts['quests']} stage_lines={counts['stage_lines']}"
+        )
+    wpath = os.path.join(os.path.dirname(os.path.abspath(args.data_dir)), "config", "wardens.json")
+    _wf, wcounts = check_wardens_talk(wpath)
+    if wcounts is not None:
+        print(
+            f"[STORY TALK OK] wardens={wcounts['wardens']} lines={wcounts['lines']} narrator={wcounts['narrator']}"
         )
     return 0
 

@@ -49,7 +49,7 @@ static func has_defeated_echo(db: Object) -> bool:
 	return bool(get_echo_state(db).get("cleared", false))
 
 
-static func record_echo_defeat(db: Object, place_id: String = "") -> Dictionary:
+static func record_echo_defeat(db: Object, place_id: String = "", wardens_path: String = WardensRef.DEFAULT_CONFIG_PATH) -> Dictionary:
 	var st := get_echo_state(db)
 	st["cleared"] = true
 	st["clears"] = int(st.get("clears", 0)) + 1
@@ -58,15 +58,18 @@ static func record_echo_defeat(db: Object, place_id: String = "") -> Dictionary:
 		st["place_id"] = pid
 	if _db_open(db):
 		db.call("set_db_meta", ECHO_CLEARED_META_KEY, JSON.stringify(st))
+	var cfg := WardensRef.load_config(wardens_path)
+	var echo_d: Dictionary = cfg.get("echo", {}) as Dictionary if cfg.get("echo") is Dictionary else {}
+	var dlines: Array = []
+	if echo_d.get("defeat_lines") is Array:
+		for l_v in (echo_d["defeat_lines"] as Array):
+			dlines.append(str(l_v))
 	return {
 		"ok": true,
 		"cleared": true,
 		"clears": int(st["clears"]),
 		"place_id": str(st["place_id"]),
-		"lines": [
-			"The Echo loses the shape it borrowed and scatters into quiet mist.",
-			"Every street you walked stands firm in the morning light."
-		],
+		"lines": dlines,
 	}
 
 
