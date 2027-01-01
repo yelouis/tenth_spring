@@ -18,7 +18,7 @@ const GbaM4aRendererRef := preload("res://rom/gba_m4a_renderer.gd")
 const NdsSdatCriesRef := preload("res://rom/nds_sdat_cries.gd")
 
 const DEFAULT_CACHE_DIR := "user://rom_cache"
-const IMPORTER_VERSION := 18
+const IMPORTER_VERSION := 19
 const MIN_BW_ITEM_ICON_TABLE_ENTRIES := 600
 const ROM_IMPORT_MANIFEST_NAME := "rom_import.json"
 const ROM_SOURCES_CFG_PATH := "user://rom_sources.cfg"
@@ -262,6 +262,35 @@ static func locate_bw_item_icon_table(buffers: Array, item_archive_file_count: i
 		"entries": valid_tables[0],
 	}
 
+## The games keep one byte per box picture that says which of the three shared palettes it uses (the same number in both
+## halves: 0x00, 0x11 or 0x22). It is the only run of such bytes as long as the archive's own count of pictures, and it
+## starts on a multiple of four. Entry 0 is the blank picture, entry n is species n, the forms follow.
+static func locate_bw_box_icon_palettes(buffers: Array, picture_count: int, palette_count: int) -> Dictionary:
+	var found: Array = []
+	if picture_count <= EXPECTED_BW_SPECIES_COUNT or palette_count < 1:
+		return {"ok": false, "match_count": 0, "palettes": PackedByteArray(), "error": "Box icon archive holds too few pictures (%d)." % picture_count}
+	for buf_var in buffers:
+		var buf: PackedByteArray = buf_var if buf_var is PackedByteArray else PackedByteArray()
+		var probe := picture_count - 1          # a run this long can't hide between two probes
+		while probe < buf.size():
+			if not _is_palette_pair(buf[probe], palette_count): probe += picture_count; continue
+			var lo := probe; var hi := probe + 1; var seen := {}
+			while lo > 0 and _is_palette_pair(buf[lo - 1], palette_count): lo -= 1
+			while hi < buf.size() and _is_palette_pair(buf[hi], palette_count): hi += 1
+			var start := (lo + 3) & ~3
+			if hi - start >= picture_count:
+				var table := buf.slice(start, start + picture_count)
+				for i in range(table.size()):
+					table[i] = table[i] & 15; seen[table[i]] = true
+				if seen.size() == palette_count: found.append(table)
+			probe = hi + picture_count - 1
+	if found.size() != 1:
+		return {"ok": false, "match_count": found.size(), "palettes": PackedByteArray(), "error": "Expected exactly 1 BW box icon palette list (got %d)." % found.size()}
+	return {"ok": true, "match_count": 1, "palettes": found[0]}
+
+static func _is_palette_pair(v: int, palette_count: int) -> bool:
+	return (v >> 4) == (v & 15) and (v & 15) < palette_count
+
 static func _load_bw_code_buffers(fh: FileAccess, hdr: Dictionary, fat: Array[Vector2i]) -> Dictionary:
 	var buffers: Array[PackedByteArray] = []
 	var arm9_raw := NdsFsRef.read_arm9(fh, hdr)
@@ -314,6 +343,7 @@ static func _prepare_bw_item_icon_import(fh: FileAccess, hdr: Dictionary, fat: A
 		"item_narc": item_narc,
 		"item_oams": icon_ncer["banks"][0],
 		"entries": table_res["entries"],
+		"code_buffers": code_res["buffers"],
 	}
 
 static func bw_item_icon_file_name(entry_index: int) -> String:
@@ -456,11 +486,12 @@ static func import_bw_rom(
 		if box_narc != null and box_narc.file_count() > 7 + 649 * 2:
 			var box_pal_lz := NitroLzRef.decompress(box_narc.read_subfile(fh, 0))
 			var box_palettes := NitroGfxRef.parse_nclr_multi(box_pal_lz["data"], 8) if bool(box_pal_lz.get("ok", false)) else []
-			if not box_palettes.is_empty():
+			var box_list := locate_bw_box_icon_palettes(item_prep["code_buffers"], (box_narc.file_count() - 7) / 2, box_palettes.size())
+			if bool(box_list["ok"]):
 				var box_dir := staging_dir.path_join("icons/pokemon_box")
 				DirAccess.make_dir_recursive_absolute(box_dir)
 				for dex in range(1, 650):
-					if _extract_box_icon_to_dir(fh, box_narc, sp_narc, box_palettes, dex, box_dir):
+					if _extract_box_icon_to_dir(fh, box_narc, box_palettes, box_list["palettes"], dex, box_dir):
 						box_icons_decoded += 1
 
 	var cries_res := NdsSdatCriesRef.extract_all_cries_from_rom(fh, hdr, fat, staging_dir)
@@ -741,24 +772,18 @@ static func validate_data_staging(staging_dir: String) -> Dictionary:
 static func _extract_box_icon_to_dir(
 	fh: FileAccess,
 	box_narc: Variant,
-	sp_narc: Variant,
 	box_palettes: Array,
+	palette_list: PackedByteArray,
 	dex: int,
 	box_dir: String
 ) -> bool:
 	var icon_idx := 7 + dex * 2
-	if icon_idx < 0 or icon_idx >= box_narc.file_count():
+	if icon_idx < 0 or icon_idx >= box_narc.file_count() or dex >= palette_list.size():
 		return false
 	var icon_lz := NitroLzRef.decompress(box_narc.read_subfile(fh, icon_idx))
 	if not bool(icon_lz.get("ok", false)):
 		return false
-	var front_pal: Array = []
-	var pal_idx := dex * 20 + 18
-	if sp_narc != null and pal_idx < sp_narc.file_count():
-		var pal_lz := NitroLzRef.decompress(sp_narc.read_subfile(fh, pal_idx))
-		if bool(pal_lz.get("ok", false)):
-			front_pal = NitroGfxRef.parse_nclr(pal_lz["data"])
-	var img := NitroGfxRef.decode_box_icon_32(icon_lz["data"], box_palettes, front_pal)
+	var img := NitroGfxRef.decode_box_icon_32(icon_lz["data"], box_palettes, palette_list[dex])
 	if img == null or img.is_empty():
 		return false
 	return img.save_png(box_dir.path_join("%d.png" % dex)) == OK
@@ -1008,6 +1033,9 @@ static func begin_unified_import(gba_path: String, bw_path: String, cache_dir: S
 	var item_prep := _prepare_bw_item_icon_import(bw_fh, bw_hdr, fat)
 	if not bool(item_prep.get("ok", false)):
 		gba_open["rom"].close(); bw_fh.close(); return {"ok": false, "done": true, "error": str(item_prep.get("error", "Failed to locate BW item icon table."))}
+	var box_list := locate_bw_box_icon_palettes(item_prep["code_buffers"], (box_narc.file_count() - 7) / 2, box_pals.size())
+	if not bool(box_list["ok"]):
+		gba_open["rom"].close(); bw_fh.close(); return {"ok": false, "done": true, "error": str(box_list["error"])}
 	var item_narc: Variant = item_prep["item_narc"]; var item_oams: Array = item_prep["item_oams"]; var item_entries: Array = item_prep["entries"]
 	var staging_dir := _prepare_staging_dir(cache_dir)
 	for sub in ["front", "back", "front_shiny", "back_shiny"]: DirAccess.make_dir_recursive_absolute(staging_dir.path_join("sprites").path_join(sub))
@@ -1021,7 +1049,7 @@ static func begin_unified_import(gba_path: String, bw_path: String, cache_dir: S
 		"cache_dir": cache_dir, "staging_dir": staging_dir, "gba_rom": gba_open["rom"], "bw_fh": bw_fh,
 		"gba_meta": {"game_code": str(gba_open.get("game_code", "BPEE")), "sha1": str(gba_open.get("sha1", "")), "is_clean": bool(gba_open.get("is_clean", false))},
 		"bw_meta": {"game_code": str(bw_hdr.get("game_code", "")), "title": str(bw_hdr.get("title", "")), "sha1": str(bw_hdr.get("sha1", "")), "status": str(bw_hdr.get("status", "clean")), "notice": str(bw_hdr.get("notice", ""))},
-		"sp_narc": sp_narc, "box_narc": box_narc, "shared_oams": ncer["banks"][0], "box_palettes": box_pals, "sdat_index": sdat_idx,
+		"sp_narc": sp_narc, "box_narc": box_narc, "shared_oams": ncer["banks"][0], "box_palettes": box_pals, "box_palette_list": box_list["palettes"], "sdat_index": sdat_idx,
 		"item_narc": item_narc, "item_oams": item_oams, "item_table_entries": item_entries, "failed_item_game_indices": [] as Array[int],
 		"sprite_dex": 1, "box_dex": 1, "cry_dex": 1, "item_idx": 0, "bgm_idx": 0, "sfx_idx": 0,
 		"front_decoded": 0, "back_decoded": 0, "box_icons_decoded": 0, "item_icons_decoded": 0, "cries_decoded": 0,
@@ -1114,7 +1142,7 @@ static func step_unified_import(job: Dictionary, batch_size: int = 16) -> Dictio
 		var fh: FileAccess = job["bw_fh"]; var box_dir := staging_dir.path_join("icons/pokemon_box")
 		var end_dex := mini(EXPECTED_BW_SPECIES_COUNT, int(job["box_dex"]) + maxi(1, batch_size * 2) - 1)
 		for dex in range(int(job["box_dex"]), end_dex + 1):
-			if not _extract_box_icon_to_dir(fh, job["box_narc"], job["sp_narc"], job["box_palettes"], dex, box_dir):
+			if not _extract_box_icon_to_dir(fh, job["box_narc"], job["box_palettes"], job["box_palette_list"], dex, box_dir):
 				return _fail_job(job, "Box icon decode failed for species #%d." % dex)
 			job["box_icons_decoded"] = int(job["box_icons_decoded"]) + 1
 		job["box_dex"] = end_dex + 1; job["progress"] = 68.0 + (float(end_dex) / float(EXPECTED_BW_SPECIES_COUNT)) * 12.0

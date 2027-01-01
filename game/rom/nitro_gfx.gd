@@ -45,10 +45,10 @@ static func parse_nclr_multi(data: PackedByteArray, max_palettes: int = 8) -> Ar
 static func decode_box_icon_32(
 	ncgr_bytes: PackedByteArray,
 	icon_palettes: Array,
-	front_pal: Array = []
+	pal_index: int
 ) -> Image:
 	var parsed := parse_ncgr(ncgr_bytes)
-	if not bool(parsed.get("ok", false)) or icon_palettes.is_empty():
+	if not bool(parsed.get("ok", false)) or pal_index < 0 or pal_index >= icon_palettes.size():
 		return null
 	var tile_bytes: PackedByteArray = parsed.get("tile_bytes", PackedByteArray())
 	if tile_bytes.size() < 512:
@@ -58,26 +58,7 @@ static func decode_box_icon_32(
 	if tiles.size() < 16:
 		return null
 
-	var best_pal_idx := 0
-	if front_pal.size() >= 16:
-		var hist: Array[int] = []; hist.resize(16); hist.fill(0)
-		for t in range(16):
-			for idx in (tiles[t] as PackedByteArray):
-				if idx > 0 and idx < 16: hist[idx] += 1
-		var best_score := 1e18
-		for pi in range(mini(3, icon_palettes.size())):
-			var ipal: Array = icon_palettes[pi]; var score := 0.0
-			for idx in range(1, 16):
-				if hist[idx] == 0: continue
-				var c: Color = ipal[idx]; var min_d := 1e18
-				for fi in range(1, 16):
-					var fc: Color = front_pal[fi]
-					var dr := float(c.r8 - fc.r8); var dg := float(c.g8 - fc.g8); var db := float(c.b8 - fc.b8)
-					var d := dr * dr + dg * dg + db * db
-					if d < min_d: min_d = d
-				score += min_d * float(hist[idx])
-			if score < best_score: best_score = score; best_pal_idx = pi
-	var chosen_pal: Array = icon_palettes[best_pal_idx]
+	var chosen_pal: Array = icon_palettes[pal_index]
 	var rgba := PackedByteArray(); rgba.resize(32 * 32 * 4); rgba.fill(0)
 	for ty in range(4):
 		for tx in range(4):

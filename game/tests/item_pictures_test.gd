@@ -379,6 +379,21 @@ func _images_pixel_identical(a: Image, b: Image) -> bool:
 	return true
 
 
+func _case_g_box_palette_list() -> String:
+	var n := 712; var list := PackedByteArray(); list.resize(n)
+	for i in range(n): list[i] = [0x00, 0x22, 0x11][i % 3] if i > 0 else 0
+	var buf := PackedByteArray(); buf.resize(4003); buf.fill(0x7F); buf[2003] = 0          # one stray zero in front, as in the real program
+	for i in range(n): buf[2004 + i] = list[i]
+	var plain := PackedByteArray(); plain.resize(5000)                                       # a long empty stretch is no list
+	var r: Dictionary = RomImporterRef.locate_bw_box_icon_palettes([plain, buf], n, 3)
+	if not bool(r["ok"]): return "(g): %s" % str(r["error"])
+	var got: PackedByteArray = r["palettes"]
+	if got.size() != n or got[0] != 0 or got[1] != 2 or got[2] != 1 or got[711] != 0: return "(g): the list is read out of step"
+	if bool(RomImporterRef.locate_bw_box_icon_palettes([plain], n, 3)["ok"]): return "(g): an empty stretch passed for the list"
+	if int(RomImporterRef.locate_bw_box_icon_palettes([buf, buf.duplicate()], n, 3)["match_count"]) != 2: return "(g): two lists must stop the import"
+	return ""
+
+
 func _case_e_real_rom_and_data_pack() -> String:
 	var bw_rom := OS.get_environment("TENTH_SPRING_ROM_BW").strip_edges()
 	if bw_rom.is_empty() or not FileAccess.file_exists(bw_rom):
@@ -496,6 +511,7 @@ func run_test() -> bool:
 		Callable(self, "_case_c_gen5_csv_compile_and_required_files"),
 		Callable(self, "_case_d_synthetic_table_finder_decoy_rejection"),
 		Callable(self, "_case_e_real_rom_and_data_pack"),
+		Callable(self, "_case_g_box_palette_list"),
 		Callable(self, "_case_f_bw_item_icon_file_name"),
 	]:
 		var err: String = str(fn.call())
