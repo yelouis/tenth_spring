@@ -10,6 +10,7 @@ const Bag := preload("res://ui/field_bag_screen.gd")
 const PcBox := preload("res://scenes/pc_box_screen.gd")
 const BoardScene := preload("res://scenes/waypost_board.tscn")
 const LampScene := preload("res://scenes/lamp_menu.tscn")
+const TalkScene := preload("res://scenes/dialogue_box.tscn")
 const PokemonRef := preload("res://creatures/pokemon.gd")
 const FieldBagServiceRef := preload("res://inventory/field_bag_service.gd")
 const NeighbourhoodProgressRef := preload("res://world/neighbourhood_progress.gd")
@@ -166,8 +167,19 @@ func _check_garden_and_box_step_back() -> String:
 	pc.free()
 	return ""
 
+## The words sit in a panel: if the panel keeps the click for itself, a click on the words does nothing and only a click beside them turns the page.
+func _check_a_click_on_the_talk_box() -> String:
+	var box := TalkScene.instantiate() as Control; add_child(box)
+	box.call("open_lines", ["One.", "Two."], "Somebody")
+	var todo: Array[Node] = [box]; var why := ""
+	while not todo.is_empty():
+		var n: Node = todo.pop_back(); todo.append_array(n.get_children())
+		if n is Control and not (n is BaseButton) and (n as Control).mouse_filter == Control.MOUSE_FILTER_STOP: why = "the talk box's '%s' swallows the click" % n.name
+	box.free()
+	return why
+
 func run_test() -> bool:
-	for check in [_check_every_page_can_be_left, _check_journal, _check_bag_steps_back, _check_garden_and_box_step_back]:
+	for check in [_check_every_page_can_be_left, _check_journal, _check_bag_steps_back, _check_garden_and_box_step_back, _check_a_click_on_the_talk_box]:
 		_fresh_db()
 		var why: String = (check as Callable).call()
 		if not why.is_empty():
