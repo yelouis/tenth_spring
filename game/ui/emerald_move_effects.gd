@@ -16,7 +16,7 @@ const KIND_DURATIONS: Dictionary = {
 	"status_target": 38,
 	"status_user": 34,
 }
-const PLAYER_CENTER := Vector2(72.0, 80.0)
+const PLAYER_CENTER := Vector2(72.0, 88.0)
 const OPP_CENTER := Vector2(176.0, 44.0)
 
 # Per-type primary sheet, contact overlay, accent sheet, subtle palette tint, and fallback RGB.

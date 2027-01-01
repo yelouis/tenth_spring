@@ -17,6 +17,7 @@ const EXPECTED_EXISTING_ZONES: Dictionary = {
 	"cemetery": "stadium_ghost",
 	"ruins": "mountain",
 	"hospital": "building",
+	"building": "building",     # a fight inside a building (trainers and Wardens)
 }
 
 

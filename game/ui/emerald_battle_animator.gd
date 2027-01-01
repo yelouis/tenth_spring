@@ -31,7 +31,7 @@ const STAT_TINTS: Dictionary = {
 }
 const OPP_BASE_SCALE := Vector2(0.75, 0.75); const PLAYER_BASE_SCALE := Vector2.ONE
 const OPP_HB_REST_POS := Vector2(0.0, 6.0); const PLAYER_HB_REST_POS := Vector2(196.0, 132.0)
-const OPP_FOOT_Y := 72.0; const PLAYER_FOOT_Y := 112.0; const TRAINER_BACK_Y := 82.0
+const OPP_FOOT_Y := 72.0; const PLAYER_FOOT_Y := 120.0; const TRAINER_BACK_Y := 82.0
 const ENEMY_TRAINER_SIZE := Vector2(64.0, 64.0)
 const ENEMY_TRAINER_REST_POS := Vector2(152.0, 24.0)
 const ENEMY_TRAINER_SLIDE_START_POS := Vector2(-88.0, 24.0)
@@ -455,7 +455,7 @@ func _step_sendout_common(f: int, ball_id: int, sprite_idx: int, has_trainer: bo
 			ball_sprite.texture = _get_ball_frame(ball_id, 1); ball_sprite.rotation = 0.0
 			_emit_cue("ball_open", {"side": 0}); _emit_cue("cry", {"side": 0, "dex": int(_cur.get("dex", 0))})
 		ball_sprite.visible = bf < 6; flash_overlay.visible = true; flash_overlay.color = Color(1.0, 1.0, 1.0, (1.0 - bu) * 0.75)
-		_burst_mode = "open"; _burst_origin = Vector2(72, 92); _burst_t = bu; burst_layer.queue_redraw()
+		_burst_mode = "open"; _burst_origin = Vector2(72, 100); _burst_t = bu; burst_layer.queue_redraw()
 		ps.visible = true; ps.scale = Vector2.ONE * lerpf(0.25, 1.0, bu)
 		ps.position = _pl_rest_pos + Vector2((1.0 - ps.scale.x) * 48.0, (1.0 - ps.scale.y) * 96.0)
 	elif f >= launch + SENDOUT_ARC_FRAMES + SENDOUT_BURST_FRAMES:
@@ -585,7 +585,7 @@ func _step_catch() -> void:
 func _step_mega() -> void:
 	var is_p := int(_cur.get("side", 0)) == 0; var sp := _canvas.get_node("PlayerSprite" if is_p else "EnemySprite") as TextureRect
 	var opp_c := (_scene.call("get_enemy_visual_center_canvas") as Vector2) if (_scene != null and _scene.has_method("get_enemy_visual_center_canvas")) else Vector2(176.0, 44.0)
-	var center := Vector2(72.0, 82.0) if is_p else opp_c
+	var center := Vector2(72.0, 90.0) if is_p else opp_c
 	if _step_f <= 24: _burst_mode = "mega"; _burst_origin = center; _burst_t = float(_step_f) / 24.0; burst_layer.queue_redraw()
 	elif _step_f <= 36:
 		flash_overlay.visible = true; flash_overlay.color = Color(1.0, 0.98, 0.88, sin(float(_step_f - 24) / 12.0 * PI) * 0.92)
@@ -607,7 +607,7 @@ func _step_exp_fill() -> void:
 func _step_level_up_flash() -> void:
 	var u := float(_step_f) / float(LEVEL_UP_FLASH_FRAMES)
 	flash_overlay.visible = true; flash_overlay.color = Color(1.0, 0.96, 0.72, sin(u * PI) * 0.65)
-	_burst_mode = "stars"; _burst_origin = Vector2(72.0, 74.0); _burst_t = u; burst_layer.queue_redraw()
+	_burst_mode = "stars"; _burst_origin = Vector2(72.0, 82.0); _burst_t = u; burst_layer.queue_redraw()
 	if _step_f >= _step_total: _finish_current_step()
 
 func _render_level_up_box_page() -> void:

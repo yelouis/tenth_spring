@@ -88,7 +88,7 @@ func _case_background_table_and_zone_mapping() -> String:
 	if bool(doc.get("night_tint_enabled", true)) or str(doc.get("haunted_interior_background", "")) != "building":
 		return "battle_backgrounds.json night_tint_enabled or haunted_interior_background mismatch"
 	var zones_map: Dictionary = doc.get("zones", {}) if doc.get("zones") is Dictionary else {}
-	if zones_map.size() != 12: return "expected 12 zone entries, got %d" % zones_map.size()
+	if zones_map.size() != 13: return "expected 13 zone entries, got %d" % zones_map.size()
 	var adb_scr: GDScript = AssetDBRef
 	for zid in EXPECTED_ZONE_BGS.keys():
 		var exp_bg := str(EXPECTED_ZONE_BGS[zid])
@@ -433,12 +433,28 @@ func _case_decision110_sprite_origin_x3_and_animations() -> String:
 			sv.free(); return "move effect foe center #%d got dst=%s src=%s != (704, %.2f)" % [dex, str(dst_s), str(src_s), exp_cy]
 
 	# Synthetic front overflow check: at x3 #716 drawn_top == 0 (never past top).
-	if not _vec_exact(scene.call("compute_battler_sprite_origin", true, 65) as Vector2, Vector2(24, 46)) \
-		or not _vec_exact(scene.call("compute_battler_sprite_origin", true, 95) as Vector2, Vector2(24, 16)):
+	if not _vec_exact(scene.call("compute_battler_sprite_origin", true, 65) as Vector2, Vector2(24, 54)) \
+		or not _vec_exact(scene.call("compute_battler_sprite_origin", true, 95) as Vector2, Vector2(24, 24)):
 		sv.free(); return "player back sprite origin vector mismatch"
+	# Both sides stand equally deep on their circles: the feet are as many rows below the circle's top on one side as on the other.
+	var own_depth := float((scene.get("PLAYER_FOOT_CENTER") as Vector2i).y) - (canvas.get_node("BackgroundLayer/PlayerPlatform") as Control).position.y
+	var foe_depth := float((scene.get("OPP_FOOT_CENTER") as Vector2i).y) - (canvas.get_node("BackgroundLayer/OpponentPlatform") as Control).position.y
+	if own_depth != foe_depth:
+		sv.free(); return "your side stands %.0f rows down its circle, the foe %.0f" % [own_depth, foe_depth]
+	# A foe that Mega Evolves keeps its own number: the picture never comes from your side.
+	scene.call("_enqueue_timeline", [{"ev": {"k": "mega", "side": 1, "pokemon_id": 10076}, "messages": []}], {"player": {"dex": 716}, "enemy": {"dex": 376}})
+	var mega_steps: Array = [(scene.call("get_animator") as RefCounted).get("_cur")] + ((scene.call("get_animator") as RefCounted).get("_queue") as Array)     # the first step starts at once, so it's no longer in the queue
+	mega_steps = mega_steps.filter(func(st: Dictionary) -> bool: return str(st.get("type", "")) == "mega")
+	if mega_steps.size() != 1 or int((mega_steps[0] as Dictionary).get("dex", 0)) != 376:
+		sv.free(); return "a foe's Mega Evolution drew %s, not the foe's #376" % str(mega_steps)
+	var mega_x := (scene.call("mega_picture", 6, 10034) as Dictionary).get("sprite", {}) as Dictionary
+	var mega_y := (scene.call("mega_picture", 6, 10035) as Dictionary).get("sprite", {}) as Dictionary
+	if int(mega_x.get("dex", 0)) != 10034 or int(mega_y.get("dex", 0)) != 10035:
+		sv.free(); return "#6's two Megas ask for the same picture: %s and %s" % [str(mega_x), str(mega_y)]
+	(scene.call("get_animator") as RefCounted).call("reset")
 	scene.call("_render_healthbox", true, {"dex": 716, "gender": 0, "hp": 100, "max_hp": 100, "level": 50})
-	if not _rect_exact(ps.get_global_rect(), Rect2(96, 64, 384, 384)):
-		var bgr := ps.get_global_rect(); sv.free(); return "player back #716 global rect=%s != (96,64,384,384)" % str(bgr)
+	if not _rect_exact(ps.get_global_rect(), Rect2(96, 96, 384, 384)):
+		var bgr := ps.get_global_rect(); sv.free(); return "player back #716 global rect=%s != (96,96,384,384)" % str(bgr)
 
 	# Animator checks: intro slide, sendout/switch_in slide, hit_blink jitter, stat_change mask, break-free x3 rest, faint strict crop.
 	var anim: RefCounted = scene.call("get_animator") as RefCounted
@@ -479,7 +495,7 @@ func _case_decision110_sprite_origin_x3_and_animations() -> String:
 	while bool(anim.call("is_busy")): anim.call("step_frame")
 	if not es.visible or not _vec_exact(es.scale, Vector2(0.75, 0.75)) or not _rect_exact(es.get_global_rect(), rest_321):
 		var bg_sc := es.scale; var bg_r := es.get_global_rect(); sv.free(); return "catch break-free did not restore x3 rest rect: scale=%s rect=%s exp=%s" % [str(bg_sc), str(bg_r), str(rest_321)]
-	# Faint crops strictly at y=288 (foe) and y=448 (player) on every single frame and ends hidden.
+	# Faint crops strictly at y=288 (foe) and y=480 (player) on every single frame and ends hidden.
 	for fdex in [716, 327]:
 		scene.call("_render_healthbox", false, {"dex": fdex, "gender": 0 if fdex == 716 else 1, "hp": 100, "max_hp": 100, "level": 50})
 		anim.call("enqueue_step", {"type": "faint", "side": 1, "dex": fdex})
@@ -493,8 +509,8 @@ func _case_decision110_sprite_origin_x3_and_animations() -> String:
 	anim.call("enqueue_step", {"type": "faint", "side": 0, "dex": 716})
 	while bool(anim.call("is_busy")):
 		anim.call("step_frame")
-		if ps.visible and ps.get_global_rect().end.y > 448.01:
-			var pby := ps.get_global_rect().end.y; sv.free(); return "player faint drew below feet line 448: %.2f" % pby
+		if ps.visible and ps.get_global_rect().end.y > 480.01:
+			var pby := ps.get_global_rect().end.y; sv.free(); return "player faint drew below feet line 480: %.2f" % pby
 	if ps.visible: sv.free(); return "player faint did not end hidden"
 	# LevelUpBox draws above bars and strip.
 	var lub := canvas.get_node("LevelUpBox")
@@ -666,7 +682,7 @@ func _case_decision110_five_mockup_states_and_bars() -> String:
 			var fb: Vector2i = scene.call("_measure_texture_vertical_bounds", ImageTexture.create_from_image(fi)) as Vector2i
 			var bb: Vector2i = scene.call("_measure_texture_vertical_bounds", ImageTexture.create_from_image(bi)) as Vector2i
 			var fo := Vector2i(704 - fi.get_width() * es_scale_s / 2, 288 - (fb.y + 1) * es_scale_s)
-			var bo := Vector2i(288 - bi.get_width() * 4 / 2, 448 - (bb.y + 1) * 4)
+			var bo := Vector2i(288 - bi.get_width() * 4 / 2, 480 - (bb.y + 1) * 4)
 			if fo.y + fb.x * es_scale_s < 0: ft += 1
 			if bo.y + bb.x * 4 < 0: bt += 1
 			if _opaque_overlap_area(fi, es_scale_s, fo, foe_r) > 0: f_foe += 1

@@ -25,7 +25,7 @@ const GHOST_FOG_PREVIEW_ALPHA: float = 0.55
 const END_FADE_FRAMES: int = 16
 const END_FADE_DURATION_SEC: float = float(END_FADE_FRAMES) / 60.0
 
-const OPP_FOOT_CENTER := Vector2i(176, 72); const PLAYER_FOOT_CENTER := Vector2i(72, 112)
+const OPP_FOOT_CENTER := Vector2i(176, 72); const PLAYER_FOOT_CENTER := Vector2i(72, 120)
 const OPP_SPRITE_SCALE := Vector2(0.75, 0.75); const HUD_SCALE := Vector2(0.25, 0.25)
 const OPP_HB_POS := Vector2(0.0, 6.0); const PLAYER_HB_POS := Vector2(196.0, 132.0); const BOTTOM_BOX_POS := Vector2(0.0, 146.0)
 const HP_BAR_PIXELS := 116; const EXP_BAR_PIXELS := 160
@@ -601,10 +601,15 @@ func _apply_visual_card(is_player: bool, card: Dictionary) -> void:
 	if not card.is_empty(): _render_healthbox(is_player, card)
 
 
+static func mega_picture(dex: int, pokemon_id: int) -> Dictionary:     # the very Mega that evolved: two species have an X and a Y
+	var bd := {"dex": dex, "pokemon_id": pokemon_id, "effective_form": "mega"}
+	if pokemon_id >= 10033 and pokemon_id <= 10090: bd["sprite"] = {"dex": pokemon_id, "form": ""}
+	return bd
+
+
 func _apply_visual_mega(is_player: bool, dex: int, pokemon_id: int) -> void:
 	var sp_rect := player_sprite if is_player else enemy_sprite
-	var bd := {"dex": dex, "pokemon_id": pokemon_id, "effective_form": "mega"}
-	var tex := _load_battler_sprite(not is_player, bd)
+	var tex := _load_battler_sprite(not is_player, mega_picture(dex, pokemon_id))
 	var bounds := _measure_texture_vertical_bounds(tex)
 	sp_rect.texture = tex; sp_rect.size = Vector2(96.0, 96.0)
 	sp_rect.scale = Vector2.ONE if is_player else OPP_SPRITE_SCALE
@@ -978,7 +983,7 @@ func _enqueue_timeline(timeline: Array, snap: Dictionary) -> void:
 					_animator.call("enqueue_step", {"type": "stat_change", "side": clampi(int(ev.get("side", 0)), 0, 1), "stat": str(ev.get("stat", "atk")), "amount": maxi(1, amt), "is_up": (k != "unboost")})
 				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
 			"mega":
-				_animator.call("enqueue_step", {"type": "mega", "side": clampi(int(ev.get("side", 0)), 0, 1), "dex": int((snap.get("player", {}) as Dictionary).get("dex", 0)), "pokemon_id": int(ev.get("pokemon_id", 0))})
+				_animator.call("enqueue_step", {"type": "mega", "side": clampi(int(ev.get("side", 0)), 0, 1), "dex": cur_dex[clampi(int(ev.get("side", 0)), 0, 1)], "pokemon_id": int(ev.get("pokemon_id", 0))})
 				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false})
 			"switch_out":
 				if not msgs.is_empty(): _animator.call("enqueue_step", {"type": "message", "text": str(msgs[0]), "is_last": false, "auto_advance": true})

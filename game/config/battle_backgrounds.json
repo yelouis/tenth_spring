@@ -30,7 +30,7 @@
 		"institutional": "plain",
 		"cemetery": "stadium_ghost",
 		"ruins": "mountain",
-		"hospital": "building",
+		"hospital": "building", "building": "building",
 		"subway": "subway_station"
 	}
 }
