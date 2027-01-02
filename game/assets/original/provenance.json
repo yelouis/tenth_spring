@@ -7881,5 +7881,22 @@
     "approval": "2026-12-31 (Decision 197)",
     "note": "Six pictures of old streets on one sheet, 256 x 64. Each came with a ring of paving stones round it; the ring was taken off, the greens were brought to the map's own, eleven flowers were drawn by hand and one stray speck went.",
     "sha256": "8a1f149386228aac1a5b5851c9206228eed7b792063959fd834a47c423ee4768"
+  },
+  {
+    "asset": "raft",
+    "tier": 2,
+    "source_file": "raft.png",
+    "run_folder": "docs/handoff_40/296",
+    "round": 40,
+    "date": "2027-01-01",
+    "seed": null,
+    "model": "the project's own drawing code (no image model)",
+    "licence": "the project's own work",
+    "prompt": null,
+    "passed": "checks",
+    "missed": [],
+    "approval": "",
+    "note": "The River Oar's raft, 96 x 32: the raft, the oar with its blade on the left, the oar with its blade on the right. The player's feet stand on (16, 25) of each cell. No live place shows it yet.",
+    "sha256": "afd48a40ff5ed2b4c601fefea3bf2e46f527da4134f12284d5a4a45dd9f0fc23"
   }
 ]

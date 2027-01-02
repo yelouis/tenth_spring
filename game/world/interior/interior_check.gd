@@ -120,6 +120,16 @@ static func compile_and_check(doc: Dictionary) -> Dictionary:
 	var compiled := InteriorMap.compile(doc)
 	return check(compiled)
 
+static func tool_at(fd: Dictionary, x: int, y: int) -> String:
+	for tt_v in (fd.get("tool_tiles", []) as Array):
+		if not (tt_v is Dictionary):
+			continue
+		var tt: Dictionary = tt_v
+		var r_v: Variant = tt.get("rect", null)
+		if r_v is Rect2i and (r_v as Rect2i).has_point(Vector2i(x, y)):
+			return str(tt.get("tool", "")).strip_edges()
+	return ""
+
 static func _in_bounds(x: int, y: int, w: int, h: int) -> bool:
 	return x >= 0 and x < w and y >= 0 and y < h
 

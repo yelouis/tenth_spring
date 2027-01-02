@@ -9,6 +9,10 @@ const TileSynth2 := preload("res://world/tile_synth/tile_synth2.gd")
 const AssetDB := preload("res://rom/asset_db.gd")
 
 const TILE_PX: float = 32.0
+const RAFT_TEX_PATH := "res://assets/original/tools/raft.png"
+const RAFT_RIDE_FRAMES: int = 8
+const RAFT_BOB_HALF_FRAMES: int = 16
+const RAFT_OFFSET := Vector2(-8.0, -25.0)
 const BUMP_DURATION_FRAMES: int = 32 # Emerald WALK_IN_PLACE_SLOW: 32 frames (16 foot + 16 stand)
 const DUST_FRAME_COUNT: int = 3
 const DUST_FRAME_DURATION_FRAMES: int = 8 # Emerald sAnim_GroundImpactDust: 3 * 8 = 24 frames
@@ -45,7 +49,7 @@ var live_input_enabled: bool = true
 var auto_run: bool = false
 
 var _state: int = State.IDLE
-var _move_kind: String = "walk" # "walk" | "run" | "ledge" | "slide"
+var _move_kind: String = "walk" # "walk" | "run" | "ledge" | "slide" | "ride"
 var _move_from: Vector2i = Vector2i.ZERO
 var _move_to: Vector2i = Vector2i.ZERO
 var _move_info: Dictionary = {}
@@ -65,9 +69,18 @@ var _tile_class_provider: Callable = Callable()
 var _visual_world_pos: Vector2 = Vector2.ZERO
 
 var _shadow_sprite: Sprite2D = null
+var _raft_sprite: Sprite2D = null
+var _oar_sprite: Sprite2D = null
 var _dust_sprite: Sprite2D = null
 var _sprite: Sprite2D = null
 var _grass_overlay: Sprite2D = null
+var _on_raft: bool = false
+var _raft_step: String = "" # "" | "on" | "ride" | "off"
+var _raft_anchor_tile: Vector2i = Vector2i.ZERO
+var _raft_bob_elapsed: float = 0.0
+var _raft_bob_px: float = 0.0
+var _raft_bob_spawn_rem: float = -1.0
+var _raft_cell_textures: Array[Texture2D] = []
 var _dust_active: bool = false
 var _dust_elapsed: float = 0.0
 var _dust_frame: int = 0
@@ -229,6 +242,12 @@ func place_at(tile: Vector2i, dir_str: String = "S", reset_parity: bool = true) 
 	_turn_held_released = false
 	_bump_elapsed = 0.0
 	_hop_offset_px = 0.0
+	_on_raft = false
+	_raft_step = ""
+	_raft_anchor_tile = tile
+	_raft_bob_elapsed = 0.0
+	_raft_bob_px = 0.0
+	_raft_bob_spawn_rem = -1.0
 	if reset_parity:
 		_foot_parity = 0
 	_dust_active = false
@@ -321,6 +340,24 @@ func current_anim_pose() -> String:
 func current_hop_offset_px() -> float:
 	return _hop_offset_px
 
+func set_on_raft(enabled: bool) -> void:
+	_on_raft = enabled
+	_raft_step = ""
+	_raft_anchor_tile = grid_pos
+	_raft_bob_elapsed = 0.0
+	_raft_bob_spawn_rem = -1.0
+	_raft_bob_px = 2.0 if enabled else 0.0
+	_apply_sprite_visual()
+
+func is_on_raft_for_test() -> bool:
+	return _on_raft
+
+func get_raft_bob_px_for_test() -> float:
+	return _raft_bob_px
+
+func current_move_kind_for_test() -> String:
+	return _move_kind
+
 func facing_tile() -> Vector2i:
 	return grid_pos + facing_to_dir_vec(facing)
 
@@ -401,6 +438,10 @@ func _unhandled_input(event: InputEvent) -> void:
 func clear_movement_input_state(require_release_if_held: bool = true) -> void:
 	_state = State.IDLE; _move_kind = "walk"; _move_from = grid_pos; _move_to = grid_pos; _move_info = {}
 	_move_elapsed = 0.0; _turn_elapsed = 0.0; _turn_held_released = false; _bump_elapsed = 0.0; _hop_offset_px = 0.0
+	_raft_step = ""; _raft_bob_spawn_rem = -1.0
+	if not _on_raft:
+		_raft_bob_elapsed = 0.0
+		_raft_bob_px = 0.0
 	_cur_mode = "walk"; _cur_pose = "stand"
 	_visual_world_pos = tile_to_foot_render_pos(grid_pos)
 	position = Vector2(round(_visual_world_pos.x), round(_visual_world_pos.y))
@@ -415,7 +456,7 @@ func _process(delta: float) -> void:
 	if not visible:
 		return
 	if not input_enabled or not live_input_enabled:
-		if _state != State.IDLE or _dust_active or _grass_animating or not _trailing_rustles.is_empty():
+		if _state != State.IDLE or _dust_active or _grass_animating or not _trailing_rustles.is_empty() or _on_raft:
 			step_simulation(delta, Vector2i.ZERO, false)
 		return
 	var live_dir := _read_live_dir()
@@ -630,7 +671,8 @@ func step_simulation(delta: float, held_dir: Vector2i, running: bool) -> void:
 			if rem + 1e-9 >= bump_need:
 				rem = maxf(0.0, rem - bump_need)
 				_bump_elapsed = 0.0
-				_foot_parity = 1 - _foot_parity
+				if not _on_raft:
+					_foot_parity = 1 - _foot_parity
 				_state = State.IDLE
 				_cur_mode = "walk"
 				_cur_pose = "stand"
@@ -683,7 +725,8 @@ func step_simulation(delta: float, held_dir: Vector2i, running: bool) -> void:
 			if rem + 1e-9 >= turn_need:
 				rem = maxf(0.0, rem - turn_need)
 				_turn_elapsed = 0.0
-				_foot_parity = 1 - _foot_parity
+				if not _on_raft:
+					_foot_parity = 1 - _foot_parity
 				_state = State.IDLE
 				_cur_mode = "walk"
 				_cur_pose = "stand"
@@ -727,6 +770,7 @@ func step_simulation(delta: float, held_dir: Vector2i, running: bool) -> void:
 		# Dust spawned during this frame's landing: keep pinned on landing tile at frame 0
 		_dust_sprite.position = Vector2(round(_dust_world_pos.x - position.x), round(_dust_world_pos.y - position.y))
 	_advance_tall_grass(dt_total)
+	_advance_raft(dt_total)
 	_step_dt_total = 0.0
 
 func _try_begin_step(dir: Vector2i, running: bool, rem_after: float = 0.0) -> bool:
@@ -744,12 +788,23 @@ func _try_begin_step(dir: Vector2i, running: bool, rem_after: float = 0.0) -> bo
 		door_stepped.emit(eval_res)
 		return false
 	if action == "step":
+		var raft_tag := str(eval_res.get("raft", ""))
 		_move_from = grid_pos
 		_move_to = eval_res.get("to", grid_pos + dir)
 		_move_info = eval_res
-		_move_kind = "run" if running else "walk"
+		_raft_step = raft_tag
+		if raft_tag == "ride":
+			_move_kind = "ride"
+			_move_duration = float(RAFT_RIDE_FRAMES) / 60.0
+			_on_raft = true
+		else:
+			_move_kind = "run" if running else "walk"
+			_move_duration = run_step_duration() if running else walk_step_duration()
+			if raft_tag == "on":
+				_raft_anchor_tile = _move_to
+			elif raft_tag == "off":
+				_raft_anchor_tile = _move_from
 		_move_elapsed = 0.0
-		_move_duration = run_step_duration() if running else walk_step_duration()
 		_hop_offset_px = 0.0
 		_state = State.MOVING
 		if _shadow_sprite != null:
@@ -787,12 +842,24 @@ func _try_begin_step(dir: Vector2i, running: bool, rem_after: float = 0.0) -> bo
 func _finish_current_move(rem_after: float = 0.0) -> void:
 	var finished_info := _move_info
 	var finished_kind := _move_kind
+	var finished_raft := str(finished_info.get("raft", ""))
 	grid_pos = _move_to
 	_visual_world_pos = tile_to_foot_render_pos(grid_pos)
 	position = Vector2(round(_visual_world_pos.x), round(_visual_world_pos.y))
 	_hop_offset_px = 0.0
 	_state = State.IDLE
 	_move_elapsed = 0.0
+	_raft_step = ""
+	if finished_raft == "on":
+		_on_raft = true
+		_raft_bob_elapsed = 0.0
+		_raft_bob_spawn_rem = rem_after
+		_raft_bob_px = 2.0
+	elif finished_raft == "off":
+		_on_raft = false
+		_raft_bob_elapsed = 0.0
+		_raft_bob_spawn_rem = -1.0
+		_raft_bob_px = 0.0
 	if _shadow_sprite != null:
 		_shadow_sprite.visible = false
 	if finished_kind == "ledge":
@@ -814,13 +881,13 @@ func _finish_current_move(rem_after: float = 0.0) -> void:
 func _update_bumping_visual() -> void:
 	# First 16 frames (t < 0.5) foot frame, last 16 frames (t >= 0.5) stand frame
 	_cur_mode = "walk"
-	_cur_pose = ("step_l" if _foot_parity == 0 else "step_r") if (_bump_elapsed + 1e-9 < 16.0 / 60.0) else "stand"
+	_cur_pose = "stand" if _on_raft else (("step_l" if _foot_parity == 0 else "step_r") if (_bump_elapsed + 1e-9 < 16.0 / 60.0) else "stand")
 	_apply_sprite_visual()
 
 func _update_turning_visual() -> void:
 	# Emerald WALK_IN_PLACE_FAST: first 4 frames next foot frame, last 4 frames stand frame
 	_cur_mode = "walk"
-	_cur_pose = ("step_l" if _foot_parity == 0 else "step_r") if (_turn_elapsed + 1e-9 < 4.0 / 60.0) else "stand"
+	_cur_pose = "stand" if _on_raft else (("step_l" if _foot_parity == 0 else "step_r") if (_turn_elapsed + 1e-9 < 4.0 / 60.0) else "stand")
 	_apply_sprite_visual()
 
 func _update_moving_visual() -> void:
@@ -852,7 +919,7 @@ func _update_moving_visual() -> void:
 		_cur_mode = "run"
 		# Exact Emerald running split: 5/8 (0.625) running foot frame, 3/8 (0.375) running stand frame
 		_cur_pose = ("step_l" if _foot_parity == 0 else "step_r") if t < 0.625 else "stand"
-	elif _move_kind == "slide":
+	elif _move_kind == "slide" or _move_kind == "ride":
 		_hop_offset_px = 0.0
 		_cur_mode = "walk"
 		_cur_pose = "stand"
@@ -864,11 +931,102 @@ func _update_moving_visual() -> void:
 
 	_apply_sprite_visual()
 
+func _load_raft_textures() -> Array[Texture2D]:
+	if _raft_cell_textures.size() == 3:
+		return _raft_cell_textures
+	var bytes := FileAccess.get_file_as_bytes(RAFT_TEX_PATH)
+	if bytes.is_empty():
+		return _raft_cell_textures
+	var img := Image.new()
+	if img.load_png_from_buffer(bytes) != OK or img.is_empty() or img.get_width() < 96 or img.get_height() < 32:
+		return _raft_cell_textures
+	img.convert(Image.FORMAT_RGBA8)
+	_raft_cell_textures.clear()
+	for i in range(3):
+		_raft_cell_textures.append(ImageTexture.create_from_image(img.get_region(Rect2i(i * 32, 0, 32, 32))))
+	return _raft_cell_textures
+
+func _ensure_raft_sprites() -> void:
+	if _raft_sprite == null or not is_instance_valid(_raft_sprite):
+		_raft_sprite = Sprite2D.new()
+		_raft_sprite.name = "RaftSprite"
+		_raft_sprite.centered = false
+		_raft_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_raft_sprite.scale = Vector2(2.0, 2.0)
+		_raft_sprite.offset = RAFT_OFFSET
+		add_child(_raft_sprite)
+	if _oar_sprite == null or not is_instance_valid(_oar_sprite):
+		_oar_sprite = Sprite2D.new()
+		_oar_sprite.name = "OarSprite"
+		_oar_sprite.centered = false
+		_oar_sprite.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		_oar_sprite.scale = Vector2(2.0, 2.0)
+		_oar_sprite.offset = RAFT_OFFSET
+		add_child(_oar_sprite)
+
+func _clear_raft_sprites() -> void:
+	if _raft_sprite != null and is_instance_valid(_raft_sprite):
+		if _raft_sprite.get_parent() == self:
+			remove_child(_raft_sprite)
+		_raft_sprite.free()
+	_raft_sprite = null
+	if _oar_sprite != null and is_instance_valid(_oar_sprite):
+		if _oar_sprite.get_parent() == self:
+			remove_child(_oar_sprite)
+		_oar_sprite.free()
+	_oar_sprite = null
+
+func _advance_raft(dt_total: float) -> void:
+	if _on_raft:
+		var rdt := _raft_bob_spawn_rem if _raft_bob_spawn_rem >= 0.0 else dt_total
+		_raft_bob_spawn_rem = -1.0
+		_raft_bob_elapsed += rdt
+		var bframe := floori(_raft_bob_elapsed * 60.0 + 1e-6) % (RAFT_BOB_HALF_FRAMES * 2)
+		_raft_bob_px = 2.0 if bframe < RAFT_BOB_HALF_FRAMES else 0.0
+	else:
+		_raft_bob_spawn_rem = -1.0
+		_raft_bob_px = 0.0
+	_apply_sprite_visual()
+
+func _apply_raft_visual() -> void:
+	var show_raft := _on_raft or _raft_step == "on" or _raft_step == "off"
+	if not show_raft:
+		_clear_raft_sprites()
+		return
+	_ensure_raft_sprites()
+	var cells := _load_raft_textures()
+	if cells.size() == 3:
+		_raft_sprite.texture = cells[0]
+		_oar_sprite.texture = cells[1] if _foot_parity == 0 else cells[2]
+	if _raft_step == "on" or _raft_step == "off":
+		var anchor := tile_to_foot_render_pos(_raft_anchor_tile)
+		var rbob := _raft_bob_px if _on_raft else 0.0
+		var rel := Vector2(round(anchor.x - position.x), round(anchor.y - position.y + rbob))
+		_raft_sprite.position = rel
+		_oar_sprite.position = rel
+	else:
+		var rel := Vector2(0.0, round(_raft_bob_px))
+		_raft_sprite.position = rel
+		_oar_sprite.position = rel
+	if _sprite != null:
+		if _raft_sprite.get_index() > _sprite.get_index():
+			move_child(_raft_sprite, _sprite.get_index())
+		if facing == "N":
+			if _oar_sprite.get_index() > _sprite.get_index():
+				move_child(_oar_sprite, _sprite.get_index())
+		else:
+			if _oar_sprite.get_index() < _sprite.get_index():
+				move_child(_oar_sprite, _sprite.get_index())
+	_raft_sprite.visible = true
+	_oar_sprite.visible = true
+
 func _apply_sprite_visual() -> void:
 	if _sprite == null:
 		return
-	_sprite.offset = Vector2(0.0, -64.0 + round(_hop_offset_px))
+	var pbob := _raft_bob_px if (_on_raft and _raft_step != "off") else 0.0
+	_sprite.offset = Vector2(0.0, -64.0 + round(_hop_offset_px + pbob))
 	_refresh_sprite_texture()
+	_apply_raft_visual()
 
 func _refresh_sprite_texture() -> void:
 	if _sprite == null:

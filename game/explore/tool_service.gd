@@ -12,6 +12,9 @@ const TOOL_RIVER_OAR := "river_oar"
 const TOOL_LINE_KEY := "line_key"
 const TOOL_VEIL_LENS := "veil_lens"
 
+const MSG_WATER_TOO_DEEP := "The water is too deep to wade. With an oar you could cross it."
+const MSG_RAFT_AND_FOLLOWER := "You can't take the raft while somebody follows you."
+
 const TOOL_ORDER: Array[String] = [
 	TOOL_LIFT_GLOVES,
 	TOOL_RIVER_OAR,

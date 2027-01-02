@@ -87,6 +87,7 @@ var _item_sprites_by_pos: Dictionary = {} # Vector2i -> Sprite2D
 var _item_defs_by_pos: Dictionary = {} # Vector2i -> Dictionary
 var _npc_entries_by_pos: Dictionary = {} # Vector2i -> Dictionary {"sprite": Sprite2D, "npc": Dictionary}
 var _block_mask: PackedByteArray = PackedByteArray()
+var _walk_floor: Dictionary = {}
 var _toast_panel: MapPlate = null
 var _toast_timer: float = 0.0
 var _last_toast_text: String = ""
@@ -593,6 +594,7 @@ func _clear_scene() -> void:
 	_item_sprites_by_pos.clear()
 	_item_defs_by_pos.clear()
 	_npc_entries_by_pos.clear()
+	_walk_floor = {}
 	_atlas_slice_cache.clear()
 	_stamp_sprites.clear()
 	_lamp_lights = null
@@ -1005,12 +1007,25 @@ func _ensure_camera_current() -> void:
 	if _camera != null and is_instance_valid(_camera) and is_inside_tree():
 		_camera.make_current()
 
+func _tools_held() -> Array[String]:
+	var out: Array[String] = []
+	var db = _get_db()
+	for tid in ToolService.TOOL_ORDER:
+		if ToolService.has_tool(db, tid):
+			out.append(tid)
+	return out
+
+func _current_walk_floor(fd: Dictionary) -> Dictionary:
+	return _walk_floor if not _walk_floor.is_empty() else InteriorCheck.with_tools(fd, _tools_held())
+
 func _rebuild_block_mask() -> void:
 	var floors: Array = _compiled.get("floors", [])
 	if _floor_index < 0 or _floor_index >= floors.size():
 		_block_mask = PackedByteArray()
+		_walk_floor = {}
 		return
 	var fd: Dictionary = floors[_floor_index]
+	_walk_floor = InteriorCheck.with_tools(fd, _tools_held())
 	var w := int(fd["w"])
 	var h := int(fd["h"])
 	_block_mask = InteriorCheck._build_block_mask(fd, _open_gates, false, true)
@@ -1056,7 +1071,10 @@ func is_tile_passable_for_walker(x: int, y: int) -> bool:
 	var floors: Array = _compiled.get("floors", [])
 	if _floor_index < 0 or _floor_index >= floors.size():
 		return false
-	return InteriorCheck._is_tile_passable(floors[_floor_index] as Dictionary, _block_mask, x, y)
+	var fd: Dictionary = floors[_floor_index] as Dictionary
+	if bool(_follower.get("active")) and InteriorCheck.tool_at(fd, x, y) == ToolService.TOOL_RIVER_OAR:
+		return false
+	return InteriorCheck._is_tile_passable(_current_walk_floor(fd), _block_mask, x, y)
 
 func _current_game_day() -> int:
 	if _world_clock != null and _world_clock.has_method("day_number"):
@@ -1085,8 +1103,8 @@ func mark_indoor_item_collected(pos: Vector2i) -> void:
 		(_item_sprites_by_pos[pos] as Sprite2D).visible = false
 	_rebuild_block_mask()
 
-func _build_live_masks_with_collected() -> Array:
-	var floors: Array = _compiled.get("floors", [])
+func _build_live_masks_with_collected(walked_floors: Array = []) -> Array:
+	var floors: Array = walked_floors if not walked_floors.is_empty() else (_compiled.get("floors", []) as Array)
 	var interior_id := str(_compiled.get("id", ""))
 	var masks: Array = []
 	for f_idx in range(floors.size()):
@@ -1199,13 +1217,17 @@ func enable_walking(spawn_tile: Vector2i = Vector2i(-1, -1), facing_str: String 
 	else:
 		var w := int(fd["w"])
 		var h := int(fd["h"])
-		var live_masks := _build_live_masks_with_collected()
+		var tools := _tools_held()
+		var walked_floors: Array = []
+		for f_v in floors:
+			walked_floors.append(InteriorCheck.with_tools(f_v as Dictionary, tools))
+		var live_masks := _build_live_masks_with_collected(walked_floors)
 		var valid_spawn := InteriorCheck._in_bounds(target_pos.x, target_pos.y, w, h)
 		if valid_spawn:
-			valid_spawn = InteriorCheck._is_tile_passable(fd, live_masks[_floor_index] as PackedByteArray, target_pos.x, target_pos.y)
+			valid_spawn = InteriorCheck._is_tile_passable(walked_floors[_floor_index] as Dictionary, live_masks[_floor_index] as PackedByteArray, target_pos.x, target_pos.y)
 		if valid_spawn:
 			var link_map := _build_link_map()
-			valid_spawn = InteriorCheck._can_return_to_exit(floors, live_masks, link_map, _floor_index, target_pos)
+			valid_spawn = InteriorCheck._can_return_to_exit(walked_floors, live_masks, link_map, _floor_index, target_pos)
 		if not valid_spawn:
 			var orig_floor := _floor_index
 			var orig_tile := target_pos
@@ -1226,6 +1248,12 @@ func enable_walking(spawn_tile: Vector2i = Vector2i(-1, -1), facing_str: String 
 			])
 
 	_spawn_or_place_walker(target_pos, resolved_facing)
+	var cur_fd: Dictionary = floors[_floor_index] as Dictionary
+	var resume_on_raft := (
+		InteriorCheck.tool_at(cur_fd, target_pos.x, target_pos.y) == ToolService.TOOL_RIVER_OAR
+		and ToolService.has_tool(_get_db(), ToolService.TOOL_RIVER_OAR)
+	)
+	_player_walker.set_on_raft(resume_on_raft)
 	reload_repel_from_db()
 	sync_bag_cache_state()
 	refresh_alpha_patrol_state()
@@ -1379,8 +1407,19 @@ func _evaluate_interior_step(from_tile: Vector2i, dir: Vector2i) -> Dictionary:
 	var to := from_tile + dir
 	if _boulder_sprites_by_pos.has(to):
 		return {"action": "blocked", "reason": "boulder", "tile": to, "dir": dir}
-	if InteriorCheck._is_tile_passable(fd, _block_mask, to.x, to.y):
-		return {"action": "step", "to": to}
+	var from_oar := (InteriorCheck.tool_at(fd, from_tile.x, from_tile.y) == ToolService.TOOL_RIVER_OAR)
+	var to_oar := (InteriorCheck.tool_at(fd, to.x, to.y) == ToolService.TOOL_RIVER_OAR)
+	if to_oar and bool(_follower.get("active")):
+		return {"action": "blocked", "reason": "wall", "tile": to}
+	if InteriorCheck._is_tile_passable(_current_walk_floor(fd), _block_mask, to.x, to.y):
+		var step_res := {"action": "step", "to": to}
+		if to_oar and not from_oar:
+			step_res["raft"] = "on"
+		elif to_oar and from_oar:
+			step_res["raft"] = "ride"
+		elif from_oar and not to_oar:
+			step_res["raft"] = "off"
+		return step_res
 	return {"action": "blocked", "reason": "wall", "tile": to}
 
 func is_boulder_pushing() -> bool:
@@ -1547,7 +1586,7 @@ func _on_interior_step_completed(tile: Vector2i, info: Dictionary) -> void:
 	if not bool(info.get("slide_end", false)) and tile.x >= 0 and tile.x < w and tile.y >= 0 and tile.y < h:
 		var cls := int(tiles[tile.y * w + tile.x])
 		if InteriorTiles.is_gust_arrow(cls):
-			var dest := InteriorCheck._slide_destination(fd, _block_mask, tile)
+			var dest := InteriorCheck._slide_destination(_current_walk_floor(fd), _block_mask, tile)
 			var slide_tiles := absi(dest.x - tile.x) + absi(dest.y - tile.y)
 			if dest != tile and slide_tiles > 0 and _player_walker != null:
 				_player_walker.start_forced_slide(dest, slide_tiles, {"slide_end": true})
@@ -1561,7 +1600,8 @@ func _on_interior_step_completed(tile: Vector2i, info: Dictionary) -> void:
 	if not _screenshot_active:
 		FamiliarityService.record_visit_day(_get_db(), get_place_id(), _world_clock.day_number() if _world_clock != null else 1)
 	var on_door_mat := (tile.x >= 0 and tile.x < w and tile.y >= 0 and tile.y < h and int(tiles[tile.y * w + tile.x]) == InteriorTiles.TILE_INT_DOOR_MAT) or not _find_exit_warp_at(fd, tile).is_empty()
-	if not _screenshot_active and not on_door_mat:
+	var on_oar_water := (InteriorCheck.tool_at(fd, tile.x, tile.y) == ToolService.TOOL_RIVER_OAR)
+	if not _screenshot_active and not on_door_mat and not on_oar_water:
 		if _try_trigger_alpha_patrol_meeting(fd, tile):
 			return
 		_evaluate_indoor_step_encounter(tile)
@@ -1674,6 +1714,8 @@ func _roll_alpha_patrol_on_floor_entry() -> void:
 
 func _try_trigger_alpha_patrol_meeting(fd: Dictionary, tile: Vector2i) -> bool:
 	if _boss_here.is_empty() or not _alpha_patrol_armed:
+		return false
+	if InteriorCheck.tool_at(fd, tile.x, tile.y) == ToolService.TOOL_RIVER_OAR:
 		return false
 	var patrol_tiles: Array = fd.get("patrol_at", []) as Array
 	if not patrol_tiles.has(tile):
@@ -1862,6 +1904,9 @@ func _evaluate_indoor_step_encounter(tile: Vector2i) -> void:
 	if db == null or not db.is_open(): _last_step_encounter_result = {}; return
 	var floors: Array = _compiled.get("floors", [])
 	var fd: Dictionary = floors[_floor_index] if (_floor_index >= 0 and _floor_index < floors.size()) else {}
+	if InteriorCheck.tool_at(fd, tile.x, tile.y) == ToolService.TOOL_RIVER_OAR:
+		_last_step_encounter_result = {"triggered": false, "repelled": false}
+		return
 	var is_haunted := str(_compiled.get("atmosphere", "normal")).strip_edges().to_lower() == "haunted"
 	var enc_zone := str(fd.get("encounter_zone", "")).strip_edges().to_lower()
 	var has_encounters := is_haunted or not enc_zone.is_empty()
@@ -2237,6 +2282,14 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 	if bool(qspot.get("handled", false)):
 		_apply_quest_result(qspot)
 		return true
+	if InteriorCheck.tool_at(fd, facing_tile.x, facing_tile.y) == ToolService.TOOL_RIVER_OAR:
+		if not ToolService.has_tool(_get_db(), ToolService.TOOL_RIVER_OAR):
+			open_dialogue([ToolService.MSG_WATER_TOO_DEEP])
+			return true
+		if bool(_follower.get("active")):
+			open_dialogue([ToolService.MSG_RAFT_AND_FOLLOWER])
+			return true
+		return false
 	if _try_recover_bag_cache_at(standing_tile):
 		return true
 	return false
