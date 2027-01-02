@@ -309,13 +309,26 @@ class TestRunnerGuardTests(unittest.TestCase):
             ],
         )
 
+    def test_map_tests_run_in_steps_however_many_cities_there_are(self) -> None:
+        cities = [f"caricature_city_{n}_test" for n in range(1, 31)]
+        parts = self.runner.build_godot_test_parts(["world_clock_test", "real_save_untouched", "interior_map_test"] + cities)
+        self.assertEqual(
+            list(parts),
+            ["godot_tests_maps", "godot_tests_maps_2", "godot_tests_maps_3", "godot_tests_maps_4", "godot_tests_maps_5",
+             "godot_tests_rooms", "godot_tests_core"],
+        )
+        steps = [names for step, names in parts.items() if step.startswith("godot_tests_maps")]
+        self.assertEqual([name for names in steps for name in names], cities)
+        self.assertLessEqual(max(len(names) for names in steps), 7)
+        self.assertEqual(parts["godot_tests_core"], ["world_clock_test"])
+        self.assertEqual(list(self.runner.build_godot_test_parts(["world_clock_test"])),
+                         ["godot_tests_maps", "godot_tests_rooms", "godot_tests_core"])
+
     def test_godot_test_parts_partition_expected(self) -> None:
         expected = list(self.runner.EXPECTED)
         parts = self.runner.GODOT_TEST_PARTS
-        self.assertEqual(
-            list(parts.keys()),
-            ["godot_tests_maps", "godot_tests_rooms", "godot_tests_core"],
-        )
+        map_steps = [name for name in parts if name.startswith("godot_tests_maps")]
+        self.assertEqual(list(parts.keys()), map_steps + ["godot_tests_rooms", "godot_tests_core"])
         expected_without_save = [name for name in expected if name != "real_save_untouched"]
         seen: list[str] = []
         for part_name, names in parts.items():
@@ -326,7 +339,7 @@ class TestRunnerGuardTests(unittest.TestCase):
         self.assertEqual(set(seen), set(expected_without_save))
         self.assertEqual(len(seen), len(expected_without_save))
 
-        maps = parts["godot_tests_maps"]
+        maps = [name for step in map_steps for name in parts[step]]
         rooms = parts["godot_tests_rooms"]
         core = parts["godot_tests_core"]
         self.assertTrue(all(name.startswith("caricature_") for name in maps))

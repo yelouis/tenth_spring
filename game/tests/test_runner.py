@@ -444,8 +444,13 @@ EXPECTED = [
 ]
 
 
+# A city's map test takes about 15 s on a Mac and up to 40 s on GitHub, and every city adds one: a step holds this many at most, so
+# the step limit (GODOT_STEP_TIMEOUT_S) stays far away however many cities there are (Item 292).
+MAP_TESTS_PER_STEP = 7
+
+
 def build_godot_test_parts(expected=EXPECTED):
-	"""Partitions EXPECTED minus real_save_untouched into maps, rooms, and core steps."""
+	"""Partitions EXPECTED minus real_save_untouched into maps (in steps of MAP_TESTS_PER_STEP), rooms, and core steps."""
 	names = [name for name in expected if name != "real_save_untouched"]
 	maps = [name for name in names if name.startswith("caricature_")]
 	rooms = [name for name in names if name.startswith(("interior_", "subway_"))]
@@ -455,11 +460,13 @@ def build_godot_test_parts(expected=EXPECTED):
 		if not name.startswith("caricature_")
 		and not name.startswith(("interior_", "subway_"))
 	]
-	return {
-		"godot_tests_maps": maps,
-		"godot_tests_rooms": rooms,
-		"godot_tests_core": core,
-	}
+	parts = {}
+	for start in range(0, max(1, len(maps)), MAP_TESTS_PER_STEP):
+		step = "godot_tests_maps" if start == 0 else f"godot_tests_maps_{start // MAP_TESTS_PER_STEP + 1}"
+		parts[step] = maps[start:start + MAP_TESTS_PER_STEP]
+	parts["godot_tests_rooms"] = rooms
+	parts["godot_tests_core"] = core
+	return parts
 
 
 GODOT_TEST_PARTS = build_godot_test_parts(EXPECTED)
