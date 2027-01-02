@@ -1,0 +1,253 @@
+{
+ "schema": 1,
+ "id": "test:tool-house",
+ "area_id": "test:tool-house",
+ "title": "The Test House",
+ "atmosphere": "haunted",
+ "floors": [
+  {
+   "floor_id": "1F",
+   "label": "1F — Water, Lift and Veil",
+   "theme": "wood",
+   "kit": "abandoned_wood",
+   "width": 20,
+   "height": 12,
+   "grid": [
+    "####################",
+    "====================",
+    "WW~~~WWWW#UW#WWWWWWW",
+    "WW~~~WWWW#WW#WWWWWWW",
+    "WW~~~WWWW#WW#WWWWWWW",
+    "WW~~~WWWW#WW#WWWWWWW",
+    "WW~~~WWWW=WW########",
+    "WW~~~WWWWWWW========",
+    "WW~~~WWWWWWWWWWWWWWW",
+    "WW~~~WWWWWWWWWWWWWWW",
+    "WW~~~WWWWWWWWWWWWWWW",
+    "WW~~~WWDDWWWWWWWWWWW"
+   ],
+   "tool_tiles": [
+    {
+     "tool": "river_oar",
+     "rect": [
+      2,
+      2,
+      3,
+      6
+     ]
+    },
+    {
+     "tool": "veil_lens",
+     "rect": [
+      15,
+      6,
+      1,
+      2
+     ]
+    }
+   ],
+   "unseen_walls": [
+    [
+     14,
+     8,
+     1,
+     3
+    ],
+    [
+     17,
+     9,
+     1,
+     3
+    ]
+   ],
+   "warps": [],
+   "stairs": [
+    {
+     "at": [
+      10,
+      2
+     ],
+     "to_floor": "2F",
+     "to": [
+      4,
+      8
+     ],
+     "dir": "up",
+     "behind": "line_key"
+    }
+   ],
+   "switches": [
+    {
+     "id": "sw_lift",
+     "at": [
+      8,
+      5
+     ],
+     "opens": [
+      "gate_lift"
+     ],
+     "tool": "line_key",
+     "tool_lines": [
+      "The lift's panel is dark. It has a round keyhole."
+     ],
+     "lines": [
+      "The Line Key turns. The lift hums and the cage slides open!"
+     ],
+     "after_lines": [
+      "The lift is running."
+     ]
+    }
+   ],
+   "stamps": [
+    {
+     "stamp": "int_elevator_cage",
+     "at": [
+      10,
+      3
+     ],
+     "gate_id": "gate_lift"
+    },
+    {
+     "stamp": "int_switch_lever",
+     "at": [
+      8,
+      5
+     ]
+    },
+    {
+     "stamp": "int_item_ball",
+     "at": [
+      0,
+      3
+     ]
+    },
+    {
+     "stamp": "int_item_ball",
+     "at": [
+      15,
+      3
+     ]
+    }
+   ],
+   "fixtures": [],
+   "npcs": [
+    {
+     "id": "t_keeper",
+     "name": "Keeper",
+     "role": "talk",
+     "at": [
+      6,
+      9
+     ],
+     "facing": "S",
+     "text": [
+      "Mind the water."
+     ]
+    },
+    {
+     "id": "t_ghost",
+     "name": "Pale Voice",
+     "role": "talk",
+     "at": [
+      18,
+      3
+     ],
+     "facing": "W",
+     "tool": "veil_lens",
+     "behind": "veil_lens",
+     "text": [
+      "You can see me?"
+     ]
+    }
+   ],
+   "items": [
+    {
+     "id": "t_islet",
+     "at": [
+      0,
+      3
+     ],
+     "name": "{item:108}",
+     "behind": "river_oar"
+    },
+    {
+     "id": "t_hidden",
+     "at": [
+      15,
+      3
+     ],
+     "name": "{item:108}",
+     "behind": "veil_lens"
+    }
+   ],
+   "signs": [
+    {
+     "at": [
+      19,
+      10
+     ],
+     "text": "Feel your way."
+    }
+   ]
+  },
+  {
+   "floor_id": "2F",
+   "label": "2F — Above the Lift",
+   "theme": "wood",
+   "kit": "abandoned_wood",
+   "width": 12,
+   "height": 10,
+   "grid": [
+    "############",
+    "============",
+    "WWWWWWWWWWWW",
+    "WWWWWWWWWWWW",
+    "WWWWWWWWWWWW",
+    "WWWWWWWWWWWW",
+    "WWWWWWWWWWWW",
+    "WWWWWWWWWWWW",
+    "WWWWWWWWWWWW",
+    "WWWWdWWWWWWW"
+   ],
+   "behind": "line_key",
+   "warps": [],
+   "stairs": [
+    {
+     "at": [
+      4,
+      9
+     ],
+     "to_floor": "1F",
+     "to": [
+      10,
+      3
+     ],
+     "dir": "down"
+    }
+   ],
+   "switches": [],
+   "stamps": [
+    {
+     "stamp": "int_item_ball",
+     "at": [
+      8,
+      3
+     ]
+    }
+   ],
+   "fixtures": [],
+   "npcs": [],
+   "items": [
+    {
+     "id": "t_above",
+     "at": [
+      8,
+      3
+     ],
+     "name": "{item:108}"
+    }
+   ],
+   "signs": []
+  }
+ ]
+}

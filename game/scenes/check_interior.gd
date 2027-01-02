@@ -1,6 +1,6 @@
 extends Node
 
-# game/scenes/check_interior.gd — Headless Interior Compiler & I1..I12 Checker Scene (Items 57, 164, 181, 242)
+# game/scenes/check_interior.gd — Headless Interior Compiler & I1..I13 Checker Scene (Items 57, 164, 181, 242, 295)
 # Contract: docs/implementation_plan_dc_trial.md §11.3 C & docs/agent_execution_guide.md §3.3, §5
 
 const Neighbourhoods := preload("res://world/neighbourhoods.gd")

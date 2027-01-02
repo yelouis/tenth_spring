@@ -426,6 +426,7 @@ EXPECTED = [
 	"tall_grass_rustle_test",
 	"tile_synth2_test",
 	"time_of_day_test",
+	"tool_rooms_test",
 	"tool_service_test",
 	"town_map_test",
 	"country_map_test",

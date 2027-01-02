@@ -1,16 +1,17 @@
 class_name InteriorCheck
 extends RefCounted
 
-## game/world/interior/interior_check.gd — Interior Measurement & Playable Rules I1..I12 (Items 57, 80, 81, 86, 164, 242)
-## Contract: docs/implementation_plan_dc_trial.md §11.3 C & docs/agent_execution_guide.md §5
+## game/world/interior/interior_check.gd — Interior Measurement & Playable Rules I1..I13 (Items 57, 80, 81, 86, 164, 242, 295)
+## Contract: docs/implementation_plan_dc_trial.md §11.3 C & docs/agent_execution_guide.md §3.5, §5
 
 const InteriorTiles := preload("res://world/interior/interior_tiles.gd")
 const InteriorMap := preload("res://world/interior/interior_map.gd")
 const SpawnDirectorRef := preload("res://encounters/spawn_director.gd")
 const AlphaDensRef := preload("res://world/alpha_dens.gd")
+const ToolServiceRef := preload("res://explore/tool_service.gd")
 const BATTLE_BACKGROUNDS_PATH := "res://config/battle_backgrounds.json"
 
-const RULE_IDS: Array[String] = ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10", "I11", "I12"]
+const RULE_IDS: Array[String] = ["I1", "I2", "I3", "I4", "I5", "I6", "I7", "I8", "I9", "I10", "I11", "I12", "I13"]
 const ART_ROOT := "res://assets/original/"
 const PICTURE_PX: int = 16
 
@@ -20,6 +21,100 @@ const DIRS: Array[Vector2i] = [
 	Vector2i(1, 0),
 	Vector2i(-1, 0),
 ]
+
+static func with_tools(fd: Dictionary, tools: Array) -> Dictionary:
+	var tool_tiles: Array = fd.get("tool_tiles", []) as Array
+	var switches: Array = fd.get("switches", []) as Array
+	var npcs: Array = fd.get("npcs", []) as Array
+	var change_tiles := false
+	for tt_v in tool_tiles:
+		if tt_v is Dictionary:
+			var tname := str((tt_v as Dictionary).get("tool", "")).strip_edges()
+			if not tname.is_empty() and tools.has(tname):
+				change_tiles = true
+				break
+	var drop_switches := false
+	for sw_v in switches:
+		if sw_v is Dictionary:
+			var st := str((sw_v as Dictionary).get("tool", "")).strip_edges()
+			if not st.is_empty() and not tools.has(st):
+				drop_switches = true
+				break
+	var drop_npcs := false
+	for npc_v in npcs:
+		if npc_v is Dictionary:
+			var nt := str((npc_v as Dictionary).get("tool", "")).strip_edges()
+			if not nt.is_empty() and not tools.has(nt):
+				drop_npcs = true
+				break
+	if not change_tiles and not drop_switches and not drop_npcs:
+		return fd
+	var out: Dictionary = fd.duplicate(false)
+	if change_tiles:
+		var w := int(fd["w"])
+		var h := int(fd["h"])
+		var tiles_copy: PackedByteArray = (fd["tiles"] as PackedByteArray).duplicate()
+		for tt_v in tool_tiles:
+			if not (tt_v is Dictionary):
+				continue
+			var tt: Dictionary = tt_v
+			var tname := str(tt.get("tool", "")).strip_edges()
+			if tname.is_empty() or not tools.has(tname):
+				continue
+			var r_v: Variant = tt.get("rect", null)
+			if not (r_v is Rect2i):
+				continue
+			var r: Rect2i = r_v
+			for ty in range(r.position.y, r.position.y + r.size.y):
+				for tx in range(r.position.x, r.position.x + r.size.x):
+					if _in_bounds(tx, ty, w, h):
+						tiles_copy[ty * w + tx] = InteriorTiles.TILE_INT_FLOOR_STONE
+		out["tiles"] = tiles_copy
+	if drop_switches:
+		var kept_sw: Array[Dictionary] = []
+		for sw_v in switches:
+			if sw_v is Dictionary:
+				var st := str((sw_v as Dictionary).get("tool", "")).strip_edges()
+				if st.is_empty() or tools.has(st):
+					kept_sw.append(sw_v as Dictionary)
+		out["switches"] = kept_sw
+	if drop_npcs:
+		var kept_npcs: Array[Dictionary] = []
+		for npc_v in npcs:
+			if npc_v is Dictionary:
+				var nt := str((npc_v as Dictionary).get("tool", "")).strip_edges()
+				if nt.is_empty() or tools.has(nt):
+					kept_npcs.append(npc_v as Dictionary)
+		out["npcs"] = kept_npcs
+	return out
+
+static func _floors_with_tools(floors: Array, tools: Array) -> Array:
+	var out: Array = []
+	for fd_v in floors:
+		out.append(with_tools(fd_v as Dictionary, tools))
+	return out
+
+static func _walk_opening_gates(floors: Array, floor_by_id: Dictionary, allow_clearable: bool = true) -> Dictionary:
+	var open_gates: Dictionary = {}
+	var changed := true
+	var bfs_state: Dictionary = {}
+	while changed:
+		changed = false
+		bfs_state = _run_multifloor_bfs(floors, floor_by_id, open_gates, allow_clearable)
+		var rset: Dictionary = bfs_state["reached"]
+		for f_idx in range(floors.size()):
+			var fd: Dictionary = floors[f_idx]
+			for sw_v in (fd["switches"] as Array):
+				var sw: Dictionary = sw_v
+				var sw_at_v: Variant = InteriorMap._parse_vec2i(sw.get("at", null))
+				if sw_at_v is Vector2i and _needs_met(sw, open_gates) and _can_interact_point(rset, f_idx, sw_at_v as Vector2i):
+					for gid_v in (sw.get("opens", []) as Array):
+						var gid := str(gid_v)
+						if not gid.is_empty() and not open_gates.has(gid):
+							open_gates[gid] = true
+							changed = true
+	bfs_state["open_gates"] = open_gates
+	return bfs_state
 
 static func compile_and_check(doc: Dictionary) -> Dictionary:
 	var compiled := InteriorMap.compile(doc)
@@ -66,6 +161,10 @@ static func _build_block_mask(floor_dict: Dictionary, open_gates: Dictionary, al
 			if fbase <= 0:
 				continue
 			_mark_solid_footprint(mask, w, h, fx["at"] as Vector2i, int(fx["w"]), int(fx["h"]), fbase)
+		for uw_v in (floor_dict.get("unseen_walls", []) as Array):
+			if uw_v is Rect2i:
+				var uw: Rect2i = uw_v
+				_mark_solid_footprint(mask, w, h, uw.position, uw.size.x, uw.size.y, uw.size.y)
 	return mask
 
 static func _is_tile_passable(floor_dict: Dictionary, block_mask: PackedByteArray, x: int, y: int) -> bool:
@@ -585,26 +684,8 @@ static func check(compiled: Dictionary) -> Dictionary:
 	# -------------------------------------------------------------
 	var trapped_tiles := 0
 	if not has_i1_i2 and (rule_errors["I3"] as Array).is_empty():
-		# Iterative switch unlock BFS: start with 0 open gates, unlock any switch reachable so far
-		var open_gates: Dictionary = {}
-		var changed := true
-		var bfs_state: Dictionary = {}
-		while changed:
-			changed = false
-			bfs_state = _run_multifloor_bfs(floors, floor_by_id, open_gates, true)
-			var rset: Dictionary = bfs_state["reached"]
-			for f_idx in range(floors.size()):
-				var fd: Dictionary = floors[f_idx]
-				for sw_v in (fd["switches"] as Array):
-					var sw: Dictionary = sw_v
-					var sw_at_v: Variant = InteriorMap._parse_vec2i(sw.get("at", null))
-					if sw_at_v is Vector2i and _needs_met(sw, open_gates) and _can_interact_point(rset, f_idx, sw_at_v as Vector2i):
-						for gid_v in (sw.get("opens", []) as Array):
-							var gid := str(gid_v)
-							if not gid.is_empty() and not open_gates.has(gid):
-								open_gates[gid] = true
-								changed = true
-
+		var floors_none := _floors_with_tools(floors, [])
+		var bfs_state := _walk_opening_gates(floors_none, floor_by_id, true)
 		var reached: Dictionary = bfs_state.get("reached", {})
 		var block_masks: Array = bfs_state.get("block_masks", [])
 		var link_map: Array = bfs_state.get("link_map", [])
@@ -612,6 +693,8 @@ static func check(compiled: Dictionary) -> Dictionary:
 		for f_idx in range(floors.size()):
 			var fd: Dictionary = floors[f_idx]
 			var fid := str(fd["floor_id"])
+			if not str(fd.get("behind", "")).strip_edges().is_empty():
+				continue
 
 			# Every floor must have at least 1 reached tile
 			var floor_has_reached := false
@@ -625,7 +708,10 @@ static func check(compiled: Dictionary) -> Dictionary:
 			# Stairs & warps
 			for kind_key in ["stairs", "warps"]:
 				for tr_v in (fd[kind_key] as Array):
-					var at_v: Variant = InteriorMap._parse_vec2i((tr_v as Dictionary).get("at", null))
+					var tr_d: Dictionary = tr_v
+					if not str(tr_d.get("behind", "")).strip_edges().is_empty():
+						continue
+					var at_v: Variant = InteriorMap._parse_vec2i(tr_d.get("at", null))
 					if at_v is Vector2i:
 						var p_tr: Vector2i = at_v
 						if not reached.has("%d:%d:%d" % [f_idx, p_tr.x, p_tr.y]):
@@ -633,14 +719,23 @@ static func check(compiled: Dictionary) -> Dictionary:
 
 			# Switches
 			for sw_v in (fd["switches"] as Array):
-				var sw_at_v: Variant = InteriorMap._parse_vec2i((sw_v as Dictionary).get("at", null))
+				var sw_d: Dictionary = sw_v
+				if not str(sw_d.get("behind", "")).strip_edges().is_empty():
+					continue
+				var sw_at_v: Variant = InteriorMap._parse_vec2i(sw_d.get("at", null))
 				if sw_at_v is Vector2i and not _can_interact_point(reached, f_idx, sw_at_v as Vector2i):
-					(rule_errors["I4"] as Array).append("floor %s switch '%s' at %s is unreachable" % [fid, str((sw_v as Dictionary).get("id", "")), str(sw_at_v)])
+					(rule_errors["I4"] as Array).append("floor %s switch '%s' at %s is unreachable" % [fid, str(sw_d.get("id", "")), str(sw_at_v)])
 
 			# NPCs, items, signs
+			var behind_item_pos: Dictionary = {}
 			for list_key in ["npcs", "items", "signs"]:
 				for obj_v in (fd[list_key] as Array):
-					var obj_at_v: Variant = InteriorMap._parse_vec2i((obj_v as Dictionary).get("at", null))
+					var obj_d: Dictionary = obj_v
+					var obj_at_v: Variant = InteriorMap._parse_vec2i(obj_d.get("at", null))
+					if not str(obj_d.get("behind", "")).strip_edges().is_empty():
+						if list_key == "items" and obj_at_v is Vector2i:
+							behind_item_pos[obj_at_v as Vector2i] = true
+						continue
 					if obj_at_v is Vector2i and not _can_interact_point(reached, f_idx, obj_at_v as Vector2i):
 						(rule_errors["I4"] as Array).append("floor %s %s at %s is unreachable" % [fid, list_key, str(obj_at_v)])
 
@@ -655,12 +750,14 @@ static func check(compiled: Dictionary) -> Dictionary:
 			for st_v in (fd["stamps"] as Array):
 				var st: Dictionary = st_v
 				var sid := int(st["stamp_id"])
+				if sid == 110 and behind_item_pos.has(st["at"] as Vector2i):
+					continue
 				if bool(st.get("capstone", false)) or sid == 110:
 					if not _can_interact_rect(reached, f_idx, st["at"] as Vector2i, int(st["w"]), int(st["h"])):
 						(rule_errors["I4"] as Array).append("floor %s objective stamp %s at %s is unreachable" % [fid, str(st["id"]), str(st["at"])])
 
 		# Deadlock check: every reached tile must be able to return to a ground-floor door_mat
-		trapped_tiles = _count_trapped(floors, block_masks, link_map, reached)
+		trapped_tiles = _count_trapped(floors_none, block_masks, link_map, reached)
 		if trapped_tiles > 0:
 			(rule_errors["I4"] as Array).append("%d reachable tile(s) cannot return to entrance door_mat (deadlock)" % trapped_tiles)
 
@@ -670,13 +767,35 @@ static func check(compiled: Dictionary) -> Dictionary:
 	var live_trapped_before := 0
 	var live_trapped_after := 0
 	if not has_i1_i2 and (rule_errors["I3"] as Array).is_empty():
-		var live_res := check_live_return(compiled, _runtime_gates_persist())
+		var gates_persist := _runtime_gates_persist()
+		var floors_none_i7 := _floors_with_tools(floors, [])
+		var compiled_none := compiled.duplicate(false)
+		compiled_none["floors"] = floors_none_i7
+		var live_res := check_live_return(compiled_none, gates_persist)
 		live_trapped_before = int(live_res.get("trapped_before", 0))
 		live_trapped_after = int(live_res.get("trapped_after", 0))
 		if live_trapped_before > 0:
 			(rule_errors["I7"] as Array).append("%d live-reachable tile(s) cannot return to door_mat before relaunch" % live_trapped_before)
 		if live_trapped_after > 0:
 			(rule_errors["I7"] as Array).append("%d live-reachable tile(s) cannot return to door_mat after relaunch" % live_trapped_after)
+		var floors_all_i7 := _floors_with_tools(floors, ToolServiceRef.TOOL_ORDER)
+		var tools_differ := false
+		for f_idx in range(floors.size()):
+			if not is_same(floors_none_i7[f_idx], floors_all_i7[f_idx]):
+				tools_differ = true
+				break
+		if tools_differ:
+			var compiled_all := compiled.duplicate(false)
+			compiled_all["floors"] = floors_all_i7
+			var live_res_all := check_live_return(compiled_all, gates_persist)
+			var tb_all := int(live_res_all.get("trapped_before", 0))
+			var ta_all := int(live_res_all.get("trapped_after", 0))
+			live_trapped_before += tb_all
+			live_trapped_after += ta_all
+			if tb_all > 0:
+				(rule_errors["I7"] as Array).append("%d live-reachable tile(s) cannot return to door_mat before relaunch (with tools)" % tb_all)
+			if ta_all > 0:
+				(rule_errors["I7"] as Array).append("%d live-reachable tile(s) cannot return to door_mat after relaunch (with tools)" % ta_all)
 
 	# -------------------------------------------------------------
 	# I8: Every indoor item must carry a non-empty string "name" (Item 81 / F100)
@@ -738,10 +857,13 @@ static func check(compiled: Dictionary) -> Dictionary:
 	# -------------------------------------------------------------
 	# I11: A room drawn whole has its picture, exactly as big as the room (Item 242)
 	# I12: A dark floor can be lit for good (Decision 168)
+	# I13: Tools guard extras, and only extras (Decision 141, Item 295)
 	# -------------------------------------------------------------
 	for fd_v in floors:
 		_check_picture(fd_v as Dictionary, rule_errors["I11"] as Array)
 		_check_lights(fd_v as Dictionary, floors, rule_errors["I12"] as Array)
+	if (rule_errors["I1"] as Array).is_empty():
+		_check_i13(floors, floor_by_id, not has_i1_i2 and (rule_errors["I3"] as Array).is_empty(), rule_errors["I13"] as Array)
 
 	var failed_rules: Array[String] = []
 	for r_id in RULE_IDS:
@@ -814,6 +936,169 @@ static func _check_lights(fd: Dictionary, floors: Array, errors: Array) -> void:
 			if int(n) < 0 or int(n) >= rows.size():
 				errors.append("floor %s '%s' names lamp %d of %d" % [fid, k, int(n), rows.size()])
 
+static func _has_valid_lines(v: Variant) -> bool:
+	if not (v is Array) or (v as Array).is_empty():
+		return false
+	for lv in (v as Array):
+		if typeof(lv) != TYPE_STRING or str(lv).strip_edges().is_empty():
+			return false
+	return true
+
+static func _first_reached_on_floor(reached: Dictionary, f_idx: int) -> Vector2i:
+	var pfx := "%d:" % f_idx
+	for rk in reached.keys():
+		var s := str(rk)
+		if s.begins_with(pfx):
+			var parts := s.split(":")
+			if parts.size() == 3:
+				return Vector2i(parts[1].to_int(), parts[2].to_int())
+	return Vector2i(-1, -1)
+
+static func _check_i13(floors: Array, floor_by_id: Dictionary, can_walk: bool, errors: Array) -> void:
+	var targets: Array[Dictionary] = []
+	for f_idx in range(floors.size()):
+		var fd: Dictionary = floors[f_idx]
+		var fid := str(fd["floor_id"])
+		var w := int(fd["w"])
+		var h := int(fd["h"])
+		var tiles: PackedByteArray = fd["tiles"]
+
+		var fb := str(fd.get("behind", "")).strip_edges()
+		if not fb.is_empty():
+			if not ToolServiceRef.TOOL_ORDER.has(fb):
+				errors.append("floor %s floor at %s names \"%s\", which no tool there answers to" % [fid, str(Vector2i.ZERO), fb])
+			else:
+				targets.append({"f": f_idx, "fid": fid, "kind": "floor", "at": Vector2i.ZERO, "step_on": false, "is_floor": true, "behind": fb})
+			for st_v in (fd.get("stamps", []) as Array):
+				if st_v is Dictionary and bool((st_v as Dictionary).get("capstone", false)):
+					errors.append("floor %s has a capstone behind %s: tools guard extras only" % [fid, fb])
+					break
+
+		var tool_tiles: Array = fd.get("tool_tiles", []) as Array
+		for tt_idx in range(tool_tiles.size()):
+			if not (tool_tiles[tt_idx] is Dictionary):
+				continue
+			var tt: Dictionary = tool_tiles[tt_idx]
+			var tt_tool := str(tt.get("tool", "")).strip_edges()
+			var r_v: Variant = tt.get("rect", null)
+			if not (r_v is Rect2i):
+				continue
+			var r: Rect2i = r_v
+			if tt_tool != ToolServiceRef.TOOL_RIVER_OAR and tt_tool != ToolServiceRef.TOOL_VEIL_LENS:
+				errors.append("floor %s tool_tiles[%d] at %s names \"%s\", which no tool there answers to" % [fid, tt_idx, str(r.position), tt_tool])
+				continue
+			for ty in range(r.position.y, r.position.y + r.size.y):
+				for tx in range(r.position.x, r.position.x + r.size.x):
+					var cls := int(tiles[ty * w + tx]) if _in_bounds(tx, ty, w, h) else -1
+					if tt_tool == ToolServiceRef.TOOL_RIVER_OAR:
+						if cls != InteriorTiles.TILE_INT_WATER_CHANNEL:
+							errors.append("floor %s tool_tiles[%d] at %s isn't water" % [fid, tt_idx, str(Vector2i(tx, ty))])
+					else:
+						if cls != InteriorTiles.TILE_INT_WALL_TOP and cls != InteriorTiles.TILE_INT_WALL_FACE:
+							errors.append("floor %s tool_tiles[%d] at %s isn't a wall" % [fid, tt_idx, str(Vector2i(tx, ty))])
+
+		var unseen_walls: Array = fd.get("unseen_walls", []) as Array
+		for uw_idx in range(unseen_walls.size()):
+			if not (unseen_walls[uw_idx] is Rect2i):
+				continue
+			var ur: Rect2i = unseen_walls[uw_idx]
+			for ty in range(ur.position.y, ur.position.y + ur.size.y):
+				for tx in range(ur.position.x, ur.position.x + ur.size.x):
+					var cls := int(tiles[ty * w + tx]) if _in_bounds(tx, ty, w, h) else -1
+					if cls < 0 or not InteriorTiles.is_walkable(cls):
+						errors.append("floor %s unseen_walls[%d] at %s isn't a floor" % [fid, uw_idx, str(Vector2i(tx, ty))])
+
+		for sw_v in (fd.get("switches", []) as Array):
+			if not (sw_v is Dictionary):
+				continue
+			var sw: Dictionary = sw_v
+			var sw_at_v: Variant = InteriorMap._parse_vec2i(sw.get("at", null))
+			var sw_at: Vector2i = sw_at_v as Vector2i if sw_at_v is Vector2i else Vector2i.ZERO
+			if sw.has("tool"):
+				var sw_tool := str(sw.get("tool", "")).strip_edges()
+				if sw_tool != ToolServiceRef.TOOL_LINE_KEY:
+					errors.append("floor %s switch at %s names \"%s\", which no tool there answers to" % [fid, str(sw_at), sw_tool])
+				if not _has_valid_lines(sw.get("tool_lines", null)):
+					errors.append("floor %s switch at %s has a tool and no tool_lines" % [fid, str(sw_at)])
+
+		for npc_v in (fd.get("npcs", []) as Array):
+			if not (npc_v is Dictionary):
+				continue
+			var npc: Dictionary = npc_v
+			var npc_at_v: Variant = InteriorMap._parse_vec2i(npc.get("at", null))
+			var npc_at: Vector2i = npc_at_v as Vector2i if npc_at_v is Vector2i else Vector2i.ZERO
+			if npc.has("tool"):
+				var npc_tool := str(npc.get("tool", "")).strip_edges()
+				if npc_tool != ToolServiceRef.TOOL_VEIL_LENS:
+					errors.append("floor %s npc at %s names \"%s\", which no tool there answers to" % [fid, str(npc_at), npc_tool])
+
+		var kind_specs := [
+			["stairs", "stairs", true],
+			["warps", "warp", true],
+			["switches", "switch", false],
+			["npcs", "npc", false],
+			["items", "item", false],
+			["signs", "sign", false],
+		]
+		for spec in kind_specs:
+			var list_key := str(spec[0])
+			var kind_label := str(spec[1])
+			var step_on := bool(spec[2])
+			for obj_v in (fd.get(list_key, []) as Array):
+				if not (obj_v is Dictionary):
+					continue
+				var obj: Dictionary = obj_v
+				var at_v: Variant = InteriorMap._parse_vec2i(obj.get("at", null))
+				var at_p: Vector2i = at_v as Vector2i if at_v is Vector2i else Vector2i.ZERO
+				var own_b := ""
+				if obj.has("behind"):
+					own_b = str(obj.get("behind", "")).strip_edges()
+					if not ToolServiceRef.TOOL_ORDER.has(own_b):
+						errors.append("floor %s %s at %s names \"%s\", which no tool there answers to" % [fid, kind_label, str(at_p), own_b])
+						continue
+				var eff_b := own_b if not own_b.is_empty() else fb
+				if not eff_b.is_empty() and ToolServiceRef.TOOL_ORDER.has(eff_b) and at_v is Vector2i:
+					targets.append({"f": f_idx, "fid": fid, "kind": kind_label, "at": at_p, "step_on": step_on, "is_floor": false, "behind": eff_b})
+
+	if not can_walk or targets.is_empty():
+		return
+
+	var reached_cache: Dictionary = {}
+	for t_idx in range(ToolServiceRef.TOOL_ORDER.size()):
+		var t_name: String = ToolServiceRef.TOOL_ORDER[t_idx]
+		var group: Array[Dictionary] = []
+		for tg in targets:
+			if str(tg["behind"]) == t_name:
+				group.append(tg)
+		if group.is_empty():
+			continue
+		if not reached_cache.has(t_idx):
+			var before_tools: Array = ToolServiceRef.TOOL_ORDER.slice(0, t_idx)
+			reached_cache[t_idx] = _walk_opening_gates(_floors_with_tools(floors, before_tools), floor_by_id, true)["reached"]
+		if not reached_cache.has(t_idx + 1):
+			var upto_tools: Array = ToolServiceRef.TOOL_ORDER.slice(0, t_idx + 1)
+			reached_cache[t_idx + 1] = _walk_opening_gates(_floors_with_tools(floors, upto_tools), floor_by_id, true)["reached"]
+		var r_before: Dictionary = reached_cache[t_idx] as Dictionary
+		var r_upto: Dictionary = reached_cache[t_idx + 1] as Dictionary
+		for tg in group:
+			var fi := int(tg["f"])
+			var fid_t := str(tg["fid"])
+			var kind_t := str(tg["kind"])
+			var at_t: Vector2i = tg["at"] as Vector2i
+			if bool(tg["is_floor"]):
+				var hit_before := _first_reached_on_floor(r_before, fi)
+				if hit_before != Vector2i(-1, -1):
+					errors.append("floor %s floor at %s says it's behind %s, and can be reached without it" % [fid_t, str(hit_before), t_name])
+				if _first_reached_on_floor(r_upto, fi) == Vector2i(-1, -1):
+					errors.append("floor %s floor at %s can't be reached even with %s" % [fid_t, str(Vector2i.ZERO), t_name])
+			else:
+				var ok_before := r_before.has("%d:%d:%d" % [fi, at_t.x, at_t.y]) if bool(tg["step_on"]) else _can_interact_point(r_before, fi, at_t)
+				var ok_upto := r_upto.has("%d:%d:%d" % [fi, at_t.x, at_t.y]) if bool(tg["step_on"]) else _can_interact_point(r_upto, fi, at_t)
+				if ok_before:
+					errors.append("floor %s %s at %s says it's behind %s, and can be reached without it" % [fid_t, kind_t, str(at_t), t_name])
+				if not ok_upto:
+					errors.append("floor %s %s at %s can't be reached even with %s" % [fid_t, kind_t, str(at_t), t_name])
+
 static func _build_i10_block_mask(floor_dict: Dictionary, open_gates: Dictionary, clear_rubble: bool, clear_boulders: bool, block_gusts: bool = false) -> PackedByteArray:
 	var w: int = int(floor_dict["w"])
 	var h: int = int(floor_dict["h"])
@@ -842,6 +1127,10 @@ static func _build_i10_block_mask(floor_dict: Dictionary, open_gates: Dictionary
 		if fbase <= 0:
 			continue
 		_mark_solid_footprint(mask, w, h, fx["at"] as Vector2i, int(fx["w"]), int(fx["h"]), fbase)
+	for uw_v in (floor_dict.get("unseen_walls", []) as Array):
+		if uw_v is Rect2i:
+			var uw: Rect2i = uw_v
+			_mark_solid_footprint(mask, w, h, uw.position, uw.size.x, uw.size.y, uw.size.y)
 	if block_gusts:
 		var tiles: PackedByteArray = floor_dict["tiles"]
 		for idx in range(w * h):
@@ -854,6 +1143,8 @@ static func _check_i10(floors: Array, floor_by_id: Dictionary) -> Dictionary:
 	var i10a_ok := true
 	var i10b_ok := true
 	var gates_map: Dictionary = {}
+	var gate_plain_sw: Dictionary = {}
+	var gate_tool_sw: Dictionary = {}
 	var capstones: Array[Dictionary] = []
 	var switches: Array[Dictionary] = []
 
@@ -868,7 +1159,22 @@ static func _check_i10(floors: Array, floor_by_id: Dictionary) -> Dictionary:
 				capstones.append({"f": f_idx, "st": st})
 		for sw_v in (fd.get("switches", []) as Array):
 			if sw_v is Dictionary:
-				switches.append({"f": f_idx, "sw": sw_v as Dictionary})
+				var swd: Dictionary = sw_v as Dictionary
+				var sw_tool := str(swd.get("tool", "")).strip_edges()
+				for og_v in (swd.get("opens", []) as Array):
+					var og := str(og_v)
+					if og.is_empty():
+						continue
+					if sw_tool.is_empty():
+						gate_plain_sw[og] = true
+					else:
+						gate_tool_sw[og] = true
+				if sw_tool.is_empty():
+					switches.append({"f": f_idx, "sw": swd})
+
+	for tgid in gate_tool_sw.keys():
+		if not gate_plain_sw.has(tgid):
+			gates_map.erase(tgid)
 
 	# I10a: Every gate guards something (rubble cleared, boulders solid).
 	if not gates_map.is_empty() and not capstones.is_empty():

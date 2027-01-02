@@ -215,6 +215,16 @@ static func _parse_vec2i(v: Variant) -> Variant:
 			return Vector2i(int(a[0]), int(a[1]))
 	return null
 
+static func _parse_rect2i(v: Variant) -> Variant:
+	if v is Array and (v as Array).size() == 4:
+		var a: Array = v
+		if _is_int(a[0]) and _is_int(a[1]) and _is_int(a[2]) and _is_int(a[3]):
+			var rw := int(a[2])
+			var rh := int(a[3])
+			if rw > 0 and rh > 0:
+				return Rect2i(int(a[0]), int(a[1]), rw, rh)
+	return null
+
 static func compile(doc: Dictionary) -> Dictionary:
 	_ensure_stamp_lookup()
 	var rule_errors: Dictionary = {
@@ -442,6 +452,46 @@ static func compile(doc: Dictionary) -> Dictionary:
 					"layer": str(fdef.get("layer", "l1")),
 				})
 
+		var tool_tiles_arr: Array[Dictionary] = []
+		if fd.has("tool_tiles"):
+			var tt_v: Variant = fd.get("tool_tiles", null)
+			if not (tt_v is Array):
+				(rule_errors["I1"] as Array).append("floor %s 'tool_tiles' must be an array" % fid)
+			else:
+				for tt_idx in range((tt_v as Array).size()):
+					var entry_v: Variant = (tt_v as Array)[tt_idx]
+					if not (entry_v is Dictionary):
+						(rule_errors["I1"] as Array).append("floor %s tool_tiles[%d] must be a dictionary" % [fid, tt_idx])
+						continue
+					var entry: Dictionary = entry_v
+					var rv: Variant = _parse_rect2i(entry.get("rect", null))
+					if not (rv is Rect2i):
+						(rule_errors["I1"] as Array).append("floor %s tool_tiles[%d] 'rect' must be [x, y, w, h] integers" % [fid, tt_idx])
+						continue
+					tool_tiles_arr.append({
+						"tool": str(entry.get("tool", "")).strip_edges(),
+						"rect": rv as Rect2i,
+					})
+		var unseen_walls_arr: Array[Rect2i] = []
+		if fd.has("unseen_walls"):
+			var uw_v: Variant = fd.get("unseen_walls", null)
+			if not (uw_v is Array):
+				(rule_errors["I1"] as Array).append("floor %s 'unseen_walls' must be an array" % fid)
+			else:
+				for uw_idx in range((uw_v as Array).size()):
+					var uw_rv: Variant = _parse_rect2i((uw_v as Array)[uw_idx])
+					if not (uw_rv is Rect2i):
+						(rule_errors["I1"] as Array).append("floor %s unseen_walls[%d] must be [x, y, w, h] integers" % [fid, uw_idx])
+						continue
+					unseen_walls_arr.append(uw_rv as Rect2i)
+		var floor_behind := ""
+		if fd.has("behind"):
+			var bh_v: Variant = fd.get("behind", null)
+			if typeof(bh_v) != TYPE_STRING:
+				(rule_errors["I1"] as Array).append("floor %s 'behind' must be a string" % fid)
+			else:
+				floor_behind = str(bh_v).strip_edges()
+
 		var cf := {
 			"index": f_idx,
 			"floor_id": fid,
@@ -453,6 +503,9 @@ static func compile(doc: Dictionary) -> Dictionary:
 			"lights": fd.get("lights", {}),
 			"encounter_zone": encounter_zone,
 			"patrol_at": patrol_arr,
+			"tool_tiles": tool_tiles_arr,
+			"unseen_walls": unseen_walls_arr,
+			"behind": floor_behind,
 			"w": w,
 			"h": h,
 			"grid_ok": grid_ok,

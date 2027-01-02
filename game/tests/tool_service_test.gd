@@ -399,6 +399,62 @@ func _check_f_key_item_dedup() -> String:
 	return ""
 
 
+static func _tools_named_in_compiled(compiled: Dictionary) -> Array[String]:
+	var found: Dictionary = {}
+	for f_v in (compiled.get("floors", []) as Array):
+		if not (f_v is Dictionary):
+			continue
+		var fd: Dictionary = f_v as Dictionary
+		var fb := str(fd.get("behind", "")).strip_edges()
+		if not fb.is_empty():
+			found[fb] = true
+		for tt_v in (fd.get("tool_tiles", []) as Array):
+			if tt_v is Dictionary:
+				var tt := str((tt_v as Dictionary).get("tool", "")).strip_edges()
+				if not tt.is_empty():
+					found[tt] = true
+		for lk in ["switches", "npcs", "stairs", "warps", "items", "signs"]:
+			for obj_v in (fd.get(lk, []) as Array):
+				if obj_v is Dictionary:
+					var obj: Dictionary = obj_v as Dictionary
+					for k in ["tool", "behind"]:
+						var tv := str(obj.get(k, "")).strip_edges()
+						if not tv.is_empty():
+							found[tv] = true
+	var out: Array[String] = []
+	for k in found.keys():
+		out.append(str(k))
+	out.sort()
+	return out
+
+
+## (g, Item 295) Every tool a live room in game/data/interiors/ names is in BUILT_TOOLS.
+func _check_g_room_tools_built() -> String:
+	_clear_overrides()
+	var ts_scr: Script = load(TOOL_SERVICE_PATH) as Script
+	if ts_scr == null:
+		return "(g): failed to load res://explore/tool_service.gd"
+	var built: Array = ts_scr.get("BUILT_TOOLS") as Array
+	var house_doc := InteriorMapRef.load_json("res://tests/fixtures/tool_house.json")
+	if house_doc.is_empty():
+		return "(g): missing res://tests/fixtures/tool_house.json"
+	var house_comp := InteriorMapRef.compile(house_doc)
+	if not (house_comp["floors"][0] as Dictionary).has("tool_tiles") or str((house_comp["floors"][1] as Dictionary).get("behind", "")) != "line_key":
+		return "(g): InteriorMap.compile does not carry tool_tiles/behind"
+	var house_tools := _tools_named_in_compiled(house_comp)
+	if house_tools != ["line_key", "river_oar", "veil_lens"]:
+		return "(g): expected tool_house.json to name [line_key, river_oar, veil_lens], got %s" % str(house_tools)
+	var live_paths := InteriorMapRef.list_all_interior_paths()
+	if live_paths.is_empty():
+		return "(g): found 0 live interiors under res://data/interiors"
+	for p in live_paths:
+		var comp := InteriorMapRef.compile(InteriorMapRef.load_json(p))
+		for tid in _tools_named_in_compiled(comp):
+			if not built.has(tid):
+				return "(g): live room %s names tool '%s' which is not in BUILT_TOOLS (%s)" % [p, tid, str(built)]
+	return ""
+
+
 func run_test() -> bool:
 	var errors: Array[String] = []
 	for err in [
@@ -408,6 +464,7 @@ func run_test() -> bool:
 		_check_d_built_tools_gate(),
 		_check_e_lacks_item(),
 		_check_f_key_item_dedup(),
+		_check_g_room_tools_built(),
 	]:
 		if not err.is_empty():
 			errors.append(err)
@@ -418,5 +475,5 @@ func run_test() -> bool:
 		for e in errors:
 			push_error("FAIL [tool_service_test]: " + e)
 		return false
-	print("[TOOL SERVICE TEST OK] a_fixture_fk=PASS b_owen_fk=PASS c_owen_gloves=PASS d_built_gate=PASS e_lacks_item=PASS f_key_dedup=PASS")
+	print("[TOOL SERVICE TEST OK] a_fixture_fk=PASS b_owen_fk=PASS c_owen_gloves=PASS d_built_gate=PASS e_lacks_item=PASS f_key_dedup=PASS g_room_tools_built=PASS")
 	return true
