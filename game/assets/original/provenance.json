@@ -7898,5 +7898,22 @@
     "approval": "",
     "note": "The River Oar's raft, 96 x 32: the raft, the oar with its blade on the left, the oar with its blade on the right. The player's feet stand on (16, 25) of each cell. No live place shows it yet.",
     "sha256": "afd48a40ff5ed2b4c601fefea3bf2e46f527da4134f12284d5a4a45dd9f0fc23"
+  },
+  {
+    "asset": "veil",
+    "tier": 2,
+    "source_file": "veil.png",
+    "run_folder": "docs/handoff_40/297",
+    "round": 40,
+    "date": "2027-01-01",
+    "seed": null,
+    "model": "the project's own drawing code (no image model)",
+    "licence": "the project's own work",
+    "prompt": null,
+    "passed": "checks",
+    "missed": [],
+    "approval": "",
+    "note": "What the Veil Lens shows, 32 x 16: a wall nobody else sees, and a hidden door that stands open. No live place shows it yet.",
+    "sha256": "297e3ff1930f3e4bee9eeb7d30eef6065c0f37d5699e03581e6f838cf5d61b5d"
   }
 ]

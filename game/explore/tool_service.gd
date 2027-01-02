@@ -14,6 +14,7 @@ const TOOL_VEIL_LENS := "veil_lens"
 
 const MSG_WATER_TOO_DEEP := "The water is too deep to wade. With an oar you could cross it."
 const MSG_RAFT_AND_FOLLOWER := "You can't take the raft while somebody follows you."
+const MSG_UNSEEN_WALL := "Your hand meets something cold. There's nothing there."
 
 const TOOL_ORDER: Array[String] = [
 	TOOL_LIFT_GLOVES,
@@ -22,8 +23,7 @@ const TOOL_ORDER: Array[String] = [
 	TOOL_VEIL_LENS,
 ]
 
-# Only tools with a built mechanic in this run are handed out; unbuilt tools are skipped
-# until their mechanic lands and then granted on the next finished-city camp talk (Decision 141).
+# Only tools that a live place can use are handed out. The River Oar, the Line Key and the Veil Lens work (Items 295-297); each joins this list with the first place that needs it.
 const BUILT_TOOLS: Array[String] = [
 	TOOL_LIFT_GLOVES,
 ]

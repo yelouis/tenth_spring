@@ -224,8 +224,13 @@ func run_test() -> bool:
 	if not oar_err.is_empty():
 		return _fail(oar_err)
 
+	# 8. Item 297 — The Line Key and the Veil Lens.
+	var key_lens_err := _test_key_and_lens()
+	if not key_lens_err.is_empty():
+		return _fail(key_lens_err)
+
 	_cleanup()
-	print("[TOOL ROOMS TEST OK] house=PASS walks=81/118/221/249 faults_i13=9 faults_i4=2 i10a_tool_gate=PASS river_oar=PASS")
+	print("[TOOL ROOMS TEST OK] house=PASS walks=81/118/221/249 faults_i13=9 faults_i4=2 i10a_tool_gate=PASS river_oar=PASS key_lens=PASS")
 	return true
 
 
@@ -423,5 +428,193 @@ func _test_river_oar() -> String:
 	var w_2f := iv.get_player_walker()
 	if w_2f.get_node_or_null("RaftSprite") != null or bool(w_2f.call("is_on_raft_for_test")):
 		return "raft(h): raft must clear on floor change"
+
+	return ""
+
+
+func _test_key_and_lens() -> String:
+	var dt := 1.0 / 60.0
+	var want_dark_lift := "The lift's panel is dark. It has a round keyhole."
+	var want_unseen := "Your hand meets something cold. There's nothing there."
+
+	# (a) The lift: without the Line Key, (8, 5) says tool_lines and cage stays solid.
+	_fresh_db()
+	var iv := _enter_house(Vector2i(7, 5), "E")
+	if iv.is_tile_passable_for_walker(10, 5):
+		return "lift(a): elevator cage at (10, 5) must start solid"
+	iv.trigger_interact_for_walker()
+	var d_nolift := _read_dialogue(iv)
+	if not bool(d_nolift["open"]) or str(d_nolift["speaker"]) != "" or (d_nolift["lines"] as Array) != [want_dark_lift]:
+		return "lift(a): without line_key, switch (8, 5) expected unnamed '%s', got %s" % [want_dark_lift, str(d_nolift)]
+	if DB.is_gate_opened("test:tool-house", "gate_lift") or iv.is_tile_passable_for_walker(10, 5):
+		return "lift(a): cage opened without the Line Key"
+
+	# Switch with BOTH tool AND needs checks tool BEFORE needs!
+	var both_doc := _load_house()
+	both_doc["floors"][0]["switches"][0]["needs"] = "gate_power"
+	both_doc["floors"][0]["switches"][0]["needs_lines"] = ["Power is off."]
+	_drop_view()
+	_iv = InteriorViewRef.new()
+	add_child(_iv)
+	_iv.load_from_dict(both_doc, 0, NO_CACHE, true)
+	_iv.enable_walking(Vector2i(7, 5), "E", {"place_id": "city:washington-dc"}, null, DB)
+	_iv.get_player_walker().live_input_enabled = false
+	_iv.trigger_interact_for_walker()
+	var d_both_nokey := _read_dialogue(_iv)
+	if (d_both_nokey["lines"] as Array) != [want_dark_lift]:
+		return "lift(a): switch with both tool and needs must check tool BEFORE needs; got %s" % str(d_both_nokey)
+	DB.set_key_item_flag(ToolServiceRef.TOOL_LINE_KEY, 1, 1)
+	_iv.trigger_interact_for_walker()
+	var d_both_key := _read_dialogue(_iv)
+	if (d_both_key["lines"] as Array) != ["Power is off."]:
+		return "lift(a): switch with tool held and unmet needs expected needs_lines, got %s" % str(d_both_key)
+
+	# (b) With Line Key: cage opens, (10, 2) leads to (4, 8) on 2F, pickup (8, 3), stairs back to 1F,
+	#     and still open after DB restart.
+	_fresh_db()
+	DB.set_key_item_flag(ToolServiceRef.TOOL_LINE_KEY, 1, 1)
+	iv = _enter_house(Vector2i(7, 5), "E")
+	iv.trigger_interact_for_walker()
+	var d_open := _read_dialogue(iv)
+	if not bool(d_open["open"]) or not str((d_open["lines"] as Array)[0]).contains("Line Key turns") or not iv.is_tile_passable_for_walker(10, 5):
+		return "lift(b): switch with Line Key did not open cage: %s passable=%s" % [str(d_open), str(iv.is_tile_passable_for_walker(10, 5))]
+	iv.trigger_interact_for_walker()
+	var d_after := _read_dialogue(iv)
+	if (d_after["lines"] as Array) != ["The lift is running."]:
+		return "lift(b): second talk expected after_lines, got %s" % str(d_after)
+
+	# Walk north onto (10, 2) -> transitions to 2F at (4, 8).
+	var w := iv.get_player_walker()
+	w.place_at(Vector2i(10, 3), "N", true)
+	for _i in range(16):
+		w.step_simulation(dt, Vector2i(0, -1), false)
+	if iv.get_floor_index() != 1 or iv.get_current_floor_id() != "2F" or iv.get_player_walker().grid_pos != Vector2i(4, 8):
+		return "lift(b): stepping onto (10, 2) expected 2F (4, 8), got floor=%s pos=%s" % [iv.get_current_floor_id(), str(iv.get_player_walker().grid_pos)]
+
+	# Pick up item on 2F at (8, 3).
+	iv.get_player_walker().place_at(Vector2i(7, 3), "E", true)
+	iv.trigger_interact_for_walker()
+	var d_2f_item := _read_dialogue(iv)
+	if not bool(d_2f_item["open"]) or not str((d_2f_item["lines"] as Array)[0]).begins_with("Found "):
+		return "lift(b): failed to pick up 2F item at (8, 3): %s" % str(d_2f_item)
+
+	# Step south onto (4, 9) -> returns to 1F at (10, 3).
+	iv.get_player_walker().place_at(Vector2i(4, 8), "S", true)
+	for _i in range(16):
+		iv.get_player_walker().step_simulation(dt, Vector2i(0, 1), false)
+	if iv.get_floor_index() != 0 or iv.get_current_floor_id() != "1F" or iv.get_player_walker().grid_pos != Vector2i(10, 3):
+		return "lift(b): stairs down from 2F expected 1F (10, 3), got floor=%s pos=%s" % [iv.get_current_floor_id(), str(iv.get_player_walker().grid_pos)]
+
+	# Restart DB and re-enter: gate_lift is STILL open and after_lines plays.
+	_drop_view()
+	DB.close()
+	DB.init_db()
+	iv = _enter_house(Vector2i(7, 5), "E")
+	if not iv.is_tile_passable_for_walker(10, 5):
+		return "lift(b): cage did not stay open after save restart"
+	iv.trigger_interact_for_walker()
+	var d_reopen := _read_dialogue(iv)
+	if (d_reopen["lines"] as Array) != ["The lift is running."]:
+		return "lift(b): after restart, switch expected after_lines, got %s" % str(d_reopen)
+
+	# (c) Veil Lens absent: (15, 7) blocks & talk silent, 0 veil cells, (18, 3) free/not solid/no answer,
+	#     (14, 9) blocks & says MSG_UNSEEN_WALL without speaker name.
+	var ts_scr: Script = ToolServiceRef
+	if str(ts_scr.get("MSG_UNSEEN_WALL")) != want_unseen:
+		return "lens(c): ToolService.MSG_UNSEEN_WALL mismatch"
+	_fresh_db()
+	iv = _enter_house(Vector2i(15, 8), "N")
+	if iv.is_tile_passable_for_walker(15, 7) or iv.is_tile_passable_for_walker(15, 6):
+		return "lens(c): hidden door (15, 7)/(15, 6) must block without Veil Lens"
+	iv.trigger_interact_for_walker()
+	if bool(_read_dialogue(iv)["open"]):
+		return "lens(c): talk toward hidden door without lens must say nothing"
+	var cnt_no: Dictionary = iv.call("get_veil_sprite_counts_for_test") as Dictionary
+	if int(cnt_no.get("wall", -1)) != 0 or int(cnt_no.get("door", -1)) != 0:
+		return "lens(c): expected 0 veil cells without lens, got %s" % str(cnt_no)
+	if not iv.is_tile_passable_for_walker(18, 3) or iv._npc_entries_by_pos.has(Vector2i(18, 3)):
+		return "lens(c): ghost at (18, 3) must be absent and non-solid without lens"
+	iv.get_player_walker().place_at(Vector2i(17, 3), "E", true)
+	iv.trigger_interact_for_walker()
+	if bool(_read_dialogue(iv)["open"]):
+		return "lens(c): ghost at (18, 3) must not answer without lens"
+	if iv.is_tile_passable_for_walker(14, 9):
+		return "lens(c): unseen wall (14, 9) must block without lens"
+	iv.get_player_walker().place_at(Vector2i(13, 9), "E", true)
+	iv.trigger_interact_for_walker()
+	var d_uw := _read_dialogue(iv)
+	if not bool(d_uw["open"]) or str(d_uw["speaker"]) != "" or (d_uw["lines"] as Array) != [want_unseen]:
+		return "lens(c): talk toward unseen wall (14, 9) without lens expected unnamed '%s', got %s" % [want_unseen, str(d_uw)]
+
+	# (d) Veil Lens held: 6 wall cells (in _ysort_layer) + 2 door cells (in _floor_flat_layer),
+	#     96-frame breathe 0.70..1.00..0.70 on cells only (ghost stays 0.72),
+	#     walk through (15, 7) and (15, 6) both ways, ghost tinted & solid & answers,
+	#     hidden item (15, 3) picked up, (14, 9) still blocks & silent, survives floor switch.
+	DB.set_key_item_flag(ToolServiceRef.TOOL_VEIL_LENS, 1, 1)
+	DB.set_key_item_flag(ToolServiceRef.TOOL_LINE_KEY, 1, 1)
+	iv = _enter_house(Vector2i(15, 8), "N")
+	var cnt_yes: Dictionary = iv.call("get_veil_sprite_counts_for_test") as Dictionary
+	if int(cnt_yes.get("wall", -1)) != 6 or int(cnt_yes.get("door", -1)) != 2:
+		return "lens(d): expected 6 wall cells and 2 door cells with lens, got %s" % str(cnt_yes)
+	if not iv._npc_entries_by_pos.has(Vector2i(18, 3)) or iv.is_tile_passable_for_walker(18, 3):
+		return "lens(d): ghost at (18, 3) must be drawn and solid with lens"
+	var ghost_sp: Sprite2D = (iv._npc_entries_by_pos[Vector2i(18, 3)] as Dictionary)["sprite"] as Sprite2D
+	if ghost_sp == null or not ghost_sp.modulate.is_equal_approx(Color(0.80, 0.90, 1.0, 0.72)):
+		return "lens(d): ghost tint mismatch: %s" % str(ghost_sp.modulate if ghost_sp != null else Color())
+
+	# Check 96-frame breathe on cells (0.70 -> 1.00 -> 0.70) while ghost stays 0.72.
+	var a0 := float(iv.call("get_veil_alpha_for_test"))
+	iv._process(48.0 * dt)
+	var a48 := float(iv.call("get_veil_alpha_for_test"))
+	iv._process(48.0 * dt)
+	var a96 := float(iv.call("get_veil_alpha_for_test"))
+	if not is_equal_approx(a0, 0.70) or not is_equal_approx(a48, 1.00) or not is_equal_approx(a96, 0.70):
+		return "lens(d): expected 96-frame breathe 0.70->1.00->0.70, got %.3f->%.3f->%.3f" % [a0, a48, a96]
+	if not is_equal_approx(ghost_sp.modulate.a, 0.72):
+		return "lens(d): ghost must not breathe (alpha=%f)" % ghost_sp.modulate.a
+
+	# Walk north through (15, 7) and (15, 6) to (15, 5), then south back to (15, 8).
+	var wl := iv.get_player_walker()
+	for _i in range(48):
+		wl.step_simulation(dt, Vector2i(0, -1) if _i < 47 else Vector2i.ZERO, false)
+	if wl.grid_pos != Vector2i(15, 5):
+		return "lens(d): failed to walk north through hidden door to (15, 5), at %s" % str(wl.grid_pos)
+	wl.place_at(Vector2i(15, 5), "S", true)
+	for _i in range(48):
+		wl.step_simulation(dt, Vector2i(0, 1) if _i < 47 else Vector2i.ZERO, false)
+	if wl.grid_pos != Vector2i(15, 8):
+		return "lens(d): failed to walk south back through hidden door to (15, 8), at %s" % str(wl.grid_pos)
+
+	# Talk to ghost at (18, 3).
+	wl.place_at(Vector2i(17, 3), "E", true)
+	iv.trigger_interact_for_walker()
+	var d_ghost := _read_dialogue(iv)
+	if not bool(d_ghost["open"]) or str(d_ghost["speaker"]) != "Pale Voice" or (d_ghost["lines"] as Array) != ["You can see me?"]:
+		return "lens(d): ghost dialogue mismatch: %s" % str(d_ghost)
+
+	# Pick up hidden item at (15, 3).
+	wl.place_at(Vector2i(15, 4), "N", true)
+	iv.trigger_interact_for_walker()
+	var d_hid := _read_dialogue(iv)
+	if not bool(d_hid["open"]) or not str((d_hid["lines"] as Array)[0]).begins_with("Found "):
+		return "lens(d): failed to pick up hidden item at (15, 3): %s" % str(d_hid)
+
+	# Unseen wall (14, 9) still blocks with lens, and talk key says nothing.
+	if iv.is_tile_passable_for_walker(14, 9):
+		return "lens(d): unseen wall (14, 9) must STILL block with Veil Lens"
+	wl.place_at(Vector2i(13, 9), "E", true)
+	iv.trigger_interact_for_walker()
+	if bool(_read_dialogue(iv)["open"]):
+		return "lens(d): talk toward unseen wall (14, 9) with lens must say nothing"
+
+	# Floor-switch rebuild preserves veil cells and ghost cleanly (§5.3).
+	iv.switch_floor(1, Vector2i(4, 8), "N")
+	var cnt_2f: Dictionary = iv.call("get_veil_sprite_counts_for_test") as Dictionary
+	if int(cnt_2f.get("wall", -1)) != 0 or int(cnt_2f.get("door", -1)) != 0:
+		return "lens(d): 2F should have 0 veil cells, got %s" % str(cnt_2f)
+	iv.switch_floor(0, Vector2i(10, 3), "S")
+	var cnt_back: Dictionary = iv.call("get_veil_sprite_counts_for_test") as Dictionary
+	if int(cnt_back.get("wall", -1)) != 6 or int(cnt_back.get("door", -1)) != 2 or not iv._npc_entries_by_pos.has(Vector2i(18, 3)) or iv.is_tile_passable_for_walker(18, 3):
+		return "lens(d): veil cells/ghost lost after floor switch back to 1F: %s" % str(cnt_back)
 
 	return ""

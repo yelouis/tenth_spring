@@ -43,6 +43,11 @@ const WardensRef := preload("res://story/wardens.gd")
 
 const TILE_PX: int = 32
 const STAMP_SCALE: float = 2.0
+const VEIL_TEX_PATH := "res://assets/original/tools/veil.png"
+const VEIL_GHOST_MODULATE := Color(0.80, 0.90, 1.0, 0.72)
+const VEIL_BREATHE_FRAMES: float = 96.0
+const VEIL_ALPHA_MIN: float = 0.70
+const VEIL_ALPHA_MAX: float = 1.00
 const DARK_GLOW_INNER_PX: float = 52.0
 const DARK_GLOW_OUTER_PX: float = 140.0
 const WALK_ZOOM_STEPS: Array = [0.5, 1.0, 2.0]
@@ -129,6 +134,10 @@ var _alpha_patrol_armed: bool = false
 var _alpha_roll_rng: RandomNumberGenerator = null
 var _stamp_sprites: Array[Dictionary] = [] # {"id": String, "at": Vector2i, "sprite": Sprite2D}, as drawn
 var _lamp_lights: LampLights = null
+var _veil_sprites: Array[Sprite2D] = []
+var _veil_cell_textures: Array[Texture2D] = []
+var _veil_breathe_elapsed: float = 0.0
+var _built_with_veil_lens: bool = false
 
 var _backdrop: ColorRect = null
 var _tile_layer: TileMapLayer = null
@@ -598,6 +607,10 @@ func _clear_scene() -> void:
 	_atlas_slice_cache.clear()
 	_stamp_sprites.clear()
 	_lamp_lights = null
+	_veil_sprites.clear()
+	_veil_cell_textures.clear()
+	_veil_breathe_elapsed = 0.0
+	_built_with_veil_lens = false
 
 func _load_stamp_texture(rel_path: String) -> Texture2D:
 	if _shared_stamp_tex_cache.has(rel_path):
@@ -862,8 +875,13 @@ func _rebuild_scene(cache_dir: String, force_fallback: bool) -> void:
 			_ysort_layer.add_child(sp)
 
 	# 4. NPC sprites in Y-sort layer (shared Emerald 16x32 -> 32x64 sprites + fallback)
+	var has_veil_lens := ToolService.has_tool(_get_db(), ToolService.TOOL_VEIL_LENS)
+	_built_with_veil_lens = has_veil_lens
 	for npc_v in (fd["npcs"] as Array):
 		var npc: Dictionary = npc_v
+		var npc_tool := str(npc.get("tool", "")).strip_edges()
+		if not npc_tool.is_empty() and not ToolService.has_tool(_get_db(), npc_tool):
+			continue
 		var np_at: Variant = InteriorMap._parse_vec2i(npc.get("at", null))
 		if np_at is Vector2i:
 			var np_pos: Vector2i = np_at
@@ -881,9 +899,13 @@ func _rebuild_scene(cache_dir: String, force_fallback: bool) -> void:
 			nsp.scale = Vector2(1.0, 1.0)
 			nsp.position = Vector2(float(np_pos.x * TILE_PX), float((np_pos.y + 1) * TILE_PX))
 			nsp.offset = Vector2(0.0, -64.0)
+			if npc_tool == ToolService.TOOL_VEIL_LENS:
+				nsp.modulate = VEIL_GHOST_MODULATE
 			_ysort_layer.add_child(nsp)
 			_npc_entries_by_pos[np_pos] = {"sprite": nsp, "npc": npc}
 	_spawn_dynamic_npcs(fd, cache_dir, force_fallback)
+	if has_veil_lens:
+		_build_veil_sprites(fd)
 
 	# 5. Camera centered on floor (kept persistent across floors to prevent F98 camera loss)
 	if _camera == null or not is_instance_valid(_camera):
@@ -1180,6 +1202,8 @@ func enable_walking(spawn_tile: Vector2i = Vector2i(-1, -1), facing_str: String 
 	_return_info = return_info.duplicate(true)
 	_walk_mode = true
 	_zoom_step = 2.0 # Emerald 15x10 screen at 960x640 (Decision 79 / F81)
+	if ToolService.has_tool(_get_db(), ToolService.TOOL_VEIL_LENS) != _built_with_veil_lens:
+		_rebuild_scene(_cache_dir, _force_fallback)
 
 	var db = _get_db()
 	if clock_override != null:
@@ -2080,12 +2104,16 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 		return false
 	var fd: Dictionary = floors[_floor_index]
 
-	# 1. Switches. One may need another gate open first ("needs"), and may say its own words in place of the usual latch line.
+	# 1. Switches. One may need a tool ("tool") checked before "needs", and may say its own words in place of the usual latch line.
 	for sw_v in (fd.get("switches", []) as Array):
 		if not (sw_v is Dictionary):
 			continue
 		var sw: Dictionary = sw_v
 		if InteriorMap.switch_tiles(sw).has(facing_tile):
+			var sw_tool := str(sw.get("tool", "")).strip_edges()
+			if not sw_tool.is_empty() and not ToolService.has_tool(_get_db(), sw_tool):
+				open_dialogue(sw.get("tool_lines", []) as Array)
+				return true
 			var needs := str(sw.get("needs", ""))
 			if not needs.is_empty() and not _open_gates.has(needs):
 				open_dialogue(sw.get("needs_lines", []) as Array)
@@ -2290,9 +2318,113 @@ func _dispatch_interior_interact_inner(facing_tile: Vector2i, standing_tile: Vec
 			open_dialogue([ToolService.MSG_RAFT_AND_FOLLOWER])
 			return true
 		return false
+	if _is_unseen_wall_at(fd, facing_tile):
+		if not ToolService.has_tool(_get_db(), ToolService.TOOL_VEIL_LENS):
+			open_dialogue([ToolService.MSG_UNSEEN_WALL])
+			return true
+		return false
 	if _try_recover_bag_cache_at(standing_tile):
 		return true
 	return false
+
+static func _is_unseen_wall_at(fd: Dictionary, tile: Vector2i) -> bool:
+	for uw_v in (fd.get("unseen_walls", []) as Array):
+		if uw_v is Rect2i and (uw_v as Rect2i).has_point(tile):
+			return true
+	return false
+
+func _load_veil_textures() -> Array[Texture2D]:
+	if _veil_cell_textures.size() == 2:
+		return _veil_cell_textures
+	var bytes := FileAccess.get_file_as_bytes(VEIL_TEX_PATH)
+	if bytes.is_empty():
+		return _veil_cell_textures
+	var img := Image.new()
+	if img.load_png_from_buffer(bytes) != OK or img.is_empty() or img.get_width() < 32 or img.get_height() < 16:
+		return _veil_cell_textures
+	img.convert(Image.FORMAT_RGBA8)
+	_veil_cell_textures.clear()
+	_veil_cell_textures.append(ImageTexture.create_from_image(img.get_region(Rect2i(0, 0, 16, 16))))
+	_veil_cell_textures.append(ImageTexture.create_from_image(img.get_region(Rect2i(16, 0, 16, 16))))
+	return _veil_cell_textures
+
+func _veil_breathe_alpha() -> float:
+	var phase := fmod(_veil_breathe_elapsed * 60.0, VEIL_BREATHE_FRAMES)
+	var wave := 0.5 - 0.5 * cos(TAU * phase / VEIL_BREATHE_FRAMES)
+	return lerpf(VEIL_ALPHA_MIN, VEIL_ALPHA_MAX, wave)
+
+func _update_veil_breathe() -> void:
+	if _veil_sprites.is_empty():
+		return
+	var a := _veil_breathe_alpha()
+	for sp in _veil_sprites:
+		if is_instance_valid(sp):
+			sp.modulate = Color(1.0, 1.0, 1.0, a)
+
+func _build_veil_sprites(fd: Dictionary) -> void:
+	var cells := _load_veil_textures()
+	if cells.size() < 2:
+		return
+	var a := _veil_breathe_alpha()
+	for uw_v in (fd.get("unseen_walls", []) as Array):
+		if not (uw_v is Rect2i):
+			continue
+		var r: Rect2i = uw_v
+		for ty in range(r.position.y, r.position.y + r.size.y):
+			for tx in range(r.position.x, r.position.x + r.size.x):
+				var sp := Sprite2D.new()
+				sp.name = "VeilWall_%d_%d" % [tx, ty]
+				sp.texture = cells[0]
+				sp.centered = false
+				sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				sp.scale = Vector2(STAMP_SCALE, STAMP_SCALE)
+				sp.position = Vector2(float(tx * TILE_PX), float((ty + 1) * TILE_PX))
+				sp.offset = Vector2(0.0, -16.0)
+				sp.modulate = Color(1.0, 1.0, 1.0, a)
+				sp.set_meta("veil_kind", "wall")
+				_ysort_layer.add_child(sp)
+				_veil_sprites.append(sp)
+	for tt_v in (fd.get("tool_tiles", []) as Array):
+		if not (tt_v is Dictionary):
+			continue
+		var tt: Dictionary = tt_v
+		if str(tt.get("tool", "")).strip_edges() != ToolService.TOOL_VEIL_LENS:
+			continue
+		var r_v: Variant = tt.get("rect", null)
+		if not (r_v is Rect2i):
+			continue
+		var r: Rect2i = r_v
+		for ty in range(r.position.y, r.position.y + r.size.y):
+			for tx in range(r.position.x, r.position.x + r.size.x):
+				var sp := Sprite2D.new()
+				sp.name = "VeilDoor_%d_%d" % [tx, ty]
+				sp.texture = cells[1]
+				sp.centered = false
+				sp.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+				sp.scale = Vector2(STAMP_SCALE, STAMP_SCALE)
+				sp.position = Vector2(float(tx * TILE_PX), float(ty * TILE_PX))
+				sp.modulate = Color(1.0, 1.0, 1.0, a)
+				sp.set_meta("veil_kind", "door")
+				_floor_flat_layer.add_child(sp)
+				_veil_sprites.append(sp)
+
+func get_veil_sprite_counts_for_test() -> Dictionary:
+	var walls := 0
+	var doors := 0
+	for sp in _veil_sprites:
+		if not is_instance_valid(sp):
+			continue
+		var k := str(sp.get_meta("veil_kind", ""))
+		if k == "wall" and sp.get_parent() == _ysort_layer:
+			walls += 1
+		elif k == "door" and sp.get_parent() == _floor_flat_layer:
+			doors += 1
+	return {"wall": walls, "door": doors}
+
+func get_veil_alpha_for_test() -> float:
+	if _veil_sprites.is_empty() or not is_instance_valid(_veil_sprites[0]):
+		return 0.0
+	return _veil_sprites[0].modulate.a
 
 func _unhandled_input(event: InputEvent) -> void:
 	if not _walk_mode or _screenshot_active or _camera == null:
@@ -2403,6 +2535,9 @@ func setup_screenshot(path: String, zoom_val: float = 1.0, frames: int = 10, int
 func _process(delta: float) -> void:
 	if _walk_mode and not _screenshot_active:
 		_advance_boulder_push(delta)
+		if not _veil_sprites.is_empty():
+			_veil_breathe_elapsed += maxf(0.0, delta)
+			_update_veil_breathe()
 		if _camera != null and _player_walker != null:
 			_camera.position = _player_walker.get_camera_target()
 		_update_darkness_overlay()
